@@ -8,14 +8,12 @@ const error = ref('')
 const search = ref('')
 const filterStatus = ref('')
 
-// Activate modal
 const showActivate = ref(false)
 const activateTarget = ref(null)
 const activating = ref(false)
 const activateError = ref('')
 const activateForm = ref({ months: 3, amount: '', reference: '', plan: 'basic' })
 
-// Suspend confirm
 const showSuspend = ref(false)
 const suspendTarget = ref(null)
 const suspending = ref(false)
@@ -35,14 +33,14 @@ async function load() {
   }
 }
 
-const filtered = computed(() => {
-  return schools.value.filter(s => {
+const filtered = computed(() =>
+  schools.value.filter(s => {
     const matchSearch = !search.value || s.name.toLowerCase().includes(search.value.toLowerCase())
     const subStatus = resolveStatus(s)
     const matchFilter = !filterStatus.value || subStatus === filterStatus.value
     return matchSearch && matchFilter
   })
-})
+)
 
 function resolveStatus(school) {
   const sub = school.subscription
@@ -52,35 +50,24 @@ function resolveStatus(school) {
     if (sub.status === 'trial') return 'trial_expired'
     return 'expired'
   }
-  return sub.status // 'trial' | 'active' | 'grace'
+  return sub.status
 }
 
 function statusLabel(school) {
-  const s = resolveStatus(school)
   const map = {
-    none: 'Haijasajiliwa',
-    trial: 'Trial',
-    trial_expired: 'Trial Imekwisha',
-    active: 'Active',
-    grace: 'Grace Period',
-    expired: 'Imekwisha',
-    suspended: 'Imesimamishwa',
+    none: 'Haijasajiliwa', trial: 'Trial', trial_expired: 'Trial Imekwisha',
+    active: 'Active', grace: 'Grace Period', expired: 'Imekwisha', suspended: 'Imesimamishwa',
   }
-  return map[s] || s
+  return map[resolveStatus(school)] || resolveStatus(school)
 }
 
 function statusClass(school) {
-  const s = resolveStatus(school)
   const map = {
-    active: 'badge-active',
-    trial: 'badge-trial',
-    grace: 'badge-grace',
-    expired: 'badge-expired',
-    trial_expired: 'badge-expired',
-    suspended: 'badge-suspended',
-    none: 'badge-none',
+    active: 'badge-active', trial: 'badge-trial', grace: 'badge-grace',
+    expired: 'badge-expired', trial_expired: 'badge-expired',
+    suspended: 'badge-suspended', none: 'badge-none',
   }
-  return map[s] || 'badge-none'
+  return map[resolveStatus(school)] || 'badge-none'
 }
 
 function expiryDate(school) {
@@ -100,8 +87,6 @@ function fmtAmount(cents) {
   return 'TZS ' + (cents / 100).toLocaleString('en-TZ')
 }
 
-// ── Activate flow ────────────────────────────────────────────────────────────
-
 function openActivate(school) {
   activateTarget.value = school
   activateForm.value = { months: 3, amount: '', reference: '', plan: 'basic' }
@@ -109,10 +94,7 @@ function openActivate(school) {
   showActivate.value = true
 }
 
-function closeActivate() {
-  showActivate.value = false
-  activateTarget.value = null
-}
+function closeActivate() { showActivate.value = false; activateTarget.value = null }
 
 const activateSummary = computed(() => {
   const amt = parseFloat(activateForm.value.amount) || 0
@@ -121,21 +103,13 @@ const activateSummary = computed(() => {
 
 async function confirmActivate() {
   activateError.value = ''
-  if (!activateForm.value.reference.trim()) {
-    activateError.value = 'Weka nambari ya malipo (reference).'
-    return
-  }
-  if (!activateForm.value.amount || parseFloat(activateForm.value.amount) <= 0) {
-    activateError.value = 'Weka kiasi cha malipo.'
-    return
-  }
-
+  if (!activateForm.value.reference.trim()) { activateError.value = 'Weka nambari ya malipo (reference).'; return }
+  if (!activateForm.value.amount || parseFloat(activateForm.value.amount) <= 0) { activateError.value = 'Weka kiasi cha malipo.'; return }
   activating.value = true
   try {
-    const amountCents = Math.round(parseFloat(activateForm.value.amount) * 100)
     await api.post(`/superadmin/schools/${activateTarget.value.id}/subscription/activate`, {
       months: activateForm.value.months,
-      amount_cents: amountCents,
+      amount_cents: Math.round(parseFloat(activateForm.value.amount) * 100),
       reference: activateForm.value.reference,
       plan: activateForm.value.plan,
     })
@@ -148,86 +122,104 @@ async function confirmActivate() {
   }
 }
 
-// ── Suspend flow ─────────────────────────────────────────────────────────────
-
-function openSuspend(school) {
-  suspendTarget.value = school
-  showSuspend.value = true
-}
-
-function closeSuspend() {
-  showSuspend.value = false
-  suspendTarget.value = null
-}
+function openSuspend(school) { suspendTarget.value = school; showSuspend.value = true }
+function closeSuspend() { showSuspend.value = false; suspendTarget.value = null }
 
 async function confirmSuspend() {
   suspending.value = true
   try {
     await api.post(`/superadmin/schools/${suspendTarget.value.id}/subscription/suspend`)
-    closeSuspend()
-    await load()
-  } catch (e) {
-    closeSuspend()
-  } finally {
-    suspending.value = false
-  }
+    closeSuspend(); await load()
+  } catch { closeSuspend() } finally { suspending.value = false }
 }
 
 async function unsuspend(school) {
-  try {
-    await api.post(`/superadmin/schools/${school.id}/subscription/unsuspend`)
-    await load()
-  } catch {}
+  try { await api.post(`/superadmin/schools/${school.id}/subscription/unsuspend`); await load() } catch {}
 }
 </script>
 
 <template>
-  <div class="sub-page">
-    <div class="page-header">
-      <h2>Usimamizi wa Subscription</h2>
+  <div class="sp-page">
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="8.5" cy="8.5" r="5.5"/><path d="M15 15l-3-3"/>
+          </svg>
+          <input v-model="search" placeholder="Tafuta shule…" class="search-input" />
+        </div>
+        <select v-model="filterStatus" class="filter-select">
+          <option value="">Hali zote</option>
+          <option value="active">Active</option>
+          <option value="trial">Trial</option>
+          <option value="expired">Imekwisha</option>
+          <option value="trial_expired">Trial Imekwisha</option>
+          <option value="suspended">Imesimamishwa</option>
+          <option value="none">Haijasajiliwa</option>
+        </select>
+      </div>
       <button class="btn-refresh" @click="load" :disabled="loading">
-        {{ loading ? 'Inapakia…' : '↻ Refresh' }}
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+          <path d="M4 4a8 8 0 1 1 0 12M4 4v4h4"/>
+        </svg>
+        {{ loading ? 'Inapakia…' : 'Refresh' }}
       </button>
-    </div>
-
-    <div class="filters">
-      <input v-model="search" placeholder="Tafuta shule…" class="search-input" />
-      <select v-model="filterStatus" class="filter-select">
-        <option value="">Hali zote</option>
-        <option value="active">Active</option>
-        <option value="trial">Trial</option>
-        <option value="expired">Imekwisha</option>
-        <option value="trial_expired">Trial Imekwisha</option>
-        <option value="suspended">Imesimamishwa</option>
-        <option value="none">Haijasajiliwa</option>
-      </select>
     </div>
 
     <p v-if="error" class="error-msg">{{ error }}</p>
 
-    <div class="table-wrap">
+    <!-- Stats row -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <span class="stat-num">{{ schools.length }}</span>
+        <span class="stat-label">Shule Zote</span>
+      </div>
+      <div class="stat-card stat-card--green">
+        <span class="stat-num">{{ schools.filter(s => resolveStatus(s) === 'active').length }}</span>
+        <span class="stat-label">Aktive</span>
+      </div>
+      <div class="stat-card stat-card--blue">
+        <span class="stat-num">{{ schools.filter(s => resolveStatus(s) === 'trial').length }}</span>
+        <span class="stat-label">Trial</span>
+      </div>
+      <div class="stat-card stat-card--red">
+        <span class="stat-num">{{ schools.filter(s => ['expired','trial_expired','suspended','none'].includes(resolveStatus(s))).length }}</span>
+        <span class="stat-label">Zimekwisha / Hazijasajiliwa</span>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
       <table>
         <thead>
           <tr>
-            <th>Shule</th>
-            <th>Hali</th>
-            <th>Plan</th>
-            <th>Inaisha</th>
-            <th>Malipo ya Mwisho</th>
-            <th>Reference</th>
-            <th>Hatua</th>
+            <th>SHULE</th>
+            <th>HALI</th>
+            <th>PLAN</th>
+            <th>INAISHA</th>
+            <th>MALIPO YA MWISHO</th>
+            <th>REFERENCE</th>
+            <th>HATUA</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="loading"><td colspan="7" class="center">Inapakia…</td></tr>
-          <tr v-else-if="filtered.length === 0"><td colspan="7" class="center">Hakuna shule zilizopatikana.</td></tr>
-          <tr v-for="school in filtered" :key="school.id">
+          <tr v-if="loading">
+            <td colspan="7" class="empty-row">
+              <span class="spinner"/>
+              Inapakia…
+            </td>
+          </tr>
+          <tr v-else-if="filtered.length === 0">
+            <td colspan="7" class="empty-row">Hakuna shule zilizopatikana.</td>
+          </tr>
+          <tr v-for="school in filtered" :key="school.id" class="data-row">
             <td>
               <div class="school-name">{{ school.name }}</div>
               <div class="school-slug">{{ school.slug }}.shulepay.nexoryatech.com</div>
             </td>
             <td><span :class="['badge', statusClass(school)]">{{ statusLabel(school) }}</span></td>
-            <td>{{ school.subscription?.plan ?? '—' }}</td>
+            <td class="plan-cell">{{ school.subscription?.plan ?? '—' }}</td>
             <td>{{ expiryDate(school) }}</td>
             <td>{{ fmtAmount(school.subscription?.amount_cents) }}</td>
             <td class="ref-cell">{{ school.subscription?.payment_reference ?? '—' }}</td>
@@ -254,151 +246,248 @@ async function unsuspend(school) {
     </div>
 
     <!-- Activate Modal -->
-    <div v-if="showActivate" class="modal-overlay" @click.self="closeActivate">
-      <div class="modal">
-        <h3>{{ resolveStatus(activateTarget) === 'active' ? 'Ongeza Muda' : 'Washa Subscription' }}</h3>
-        <p class="modal-school">{{ activateTarget?.name }}</p>
+    <Teleport to="body">
+      <div v-if="showActivate" class="modal-overlay" @click.self="closeActivate">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>{{ resolveStatus(activateTarget) === 'active' ? 'Ongeza Muda' : 'Washa Subscription' }}</h3>
+            <button class="modal-close" @click="closeActivate">✕</button>
+          </div>
+          <p class="modal-school">{{ activateTarget?.name }}</p>
 
-        <div class="form-group">
-          <label>Miezi</label>
-          <select v-model="activateForm.months">
-            <option v-for="m in [1,2,3,6,12]" :key="m" :value="m">{{ m }} {{ m === 1 ? 'mwezi' : 'miezi' }}</option>
-          </select>
-        </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Miezi</label>
+              <select v-model="activateForm.months">
+                <option v-for="m in [1,2,3,6,12]" :key="m" :value="m">{{ m }} {{ m === 1 ? 'mwezi' : 'miezi' }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Plan</label>
+              <select v-model="activateForm.plan">
+                <option value="basic">Basic</option>
+                <option value="pro">Pro</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+            </div>
+          </div>
 
-        <div class="form-group">
-          <label>Plan</label>
-          <select v-model="activateForm.plan">
-            <option value="basic">Basic</option>
-            <option value="pro">Pro</option>
-            <option value="enterprise">Enterprise</option>
-          </select>
-        </div>
+          <div class="form-group">
+            <label>Kiasi (TZS)</label>
+            <input v-model="activateForm.amount" type="number" min="0" placeholder="e.g. 196000" />
+            <span class="amount-preview">{{ activateSummary }}</span>
+          </div>
 
-        <div class="form-group">
-          <label>Kiasi (TZS)</label>
-          <input v-model="activateForm.amount" type="number" min="0" placeholder="e.g. 196000" />
-          <span class="amount-preview">{{ activateSummary }}</span>
-        </div>
+          <div class="form-group">
+            <label>Reference ya Malipo</label>
+            <input v-model="activateForm.reference" placeholder="e.g. M-Pesa: QWE1234ABC" />
+          </div>
 
-        <div class="form-group">
-          <label>Reference ya Malipo</label>
-          <input v-model="activateForm.reference" placeholder="e.g. M-Pesa: QWE1234ABC" />
-        </div>
+          <p v-if="activateError" class="error-msg">{{ activateError }}</p>
 
-        <p v-if="activateError" class="error-msg">{{ activateError }}</p>
-
-        <div class="modal-actions">
-          <button class="btn-cancel" @click="closeActivate">Ghairi</button>
-          <button class="btn-confirm" @click="confirmActivate" :disabled="activating">
-            {{ activating ? 'Inawasha…' : 'Thibitisha & Washa' }}
-          </button>
+          <div class="modal-actions">
+            <button class="btn-cancel" @click="closeActivate">Ghairi</button>
+            <button class="btn-confirm" @click="confirmActivate" :disabled="activating">
+              {{ activating ? 'Inawasha…' : 'Thibitisha & Washa' }}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </Teleport>
 
     <!-- Suspend Confirm -->
-    <div v-if="showSuspend" class="modal-overlay" @click.self="closeSuspend">
-      <div class="modal modal--sm">
-        <h3>Simamisha Akaunti</h3>
-        <p>Una uhakika wa kusimamisha <strong>{{ suspendTarget?.name }}</strong>? Watumiaji wa shule hii hawataweza kuingia mara moja.</p>
-        <div class="modal-actions">
-          <button class="btn-cancel" @click="closeSuspend">Ghairi</button>
-          <button class="btn-danger" @click="confirmSuspend" :disabled="suspending">
-            {{ suspending ? 'Inasimamisha…' : 'Ndio, Simamisha' }}
-          </button>
+    <Teleport to="body">
+      <div v-if="showSuspend" class="modal-overlay" @click.self="closeSuspend">
+        <div class="modal modal--sm">
+          <div class="modal-header">
+            <h3>Simamisha Akaunti</h3>
+            <button class="modal-close" @click="closeSuspend">✕</button>
+          </div>
+          <p class="suspend-warning">
+            Una uhakika wa kusimamisha <strong>{{ suspendTarget?.name }}</strong>?
+            Watumiaji wa shule hii hawataweza kuingia mara moja.
+          </p>
+          <div class="modal-actions">
+            <button class="btn-cancel" @click="closeSuspend">Ghairi</button>
+            <button class="btn-danger" @click="confirmSuspend" :disabled="suspending">
+              {{ suspending ? 'Inasimamisha…' : 'Ndio, Simamisha' }}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </Teleport>
   </div>
 </template>
 
 <style scoped>
-.sub-page { padding: 1.5rem; }
+/* ── Page ── */
+.sp-page {
+  padding: 1.25rem 1.5rem;
+  background: var(--cui-body-bg, #f8f9fa);
+  min-height: 100%;
+}
 
-.page-header {
+/* ── Toolbar ── */
+.toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.25rem;
-}
-
-.page-header h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
-
-.btn-refresh {
-  background: transparent;
-  border: 1px solid #334155;
-  color: #94a3b8;
-  padding: 0.4rem 0.9rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.85rem;
-}
-.btn-refresh:hover { border-color: #64748b; color: #e2e8f0; }
-
-.filters {
-  display: flex;
   gap: 0.75rem;
   margin-bottom: 1.25rem;
   flex-wrap: wrap;
 }
-
-.search-input, .filter-select {
-  padding: 0.45rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #e2e8f0;
-  font-size: 0.875rem;
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  flex-wrap: wrap;
 }
-.search-input { flex: 1; min-width: 200px; }
 
-.table-wrap { overflow-x: auto; }
-
-table {
+.search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+.search-icon {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: #9ca3af;
+  pointer-events: none;
+}
+.search-input {
   width: 100%;
-  border-collapse: collapse;
+  padding: 0.5rem 0.75rem 0.5rem 2.1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
   font-size: 0.875rem;
+  background: #fff;
+  color: #111827;
+  outline: none;
+  box-sizing: border-box;
 }
+.search-input:focus { border-color: #007f3e; box-shadow: 0 0 0 3px rgba(0,127,62,.1); }
+
+.filter-select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  background: #fff;
+  color: #111827;
+  outline: none;
+  cursor: pointer;
+}
+.filter-select:focus { border-color: #007f3e; }
+
+.btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font-size: 0.875rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s;
+}
+.btn-refresh:hover { border-color: #007f3e; color: #007f3e; }
+.btn-refresh:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Stats ── */
+.stat-row {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+.stat-card {
+  flex: 1;
+  min-width: 120px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-left: 4px solid #d1d5db;
+}
+.stat-card--green { border-left-color: #007f3e; }
+.stat-card--blue  { border-left-color: #2563eb; }
+.stat-card--red   { border-left-color: #dc2626; }
+.stat-num { font-size: 1.5rem; font-weight: 700; color: #111827; line-height: 1; }
+.stat-label { font-size: 0.72rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+
+/* ── Table card ── */
+.table-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+  overflow-x: auto;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+
 thead th {
   text-align: left;
-  padding: 0.6rem 0.75rem;
-  background: #1e293b;
-  color: #64748b;
-  font-weight: 600;
-  font-size: 0.75rem;
+  padding: 0.7rem 1rem;
+  background: #f9fafb;
+  color: #6b7280;
+  font-weight: 700;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid #334155;
-}
-tbody tr { border-bottom: 1px solid #1e293b; }
-tbody tr:hover { background: #1e293b44; }
-tbody td { padding: 0.65rem 0.75rem; color: #cbd5e1; vertical-align: middle; }
-
-.school-name { font-weight: 600; color: #e2e8f0; }
-.school-slug { font-size: 0.75rem; color: #475569; }
-
-.ref-cell { font-family: monospace; font-size: 0.8rem; }
-
-.center { text-align: center; padding: 2rem; color: #475569; }
-
-/* Status badges */
-.badge {
-  display: inline-block;
-  padding: 0.2rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid #e5e7eb;
   white-space: nowrap;
 }
-.badge-active   { background: #064e3b; color: #6ee7b7; }
-.badge-trial    { background: #1e3a5f; color: #93c5fd; }
-.badge-grace    { background: #451a03; color: #fcd34d; }
-.badge-expired  { background: #450a0a; color: #fca5a5; }
-.badge-suspended{ background: #3b0764; color: #d8b4fe; }
-.badge-none     { background: #1e293b; color: #475569; }
 
-/* Action buttons */
+.data-row { border-bottom: 1px solid #f3f4f6; transition: background 0.1s; }
+.data-row:last-child { border-bottom: none; }
+.data-row:hover { background: #f9fafb; }
+tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
+
+.school-name { font-weight: 600; color: #111827; }
+.school-slug { font-size: 0.72rem; color: #9ca3af; margin-top: 0.15rem; }
+
+.plan-cell { text-transform: capitalize; }
+.ref-cell { font-family: monospace; font-size: 0.8rem; color: #6b7280; }
+
+.empty-row {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: #9ca3af;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* ── Badges ── */
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+.badge-active    { background: #dcfce7; color: #15803d; }
+.badge-trial     { background: #dbeafe; color: #1d4ed8; }
+.badge-grace     { background: #fef9c3; color: #a16207; }
+.badge-expired   { background: #fee2e2; color: #dc2626; }
+.badge-suspended { background: #ede9fe; color: #7c3aed; }
+.badge-none      { background: #f3f4f6; color: #6b7280; }
+
+/* ── Action buttons ── */
 .action-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 
 .btn-activate {
@@ -406,109 +495,157 @@ tbody td { padding: 0.65rem 0.75rem; color: #cbd5e1; vertical-align: middle; }
   color: #fff;
   border: none;
   padding: 0.3rem 0.75rem;
-  border-radius: 5px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background 0.15s;
 }
-.btn-activate:hover { background: #2563eb; }
+.btn-activate:hover { background: #1e40af; }
 
 .btn-suspend {
   background: transparent;
-  border: 1px solid #7c3aed;
-  color: #a78bfa;
+  border: 1px solid #c4b5fd;
+  color: #7c3aed;
   padding: 0.3rem 0.75rem;
-  border-radius: 5px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background 0.15s;
 }
-.btn-suspend:hover { background: #4c1d95; }
+.btn-suspend:hover { background: #ede9fe; }
 
 .btn-unsuspend {
-  background: #065f46;
-  color: #6ee7b7;
-  border: none;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
   padding: 0.3rem 0.75rem;
-  border-radius: 5px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
-/* Modal */
+/* ── Spinner ── */
+.spinner {
+  display: inline-block;
+  width: 16px; height: 16px;
+  border: 2px solid #e5e7eb;
+  border-top-color: #007f3e;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Modal ── */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.6);
+  background: rgba(0,0,0,0.45);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 9999;
   padding: 1rem;
 }
-
 .modal {
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 12px;
-  padding: 1.75rem;
+  background: #fff;
+  border-radius: 14px;
+  padding: 1.5rem;
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.15);
 }
-.modal--sm { max-width: 360px; }
+.modal--sm { max-width: 380px; }
 
-.modal h3 { margin: 0 0 0.25rem; font-size: 1.1rem; font-weight: 700; }
-.modal-school { color: #94a3b8; margin: 0 0 1.25rem; font-size: 0.9rem; }
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+.modal-header h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #111827; }
+.modal-close {
+  background: none; border: none; font-size: 1rem;
+  color: #9ca3af; cursor: pointer; padding: 0.2rem 0.4rem;
+  border-radius: 4px; line-height: 1;
+}
+.modal-close:hover { background: #f3f4f6; color: #374151; }
+
+.modal-school { color: #6b7280; margin: 0 0 1.25rem; font-size: 0.88rem; }
+.suspend-warning { color: #374151; line-height: 1.6; margin: 0.5rem 0 1.25rem; }
+
+.form-row { display: flex; gap: 0.75rem; }
+.form-row .form-group { flex: 1; }
 
 .form-group { margin-bottom: 1rem; }
 .form-group label {
   display: block;
-  font-size: 0.8rem;
-  color: #64748b;
+  font-size: 0.75rem;
+  color: #6b7280;
   margin-bottom: 0.3rem;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .form-group input, .form-group select {
   width: 100%;
   padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid #334155;
-  background: #0f172a;
-  color: #e2e8f0;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111827;
   font-size: 0.9rem;
+  outline: none;
   box-sizing: border-box;
 }
-.amount-preview { font-size: 0.8rem; color: #4ade80; margin-top: 0.25rem; display: block; }
+.form-group input:focus, .form-group select:focus {
+  border-color: #007f3e;
+  box-shadow: 0 0 0 3px rgba(0,127,62,.1);
+}
+.amount-preview { font-size: 0.8rem; color: #007f3e; margin-top: 0.3rem; display: block; font-weight: 600; }
 
 .modal-actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; justify-content: flex-end; }
 
 .btn-cancel {
-  background: transparent;
-  border: 1px solid #334155;
-  color: #94a3b8;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  color: #374151;
   padding: 0.5rem 1rem;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
-.btn-confirm {
-  background: #1d4ed8;
-  color: #fff;
-  border: none;
-  padding: 0.5rem 1.25rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-}
-.btn-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-danger {
-  background: #991b1b;
-  color: #fff;
-  border: none;
-  padding: 0.5rem 1.25rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-}
+.btn-cancel:hover { background: #f9fafb; }
 
-.error-msg { color: #f87171; font-size: 0.85rem; margin: 0.5rem 0; }
+.btn-confirm {
+  background: #007f3e;
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: background 0.15s;
+}
+.btn-confirm:hover:not(:disabled) { background: #006032; }
+.btn-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.btn-danger {
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.btn-danger:hover:not(:disabled) { background: #b91c1c; }
+.btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.error-msg { color: #dc2626; font-size: 0.85rem; margin: 0.25rem 0; }
 </style>
