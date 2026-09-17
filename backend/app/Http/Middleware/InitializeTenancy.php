@@ -13,12 +13,24 @@ class InitializeTenancy
 {
     public function __construct(private TenancyManager $tenancy) {}
 
+    // Auth routes always pass through without tenancy so superadmin and
+    // school users can log in regardless of provisioning state.
+    private const AUTH_PASSTHROUGH = [
+        'api/auth/*',
+        'api/2fa/*',
+    ];
+
     public function handle(Request $request, Closure $next): mixed
     {
         $slug = $this->resolveSlug($request);
 
         // No subdomain or base domain → superadmin/central access, skip tenancy
         if ($slug === null) {
+            return $next($request);
+        }
+
+        // Auth endpoints must work from any subdomain — no tenancy required
+        if ($request->is(self::AUTH_PASSTHROUGH)) {
             return $next($request);
         }
 
