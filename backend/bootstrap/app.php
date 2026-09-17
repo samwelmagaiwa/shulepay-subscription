@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureDashboardUnlocked;
 use App\Http\Middleware\EnsureParentOwnsStudent;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\InitializeTenancy;
 use App\Http\Middleware\SetActiveSchool;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -29,6 +30,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // RouteNotFoundException first and the guest saw a 500 instead of the JSON
         // 401 configured below. Returning null skips the redirect entirely.
         $middleware->redirectGuestsTo(fn () => null);
+        // InitializeTenancy must run first: it switches the DB connection
+        // to the tenant database before any auth or query runs.
+        $middleware->appendToGroup('api', InitializeTenancy::class);
         $middleware->appendToGroup('api', SetActiveSchool::class);
         $middleware->appendToGroup('api', EnsureUserIsActive::class);
         $middleware->alias([

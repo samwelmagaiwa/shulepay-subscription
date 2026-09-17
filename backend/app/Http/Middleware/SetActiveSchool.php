@@ -20,6 +20,12 @@ class SetActiveSchool
 
     public function handle(Request $request, Closure $next): mixed
     {
+        // When tenancy is initialized (subdomain request), the school is already
+        // bound to the container — no header/param lookup needed.
+        if (app()->bound('tenancy.initialized')) {
+            return $next($request);
+        }
+
         // Priority: explicit header/param > user's own school
         $hasExplicit = $request->hasHeader('X-School-Id') || $request->has('school_id');
         $schoolId = $request->header('X-School-Id') ?? $request->query('school_id');

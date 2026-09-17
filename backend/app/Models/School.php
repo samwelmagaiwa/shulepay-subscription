@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class School extends Model
 {
+    // Always uses the central DB — never the tenant DB
+    protected $connection = 'mysql';
+
     protected $fillable = [
         'name',
         'code',
@@ -28,12 +31,15 @@ class School extends Model
         'logo',
         'settings',
         'is_active',
+        'database',
+        'is_provisioned',
     ];
 
     protected $casts = [
-        'is_active' => 'boolean',
-        'settings' => 'array',
-        'level' => SchoolLevel::class,
+        'is_active'      => 'boolean',
+        'is_provisioned' => 'boolean',
+        'settings'       => 'array',
+        'level'          => SchoolLevel::class,
     ];
 
     public function academicYears(): HasMany
