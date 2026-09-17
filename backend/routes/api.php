@@ -53,6 +53,7 @@ use App\Http\Controllers\Shared\TermController;
 use App\Http\Controllers\Shared\UserSettingsController;
 use App\Http\Controllers\Sms\SmsController;
 use App\Http\Controllers\Superadmin\RolePermissionController;
+use App\Http\Controllers\Superadmin\SchoolProvisionController;
 use App\Http\Controllers\Superadmin\SuperadminUserController;
 use App\Http\Controllers\Transport\TransportController;
 use Illuminate\Support\Facades\Route;
@@ -393,6 +394,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('roles/{role}', [RolePermissionController::class, 'destroy']);
         Route::put('roles/{role}/permissions', [RolePermissionController::class, 'syncPermissions']);
         Route::get('permissions', [RolePermissionController::class, 'permissions']);
+
+        // School provisioning
+        Route::get('schools/{school}/provision', [SchoolProvisionController::class, 'show']);
+        Route::post('schools/{school}/provision', [SchoolProvisionController::class, 'store']);
+        Route::post('schools/{school}/provision/sync', [SchoolProvisionController::class, 'storeSync']);
+        Route::delete('schools/{school}/provision', [SchoolProvisionController::class, 'destroy']);
 
         // User management
         Route::get('users', [SuperadminUserController::class, 'index']);
