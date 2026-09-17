@@ -18,10 +18,10 @@ class Subscription extends Model
 
     protected $casts = [
         'trial_ends_at' => 'datetime',
-        'starts_at'     => 'datetime',
-        'expires_at'    => 'datetime',
+        'starts_at' => 'datetime',
+        'expires_at' => 'datetime',
         'grace_ends_at' => 'datetime',
-        'meta'          => 'array',
+        'meta' => 'array',
     ];
 
     public function school(): BelongsTo
@@ -34,10 +34,10 @@ class Subscription extends Model
         $now = now();
 
         return match ($this->status) {
-            'trial'  => ! $this->trial_ends_at || $now->isBefore($this->trial_ends_at),
+            'trial' => ! $this->trial_ends_at || $now->isBefore($this->trial_ends_at),
             'active' => ! $this->expires_at || $now->isBefore($this->expires_at),
-            'grace'  => $this->grace_ends_at && $now->isBefore($this->grace_ends_at),
-            default  => false,
+            'grace' => $this->grace_ends_at && $now->isBefore($this->grace_ends_at),
+            default => false,
         };
     }
 }

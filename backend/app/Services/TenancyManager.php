@@ -20,17 +20,17 @@ class TenancyManager
 
         // Dynamically configure the tenant connection
         config([
-            'database.connections.tenant.driver'   => 'mysql',
-            'database.connections.tenant.host'     => env('DB_HOST', '127.0.0.1'),
-            'database.connections.tenant.port'     => env('DB_PORT', '3306'),
+            'database.connections.tenant.driver' => 'mysql',
+            'database.connections.tenant.host' => env('DB_HOST', '127.0.0.1'),
+            'database.connections.tenant.port' => env('DB_PORT', '3306'),
             'database.connections.tenant.database' => $school->database,
             'database.connections.tenant.username' => env('DB_USERNAME'),
             'database.connections.tenant.password' => env('DB_PASSWORD'),
-            'database.connections.tenant.charset'  => 'utf8mb4',
+            'database.connections.tenant.charset' => 'utf8mb4',
             'database.connections.tenant.collation' => 'utf8mb4_unicode_ci',
-            'database.connections.tenant.prefix'   => '',
-            'database.connections.tenant.strict'   => true,
-            'database.connections.tenant.engine'   => null,
+            'database.connections.tenant.prefix' => '',
+            'database.connections.tenant.strict' => true,
+            'database.connections.tenant.engine' => null,
         ]);
 
         // Purge any cached connection for this name, then switch default

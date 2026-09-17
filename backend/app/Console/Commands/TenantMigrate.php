@@ -40,7 +40,7 @@ class TenantMigrate extends Command
             $command = $this->option('fresh') ? 'migrate:fresh' : 'migrate';
 
             $args = [
-                '--path'  => 'database/migrations/tenant',
+                '--path' => 'database/migrations/tenant',
                 '--force' => true,
             ];
 

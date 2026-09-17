@@ -6,6 +6,7 @@ use App\Models\School;
 use App\Models\Subscription;
 use App\Services\TenancyManager;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class InitializeTenancy
@@ -81,7 +82,7 @@ class InitializeTenancy
         return $slug;
     }
 
-    private function checkSubscription(School $school): ?\Illuminate\Http\JsonResponse
+    private function checkSubscription(School $school): ?JsonResponse
     {
         $subscription = Subscription::where('school_id', $school->id)
             ->orderByDesc('id')
@@ -90,7 +91,7 @@ class InitializeTenancy
         if (! $subscription) {
             return response()->json([
                 'message' => 'No active subscription found for this school.',
-                'code'    => 'NO_SUBSCRIPTION',
+                'code' => 'NO_SUBSCRIPTION',
             ], 402);
         }
 
@@ -99,7 +100,7 @@ class InitializeTenancy
         if ($subscription->status === 'suspended' || $subscription->status === 'cancelled') {
             return response()->json([
                 'message' => 'Your school subscription has been suspended. Please contact support.',
-                'code'    => 'SUSPENDED',
+                'code' => 'SUSPENDED',
             ], 402);
         }
 
@@ -107,7 +108,7 @@ class InitializeTenancy
         if ($subscription->status === 'grace' && $subscription->grace_ends_at && $now->isAfter($subscription->grace_ends_at)) {
             return response()->json([
                 'message' => 'Your grace period has ended. Please renew your subscription.',
-                'code'    => 'GRACE_EXPIRED',
+                'code' => 'GRACE_EXPIRED',
             ], 402);
         }
 
@@ -115,7 +116,7 @@ class InitializeTenancy
         if ($subscription->status === 'active' && $subscription->expires_at && $now->isAfter($subscription->expires_at)) {
             return response()->json([
                 'message' => 'Your subscription has expired. Please renew to continue.',
-                'code'    => 'EXPIRED',
+                'code' => 'EXPIRED',
                 'expired_at' => $subscription->expires_at,
             ], 402);
         }
@@ -124,7 +125,7 @@ class InitializeTenancy
         if ($subscription->status === 'trial' && $subscription->trial_ends_at && $now->isAfter($subscription->trial_ends_at)) {
             return response()->json([
                 'message' => 'Your trial has ended. Please subscribe to continue.',
-                'code'    => 'TRIAL_EXPIRED',
+                'code' => 'TRIAL_EXPIRED',
                 'trial_ended_at' => $subscription->trial_ends_at,
             ], 402);
         }

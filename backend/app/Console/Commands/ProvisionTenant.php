@@ -49,13 +49,13 @@ class ProvisionTenant extends Command
         // 2. Grant the DB user access to the new database
         $dbUser = env('DB_USERNAME');
         $dbPass = env('DB_PASSWORD');
-        $host   = '%';
+        $host = '%';
         DB::statement("GRANT ALL PRIVILEGES ON `{$dbName}`.* TO '{$dbUser}'@'{$host}'");
         DB::statement('FLUSH PRIVILEGES');
 
         // 3. Update school record
         $school->update([
-            'database'       => $dbName,
+            'database' => $dbName,
             'is_provisioned' => true,
         ]);
 
@@ -65,7 +65,7 @@ class ProvisionTenant extends Command
         // 5. Run tenant migrations
         $this->line('  Running tenant migrations...');
         $exitCode = $this->call('migrate', [
-            '--path'  => 'database/migrations/tenant',
+            '--path' => 'database/migrations/tenant',
             '--force' => true,
         ]);
 
@@ -85,14 +85,14 @@ class ProvisionTenant extends Command
         Subscription::updateOrCreate(
             ['school_id' => $school->id],
             [
-                'plan'          => 'trial',
-                'status'        => 'trial',
+                'plan' => 'trial',
+                'status' => 'trial',
                 'trial_ends_at' => now()->addDays((int) $this->option('trial-days')),
             ]
         );
 
         $this->newLine();
-        $this->info("✔ Tenant provisioned successfully!");
+        $this->info('✔ Tenant provisioned successfully!');
         $this->table(
             ['Field', 'Value'],
             [

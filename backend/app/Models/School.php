@@ -36,10 +36,10 @@ class School extends Model
     ];
 
     protected $casts = [
-        'is_active'      => 'boolean',
+        'is_active' => 'boolean',
         'is_provisioned' => 'boolean',
-        'settings'       => 'array',
-        'level'          => SchoolLevel::class,
+        'settings' => 'array',
+        'level' => SchoolLevel::class,
     ];
 
     public function academicYears(): HasMany
