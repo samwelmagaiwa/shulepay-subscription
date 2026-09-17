@@ -13,11 +13,13 @@ class InitializeTenancy
 {
     public function __construct(private TenancyManager $tenancy) {}
 
-    // Auth routes always pass through without tenancy so superadmin and
-    // school users can log in regardless of provisioning state.
+    // Routes that bypass tenancy entirely — auth (login from any subdomain)
+    // and superadmin (central-DB-only operations that must not switch connections).
     private const AUTH_PASSTHROUGH = [
         'api/auth/*',
         'api/2fa/*',
+        'api/superadmin/*',
+        'api/subscription/status',
     ];
 
     public function handle(Request $request, Closure $next): mixed
@@ -48,13 +50,10 @@ class InitializeTenancy
         // Make the resolved school available to controllers (e.g. SubscriptionStatusController)
         $request->attributes->set('tenant_school', $school);
 
-        // Subscription guard — skipped for the status endpoint so the frontend
-        // can always read subscription state even when the subscription is expired.
-        if (! $request->is('api/subscription/status')) {
-            $access = $this->checkSubscription($school);
-            if ($access !== null) {
-                return $access;
-            }
+        // Subscription guard
+        $access = $this->checkSubscription($school);
+        if ($access !== null) {
+            return $access;
         }
 
         $this->tenancy->initialize($school);

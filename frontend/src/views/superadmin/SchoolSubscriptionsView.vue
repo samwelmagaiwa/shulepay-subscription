@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import api from '@/services/api'
 
 const schools = ref([])
@@ -18,7 +18,14 @@ const showSuspend = ref(false)
 const suspendTarget = ref(null)
 const suspending = ref(false)
 
-onMounted(load)
+const openMenu = ref(null)
+
+function toggleMenu(id) { openMenu.value = openMenu.value === id ? null : id }
+
+function closeMenu() { openMenu.value = null }
+
+onMounted(() => { load(); document.addEventListener('click', closeMenu) })
+onUnmounted(() => { document.removeEventListener('click', closeMenu) })
 
 async function load() {
   loading.value = true
@@ -224,20 +231,34 @@ async function unsuspend(school) {
             <td>{{ fmtAmount(school.subscription?.amount_cents) }}</td>
             <td class="ref-cell">{{ school.subscription?.payment_reference ?? '—' }}</td>
             <td>
-              <div class="action-btns">
-                <button class="btn-activate" @click="openActivate(school)">
-                  {{ resolveStatus(school) === 'active' ? 'Ongeza Muda' : 'Washa' }}
+              <div class="dropdown-wrap" @click.stop>
+                <button class="dots-btn" @click="toggleMenu(school.id)">
+                  <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
+                    <circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/>
+                  </svg>
                 </button>
-                <button
-                  v-if="resolveStatus(school) !== 'suspended' && school.subscription"
-                  class="btn-suspend"
-                  @click="openSuspend(school)"
-                >Simamisha</button>
-                <button
-                  v-if="resolveStatus(school) === 'suspended'"
-                  class="btn-unsuspend"
-                  @click="unsuspend(school)"
-                >Rudisha</button>
+                <div v-if="openMenu === school.id" class="dropdown-menu">
+                  <button class="menu-item menu-item--activate" @click="openActivate(school); openMenu = null">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M10 3v14M3 10h14"/></svg>
+                    {{ resolveStatus(school) === 'active' ? 'Ongeza Muda' : 'Washa Subscription' }}
+                  </button>
+                  <button
+                    v-if="resolveStatus(school) !== 'suspended' && school.subscription"
+                    class="menu-item menu-item--suspend"
+                    @click="openSuspend(school); openMenu = null"
+                  >
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="5" y="3" width="3" height="14" rx="1"/><rect x="12" y="3" width="3" height="14" rx="1"/></svg>
+                    Simamisha
+                  </button>
+                  <button
+                    v-if="resolveStatus(school) === 'suspended'"
+                    class="menu-item menu-item--unsuspend"
+                    @click="unsuspend(school); openMenu = null"
+                  >
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5,3 15,10 5,17"/></svg>
+                    Rudisha
+                  </button>
+                </div>
               </div>
             </td>
           </tr>
@@ -648,4 +669,55 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .error-msg { color: #dc2626; font-size: 0.85rem; margin: 0.25rem 0; }
+
+/* ── Three-dots dropdown ── */
+.dropdown-wrap { position: relative; display: inline-block; }
+
+.dots-btn {
+  background: none;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 0.3rem 0.45rem;
+  cursor: pointer;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  transition: background 0.1s, border-color 0.1s;
+}
+.dots-btn:hover { background: #f3f4f6; border-color: #d1d5db; color: #374151; }
+
+.dropdown-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  min-width: 180px;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.65rem 1rem;
+  background: none;
+  border: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s;
+}
+.menu-item:hover { background: #f9fafb; }
+.menu-item--activate { color: #1d4ed8; }
+.menu-item--activate:hover { background: #eff6ff; }
+.menu-item--suspend { color: #7c3aed; }
+.menu-item--suspend:hover { background: #f5f3ff; }
+.menu-item--unsuspend { color: #15803d; }
+.menu-item--unsuspend:hover { background: #f0fdf4; }
 </style>
