@@ -54,7 +54,9 @@ function switchSchool(id) {
     const school = schoolStore.schools.find(s => s.id === id)
     if (school?.slug) {
       const host = window.location.host
-      const baseDomain = host.includes('.') ? host.split('.').slice(-2).join('.') : host
+      // Strip the first subdomain to get the base domain
+      // e.g. stmarys.shulepay.nexoryatech.com → shulepay.nexoryatech.com
+      const baseDomain = host.split('.').slice(1).join('.')
       window.location.href = `${window.location.protocol}//${school.slug}.${baseDomain}/dashibodi`
       return
     }
