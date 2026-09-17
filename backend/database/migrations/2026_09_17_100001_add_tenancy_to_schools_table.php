@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::table('schools', function (Blueprint $table) {
             // Name of the tenant database provisioned for this school.
             // NULL until the school has been provisioned.
-            $table->string('database')->nullable()->unique()->after('slug');
+            $table->string('database', 100)->nullable()->unique()->after('slug');
             $table->boolean('is_provisioned')->default(false)->after('database');
         });
     }

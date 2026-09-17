@@ -36,14 +36,14 @@ export default defineConfig(() => {
       port: 3000,
       proxy: {
         '/api': {
-          target: 'http://localhost:80',
+          target: 'https://shulepay.nexoryatech.com',
           changeOrigin: true,
-          secure: false,
+          secure: true,
         },
         '/storage': {
-          target: 'http://localhost:80',
+          target: 'https://shulepay.nexoryatech.com',
           changeOrigin: true,
-          secure: false,
+          secure: true,
         },
       },
     },
