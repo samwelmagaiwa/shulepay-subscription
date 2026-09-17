@@ -4,7 +4,15 @@ import api from '@/services/api'
 
 const status = ref(null)
 
+function isSuperAdmin() {
+  try {
+    const user = JSON.parse(localStorage.getItem('shulepay_user') || 'null')
+    return user?.role === 'superadmin'
+  } catch { return false }
+}
+
 onMounted(async () => {
+  if (isSuperAdmin()) return
   try {
     const res = await api.get('/subscription/status')
     status.value = res.data
