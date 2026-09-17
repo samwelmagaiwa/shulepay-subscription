@@ -49,6 +49,16 @@ const showSchoolSwitcher = computed(
 )
 
 function switchSchool(id) {
+  // Superadmin: redirect to the school's subdomain so API calls hit the right tenant
+  if (auth.isSuperAdmin) {
+    const school = schoolStore.schools.find(s => s.id === id)
+    if (school?.slug) {
+      const host = window.location.host
+      const baseDomain = host.includes('.') ? host.split('.').slice(-2).join('.') : host
+      window.location.href = `${window.location.protocol}//${school.slug}.${baseDomain}/dashibodi`
+      return
+    }
+  }
   schoolStore.setActive(id)   // branding watcher fires automatically
   dashboard.fetchStats()
 }

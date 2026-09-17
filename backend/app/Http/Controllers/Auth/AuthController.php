@@ -38,7 +38,7 @@ class AuthController extends Controller
     {
         $schools = School::where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'level', 'settings']);
+            ->get(['id', 'name', 'slug', 'level', 'settings']);
 
         return response()->json($schools->map(function ($school) {
             $branding = ($school->settings ?? [])['branding'] ?? [];
@@ -50,6 +50,7 @@ class AuthController extends Controller
             return [
                 'id' => $school->id,
                 'name' => $school->name,
+                'slug' => $school->slug,
                 'level' => $school->level instanceof \BackedEnum ? $school->level->value : $school->level,
                 'branding' => [
                     'app_name' => $branding['app_name'] ?? $school->name,
