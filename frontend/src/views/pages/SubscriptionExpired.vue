@@ -1,39 +1,82 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const code = computed(() => route.query.code || 'EXPIRED')
+const visible = ref(false)
 
-const messages = {
+onMounted(() => { setTimeout(() => { visible.value = true }, 50) })
+
+const configs = {
   TRIAL_EXPIRED: {
     title: 'Trial Imekwisha',
-    body: 'Kipindi cha majaribio (trial) kimekwisha. Wasiliana nasi kulipa na kuendelea kutumia ShulePay.',
-    icon: '⏳',
+    subtitle: 'Kipindi cha majaribio kimekwisha',
+    body: 'Asante kwa kutumia ShulePay! Ili kuendelea kufurahia huduma zetu bila kikwazo, wasiliana nasi kufanya malipo na kuanzisha subscription yako.',
+    accentColor: '#f59e0b',
+    glowColor: 'rgba(245,158,11,0.15)',
+    badgeColor: 'rgba(245,158,11,0.15)',
+    badgeBorder: 'rgba(245,158,11,0.3)',
+    badgeText: '#fbbf24',
+    svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+    </svg>`,
   },
   EXPIRED: {
     title: 'Subscription Imekwisha',
-    body: 'Subscription yako imekwisha. Lipa sasa ili kufungua tena akaunti yako.',
-    icon: '📅',
+    subtitle: 'Muda wa uanachama umemalizika',
+    body: 'Subscription yako imekwisha. Data yako ipo salama. Lipa sasa ili ufungue tena akaunti yako na kuendelea bila usumbufu.',
+    accentColor: '#ef4444',
+    glowColor: 'rgba(239,68,68,0.15)',
+    badgeColor: 'rgba(239,68,68,0.15)',
+    badgeBorder: 'rgba(239,68,68,0.3)',
+    badgeText: '#f87171',
+    svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>`,
   },
   GRACE_EXPIRED: {
     title: 'Muda wa Neema Umekwisha',
-    body: 'Muda wa neema umekwisha. Tafadhali lipa haraka ili kuendelea.',
-    icon: '⚠️',
+    subtitle: 'Grace period imemalizika',
+    body: 'Muda wa neema wako umekwisha. Tafadhali lipa haraka ili data yako iendelee kuwa salama na upatikane tena.',
+    accentColor: '#f97316',
+    glowColor: 'rgba(249,115,22,0.15)',
+    badgeColor: 'rgba(249,115,22,0.15)',
+    badgeBorder: 'rgba(249,115,22,0.3)',
+    badgeText: '#fb923c',
+    svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>`,
   },
   SUSPENDED: {
     title: 'Akaunti Imesimamishwa',
-    body: 'Akaunti yako imesimamishwa. Wasiliana na msaada wa ShulePay.',
-    icon: '🔒',
+    subtitle: 'Upatikanaji umezuiwa kwa muda',
+    body: 'Akaunti yako imesimamishwa. Data yako iko salama. Wasiliana na timu ya ShulePay mara moja ili kutatua suala hili.',
+    accentColor: '#8b5cf6',
+    glowColor: 'rgba(139,92,246,0.15)',
+    badgeColor: 'rgba(139,92,246,0.15)',
+    badgeBorder: 'rgba(139,92,246,0.3)',
+    badgeText: '#a78bfa',
+    svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
+    </svg>`,
   },
   NO_SUBSCRIPTION: {
     title: 'Hakuna Subscription',
-    body: 'Shule hii haijasajiliwa kwenye subscription. Wasiliana na msaada wa ShulePay.',
-    icon: '📋',
+    subtitle: 'Shule haijasajiliwa',
+    body: 'Shule hii haijasajiliwa kwenye ShulePay. Wasiliana na msaada wetu ili kuanzisha akaunti yako na kupata huduma zetu zote.',
+    accentColor: '#06b6d4',
+    glowColor: 'rgba(6,182,212,0.15)',
+    badgeColor: 'rgba(6,182,212,0.15)',
+    badgeBorder: 'rgba(6,182,212,0.3)',
+    badgeText: '#22d3ee',
+    svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+    </svg>`,
   },
 }
 
-const info = computed(() => messages[code.value] || messages.EXPIRED)
+const info = computed(() => configs[code.value] || configs.EXPIRED)
 
 function logout() {
   localStorage.removeItem('shulepay_token')
@@ -43,118 +86,341 @@ function logout() {
 </script>
 
 <template>
-  <div class="expired-wall">
-    <div class="card">
-      <div class="icon">{{ info.icon }}</div>
-      <h1>{{ info.title }}</h1>
-      <p class="body-text">{{ info.body }}</p>
-
-      <div class="contact-block">
-        <p class="contact-label">Wasiliana nasi:</p>
-        <a href="tel:+255700000000" class="contact-link">
-          📞 +255 700 000 000
-        </a>
-        <a href="https://wa.me/255700000000" target="_blank" class="contact-link whatsapp">
-          💬 WhatsApp: +255 700 000 000
-        </a>
-      </div>
-
-      <p class="data-safe">
-        🔐 Data yako iko salama — itafunguliwa mara tu malipo yatakapothibitishwa.
-      </p>
-
-      <button class="btn-logout" @click="logout">Toka (Logout)</button>
+  <div class="wall-root">
+    <!-- Animated background -->
+    <div class="bg-layer">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wsky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#080c14"/>
+            <stop offset="100%" stop-color="#0d1929"/>
+          </linearGradient>
+          <radialGradient id="wglow" cx="50%" cy="40%" r="55%">
+            <stop offset="0%" :stop-color="info.accentColor" stop-opacity="0.08"/>
+            <stop offset="100%" stop-color="transparent" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1440" height="900" fill="url(#wsky)"/>
+        <rect width="1440" height="900" fill="url(#wglow)"/>
+        <!-- Grid lines -->
+        <line x1="0" y1="180" x2="1440" y2="180" stroke="white" stroke-opacity="0.02" stroke-width="1"/>
+        <line x1="0" y1="360" x2="1440" y2="360" stroke="white" stroke-opacity="0.02" stroke-width="1"/>
+        <line x1="0" y1="540" x2="1440" y2="540" stroke="white" stroke-opacity="0.02" stroke-width="1"/>
+        <line x1="0" y1="720" x2="1440" y2="720" stroke="white" stroke-opacity="0.02" stroke-width="1"/>
+        <line x1="240" y1="0" x2="240" y2="900" stroke="white" stroke-opacity="0.02" stroke-width="1"/>
+        <line x1="480" y1="0" x2="480" y2="900" stroke="white" stroke-opacity="0.02" stroke-width="1"/>
+        <line x1="720" y1="0" x2="720" y2="900" stroke="white" stroke-opacity="0.02" stroke-width="1"/>
+        <line x1="960" y1="0" x2="960" y2="900" stroke="white" stroke-opacity="0.02" stroke-width="1"/>
+        <line x1="1200" y1="0" x2="1200" y2="900" stroke="white" stroke-opacity="0.02" stroke-width="1"/>
+        <!-- Scattered stars -->
+        <circle cx="100" cy="80" r="1.5" fill="white" opacity="0.4"/>
+        <circle cx="320" cy="50" r="1" fill="white" opacity="0.3"/>
+        <circle cx="580" cy="120" r="1.5" fill="white" opacity="0.5"/>
+        <circle cx="870" cy="40" r="1" fill="white" opacity="0.3"/>
+        <circle cx="1100" cy="90" r="1.5" fill="white" opacity="0.4"/>
+        <circle cx="1380" cy="60" r="1" fill="white" opacity="0.3"/>
+        <circle cx="200" cy="200" r="1" fill="white" opacity="0.2"/>
+        <circle cx="1250" cy="150" r="1" fill="white" opacity="0.2"/>
+        <circle cx="720" cy="60" r="2" fill="white" opacity="0.3"/>
+      </svg>
     </div>
+    <div class="bg-overlay"/>
+
+    <!-- Card -->
+    <transition name="slide-up">
+      <div v-if="visible" class="card-wrapper">
+        <div class="glass-card" :style="{ '--accent': info.accentColor, '--glow': info.glowColor }">
+
+          <!-- Top accent bar -->
+          <div class="accent-bar"/>
+
+          <!-- Icon circle -->
+          <div class="icon-ring">
+            <div class="icon-inner" v-html="info.svgIcon"/>
+          </div>
+
+          <!-- Badge -->
+          <div class="status-badge" :style="{ background: info.badgeColor, border: `1px solid ${info.badgeBorder}`, color: info.badgeText }">
+            {{ info.subtitle }}
+          </div>
+
+          <!-- Title & body -->
+          <h1 class="card-title">{{ info.title }}</h1>
+          <p class="card-body">{{ info.body }}</p>
+
+          <!-- Divider -->
+          <div class="divider"/>
+
+          <!-- Contact block -->
+          <p class="contact-label">WASILIANA NASI:</p>
+          <div class="contact-row">
+            <a href="tel:+255700000000" class="contact-btn phone">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.09 9.81a19.79 19.79 0 01-3.07-8.67A2 2 0 012 .9h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
+              </svg>
+              +255 700 000 000
+            </a>
+            <a href="https://wa.me/255700000000" target="_blank" rel="noopener" class="contact-btn whatsapp">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                <path d="M11.948 0C5.354 0 0 5.354 0 11.948c0 2.083.543 4.037 1.49 5.733L.055 23.4a.5.5 0 00.613.613l5.719-1.435a11.895 11.895 0 005.561 1.37C18.542 23.948 24 18.594 24 12c0-6.594-5.354-12-12.052-12zm0 21.948a9.9 9.9 0 01-5.078-1.397l-.363-.216-3.765.944.96-3.765-.235-.375A9.9 9.9 0 012 11.948C2 6.457 6.457 2 11.948 2 17.543 2 22 6.457 22 12c0 5.493-4.457 9.948-10.052 9.948z"/>
+              </svg>
+              WhatsApp
+            </a>
+          </div>
+
+          <!-- Data safety note -->
+          <div class="safety-note">
+            <svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Data yako iko salama — itafunguliwa mara tu malipo yatakapothibitishwa
+          </div>
+
+          <!-- Logout -->
+          <button class="logout-btn" @click="logout">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            Toka (Logout)
+          </button>
+
+          <!-- Footer -->
+          <p class="card-footer">&copy; {{ new Date().getFullYear() }} ShulePay — nexoryaTECH</p>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <style scoped>
-.expired-wall {
+.wall-root {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0f172a;
-  padding: 1rem;
+  position: relative;
+  overflow: hidden;
+  background: #080c14;
+  padding: 1.5rem;
 }
 
-.card {
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 16px;
-  padding: 2.5rem 2rem;
-  max-width: 480px;
+/* ── Background ── */
+.bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.bg-layer svg { width: 100%; height: 100%; }
+
+.bg-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(135deg, rgba(8,12,20,.7) 0%, rgba(13,25,41,.6) 100%);
+}
+
+/* ── Card ── */
+.card-wrapper {
+  position: relative;
+  z-index: 10;
   width: 100%;
-  text-align: center;
-  color: #e2e8f0;
+  max-width: 480px;
 }
 
-.icon {
-  font-size: 3rem;
+.glass-card {
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 24px;
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 0 0 2rem;
+  box-shadow:
+    0 30px 60px rgba(0,0,0,0.5),
+    0 0 0 1px rgba(255,255,255,0.04) inset,
+    0 1px 0 rgba(255,255,255,0.08) inset;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* ── Accent bar ── */
+.accent-bar {
+  height: 4px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  margin-bottom: 2rem;
+}
+
+/* ── Icon ── */
+.icon-ring {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--glow);
+  border: 1.5px solid rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.25rem;
+  box-shadow: 0 0 32px var(--glow);
+}
+.icon-inner {
+  color: var(--accent);
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon-inner :deep(svg) { width: 36px; height: 36px; }
+
+/* ── Badge ── */
+.status-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
   margin-bottom: 1rem;
 }
 
-h1 {
-  font-size: 1.5rem;
+/* ── Text ── */
+.card-title {
+  font-size: 1.65rem;
   font-weight: 700;
-  margin: 0 0 0.75rem;
   color: #f1f5f9;
+  margin: 0 1.5rem 0.75rem;
+  line-height: 1.2;
+}
+.card-body {
+  font-size: 0.92rem;
+  color: rgba(255,255,255,0.55);
+  line-height: 1.65;
+  margin: 0 2rem 1.5rem;
 }
 
-.body-text {
-  color: #94a3b8;
-  line-height: 1.6;
-  margin-bottom: 1.5rem;
+/* ── Divider ── */
+.divider {
+  height: 1px;
+  background: rgba(255,255,255,0.07);
+  margin: 0 2rem 1.5rem;
 }
 
-.contact-block {
-  background: #0f172a;
-  border-radius: 10px;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.25rem;
-}
-
+/* ── Contact ── */
 .contact-label {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #64748b;
-  margin-bottom: 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(255,255,255,0.3);
+  margin-bottom: 0.85rem;
 }
 
-.contact-link {
-  display: block;
-  color: #38bdf8;
-  text-decoration: none;
+.contact-row {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 0 1.5rem 1.5rem;
+}
+
+.contact-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
   font-weight: 600;
-  margin: 0.35rem 0;
-  font-size: 1rem;
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+  border: 1px solid transparent;
+}
+.contact-btn:hover { transform: translateY(-2px); }
+
+.contact-btn.phone {
+  background: rgba(56,189,248,0.12);
+  border-color: rgba(56,189,248,0.25);
+  color: #38bdf8;
+}
+.contact-btn.phone:hover {
+  background: rgba(56,189,248,0.2);
+  box-shadow: 0 6px 20px rgba(56,189,248,0.2);
 }
 
-.contact-link.whatsapp {
+.contact-btn.whatsapp {
+  background: rgba(74,222,128,0.12);
+  border-color: rgba(74,222,128,0.25);
   color: #4ade80;
 }
-
-.data-safe {
-  font-size: 0.8rem;
-  color: #64748b;
-  margin: 1rem 0;
+.contact-btn.whatsapp:hover {
+  background: rgba(74,222,128,0.2);
+  box-shadow: 0 6px 20px rgba(74,222,128,0.2);
 }
 
-.btn-logout {
+.btn-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* ── Safety note ── */
+.safety-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.35);
+  margin: 0 1.5rem 1.75rem;
+  line-height: 1.4;
+  background: rgba(255,255,255,0.04);
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.safety-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: rgba(255,255,255,0.4);
+}
+
+/* ── Logout ── */
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   background: transparent;
-  border: 1px solid #475569;
-  color: #94a3b8;
-  padding: 0.5rem 1.25rem;
-  border-radius: 8px;
-  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.4);
+  padding: 0.65rem 1.5rem;
+  border-radius: 12px;
   font-size: 0.875rem;
-  margin-top: 0.5rem;
-  transition: all 0.15s;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+  margin-bottom: 1.5rem;
+}
+.logout-btn:hover {
+  border-color: rgba(239,68,68,0.5);
+  color: #f87171;
+  background: rgba(239,68,68,0.08);
 }
 
-.btn-logout:hover {
-  border-color: #ef4444;
-  color: #ef4444;
+/* ── Footer ── */
+.card-footer {
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.2);
+  margin: 0;
+}
+
+/* ── Transition ── */
+.slide-up-enter-active { transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.slide-up-enter-from  { opacity: 0; transform: translateY(24px); }
+
+@media (max-width: 520px) {
+  .card-title { font-size: 1.35rem; }
+  .contact-row { flex-direction: column; align-items: center; }
+  .contact-btn { width: 100%; justify-content: center; }
 }
 </style>
