@@ -3,6 +3,7 @@ import { CContainer } from '@coreui/vue'
 import AppFooter from '@/components/AppFooter.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import SessionTimeoutModal from '@/components/SessionTimeoutModal.vue'
+import TrialBanner from '@/components/TrialBanner.vue'
 import { useIdleSession } from '@/composables/useIdleSession'
 import { useSchoolStore } from '@/stores/school'
 
@@ -25,6 +26,7 @@ const schoolStore = useSchoolStore()
 
 <template>
   <div class="wrapper d-flex flex-column min-vh-100">
+    <TrialBanner />
     <AppHeader />
     <div class="body flex-grow-1">
       <CContainer class="dashboard-shell px-2 px-lg-3" fluid>

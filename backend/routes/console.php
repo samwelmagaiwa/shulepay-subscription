@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\SendPromiseReminders;
+use App\Console\Commands\SendSubscriptionReminders;
 use App\Console\Commands\SendWeeklyReport;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -14,6 +15,12 @@ Artisan::command('inspire', function () {
 // Day-before: guardian SMS. On-the-day: accountant SMS.
 Schedule::command(SendPromiseReminders::class)
     ->dailyAt('07:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
+// Subscription reminders — 7 / 3 / 1 day before expiry, and on-the-day expired
+Schedule::command(SendSubscriptionReminders::class)
+    ->dailyAt('08:00')
     ->withoutOverlapping()
     ->runInBackground();
 

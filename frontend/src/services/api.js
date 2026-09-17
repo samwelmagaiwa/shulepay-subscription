@@ -30,16 +30,28 @@ api.interceptors.request.use(config => {
 api.interceptors.response.use(
   res => res,
   err => {
-    // Only force-logout on 401 if this was an authenticated request
-    if (err.response?.status === 401) {
+    const status = err.response?.status
+
+    // Force-logout on 401 if this was an authenticated request
+    if (status === 401) {
       const hadToken = !!localStorage.getItem('shulepay_token')
       localStorage.removeItem('shulepay_token')
       localStorage.removeItem('shulepay_user')
-      // Avoid redirect loop if already on login
       if (hadToken && !window.location.pathname.includes('/login')) {
         window.location.href = '/login'
       }
     }
+
+    // Subscription gate — redirect to expired wall for any 402 from the tenant
+    if (status === 402) {
+      const code = err.response?.data?.code
+      const subCodes = ['NO_SUBSCRIPTION', 'SUSPENDED', 'GRACE_EXPIRED', 'EXPIRED', 'TRIAL_EXPIRED']
+      if (subCodes.includes(code) && !window.location.pathname.includes('/subscription-expired')) {
+        // Pass the code so the wall page knows what message to show
+        window.location.href = `/subscription-expired?code=${code}`
+      }
+    }
+
     return Promise.reject(err)
   }
 )

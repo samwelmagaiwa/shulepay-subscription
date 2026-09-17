@@ -33,10 +33,16 @@ class InitializeTenancy
             ], 404);
         }
 
-        // Subscription guard
-        $access = $this->checkSubscription($school);
-        if ($access !== null) {
-            return $access;
+        // Make the resolved school available to controllers (e.g. SubscriptionStatusController)
+        $request->attributes->set('tenant_school', $school);
+
+        // Subscription guard — skipped for the status endpoint so the frontend
+        // can always read subscription state even when the subscription is expired.
+        if (! $request->is('api/subscription/status')) {
+            $access = $this->checkSubscription($school);
+            if ($access !== null) {
+                return $access;
+            }
         }
 
         $this->tenancy->initialize($school);

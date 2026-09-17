@@ -52,11 +52,17 @@ use App\Http\Controllers\Shared\SchoolController;
 use App\Http\Controllers\Shared\TermController;
 use App\Http\Controllers\Shared\UserSettingsController;
 use App\Http\Controllers\Sms\SmsController;
+use App\Http\Controllers\SubscriptionStatusController;
 use App\Http\Controllers\Superadmin\RolePermissionController;
 use App\Http\Controllers\Superadmin\SchoolProvisionController;
+use App\Http\Controllers\Superadmin\SubscriptionController;
 use App\Http\Controllers\Superadmin\SuperadminUserController;
 use App\Http\Controllers\Transport\TransportController;
 use Illuminate\Support\Facades\Route;
+
+// ── Subscription status (tenant-only, exempt from subscription block) ─────────
+Route::get('/subscription/status', [SubscriptionStatusController::class, 'show'])
+    ->middleware('auth:sanctum');
 
 // ── Public ────────────────────────────────────────────────────
 Route::get('/auth/schools', [AuthController::class, 'schools']);
@@ -400,6 +406,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('schools/{school}/provision', [SchoolProvisionController::class, 'store']);
         Route::post('schools/{school}/provision/sync', [SchoolProvisionController::class, 'storeSync']);
         Route::delete('schools/{school}/provision', [SchoolProvisionController::class, 'destroy']);
+
+        // Subscription management
+        Route::get('subscriptions', [SubscriptionController::class, 'index']);
+        Route::post('schools/{school}/subscription/activate', [SubscriptionController::class, 'activate']);
+        Route::post('schools/{school}/subscription/suspend', [SubscriptionController::class, 'suspend']);
+        Route::post('schools/{school}/subscription/unsuspend', [SubscriptionController::class, 'unsuspend']);
 
         // User management
         Route::get('users', [SuperadminUserController::class, 'index']);

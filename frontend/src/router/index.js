@@ -7,6 +7,11 @@ const routes = [
     component: () => import('@/views/pages/Login.vue'),
   },
   {
+    path: '/subscription-expired',
+    name: 'SubscriptionExpired',
+    component: () => import('@/views/pages/SubscriptionExpired.vue'),
+  },
+  {
     path: '/change-password',
     name: 'ChangePassword',
     component: () => import('@/views/auth/ChangePasswordView.vue'),
@@ -180,6 +185,12 @@ const routes = [
         path: 'superadmin/users',
         name: 'SuperadminUsers',
         component: () => import('@/views/superadmin/SuperadminUsersView.vue'),
+        meta: { requiresAuth: true, roles: ['superadmin'] },
+      },
+      {
+        path: 'superadmin/subscriptions',
+        name: 'SchoolSubscriptions',
+        component: () => import('@/views/superadmin/SchoolSubscriptionsView.vue'),
         meta: { requiresAuth: true, roles: ['superadmin'] },
       },
       {
