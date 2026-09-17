@@ -19,8 +19,18 @@ const suspendTarget = ref(null)
 const suspending = ref(false)
 
 const openMenu = ref(null)
+const menuPos = ref({ top: 0, left: 0 })
 
-function toggleMenu(id) { openMenu.value = openMenu.value === id ? null : id }
+function toggleMenu(id, event) {
+  if (openMenu.value === id) { openMenu.value = null; return }
+  const btn = event.currentTarget
+  const rect = btn.getBoundingClientRect()
+  menuPos.value = {
+    top: rect.bottom + window.scrollY + 4,
+    left: rect.right + window.scrollX - 180,
+  }
+  openMenu.value = id
+}
 
 function closeMenu() { openMenu.value = null }
 
@@ -231,40 +241,51 @@ async function unsuspend(school) {
             <td>{{ fmtAmount(school.subscription?.amount_cents) }}</td>
             <td class="ref-cell">{{ school.subscription?.payment_reference ?? '—' }}</td>
             <td>
-              <div class="dropdown-wrap" @click.stop>
-                <button class="dots-btn" @click="toggleMenu(school.id)">
-                  <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
-                    <circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/>
-                  </svg>
-                </button>
-                <div v-if="openMenu === school.id" class="dropdown-menu">
-                  <button class="menu-item menu-item--activate" @click="openActivate(school); openMenu = null">
-                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M10 3v14M3 10h14"/></svg>
-                    {{ resolveStatus(school) === 'active' ? 'Ongeza Muda' : 'Washa Subscription' }}
-                  </button>
-                  <button
-                    v-if="resolveStatus(school) !== 'suspended' && school.subscription"
-                    class="menu-item menu-item--suspend"
-                    @click="openSuspend(school); openMenu = null"
-                  >
-                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="5" y="3" width="3" height="14" rx="1"/><rect x="12" y="3" width="3" height="14" rx="1"/></svg>
-                    Simamisha
-                  </button>
-                  <button
-                    v-if="resolveStatus(school) === 'suspended'"
-                    class="menu-item menu-item--unsuspend"
-                    @click="unsuspend(school); openMenu = null"
-                  >
-                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5,3 15,10 5,17"/></svg>
-                    Rudisha
-                  </button>
-                </div>
-              </div>
+              <button class="dots-btn" @click.stop="toggleMenu(school.id, $event)">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
+                  <circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/>
+                </svg>
+              </button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <!-- Global floating dropdown — rendered at body level to escape overflow:hidden -->
+    <Teleport to="body">
+      <div
+        v-if="openMenu !== null"
+        class="floating-menu"
+        :style="{ top: menuPos.top + 'px', left: menuPos.left + 'px' }"
+        @click.stop
+      >
+        <template v-for="school in filtered" :key="school.id">
+          <template v-if="openMenu === school.id">
+            <button class="menu-item menu-item--activate" @click="openActivate(school); closeMenu()">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M10 3v14M3 10h14"/></svg>
+              {{ resolveStatus(school) === 'active' ? 'Ongeza Muda' : 'Washa Subscription' }}
+            </button>
+            <button
+              v-if="resolveStatus(school) !== 'suspended' && school.subscription"
+              class="menu-item menu-item--suspend"
+              @click="openSuspend(school); closeMenu()"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="5" y="3" width="3" height="14" rx="1"/><rect x="12" y="3" width="3" height="14" rx="1"/></svg>
+              Simamisha
+            </button>
+            <button
+              v-if="resolveStatus(school) === 'suspended'"
+              class="menu-item menu-item--unsuspend"
+              @click="unsuspend(school); closeMenu()"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5,3 15,10 5,17"/></svg>
+              Rudisha
+            </button>
+          </template>
+        </template>
+      </div>
+    </Teleport>
 
     <!-- Activate Modal -->
     <Teleport to="body">
@@ -670,9 +691,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 
 .error-msg { color: #dc2626; font-size: 0.85rem; margin: 0.25rem 0; }
 
-/* ── Three-dots dropdown ── */
-.dropdown-wrap { position: relative; display: inline-block; }
-
+/* ── Three-dots button ── */
 .dots-btn {
   background: none;
   border: 1px solid #e5e7eb;
@@ -686,16 +705,15 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 }
 .dots-btn:hover { background: #f3f4f6; border-color: #d1d5db; color: #374151; }
 
-.dropdown-menu {
+/* ── Floating menu (Teleported to body, position:fixed) ── */
+.floating-menu {
   position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
   background: #fff;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-  min-width: 180px;
-  z-index: 100;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.14);
+  min-width: 190px;
+  z-index: 99999;
   overflow: hidden;
 }
 
@@ -704,7 +722,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
   align-items: center;
   gap: 0.6rem;
   width: 100%;
-  padding: 0.65rem 1rem;
+  padding: 0.7rem 1rem;
   background: none;
   border: none;
   font-size: 0.875rem;
@@ -712,8 +730,9 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
   cursor: pointer;
   text-align: left;
   transition: background 0.1s;
+  white-space: nowrap;
 }
-.menu-item:hover { background: #f9fafb; }
+.menu-item + .menu-item { border-top: 1px solid #f3f4f6; }
 .menu-item--activate { color: #1d4ed8; }
 .menu-item--activate:hover { background: #eff6ff; }
 .menu-item--suspend { color: #7c3aed; }
