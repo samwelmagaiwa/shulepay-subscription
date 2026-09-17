@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 env:
-  BACKEND_IMAGE:  magaiwa/shulepay-demo-backend
-  FRONTEND_IMAGE: magaiwa/shulepay-demo-frontend
+  BACKEND_IMAGE:  magaiwa/shulepay-subscription-backend
+  FRONTEND_IMAGE: magaiwa/shulepay-subscription-frontend
 
 # ══════════════════════════════════════════════════════════════════════════════
 # JOB 1 — BACKEND CHECKS (lint + tests)
