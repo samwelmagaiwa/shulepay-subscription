@@ -10,11 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Provisions a tenant database for a school:
- *   1. Creates an isolated MySQL database
- *   2. Grants the application user access to it
- *   3. Runs tenant-scoped migrations
- *   4. Seeds default roles and permissions
- *   5. Creates a trial subscription in the central database
+ *   1. Creates an isolated MySQL database (app user has wildcard tenant_% grant)
+ *   2. Runs tenant-scoped migrations
+ *   3. Seeds default roles and permissions
+ *   4. Creates a trial subscription in the central database
  *
  * Intentionally not coupled to HTTP or CLI — call from a Job, a Command, or a test.
  */
@@ -35,7 +34,6 @@ final class ProvisionSchool
 
         DB::transaction(function () use ($school, $dbName, $trialDays) {
             $this->createDatabase($dbName);
-            $this->grantAccess($dbName);
 
             $school->update([
                 'database' => $dbName,
@@ -71,14 +69,6 @@ final class ProvisionSchool
         DB::statement(
             "CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
         );
-    }
-
-    private function grantAccess(string $dbName): void
-    {
-        $user = config('database.connections.mysql.username');
-
-        DB::statement("GRANT ALL PRIVILEGES ON `{$dbName}`.* TO '{$user}'@'%'");
-        DB::statement('FLUSH PRIVILEGES');
     }
 
     private function runTenantMigrations(School $school): void
