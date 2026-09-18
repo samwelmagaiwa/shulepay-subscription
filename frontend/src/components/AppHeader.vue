@@ -54,20 +54,17 @@ function switchSchool(id) {
   const school = schoolStore.schools.find(s => s.id === id)
   if (!school?.slug) return
 
-  // Each school lives in its own tenant DB identified by subdomain.
-  // Switching school always requires a full navigation to the correct subdomain
-  // so all API calls hit the right database — for superadmin AND multi-school owners.
-  const host = window.location.host
-  const parts = host.split('.')
+  // Use hostname (no port) so split('.') is stable across localhost:3000 and production.
+  // Always strip the first segment — users are always on a school subdomain, never apex.
+  // e.g. stmarys.shulepay.nexoryatech.com → shulepay.nexoryatech.com
+  //      shule-a.localhost               → localhost
+  const { protocol, hostname, port } = window.location
+  const parts = hostname.split('.')
+  const baseDomain = parts.length >= 2 ? parts.slice(1).join('.') : hostname
+  const portSuffix = port ? `:${port}` : ''
 
-  // Determine the base domain:
-  // If currently on a school subdomain (e.g. stmarys.shulepay.nexoryatech.com)
-  // strip the first segment; if on the apex domain keep it as-is.
-  const baseDomain = parts.length > 2 ? parts.slice(1).join('.') : host
-
-  // The shared-domain cookie (set by sharedSession.js on login/save) is readable
-  // by all subdomains, so no token juggling in the URL is needed.
-  window.location.href = `${window.location.protocol}//${school.slug}.${baseDomain}/dashibodi`
+  // The shared-domain cookie carries the auth token — no URL params needed.
+  window.location.href = `${protocol}//${school.slug}.${baseDomain}${portSuffix}/dashibodi`
 }
 
 function switchLang(lang) {
