@@ -24,9 +24,9 @@ export const useSchoolStore = defineStore('school', () => {
     if (parts.length < 2) return null            // bare localhost
     const candidate = parts[0]
     if (candidate === 'www' || candidate === '') return null
-    // On the apex domain (e.g. shulepay.nexoryatech.com) the first part is
-    // "shulepay" which is not a school slug — only treat it as a slug when
-    // there are 3+ segments (subdomain.domain.tld).
+    // 2-part hostname ending in 'localhost' (e.g. stmarys.localhost) — valid subdomain
+    if (parts.length === 2 && parts[1] === 'localhost') return candidate
+    // Apex domain without subdomain (e.g. shulepay.nexoryatech.com) — no school slug
     if (parts.length < 3) return null
     return candidate
   }

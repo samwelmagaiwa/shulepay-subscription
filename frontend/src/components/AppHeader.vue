@@ -58,11 +58,20 @@ function switchSchool(id) {
   const portSuffix = port ? `:${port}` : ''
   const parts = hostname.split('.')
 
-  // Only strip the first segment if it actually matches a known school slug.
-  // This prevents stripping "shulepay" when on the apex domain shulepay.nexoryatech.com,
-  // which would produce stmarys.nexoryatech.com (missing the shulepay level).
-  const firstIsSchoolSlug = schoolStore.schools.some(s => s.slug === parts[0])
-  const baseDomain = firstIsSchoolSlug ? parts.slice(1).join('.') : hostname
+  // Always reduce to the canonical base domain by stripping ALL leading segments
+  // that match a known school slug. This prevents URL accumulation when switching
+  // from an already-doubled subdomain like stmarys.shule-b.localhost.
+  // On localhost (last part === 'localhost'), always collapse to bare 'localhost'.
+  let baseDomain
+  if (parts[parts.length - 1] === 'localhost') {
+    baseDomain = 'localhost'
+  } else {
+    let remaining = [...parts]
+    while (remaining.length > 1 && schoolStore.schools.some(s => s.slug === remaining[0])) {
+      remaining = remaining.slice(1)
+    }
+    baseDomain = remaining.join('.')
+  }
 
   window.location.href = `${protocol}//${school.slug}.${baseDomain}${portSuffix}/dashibodi`
 }
