@@ -26,9 +26,12 @@ class BrandingController extends Controller
         // Any authenticated user can READ branding for any active school.
         // Branding (name, tagline, logo) is not sensitive â€” it's displayed publicly.
         if ($request->filled('school_id')) {
-            $school = School::where('id', (int) $request->school_id)
-                ->where('is_active', true)
-                ->first();
+            $query = School::where('id', (int) $request->school_id);
+            // Superadmin can view branding for inactive schools.
+            if (! $user->hasRole('superadmin')) {
+                $query->where('is_active', true);
+            }
+            $school = $query->first();
 
             if (! $school) {
                 return response()->json(['message' => 'School not found.'], 404);
