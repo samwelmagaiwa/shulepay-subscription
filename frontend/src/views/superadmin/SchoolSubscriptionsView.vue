@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
+
+const { t } = useI18n()
 
 const schools = ref([])
 const loading = ref(false)
@@ -45,7 +48,7 @@ async function load() {
     const res = await api.get('/superadmin/subscriptions')
     schools.value = res.data.data
   } catch (e) {
-    error.value = e.response?.data?.message || 'Imeshindwa kupakua data.'
+    error.value = e.response?.data?.message || t('subscriptions.loadErr')
   } finally {
     loading.value = false
   }
@@ -75,8 +78,13 @@ function resolveStatus(school) {
 
 function statusLabel(school) {
   const map = {
-    none: 'Haijasajiliwa', trial: 'Trial', trial_expired: 'Trial Imekwisha',
-    active: 'Active', grace: 'Grace Period', expired: 'Imekwisha', suspended: 'Imesimamishwa',
+    none: t('subscriptions.statuses.none'),
+    trial: t('subscriptions.statuses.trial'),
+    trial_expired: t('subscriptions.statuses.trial_expired'),
+    active: t('subscriptions.statuses.active'),
+    grace: t('subscriptions.statuses.grace'),
+    expired: t('subscriptions.statuses.expired'),
+    suspended: t('subscriptions.statuses.suspended'),
   }
   return map[resolveStatus(school)] || resolveStatus(school)
 }
@@ -174,23 +182,23 @@ async function confirmUnsuspend() {
           <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="8.5" cy="8.5" r="5.5"/><path d="M15 15l-3-3"/>
           </svg>
-          <input v-model="search" placeholder="Tafuta shule…" class="search-input" />
+          <input v-model="search" :placeholder="t('subscriptions.searchPlaceholder')" class="search-input" />
         </div>
         <select v-model="filterStatus" class="filter-select">
-          <option value="">Hali zote</option>
-          <option value="active">Active</option>
-          <option value="trial">Trial</option>
-          <option value="expired">Imekwisha</option>
-          <option value="trial_expired">Trial Imekwisha</option>
-          <option value="suspended">Imesimamishwa</option>
-          <option value="none">Haijasajiliwa</option>
+          <option value="">{{ t('subscriptions.allStatuses') }}</option>
+          <option value="active">{{ t('subscriptions.statuses.active') }}</option>
+          <option value="trial">{{ t('subscriptions.statuses.trial') }}</option>
+          <option value="expired">{{ t('subscriptions.statuses.expired') }}</option>
+          <option value="trial_expired">{{ t('subscriptions.statuses.trial_expired') }}</option>
+          <option value="suspended">{{ t('subscriptions.statuses.suspended') }}</option>
+          <option value="none">{{ t('subscriptions.statuses.none') }}</option>
         </select>
       </div>
       <button class="btn-refresh" @click="load" :disabled="loading">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
           <path d="M4 4a8 8 0 1 1 0 12M4 4v4h4"/>
         </svg>
-        {{ loading ? 'Inapakia…' : 'Refresh' }}
+        {{ loading ? '…' : t('subscriptions.refresh') }}
       </button>
     </div>
 
@@ -200,19 +208,19 @@ async function confirmUnsuspend() {
     <div class="stat-row">
       <div class="stat-card">
         <span class="stat-num">{{ schools.length }}</span>
-        <span class="stat-label">Shule Zote</span>
+        <span class="stat-label">{{ t('subscriptions.stats.total') }}</span>
       </div>
       <div class="stat-card stat-card--green">
         <span class="stat-num">{{ schools.filter(s => resolveStatus(s) === 'active').length }}</span>
-        <span class="stat-label">Aktive</span>
+        <span class="stat-label">{{ t('subscriptions.stats.active') }}</span>
       </div>
       <div class="stat-card stat-card--blue">
         <span class="stat-num">{{ schools.filter(s => resolveStatus(s) === 'trial').length }}</span>
-        <span class="stat-label">Trial</span>
+        <span class="stat-label">{{ t('subscriptions.stats.trial') }}</span>
       </div>
       <div class="stat-card stat-card--red">
         <span class="stat-num">{{ schools.filter(s => ['expired','trial_expired','suspended','none'].includes(resolveStatus(s))).length }}</span>
-        <span class="stat-label">Zimekwisha / Hazijasajiliwa</span>
+        <span class="stat-label">{{ t('subscriptions.stats.expired') }}</span>
       </div>
     </div>
 
@@ -221,13 +229,13 @@ async function confirmUnsuspend() {
       <table>
         <thead>
           <tr>
-            <th>SHULE</th>
-            <th>HALI</th>
-            <th>PLAN</th>
-            <th>INAISHA</th>
-            <th>MALIPO YA MWISHO</th>
-            <th>REFERENCE</th>
-            <th>HATUA</th>
+            <th>{{ t('subscriptions.columns.school').toUpperCase() }}</th>
+            <th>{{ t('subscriptions.columns.status').toUpperCase() }}</th>
+            <th>{{ t('subscriptions.columns.plan').toUpperCase() }}</th>
+            <th>{{ t('subscriptions.columns.expires').toUpperCase() }}</th>
+            <th>{{ t('subscriptions.columns.lastPay').toUpperCase() }}</th>
+            <th>{{ t('subscriptions.columns.reference').toUpperCase() }}</th>
+            <th>{{ t('subscriptions.columns.actions').toUpperCase() }}</th>
           </tr>
         </thead>
         <tbody>
@@ -238,7 +246,7 @@ async function confirmUnsuspend() {
             </td>
           </tr>
           <tr v-else-if="filtered.length === 0">
-            <td colspan="7" class="empty-row">Hakuna shule zilizopatikana.</td>
+            <td colspan="7" class="empty-row">{{ t('subscriptions.empty') }}</td>
           </tr>
           <tr v-for="school in filtered" :key="school.id" class="data-row">
             <td>
@@ -275,7 +283,7 @@ async function confirmUnsuspend() {
           <template v-if="openMenu === school.id">
             <button class="menu-item menu-item--activate" @click.stop="openActivate(school); closeMenu()">
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M10 3v14M3 10h14"/></svg>
-              {{ resolveStatus(school) === 'active' ? 'Ongeza Muda' : 'Washa Subscription' }}
+              {{ resolveStatus(school) === 'active' ? t('subscriptions.actions.extend') : t('subscriptions.actions.activate') }}
             </button>
             <button
               v-if="resolveStatus(school) !== 'suspended' && school.subscription"
@@ -283,7 +291,7 @@ async function confirmUnsuspend() {
               @click.stop="openSuspend(school); closeMenu()"
             >
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="5" y="3" width="3" height="14" rx="1"/><rect x="12" y="3" width="3" height="14" rx="1"/></svg>
-              Simamisha
+              {{ t('subscriptions.actions.suspend') }}
             </button>
             <button
               v-if="resolveStatus(school) === 'suspended'"
@@ -291,7 +299,7 @@ async function confirmUnsuspend() {
               @click.stop="openUnsuspend(school); closeMenu()"
             >
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5,3 15,10 5,17"/></svg>
-              Rudisha
+              {{ t('subscriptions.actions.unsuspend') }}
             </button>
           </template>
         </template>
@@ -303,20 +311,20 @@ async function confirmUnsuspend() {
       <div v-if="showActivate" class="modal-overlay" @click.self="closeActivate">
         <div class="modal">
           <div class="modal-header">
-            <h3>{{ resolveStatus(activateTarget) === 'active' ? 'Ongeza Muda' : 'Washa Subscription' }}</h3>
+            <h3>{{ resolveStatus(activateTarget) === 'active' ? t('subscriptions.actions.extend') : t('subscriptions.actions.activate') }}</h3>
             <button class="modal-close" @click="closeActivate">✕</button>
           </div>
           <p class="modal-school">{{ activateTarget?.name }}</p>
 
           <div class="form-row">
             <div class="form-group">
-              <label>Miezi</label>
+              <label>{{ t('subscriptions.activate.months') }}</label>
               <select v-model="activateForm.months">
-                <option v-for="m in [1,2,3,6,12]" :key="m" :value="m">{{ m }} {{ m === 1 ? 'mwezi' : 'miezi' }}</option>
+                <option v-for="m in [1,2,3,6,12]" :key="m" :value="m">{{ m }}</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Plan</label>
+              <label>{{ t('subscriptions.activate.plan') }}</label>
               <select v-model="activateForm.plan">
                 <option value="basic">Basic</option>
                 <option value="pro">Pro</option>
@@ -326,22 +334,22 @@ async function confirmUnsuspend() {
           </div>
 
           <div class="form-group">
-            <label>Kiasi (TZS)</label>
+            <label>{{ t('subscriptions.activate.amount') }}</label>
             <input v-model="activateForm.amount" type="number" min="0" placeholder="e.g. 196000" />
             <span class="amount-preview">{{ activateSummary }}</span>
           </div>
 
           <div class="form-group">
-            <label>Reference ya Malipo</label>
+            <label>{{ t('subscriptions.activate.reference') }}</label>
             <input v-model="activateForm.reference" placeholder="e.g. M-Pesa: QWE1234ABC" />
           </div>
 
           <p v-if="activateError" class="error-msg">{{ activateError }}</p>
 
           <div class="modal-actions">
-            <button class="btn-cancel" @click="closeActivate">Ghairi</button>
+            <button class="btn-cancel" @click="closeActivate">{{ t('subscriptions.suspend.cancel') }}</button>
             <button class="btn-confirm" @click="confirmActivate" :disabled="activating">
-              {{ activating ? 'Inawasha…' : 'Thibitisha & Washa' }}
+              {{ activating ? t('subscriptions.activate.confirming') : t('subscriptions.activate.confirm') }}
             </button>
           </div>
         </div>
@@ -353,17 +361,16 @@ async function confirmUnsuspend() {
       <div v-if="showSuspend" class="modal-overlay" @click.self="closeSuspend">
         <div class="modal modal--sm">
           <div class="modal-header">
-            <h3>Simamisha Akaunti</h3>
+            <h3>{{ t('subscriptions.suspend.title') }}</h3>
             <button class="modal-close" @click="closeSuspend">✕</button>
           </div>
           <p class="suspend-warning">
-            Una uhakika wa kusimamisha <strong>{{ suspendTarget?.name }}</strong>?
-            Watumiaji wa shule hii hawataweza kuingia mara moja.
+            {{ t('subscriptions.suspend.warning', { school: suspendTarget?.name }) }}
           </p>
           <div class="modal-actions">
-            <button class="btn-cancel" @click="closeSuspend">Ghairi</button>
+            <button class="btn-cancel" @click="closeSuspend">{{ t('subscriptions.suspend.cancel') }}</button>
             <button class="btn-danger" @click="confirmSuspend" :disabled="suspending">
-              {{ suspending ? 'Inasimamisha…' : 'Ndio, Simamisha' }}
+              {{ suspending ? t('subscriptions.suspend.confirming') : t('subscriptions.suspend.confirm') }}
             </button>
           </div>
         </div>
@@ -375,17 +382,16 @@ async function confirmUnsuspend() {
       <div v-if="showUnsuspend" class="modal-overlay" @click.self="closeUnsuspend">
         <div class="modal modal--sm">
           <div class="modal-header">
-            <h3>Rudisha Akaunti</h3>
+            <h3>{{ t('subscriptions.unsuspend.title') }}</h3>
             <button class="modal-close" @click="closeUnsuspend">✕</button>
           </div>
           <p class="modal-school">
-            Una uhakika wa kurudisha <strong>{{ unsuspendTarget?.name }}</strong>?
-            Watumiaji wataweza kuingia tena mara moja.
+            {{ t('subscriptions.unsuspend.warning', { school: unsuspendTarget?.name }) }}
           </p>
           <div class="modal-actions">
-            <button class="btn-cancel" @click="closeUnsuspend">Ghairi</button>
+            <button class="btn-cancel" @click="closeUnsuspend">{{ t('subscriptions.unsuspend.cancel') }}</button>
             <button class="btn-confirm" @click="confirmUnsuspend" :disabled="unsuspending">
-              {{ unsuspending ? 'Inarudisha…' : 'Ndio, Rudisha' }}
+              {{ unsuspending ? t('subscriptions.unsuspend.confirming') : t('subscriptions.unsuspend.confirm') }}
             </button>
           </div>
         </div>
