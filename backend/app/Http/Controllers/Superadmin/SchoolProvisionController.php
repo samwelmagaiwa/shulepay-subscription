@@ -87,10 +87,25 @@ final class SchoolProvisionController extends Controller
             'url' => $result->tenantUrl(),
         ]);
 
-        return response()->json([
+        $response = [
             'message' => 'School provisioned successfully.',
             'data' => new SchoolProvisionResource($result->school->load('subscription')),
-        ], 201);
+        ];
+
+        if ($result->ownerCreated && $result->ownerTempPassword) {
+            $response['owner'] = [
+                'email' => $result->ownerEmail,
+                'temp_password' => $result->ownerTempPassword,
+                'note' => 'Share these credentials with the school admin. They must change their password on first login.',
+            ];
+        } elseif ($result->ownerEmail) {
+            $response['owner'] = [
+                'email' => $result->ownerEmail,
+                'note' => 'An owner account already existed for this school.',
+            ];
+        }
+
+        return response()->json($response, 201);
     }
 
     /**

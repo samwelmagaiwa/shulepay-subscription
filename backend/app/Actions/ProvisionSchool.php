@@ -4,9 +4,12 @@ namespace App\Actions;
 
 use App\Models\School;
 use App\Models\Subscription;
+use App\Models\User;
 use App\Services\TenancyManager;
 use Database\Seeders\TenantRolesPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Provisions a tenant database for a school:
@@ -32,7 +35,9 @@ final class ProvisionSchool
 
         $dbName = $this->buildDatabaseName($school->slug);
 
-        DB::transaction(function () use ($school, $dbName, $trialDays) {
+        $ownerCredentials = null;
+
+        DB::transaction(function () use ($school, $dbName, $trialDays, &$ownerCredentials) {
             $this->createDatabase($dbName);
 
             $school->update([
@@ -46,6 +51,8 @@ final class ProvisionSchool
             $this->tenancy->end();
 
             $this->createTrialSubscription($school, $trialDays);
+
+            $ownerCredentials = $this->ensureOwnerUser($school);
         });
 
         $school->refresh();
@@ -54,6 +61,9 @@ final class ProvisionSchool
             school: $school,
             database: $dbName,
             trialDays: $trialDays,
+            ownerEmail: $ownerCredentials['email'],
+            ownerTempPassword: $ownerCredentials['password'],
+            ownerCreated: $ownerCredentials['created'],
         );
     }
 
@@ -87,6 +97,39 @@ final class ProvisionSchool
             '--class' => TenantRolesPermissionsSeeder::class,
             '--force' => true,
         ]);
+    }
+
+    /**
+     * Create (or locate existing) owner user for the school in the central DB.
+     * Returns ['email', 'password', 'created'] — password is plaintext for one-time display.
+     */
+    private function ensureOwnerUser(School $school): array
+    {
+        // If an owner already exists for this school, return their email only (no new password)
+        $existing = User::where('school_id', $school->id)
+            ->whereHas('roles', fn ($q) => $q->where('name', 'owner'))
+            ->first();
+
+        if ($existing) {
+            return ['email' => $existing->email, 'password' => null, 'created' => false];
+        }
+
+        $slug = preg_replace('/[^a-z0-9]/', '', strtolower($school->slug));
+        $email = "admin.{$slug}@shulepay.app";
+        $password = Str::random(12);
+
+        $user = User::create([
+            'name' => $school->name.' Admin',
+            'email' => $email,
+            'password' => Hash::make($password),
+            'school_id' => $school->id,
+            'must_change_password' => true,
+            'is_active' => true,
+        ]);
+
+        $user->syncRoles(['owner']);
+
+        return ['email' => $email, 'password' => $password, 'created' => true];
     }
 
     private function createTrialSubscription(School $school, int $trialDays): void

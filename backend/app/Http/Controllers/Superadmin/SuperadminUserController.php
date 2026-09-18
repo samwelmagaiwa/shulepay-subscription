@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\School;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
@@ -355,5 +356,38 @@ class SuperadminUserController extends Controller
         if ($user->hasRole('superadmin')) {
             abort(422, 'Superadmin accounts cannot be deactivated or deleted through this interface.');
         }
+    }
+
+    // ── Assign or change a school's owner ────────────────────────────────────
+    public function setOwner(Request $request, School $school): JsonResponse
+    {
+        $data = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+        ]);
+
+        $newOwner = User::findOrFail($data['user_id']);
+
+        // Strip owner role from current owner(s) of this school
+        User::where('school_id', $school->id)
+            ->whereHas('roles', fn ($q) => $q->where('name', 'owner'))
+            ->each(function (User $u) {
+                $remaining = $u->getRoleNames()->reject(fn ($r) => $r === 'owner')->values()->all();
+                $u->syncRoles($remaining);
+            });
+
+        // Bind new owner to this school and grant owner role
+        $newOwner->update(['school_id' => $school->id]);
+        $newOwner->syncRoles(['owner']);
+
+        AuditLogger::log('school.owner_set', $school, [
+            'new_owner_id' => $newOwner->id,
+            'new_owner_email' => $newOwner->email,
+            'set_by' => auth()->user()->name,
+        ]);
+
+        return response()->json([
+            'message' => 'School owner updated.',
+            'owner' => $newOwner->fresh()->load('roles'),
+        ]);
     }
 }

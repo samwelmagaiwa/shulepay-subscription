@@ -424,6 +424,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('users/{user}/reactivate', [SuperadminUserController::class, 'reactivate']);
         Route::put('users/{user}/permissions', [SuperadminUserController::class, 'syncPermissions']);
         Route::put('users/{user}/restrict', [SuperadminUserController::class, 'restrictPermissions']);
+        Route::post('schools/{school}/set-owner', [SuperadminUserController::class, 'setOwner']);
     });
 
     // Parent portal — read-only, own children only

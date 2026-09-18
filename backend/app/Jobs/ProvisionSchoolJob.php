@@ -33,6 +33,8 @@ final class ProvisionSchoolJob implements ShouldQueue
             'slug' => $result->school->slug,
             'database' => $result->database,
             'url' => $result->tenantUrl(),
+            'owner_email' => $result->ownerEmail,
+            'owner_created' => $result->ownerCreated,
         ]);
     }
 

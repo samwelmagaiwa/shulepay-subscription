@@ -11,6 +11,9 @@ final readonly class ProvisionSchoolResult
         public School $school,
         public string $database,
         public int $trialDays,
+        public ?string $ownerEmail = null,
+        public ?string $ownerTempPassword = null,
+        public bool $ownerCreated = false,
     ) {}
 
     public function tenantUrl(): string
