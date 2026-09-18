@@ -49,20 +49,23 @@ const showSchoolSwitcher = computed(
 )
 
 function switchSchool(id) {
-  // Superadmin: redirect to the school's subdomain so API calls hit the right tenant
-  if (auth.isSuperAdmin) {
-    const school = schoolStore.schools.find(s => s.id === id)
-    if (school?.slug) {
-      const host = window.location.host
-      // Strip the first subdomain to get the base domain
-      // e.g. stmarys.shulepay.nexoryatech.com → shulepay.nexoryatech.com
-      const baseDomain = host.split('.').slice(1).join('.')
-      window.location.href = `${window.location.protocol}//${school.slug}.${baseDomain}/dashibodi`
-      return
-    }
-  }
-  schoolStore.setActive(id)   // branding watcher fires automatically
-  dashboard.fetchStats()
+  if (id === schoolStore.activeSchoolId) return
+
+  const school = schoolStore.schools.find(s => s.id === id)
+  if (!school?.slug) return
+
+  // Each school lives in its own tenant DB identified by subdomain.
+  // Switching school always requires a full navigation to the correct subdomain
+  // so all API calls hit the right database — for superadmin AND multi-school owners.
+  const host = window.location.host
+  const parts = host.split('.')
+
+  // Determine the base domain:
+  // If currently on a school subdomain (e.g. stmarys.shulepay.nexoryatech.com)
+  // strip the first segment; if on the apex domain keep it as-is.
+  const baseDomain = parts.length > 2 ? parts.slice(1).join('.') : host
+
+  window.location.href = `${window.location.protocol}//${school.slug}.${baseDomain}/dashibodi`
 }
 
 function switchLang(lang) {
