@@ -409,6 +409,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Subscription management
         Route::get('subscriptions', [SubscriptionController::class, 'index']);
+        Route::get('schools/{school}/student-count', [SubscriptionController::class, 'studentCount']);
         Route::post('schools/{school}/subscription/activate', [SubscriptionController::class, 'activate']);
         Route::post('schools/{school}/subscription/suspend', [SubscriptionController::class, 'suspend']);
         Route::post('schools/{school}/subscription/unsuspend', [SubscriptionController::class, 'unsuspend']);

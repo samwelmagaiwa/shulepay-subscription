@@ -16,6 +16,8 @@ const activateTarget = ref(null)
 const activating = ref(false)
 const activateError = ref('')
 const activateForm = ref({ months: 3, amount: '', reference: '', plan: 'basic' })
+const activateStudentCount = ref(null)
+const loadingStudentCount = ref(false)
 
 const showSuspend = ref(false)
 const suspendTarget = ref(null)
@@ -115,11 +117,17 @@ function fmtAmount(cents) {
   return 'TZS ' + (cents / 100).toLocaleString('en-TZ')
 }
 
-function openActivate(school) {
+async function openActivate(school) {
   activateTarget.value = school
   activateForm.value = { months: 3, amount: '', reference: '', plan: 'basic' }
   activateError.value = ''
+  activateStudentCount.value = null
+  loadingStudentCount.value = true
   showActivate.value = true
+  api.get(`/superadmin/schools/${school.id}/student-count`)
+    .then(r => { activateStudentCount.value = r.data.count })
+    .catch(() => { activateStudentCount.value = null })
+    .finally(() => { loadingStudentCount.value = false })
 }
 
 function closeActivate() { showActivate.value = false; activateTarget.value = null }
@@ -314,7 +322,14 @@ async function confirmUnsuspend() {
             <h3>{{ resolveStatus(activateTarget) === 'active' ? t('subscriptions.actions.extend') : t('subscriptions.actions.activate') }}</h3>
             <button class="sp-modal-close" @click="closeActivate">✕</button>
           </div>
-          <p class="sp-modal-school">{{ activateTarget?.name }}</p>
+          <div class="sp-modal-school-row">
+            <span class="sp-modal-school">{{ activateTarget?.name }}</span>
+            <span class="student-count-badge">
+              <svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13"><path d="M13 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm5 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 8-4 8 3 8 4z"/></svg>
+              <span v-if="loadingStudentCount">…</span>
+              <span v-else-if="activateStudentCount !== null">{{ activateStudentCount.toLocaleString() }} students</span>
+            </span>
+          </div>
 
           <div class="form-row">
             <div class="form-group">
@@ -654,7 +669,9 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 }
 .sp-modal-close:hover { background: #f3f4f6; color: #374151; }
 
-.sp-modal-school { color: #6b7280; margin: 0 0 1.25rem; font-size: 0.88rem; }
+.sp-modal-school-row { display: flex; align-items: center; justify-content: space-between; margin: 0 0 1.25rem; }
+.sp-modal-school { color: #6b7280; font-size: 0.88rem; }
+.student-count-badge { display: inline-flex; align-items: center; gap: 4px; background: #f0fdf4; color: #16a34a; font-size: 0.8rem; font-weight: 600; padding: 3px 10px; border-radius: 20px; border: 1px solid #bbf7d0; }
 .suspend-warning { color: #374151; line-height: 1.6; margin: 0.5rem 0 1.25rem; }
 
 .form-row { display: flex; gap: 0.75rem; }

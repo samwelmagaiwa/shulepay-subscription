@@ -7,8 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Models\School;
 use App\Models\Subscription;
 use App\Services\AuditLogger;
+use App\Services\TenancyManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class SubscriptionController extends Controller
 {
@@ -117,6 +119,30 @@ final class SubscriptionController extends Controller
             'message' => 'Subscription restored.',
             'data' => $this->format($school->fresh(['subscription'])),
         ]);
+    }
+
+    /**
+     * GET /superadmin/schools/{school}/student-count
+     *
+     * Returns the total number of students in the school's tenant DB.
+     * Manually initializes tenancy since superadmin routes bypass middleware.
+     */
+    public function studentCount(School $school, TenancyManager $tenancy): JsonResponse
+    {
+        if (! $school->is_provisioned || ! $school->database) {
+            return response()->json(['count' => 0]);
+        }
+
+        try {
+            $tenancy->initialize($school);
+            $count = DB::connection('tenant')->table('students')->count();
+        } catch (\Throwable) {
+            $count = 0;
+        } finally {
+            $tenancy->end();
+        }
+
+        return response()->json(['count' => $count]);
     }
 
     private function format(School $school): array
