@@ -119,7 +119,7 @@
 
                 <!-- ── Action buttons ───────────────────────────────────────── -->
                 <CTableDataCell class="text-center">
-                  <CDropdown placement="bottom-end" auto-close="true" :popper-options="{ modifiers: [{ name: 'flip', options: { fallbackPlacements: ['top-end'] } }] }">
+                  <CDropdown placement="bottom-end" :auto-close="true" :popper-options="{ modifiers: [{ name: 'flip', options: { fallbackPlacements: ['top-end'] } }] }">
                     <CDropdownToggle color="info" variant="outline" size="sm" :caret="false" style="min-width:36px;">
                       <CIcon icon="cilLowVision" />
                     </CDropdownToggle>
