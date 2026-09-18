@@ -701,6 +701,36 @@
       </div>
     </Teleport>
 
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         TOGGLE STATUS CONFIRM
+    ═══════════════════════════════════════════════════════════════════════════ -->
+    <Teleport to="body">
+      <div v-if="showToggleConfirm" class="sp-modal-overlay" style="z-index:100000;">
+        <div class="sp-modal sp-modal--sm" role="dialog" aria-modal="true" style="padding:28px 28px 22px;">
+          <div style="font-size:2rem; text-align:center; margin-bottom:10px;">
+            {{ toggleTarget?.is_active ? '🔴' : '🟢' }}
+          </div>
+          <div style="font-size:1.05rem; font-weight:700; text-align:center; margin-bottom:8px; color:#111;">
+            {{ toggleTarget?.is_active ? 'Deactivate School?' : 'Activate School?' }}
+          </div>
+          <div style="font-size:.9rem; color:#6b7280; text-align:center; margin-bottom:20px;">
+            <strong>{{ toggleTarget?.name }}</strong> will be
+            {{ toggleTarget?.is_active ? 'deactivated — staff will lose access immediately.' : 'reactivated — staff will regain access.' }}
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button class="sp-btn-cancel" @click="showToggleConfirm = false">Cancel</button>
+            <button
+              :class="toggleTarget?.is_active ? 'sp-btn-deactivate' : 'sp-btn-activate'"
+              :disabled="toggling"
+              @click="confirmToggle"
+            >
+              {{ toggling ? 'Updating…' : (toggleTarget?.is_active ? 'Deactivate' : 'Activate') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
   </CContainer>
 </template>
 
@@ -970,9 +1000,24 @@ async function submit() {
 }
 
 // ── Toggle / Delete ───────────────────────────────────────────────────────────
-async function toggle(school) {
-  try { await store.toggleStatus(school.id) } catch (e) {
+const showToggleConfirm = ref(false)
+const toggleTarget      = ref(null)
+const toggling          = ref(false)
+
+function toggle(school) {
+  toggleTarget.value    = school
+  showToggleConfirm.value = true
+}
+
+async function confirmToggle() {
+  toggling.value = true
+  try {
+    await store.toggleStatus(toggleTarget.value.id)
+    showToggleConfirm.value = false
+  } catch (e) {
     alert(e?.response?.data?.message || 'Hitilafu')
+  } finally {
+    toggling.value = false
   }
 }
 
@@ -1225,6 +1270,12 @@ onMounted(async () => {
 .sp-btn-purge { background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 9px 20px; font-weight: 700; cursor: pointer; transition: background .15s; }
 .sp-btn-purge:hover:not(:disabled) { background: #b91c1c; }
 .sp-btn-purge:disabled { background: #fca5a5; cursor: not-allowed; }
+.sp-btn-deactivate { background: #f59e0b; color: #fff; border: none; border-radius: 8px; padding: 9px 20px; font-weight: 700; cursor: pointer; transition: background .15s; }
+.sp-btn-deactivate:hover:not(:disabled) { background: #d97706; }
+.sp-btn-deactivate:disabled { opacity: .6; cursor: not-allowed; }
+.sp-btn-activate { background: #16a34a; color: #fff; border: none; border-radius: 8px; padding: 9px 20px; font-weight: 700; cursor: pointer; transition: background .15s; }
+.sp-btn-activate:hover:not(:disabled) { background: #15803d; }
+.sp-btn-activate:disabled { opacity: .6; cursor: not-allowed; }
 
 .stat-card { transition: transform .15s; }
 .stat-card:hover { transform: translateY(-2px); }
