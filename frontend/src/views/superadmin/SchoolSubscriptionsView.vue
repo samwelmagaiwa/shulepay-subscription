@@ -308,13 +308,13 @@ async function confirmUnsuspend() {
 
     <!-- Activate Modal -->
     <Teleport to="body">
-      <div v-if="showActivate" class="modal-overlay" @click.self="closeActivate">
-        <div class="modal">
-          <div class="modal-header">
+      <div v-if="showActivate" class="sp-modal-overlay" @click.self="closeActivate">
+        <div class="sp-modal">
+          <div class="sp-modal-header">
             <h3>{{ resolveStatus(activateTarget) === 'active' ? t('subscriptions.actions.extend') : t('subscriptions.actions.activate') }}</h3>
-            <button class="modal-close" @click="closeActivate">✕</button>
+            <button class="sp-modal-close" @click="closeActivate">✕</button>
           </div>
-          <p class="modal-school">{{ activateTarget?.name }}</p>
+          <p class="sp-modal-school">{{ activateTarget?.name }}</p>
 
           <div class="form-row">
             <div class="form-group">
@@ -346,7 +346,7 @@ async function confirmUnsuspend() {
 
           <p v-if="activateError" class="error-msg">{{ activateError }}</p>
 
-          <div class="modal-actions">
+          <div class="sp-modal-actions">
             <button class="btn-cancel" @click="closeActivate">{{ t('subscriptions.suspend.cancel') }}</button>
             <button class="btn-confirm" @click="confirmActivate" :disabled="activating">
               {{ activating ? t('subscriptions.activate.confirming') : t('subscriptions.activate.confirm') }}
@@ -358,16 +358,16 @@ async function confirmUnsuspend() {
 
     <!-- Suspend Confirm -->
     <Teleport to="body">
-      <div v-if="showSuspend" class="modal-overlay" @click.self="closeSuspend">
-        <div class="modal modal--sm">
-          <div class="modal-header">
+      <div v-if="showSuspend" class="sp-modal-overlay" @click.self="closeSuspend">
+        <div class="sp-modal sp-modal--sm">
+          <div class="sp-modal-header">
             <h3>{{ t('subscriptions.suspend.title') }}</h3>
-            <button class="modal-close" @click="closeSuspend">✕</button>
+            <button class="sp-modal-close" @click="closeSuspend">✕</button>
           </div>
           <p class="suspend-warning">
             {{ t('subscriptions.suspend.warning', { school: suspendTarget?.name }) }}
           </p>
-          <div class="modal-actions">
+          <div class="sp-modal-actions">
             <button class="btn-cancel" @click="closeSuspend">{{ t('subscriptions.suspend.cancel') }}</button>
             <button class="btn-danger" @click="confirmSuspend" :disabled="suspending">
               {{ suspending ? t('subscriptions.suspend.confirming') : t('subscriptions.suspend.confirm') }}
@@ -379,16 +379,16 @@ async function confirmUnsuspend() {
 
     <!-- Unsuspend Confirm -->
     <Teleport to="body">
-      <div v-if="showUnsuspend" class="modal-overlay" @click.self="closeUnsuspend">
-        <div class="modal modal--sm">
-          <div class="modal-header">
+      <div v-if="showUnsuspend" class="sp-modal-overlay" @click.self="closeUnsuspend">
+        <div class="sp-modal sp-modal--sm">
+          <div class="sp-modal-header">
             <h3>{{ t('subscriptions.unsuspend.title') }}</h3>
-            <button class="modal-close" @click="closeUnsuspend">✕</button>
+            <button class="sp-modal-close" @click="closeUnsuspend">✕</button>
           </div>
-          <p class="modal-school">
+          <p class="sp-modal-school">
             {{ t('subscriptions.unsuspend.warning', { school: unsuspendTarget?.name }) }}
           </p>
-          <div class="modal-actions">
+          <div class="sp-modal-actions">
             <button class="btn-cancel" @click="closeUnsuspend">{{ t('subscriptions.unsuspend.cancel') }}</button>
             <button class="btn-confirm" @click="confirmUnsuspend" :disabled="unsuspending">
               {{ unsuspending ? t('subscriptions.unsuspend.confirming') : t('subscriptions.unsuspend.confirm') }}
@@ -620,7 +620,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ── Modal ── */
-.modal-overlay {
+.sp-modal-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0,0,0,0.45);
@@ -630,7 +630,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
   z-index: 9999;
   padding: 1rem;
 }
-.modal {
+.sp-modal {
   background: #fff;
   border-radius: 14px;
   padding: 1.5rem;
@@ -638,23 +638,23 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
   max-width: 440px;
   box-shadow: 0 20px 40px rgba(0,0,0,0.15);
 }
-.modal--sm { max-width: 380px; }
+.sp-modal--sm { max-width: 380px; }
 
-.modal-header {
+.sp-modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 0.25rem;
 }
-.modal-header h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #111827; }
-.modal-close {
+.sp-modal-header h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #111827; }
+.sp-modal-close {
   background: none; border: none; font-size: 1rem;
   color: #9ca3af; cursor: pointer; padding: 0.2rem 0.4rem;
   border-radius: 4px; line-height: 1;
 }
-.modal-close:hover { background: #f3f4f6; color: #374151; }
+.sp-modal-close:hover { background: #f3f4f6; color: #374151; }
 
-.modal-school { color: #6b7280; margin: 0 0 1.25rem; font-size: 0.88rem; }
+.sp-modal-school { color: #6b7280; margin: 0 0 1.25rem; font-size: 0.88rem; }
 .suspend-warning { color: #374151; line-height: 1.6; margin: 0.5rem 0 1.25rem; }
 
 .form-row { display: flex; gap: 0.75rem; }
@@ -687,7 +687,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 }
 .amount-preview { font-size: 0.8rem; color: #007f3e; margin-top: 0.3rem; display: block; font-weight: 600; }
 
-.modal-actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; justify-content: flex-end; }
+.sp-modal-actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; justify-content: flex-end; }
 
 .btn-cancel {
   background: #fff;
