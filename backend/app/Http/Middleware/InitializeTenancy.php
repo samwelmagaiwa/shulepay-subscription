@@ -37,6 +37,13 @@ class InitializeTenancy
         }
 
         if ($school === false) {
+            // Superadmin with a stale/invalid school header → fall through to central DB
+            // rather than hard-blocking them with a 404.
+            $user = auth('sanctum')->user();
+            if ($user && $user->hasRole('superadmin')) {
+                return $next($request);
+            }
+
             return response()->json([
                 'message' => 'School not found or not yet provisioned.',
             ], 404);
@@ -72,7 +79,14 @@ class InitializeTenancy
         $headerSlug = $request->header('X-School-Slug');
 
         if ($headerId > 0 || $headerSlug) {
-            $query = School::where('is_active', true)->where('is_provisioned', true);
+            $user = auth('sanctum')->user();
+            $isSuperadmin = $user && $user->hasRole('superadmin');
+
+            // Superadmin can switch into any provisioned school, active or not.
+            $query = $isSuperadmin
+                ? School::where('is_provisioned', true)
+                : School::where('is_active', true)->where('is_provisioned', true);
+
             $school = $headerId > 0
                 ? $query->find($headerId)
                 : $query->where('slug', $headerSlug)->first();
