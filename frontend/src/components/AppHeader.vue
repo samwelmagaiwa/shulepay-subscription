@@ -54,16 +54,16 @@ function switchSchool(id) {
   const school = schoolStore.schools.find(s => s.id === id)
   if (!school?.slug) return
 
-  // Use hostname (no port) so split('.') is stable across localhost:3000 and production.
-  // Always strip the first segment — users are always on a school subdomain, never apex.
-  // e.g. stmarys.shulepay.nexoryatech.com → shulepay.nexoryatech.com
-  //      shule-a.localhost               → localhost
   const { protocol, hostname, port } = window.location
-  const parts = hostname.split('.')
-  const baseDomain = parts.length >= 2 ? parts.slice(1).join('.') : hostname
   const portSuffix = port ? `:${port}` : ''
+  const parts = hostname.split('.')
 
-  // The shared-domain cookie carries the auth token — no URL params needed.
+  // Only strip the first segment if it actually matches a known school slug.
+  // This prevents stripping "shulepay" when on the apex domain shulepay.nexoryatech.com,
+  // which would produce stmarys.nexoryatech.com (missing the shulepay level).
+  const firstIsSchoolSlug = schoolStore.schools.some(s => s.slug === parts[0])
+  const baseDomain = firstIsSchoolSlug ? parts.slice(1).join('.') : hostname
+
   window.location.href = `${protocol}//${school.slug}.${baseDomain}${portSuffix}/dashibodi`
 }
 
