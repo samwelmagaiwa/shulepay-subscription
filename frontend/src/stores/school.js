@@ -14,32 +14,45 @@ export const useSchoolStore = defineStore('school', () => {
     schools.value.find((s) => s.id === activeSchoolId.value) ?? null,
   )
 
+  // The central (base) domain — school subdomains sit on top of this.
+  // e.g. shulepay.nexoryatech.com  →  stmarys.shulepay.nexoryatech.com
+  const CENTRAL_DOMAIN = import.meta.env.VITE_CENTRAL_DOMAIN || 'shulepay.nexoryatech.com'
+
   /**
    * Detect the school slug from the current subdomain.
-   * shule-a.shulepay.nexoryatech.com → "shule-a"
-   * localhost / shulepay.nexoryatech.com → null
+   * stmarys.shulepay.nexoryatech.com → "stmarys"
+   * shulepay.nexoryatech.com         → null  (base domain)
+   * stmarys.localhost                → "stmarys"
+   * localhost                        → null
    */
   function slugFromHostname() {
-    const parts = window.location.hostname.split('.')
-    if (parts.length < 2) return null            // bare localhost
-    const candidate = parts[0]
-    if (candidate === 'www' || candidate === '') return null
-    // 2-part hostname ending in 'localhost' (e.g. stmarys.localhost) — valid subdomain
-    if (parts.length === 2 && parts[1] === 'localhost') return candidate
-    // Apex domain without subdomain (e.g. shulepay.nexoryatech.com) — no school slug
-    if (parts.length < 3) return null
-    return candidate
+    const hostname = window.location.hostname
+    // Exact base domain — no school context
+    if (hostname === CENTRAL_DOMAIN) return null
+    // School subdomain on top of base domain
+    if (hostname.endsWith('.' + CENTRAL_DOMAIN)) {
+      const slug = hostname.slice(0, -(CENTRAL_DOMAIN.length + 1))
+      return slug && slug !== 'www' ? slug : null
+    }
+    // Local dev: stmarys.localhost → "stmarys"; bare localhost → null
+    const parts = hostname.split('.')
+    if (parts.length === 2 && parts[1] === 'localhost') return parts[0]
+    return null
   }
 
-  /** Strip subdomain from current hostname → base origin URL. */
+  /** The base origin (no school subdomain). */
   function baseOrigin() {
-    const parts = window.location.host.split('.')
-    const baseHost = parts.length > 1 ? parts.slice(1).join('.') : parts[0]
-    return `${window.location.protocol}//${baseHost}`
+    return `${window.location.protocol}//${CENTRAL_DOMAIN}`
   }
 
-  /** Redirect to base domain, preserving path (minus the subdomain context). */
+  /** Redirect to the base domain at the given path. */
   function redirectToBase(path = '/admin/schools') {
+    // Local dev: strip one subdomain level from the host
+    if (window.location.hostname.endsWith('.localhost')) {
+      const baseHost = window.location.host.split('.').slice(1).join('.')
+      window.location.replace(`${window.location.protocol}//${baseHost}${path}`)
+      return
+    }
     window.location.replace(`${baseOrigin()}${path}`)
   }
 

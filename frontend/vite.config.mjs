@@ -39,6 +39,16 @@ export default defineConfig(() => {
           target: 'https://shulepay.nexoryatech.com',
           changeOrigin: true,
           secure: true,
+          configure(proxy) {
+            proxy.on('proxyReq', (proxyReq, req) => {
+              // Extract subdomain from local host (e.g. stmarys.localhost → stmarys)
+              const host = req.headers.host || ''
+              const slug = host.split('.')[0]
+              if (slug && slug !== 'localhost' && slug !== 'www') {
+                proxyReq.setHeader('X-School-Slug', slug)
+              }
+            })
+          },
         },
         '/storage': {
           target: 'https://shulepay.nexoryatech.com',
