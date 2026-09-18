@@ -81,7 +81,7 @@ class UserController extends Controller
         $isSuperadmin = auth()->user()?->hasRole('superadmin');
 
         $all = [
-            ['value' => 'admin',        'label' => 'Owner / Director',               'levels' => ['primary', 'secondary'], 'superadmin_only' => true],
+            ['value' => 'admin',        'label' => 'School Admin / Director',        'levels' => ['primary', 'secondary'], 'superadmin_only' => true],
             ['value' => 'accountant',   'label' => 'Accountant',                     'levels' => ['primary', 'secondary'], 'superadmin_only' => false],
             ['value' => 'head_teacher', 'label' => 'Head Teacher',                   'levels' => ['primary'],              'superadmin_only' => false],
             ['value' => 'headmaster',   'label' => 'Headmaster / Headmistress',      'levels' => ['secondary'],            'superadmin_only' => false],

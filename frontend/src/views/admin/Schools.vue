@@ -599,12 +599,12 @@
         <CRow class="g-3">
           <CCol xs="12">
             <FieldLabel required>{{ t('common.fullName') }}</FieldLabel>
-            <CFormInput v-model="userForm.name" :placeholder="t('common.fullName')" :invalid="!!userErrors.name" />
+            <CFormInput v-model="userForm.name" :placeholder="t('common.fullName')" :invalid="!!userErrors.name" autocomplete="off" />
             <ErrMsg :errors="userErrors.name" />
           </CCol>
           <CCol xs="12">
             <FieldLabel required>{{ t('common.email') }}</FieldLabel>
-            <CFormInput type="email" v-model="userForm.email" placeholder="mtumiaji@shule.tz" :invalid="!!userErrors.email" />
+            <CFormInput type="email" v-model="userForm.email" placeholder="mtumiaji@shule.tz" :invalid="!!userErrors.email" autocomplete="off" />
             <ErrMsg :errors="userErrors.email" />
           </CCol>
           <CCol xs="12" md="6">
@@ -871,7 +871,7 @@ function roleColor(role) {
 }
 function roleLabel(role) {
   const map = {
-    superadmin: 'Super Admin', owner: 'Owner / Director', accountant: 'Accountant',
+    superadmin: 'Super Admin', admin: 'School Admin / Director', accountant: 'Accountant',
     head_teacher: 'Head Teacher', headmaster: 'Headmaster',
     academic_pri: 'Academic Coord. (Pri)', academic_sec: 'Academic Coord. (Sec)',
     teacher_pri: 'Class Teacher (Pri)', teacher_sec: 'Class Teacher (Sec)',
