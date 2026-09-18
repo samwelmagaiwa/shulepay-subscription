@@ -98,6 +98,7 @@ return new class extends Migration
             $table->string('nemis_number')->nullable();
             $table->json('extra')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('student_identifications', function (Blueprint $table) {
@@ -225,6 +226,7 @@ return new class extends Migration
         Schema::create('discounts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('invoice_id')->constrained()->cascadeOnDelete();
+            $table->unsignedBigInteger('student_id')->nullable()->index();
             $table->string('type');
             $table->unsignedBigInteger('amount_cents');
             $table->string('reason')->nullable();
@@ -539,12 +541,20 @@ return new class extends Migration
 
         Schema::create('school_notifications', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('school_id')->nullable();
+            $table->string('type')->default('info');
             $table->string('title');
             $table->text('body');
-            $table->string('type')->default('info');
+            $table->json('data')->nullable();
+            $table->string('sender_type')->nullable();
+            $table->unsignedBigInteger('sender_id')->nullable();
+            $table->string('recipient_role')->default('all');
             $table->boolean('is_read')->default(false);
+            $table->timestamp('read_at')->nullable();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->timestamps();
+
+            $table->index(['school_id', 'recipient_role', 'is_read']);
         });
 
         Schema::create('dashboard_locks', function (Blueprint $table) {
