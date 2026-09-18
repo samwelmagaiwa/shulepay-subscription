@@ -7,9 +7,11 @@ use App\Http\Requests\School\StoreSchoolRequest;
 use App\Http\Requests\School\UpdateSchoolRequest;
 use App\Http\Resources\SchoolResource;
 use App\Models\School;
+use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -115,19 +117,54 @@ class SchoolController extends Controller
         return response()->json(new SchoolResource($school->fresh()->loadCount('enrollments')));
     }
 
-    /** DELETE /api/schools/{school} — owner only; soft-deactivates instead of hard delete */
-    public function destroy(School $school): JsonResponse
+    /** DELETE /api/schools/{school} — requires confirm_name match; full purge when no enrollments */
+    public function destroy(Request $request, School $school): JsonResponse
     {
-        // Hard delete only if school has no enrollments
+        // Require the caller to type the school name to confirm
+        $confirmed = trim($request->input('confirm_name', ''));
+        if (strcasecmp($confirmed, $school->name) !== 0) {
+            return response()->json([
+                'message' => 'Confirmation name does not match. Type the exact school name to proceed.',
+            ], 422);
+        }
+
+        // If the school has students, only soft-deactivate — never purge live data
         if ($school->enrollments()->exists()) {
             $school->update(['is_active' => false]);
             AuditLogger::log('school.deactivated', $school, []);
 
-            return response()->json(['message' => 'School deactivated (has existing students).']);
+            return response()->json(['message' => 'School deactivated (has existing students). Tenant database was kept.']);
         }
 
-        AuditLogger::log('school.deleted', $school, $school->toArray());
-        $school->delete();
+        // Full purge: no students, safe to wipe everything
+        $snapshot = $school->toArray();
+        $dbName = $school->database;
+
+        DB::transaction(function () use ($school, $dbName) {
+            // Delete all users belonging to this school (central DB)
+            User::where('school_id', $school->id)->delete();
+
+            // Delete school record (cascades subscription, audit logs via FK or handled here)
+            $school->delete();
+
+            // Drop the tenant database if it was provisioned
+            if ($dbName) {
+                $safe = preg_replace('/[^a-z0-9_]/', '', strtolower($dbName));
+                if ($safe) {
+                    DB::statement("DROP DATABASE IF EXISTS `{$safe}`");
+                }
+            }
+
+            // Remove uploaded logo
+            if (isset($snapshot['logo']) && $snapshot['logo']) {
+                Storage::disk('public')->delete($snapshot['logo']);
+            }
+        });
+
+        AuditLogger::log('school.purged', null, array_merge($snapshot, [
+            'tenant_db_dropped' => (bool) $dbName,
+            'purged_by' => auth()->user()->name,
+        ]));
 
         return response()->json(null, 204);
     }

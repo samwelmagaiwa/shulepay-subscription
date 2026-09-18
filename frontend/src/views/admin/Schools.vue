@@ -633,21 +633,74 @@
     </CModal>
 
     <!-- ═══════════════════════════════════════════════════════════════════════
-         DELETE CONFIRM
+         DELETE CONFIRM — danger modal with name confirmation
     ═══════════════════════════════════════════════════════════════════════════ -->
-    <CModal :visible="showDeleteConfirm" @close="showDeleteConfirm=false" size="sm">
-      <CModalHeader><CModalTitle class="text-danger">{{ t('common.confirmDelete') }}</CModalTitle></CModalHeader>
-      <CModalBody>
-        <p>{{ t('schools.confirmDeleteMsg', { name: toDelete?.name }) }}</p>
-        <p class="small text-muted mb-0">{{ t('schools.deleteNote') }}</p>
-      </CModalBody>
-      <CModalFooter>
-        <CButton color="secondary" variant="outline" @click="showDeleteConfirm=false">{{ t('common.cancel') }}</CButton>
-        <CButton color="danger" :disabled="saving" @click="doDelete" style="min-height:44px;">
-          <CSpinner v-if="saving" size="sm" class="me-1" />{{ t('common.delete') }}
-        </CButton>
-      </CModalFooter>
-    </CModal>
+    <Teleport to="body">
+      <div v-if="showDeleteConfirm" class="sp-modal-overlay" style="z-index:100000;">
+        <div class="sp-modal sp-modal--delete" role="dialog" aria-modal="true">
+          <!-- Header -->
+          <div class="sp-modal-delete-header">
+            <span class="sp-modal-delete-icon">⚠️</span>
+            <div>
+              <div class="sp-modal-delete-title">Hatua Hii Haiwezi Kurudishwa</div>
+              <div class="sp-modal-delete-subtitle">Permanent Deletion Warning</div>
+            </div>
+          </div>
+
+          <!-- What will be deleted -->
+          <div class="sp-modal-delete-body">
+            <p class="sp-modal-delete-school-name">{{ toDelete?.name }}</p>
+
+            <div class="sp-modal-delete-checklist">
+              <div class="sp-modal-delete-check-item">
+                <span class="sp-check-icon sp-check-red">✕</span>
+                <span>School record & slug <code>{{ toDelete?.slug }}</code> — permanently removed</span>
+              </div>
+              <div class="sp-modal-delete-check-item">
+                <span class="sp-check-icon sp-check-red">✕</span>
+                <span>Tenant database <code>tenant_{{ toDelete?.slug?.replace(/-/g, '_') }}</code> — <strong>DROPPED</strong></span>
+              </div>
+              <div class="sp-modal-delete-check-item">
+                <span class="sp-check-icon sp-check-red">✕</span>
+                <span>All school admin users tied to this school — deleted</span>
+              </div>
+              <div class="sp-modal-delete-check-item">
+                <span class="sp-check-icon sp-check-red">✕</span>
+                <span>Subscription records — removed</span>
+              </div>
+              <div v-if="toDelete?.enrollments_count > 0" class="sp-modal-delete-has-students">
+                ℹ️ This school has <strong>{{ toDelete.enrollments_count }} students</strong> — it will be <strong>deactivated only</strong>, not fully purged.
+              </div>
+            </div>
+
+            <div class="sp-modal-delete-confirm-label">
+              Type <strong>{{ toDelete?.name }}</strong> to confirm:
+            </div>
+            <input
+              v-model="deleteConfirmName"
+              class="sp-modal-delete-input"
+              :placeholder="toDelete?.name"
+              autocomplete="off"
+              @keydown.enter="deleteNameMatches && doDelete()"
+            />
+            <div v-if="deleteError" class="sp-modal-delete-error">{{ deleteError }}</div>
+          </div>
+
+          <!-- Footer -->
+          <div class="sp-modal-delete-footer">
+            <button class="sp-btn-cancel" @click="closeDeleteModal">Cancel</button>
+            <button
+              class="sp-btn-purge"
+              :disabled="!deleteNameMatches || saving"
+              @click="doDelete"
+            >
+              <span v-if="saving">Deleting…</span>
+              <span v-else>Delete Permanently</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
   </CContainer>
 </template>
@@ -784,6 +837,11 @@ const userSaving    = ref(false)
 // Delete state
 const showDeleteConfirm = ref(false)
 const toDelete          = ref(null)
+const deleteConfirmName = ref('')
+const deleteError       = ref('')
+const deleteNameMatches = computed(() =>
+  deleteConfirmName.value.trim().toLowerCase() === (toDelete.value?.name ?? '').toLowerCase()
+)
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 function initials(name) {
@@ -895,16 +953,29 @@ async function toggle(school) {
 
 function confirmDelete(school) {
   toDelete.value = school
+  deleteConfirmName.value = ''
+  deleteError.value = ''
   showDeleteConfirm.value = true
 }
 
+function closeDeleteModal() {
+  showDeleteConfirm.value = false
+  deleteConfirmName.value = ''
+  deleteError.value = ''
+}
+
 async function doDelete() {
+  if (!deleteNameMatches.value) return
   saving.value = true
+  deleteError.value = ''
   try {
-    await store.deleteSchool(toDelete.value.id)
-    showDeleteConfirm.value = false
+    await api.delete(`/schools/${toDelete.value.id}`, {
+      data: { confirm_name: deleteConfirmName.value.trim() },
+    })
+    store.schools = store.schools.filter(s => s.id !== toDelete.value.id)
+    closeDeleteModal()
   } catch (e) {
-    alert(e?.response?.data?.message || 'Hitilafu ya kufuta')
+    deleteError.value = e?.response?.data?.message || 'Hitilafu ya kufuta'
   } finally { saving.value = false }
 }
 
@@ -1099,6 +1170,35 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* ── Danger delete modal ──────────────────────────────────────────────────── */
+.sp-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.sp-modal--delete { background: #fff; border-radius: 14px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden; }
+
+.sp-modal-delete-header { display: flex; align-items: center; gap: 14px; padding: 20px 24px 16px; background: #fff5f5; border-bottom: 2px solid #fecaca; }
+.sp-modal-delete-icon { font-size: 2rem; line-height: 1; }
+.sp-modal-delete-title { font-size: 1.05rem; font-weight: 700; color: #b91c1c; }
+.sp-modal-delete-subtitle { font-size: .8rem; color: #ef4444; margin-top: 2px; }
+
+.sp-modal-delete-body { padding: 20px 24px; }
+.sp-modal-delete-school-name { font-size: 1.15rem; font-weight: 700; color: #111; margin: 0 0 14px; }
+.sp-modal-delete-checklist { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
+.sp-modal-delete-check-item { display: flex; align-items: flex-start; gap: 10px; font-size: .88rem; color: #374151; }
+.sp-check-icon { font-size: .75rem; font-weight: 900; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.sp-check-red { background: #fee2e2; color: #dc2626; }
+.sp-modal-delete-has-students { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 8px 12px; font-size: .85rem; color: #1d4ed8; margin-top: 4px; }
+
+.sp-modal-delete-confirm-label { font-size: .88rem; color: #374151; margin-bottom: 6px; }
+.sp-modal-delete-input { width: 100%; border: 2px solid #d1d5db; border-radius: 8px; padding: 9px 12px; font-size: .95rem; outline: none; transition: border-color .15s; }
+.sp-modal-delete-input:focus { border-color: #ef4444; }
+.sp-modal-delete-error { color: #dc2626; font-size: .85rem; margin-top: 8px; }
+
+.sp-modal-delete-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid #f3f4f6; }
+.sp-btn-cancel { background: #f3f4f6; color: #374151; border: none; border-radius: 8px; padding: 9px 20px; font-weight: 600; cursor: pointer; }
+.sp-btn-cancel:hover { background: #e5e7eb; }
+.sp-btn-purge { background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 9px 20px; font-weight: 700; cursor: pointer; transition: background .15s; }
+.sp-btn-purge:hover:not(:disabled) { background: #b91c1c; }
+.sp-btn-purge:disabled { background: #fca5a5; cursor: not-allowed; }
+
 .stat-card { transition: transform .15s; }
 .stat-card:hover { transform: translateY(-2px); }
 .stat-label { font-size: .7rem; text-transform: uppercase; font-weight: 600; color: #6c757d; margin-bottom: 2px; }
