@@ -74,8 +74,10 @@ class UserController extends Controller
      */
     public function roles(Request $request): JsonResponse
     {
-        $schoolId = $request->integer('school_id', auth()->user()?->school_id ?? 0);
-        $school = School::find($schoolId);
+        $schoolId = $request->integer('school_id', 0);
+        $school = $schoolId
+            ? School::find($schoolId)
+            : (app()->bound('active_school') ? app('active_school') : null);
         $level = $school?->level?->value ?? 'primary';
 
         $isSuperadmin = auth()->user()?->hasRole('superadmin');
@@ -102,34 +104,11 @@ class UserController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $authUser = auth()->user();
-
-        // Respect the active school from the nav switcher (X-School-Id header)
-        $activeSchool = app()->bound('active_school') ? app('active_school') : null;
-        $schoolId = $activeSchool?->id ?? $authUser->school_id;
-
-        // Superadmin with no active school â†’ show all staff across all schools
-        if ($authUser->hasRole('superadmin') && ! $activeSchool) {
-            $users = User::with(['roles', 'school:id,name'])
-                ->withCount('accessibleSchools')
-                ->whereHas('roles', fn ($q) => $q->whereIn('name', $this->allAllowedRoles()))
-                ->orderBy('name')
-                ->paginate(100);
-        } else {
-            $users = User::with(['roles', 'school:id,name'])
-                ->withCount('accessibleSchools')
-                ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
-                ->whereHas('roles', fn ($q) => $q->whereIn('name', $this->allAllowedRoles()))
-                ->orderBy('name')
-                ->paginate(100);
-        }
-
-        // Map accessible_schools_count â†’ multi_school_count for clarity
-        $users->getCollection()->transform(function ($u) {
-            $u->multi_school_count = $u->accessible_schools_count ?? 0;
-
-            return $u;
-        });
+        // Tenant context: all users in this DB belong to this school — no school_id filter needed.
+        $users = User::with(‘roles’)
+            ->whereHas(‘roles’, fn ($q) => $q->whereIn(‘name’, $this->allAllowedRoles()))
+            ->orderBy(‘name’)
+            ->paginate(100);
 
         return response()->json($users);
     }
@@ -143,28 +122,21 @@ class UserController extends Controller
             'role' => 'required|string|in:'.implode(',', $this->assignableRoles()),
         ]);
 
-        $schoolId = auth()->user()->school_id;
-
-        $this->validateRoleForSchool($data['role'], $schoolId);
+        $activeSchool = app()->bound('active_school') ? app('active_school') : null;
+        $this->validateRoleForSchool($data['role'], $activeSchool?->id);
 
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make('SCHOOL'),
             'must_change_password' => true,
-            'school_id' => $schoolId,
             'phone' => $data['phone'] ?? null,
         ]);
 
         $user->syncRoles([$data['role']]);
 
         AuditLogger::log('user_created', $user, [
-            'after' => [
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $data['role'],
-                'school_id' => $schoolId,
-            ],
+            'after' => ['name' => $user->name, 'email' => $user->email, 'role' => $data['role']],
         ]);
 
         return response()->json($user->load('roles'), 201);
@@ -172,8 +144,6 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): JsonResponse
     {
-        abort_unless($user->school_id === auth()->user()->school_id, 403, 'Forbidden.');
-
         $data = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'email' => 'sometimes|required|email|unique:users,email,'.$user->id,
@@ -182,7 +152,7 @@ class UserController extends Controller
             'role' => 'sometimes|required|string|in:'.implode(',', $this->assignableRoles()),
         ]);
 
-        $before = $user->only(['name', 'email', 'school_id']);
+        $before = $user->only(['name', 'email']);
 
         if (isset($data['name'])) {
             $user->name = $data['name'];
@@ -200,13 +170,14 @@ class UserController extends Controller
         $user->save();
 
         if (isset($data['role'])) {
-            $this->validateRoleForSchool($data['role'], $user->school_id);
+            $activeSchool = app()->bound('active_school') ? app('active_school') : null;
+            $this->validateRoleForSchool($data['role'], $activeSchool?->id);
             $user->syncRoles([$data['role']]);
         }
 
         AuditLogger::log('user_updated', $user, [
             'before' => $before,
-            'after' => $user->fresh()->only(['name', 'email', 'school_id']),
+            'after' => $user->fresh()->only(['name', 'email']),
         ]);
 
         return response()->json($user->load('roles'), 200);
@@ -219,7 +190,7 @@ class UserController extends Controller
         }
 
         AuditLogger::log('user_deleted', $user, [
-            'before' => $user->only(['name', 'email', 'school_id']),
+            'before' => $user->only(['name', 'email']),
         ]);
 
         $user->delete();
