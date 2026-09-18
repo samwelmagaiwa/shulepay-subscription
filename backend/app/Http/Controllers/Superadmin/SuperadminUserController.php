@@ -16,7 +16,7 @@ class SuperadminUserController extends Controller
 {
     private const PROTECTED_IDS = [];   // can extend to protect specific user IDs
 
-    // ── List all users across all schools ────────────────────────────────────
+    // â”€â”€ List all users across all schools â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function index(Request $request): JsonResponse
     {
         $query = User::with(['roles', 'permissions', 'school'])
@@ -41,7 +41,7 @@ class SuperadminUserController extends Controller
         return response()->json($query->paginate($perPage));
     }
 
-    // ── Create user (superadmin can assign any role + direct permissions) ────
+    // â”€â”€ Create user (superadmin can assign any role + direct permissions) â”€â”€â”€â”€
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -84,13 +84,13 @@ class SuperadminUserController extends Controller
         return response()->json($user->load(['roles', 'permissions', 'school']), 201);
     }
 
-    // ── Show single user ─────────────────────────────────────────────────────
+    // â”€â”€ Show single user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function show(User $user): JsonResponse
     {
         return response()->json($user->load(['roles', 'permissions', 'school']));
     }
 
-    // ── Update user details + role + permissions ─────────────────────────────
+    // â”€â”€ Update user details + role + permissions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function update(Request $request, User $user): JsonResponse
     {
         $this->guardSelf($user);
@@ -148,7 +148,7 @@ class SuperadminUserController extends Controller
         return response()->json($user->load(['roles', 'permissions', 'school']));
     }
 
-    // ── Freeze / deactivate a user ───────────────────────────────────────────
+    // â”€â”€ Freeze / deactivate a user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function deactivate(Request $request, User $user): JsonResponse
     {
         $this->guardSelf($user);
@@ -162,7 +162,7 @@ class SuperadminUserController extends Controller
             return response()->json(['message' => 'User is already deactivated.'], 422);
         }
 
-        // Revoke all active tokens immediately — no further API access
+        // Revoke all active tokens immediately â€” no further API access
         $user->tokens()->delete();
 
         $user->update([
@@ -182,7 +182,7 @@ class SuperadminUserController extends Controller
         ]);
     }
 
-    // ── Reactivate a frozen user ─────────────────────────────────────────────
+    // â”€â”€ Reactivate a frozen user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function reactivate(User $user): JsonResponse
     {
         $this->guardSelf($user);
@@ -207,7 +207,7 @@ class SuperadminUserController extends Controller
         ]);
     }
 
-    // ── Sync only permissions (without changing role) ────────────────────────
+    // â”€â”€ Sync only permissions (without changing role) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function syncPermissions(Request $request, User $user): JsonResponse
     {
         $data = $request->validate([
@@ -273,7 +273,7 @@ class SuperadminUserController extends Controller
         ));
     }
 
-    // ── Delete user permanently ──────────────────────────────────────────────
+    // â”€â”€ Delete user permanently â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function destroy(User $user): JsonResponse
     {
         $this->guardSelf($user);
@@ -291,7 +291,7 @@ class SuperadminUserController extends Controller
         return response()->json(null, 204);
     }
 
-    // ── Restrict/forbid specific permissions for a user ─────────────────────
+    // â”€â”€ Restrict/forbid specific permissions for a user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function restrictPermissions(Request $request, User $user): JsonResponse
     {
         $this->guardSelf($user);
@@ -318,7 +318,7 @@ class SuperadminUserController extends Controller
         $conflict = array_intersect($forbidList, $directPerms);
         if (! empty($conflict)) {
             return response()->json([
-                'message' => 'Conflict: these permissions are directly granted — remove them first before forbidding: '.implode(', ', $conflict),
+                'message' => 'Conflict: these permissions are directly granted â€” remove them first before forbidding: '.implode(', ', $conflict),
             ], 422);
         }
 
@@ -343,7 +343,7 @@ class SuperadminUserController extends Controller
         ]);
     }
 
-    // ── Guards ────────────────────────────────────────────────────────────────
+    // â”€â”€ Guards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     private function guardSelf(User $user): void
     {
         if (auth()->id() === $user->id) {
@@ -358,7 +358,7 @@ class SuperadminUserController extends Controller
         }
     }
 
-    // ── Assign or change a school's owner ────────────────────────────────────
+    // â”€â”€ Assign or change a school's owner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function setOwner(Request $request, School $school): JsonResponse
     {
         $data = $request->validate([
@@ -369,15 +369,15 @@ class SuperadminUserController extends Controller
 
         // Strip owner role from current owner(s) of this school
         User::where('school_id', $school->id)
-            ->whereHas('roles', fn ($q) => $q->where('name', 'owner'))
+            ->whereHas('roles', fn ($q) => $q->where('name', 'admin'))
             ->each(function (User $u) {
-                $remaining = $u->getRoleNames()->reject(fn ($r) => $r === 'owner')->values()->all();
+                $remaining = $u->getRoleNames()->reject(fn ($r) => $r === 'admin')->values()->all();
                 $u->syncRoles($remaining);
             });
 
         // Bind new owner to this school and grant owner role
         $newOwner->update(['school_id' => $school->id]);
-        $newOwner->syncRoles(['owner']);
+        $newOwner->syncRoles(['admin']);
 
         AuditLogger::log('school.owner_set', $school, [
             'new_owner_id' => $newOwner->id,
@@ -387,7 +387,7 @@ class SuperadminUserController extends Controller
 
         return response()->json([
             'message' => 'School owner updated.',
-            'owner' => $newOwner->fresh()->load('roles'),
+            'admin' => $newOwner->fresh()->load('roles'),
         ]);
     }
 }

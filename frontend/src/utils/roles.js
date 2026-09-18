@@ -1,11 +1,11 @@
-/**
+﻿/**
  * Central role registry — single source of truth for all role metadata.
  * Import getRoleLabel / getRoleIcon / ROLES anywhere that needs role display.
  */
 
 export const ROLES = [
   { value: 'superadmin',       label: 'Super Admin',                  swahili: 'Super Admin',                    icon: '⚙️',  levels: ['primary', 'secondary'] },
-  { value: 'owner',            label: 'Owner',                        swahili: 'Mmiliki',                        icon: '👑',  levels: ['primary', 'secondary'] },
+  { value: 'admin',            label: 'admin',                        swahili: 'Msimamizi wa Shule',                        icon: '👑',  levels: ['primary', 'secondary'] },
   { value: 'accountant',       label: 'Accountant',                   swahili: 'Muhasibu',                       icon: '💼',  levels: ['primary', 'secondary'] },
   { value: 'headmaster',       label: 'Headmaster',                   swahili: 'Mkurugenzi',                     icon: '🏫',  levels: ['secondary'] },
   { value: 'head_teacher',     label: 'Head Teacher',                 swahili: 'Mwalimu Mkuu',                   icon: '🏅',  levels: ['primary'] },

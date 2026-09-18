@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+﻿import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '@/services/api'
 import { saveSession, readSession, clearSession } from '@/utils/sharedSession'
@@ -31,7 +31,7 @@ export const useAuthStore = defineStore('auth', () => {
   const hasMultiSchool        = computed(() => isSuperAdmin.value || hasPermission('multi_school'))
   const accessibleSchoolIds   = computed(() => user.value?.accessible_school_ids ?? null)
   const isAccountant       = computed(() => role.value === 'accountant' || role.value === 'superadmin')
-  const isOwner            = computed(() => role.value === 'owner' || role.value === 'superadmin')
+  const isOwner            = computed(() => role.value === 'admin' || role.value === 'superadmin')
   const isParent           = computed(() => role.value === 'parent')
   const isTeacher          = computed(() => ['teacher', 'teacher_pri', 'teacher_sec'].includes(role.value))
   const isHeadTeacher      = computed(() => role.value === 'head_teacher')

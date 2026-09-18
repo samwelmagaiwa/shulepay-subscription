@@ -38,7 +38,7 @@ class LowStockAlertService
 
         // Collect all staff with alert roles for this school + superadmins across all schools
         $schoolStaff = User::where('school_id', $school->id)
-            ->whereHas('roles', fn ($q) => $q->whereIn('name', ['accountant', 'owner']))
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', ['accountant', 'admin']))
             ->whereNotNull('phone')
             ->get();
 

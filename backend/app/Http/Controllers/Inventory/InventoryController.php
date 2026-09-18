@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 class InventoryController extends Controller
 {
-    // ── Shared helper ─────────────────────────────────────────────────────────
+    // â”€â”€ Shared helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private function resolveSchoolId(Request $request): int
     {
@@ -23,12 +23,12 @@ class InventoryController extends Controller
             ? $request->integer('school_id')
             : ((int) $request->header('X-School-Id') ?: null);
 
-        $canSwitch = $user->hasRole('superadmin') || $user->hasRole('owner') || $user->hasRole('accountant');
+        $canSwitch = $user->hasRole('superadmin') || $user->hasRole('admin') || $user->hasRole('accountant');
 
         return ($canSwitch ? ($requested ?? $user->school_id) : $user->school_id) ?? $user->school_id;
     }
 
-    // ── Consumables ───────────────────────────────────────────────────────────
+    // â”€â”€ Consumables â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public function index(Request $request): JsonResponse
     {
@@ -309,7 +309,7 @@ class InventoryController extends Controller
         return response()->json(['message' => 'Imefutwa.']);
     }
 
-    // ── Dispose (fixed assets only) ───────────────────────────────────────────
+    // â”€â”€ Dispose (fixed assets only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public function dispose(Request $request, InventoryItem $item): JsonResponse
     {
@@ -339,7 +339,7 @@ class InventoryController extends Controller
         return response()->json($item);
     }
 
-    // ── Next asset tag ────────────────────────────────────────────────────────
+    // â”€â”€ Next asset tag â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public function nextTag(Request $request): JsonResponse
     {
@@ -349,7 +349,7 @@ class InventoryController extends Controller
         return response()->json(['asset_tag' => $tag]);
     }
 
-    // ── Consumable transactions ───────────────────────────────────────────────
+    // â”€â”€ Consumable transactions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public function transaction(Request $request, InventoryItem $item): JsonResponse
     {
@@ -417,7 +417,7 @@ class InventoryController extends Controller
         return response()->json($records);
     }
 
-    // ── Staff usage history for a consumable item ────────────────────────────
+    // â”€â”€ Staff usage history for a consumable item â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public function staffUsage(Request $request, InventoryItem $item): JsonResponse
     {
@@ -445,7 +445,7 @@ class InventoryController extends Controller
         return response()->json(['item' => $item->only(['id', 'name', 'unit']), 'staff_usage' => $grouped]);
     }
 
-    // ── Summary ───────────────────────────────────────────────────────────────
+    // â”€â”€ Summary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public function summary(Request $request): JsonResponse
     {
@@ -477,7 +477,7 @@ class InventoryController extends Controller
         ]);
     }
 
-    // ── Private helpers ───────────────────────────────────────────────────────
+    // â”€â”€ Private helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private function authorizeSchool(int $schoolId): void
     {

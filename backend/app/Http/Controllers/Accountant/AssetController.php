@@ -23,7 +23,7 @@ class AssetController extends Controller
         $requestedSchoolId = $request->filled('school_id')
             ? $request->integer('school_id')
             : ((int) $request->header('X-School-Id') ?: null);
-        $schoolId = ($user->hasRole('superadmin') || $user->hasRole('owner') || $user->hasRole('accountant'))
+        $schoolId = ($user->hasRole('superadmin') || $user->hasRole('admin') || $user->hasRole('accountant'))
             ? ($requestedSchoolId ?? $user->school_id)
             : $user->school_id;
         if ($schoolId) {

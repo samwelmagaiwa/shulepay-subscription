@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+﻿import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
   {
@@ -43,110 +43,110 @@ const routes = [
         path: 'wanafunzi',
         name: 'Wanafunzi',
         component: () => import('@/views/wanafunzi/WanafunziList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         path: 'wanafunzi/:id',
         name: 'MwanafunziDetail',
         component: () => import('@/views/wanafunzi/MwanafunziDetail.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         // Read-only review screen; no merge or delete, by design.
         path: 'wanafunzi/duplicates',
         name: 'DuplicateStudents',
         component: () => import('@/views/wanafunzi/DuplicateStudents.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         path: 'wanafunzi/clearance',
         name: 'Clearance',
         component: () => import('@/views/wanafunzi/ClearanceCertificate.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       // Finance / Fees
       {
         path: 'ada-madeni',
         name: 'AdaMadeni',
         component: () => import('@/views/ada/AdaMadeni.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         path: 'ada/muundo',
         name: 'MuundoWaAda',
         component: () => import('@/views/ada/MuundoWaAda.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         path: 'ada/msingi',
         name: 'PrimaryFees',
         component: () => import('@/views/ada/PrimaryFees.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         path: 'malipo/rekodi',
         name: 'RekodaMalipo',
         component: () => import('@/views/malipo/RekodaMalipo.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         path: 'malipo/refunds',
         name: 'Refunds',
         component: () => import('@/views/malipo/RefundList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         path: 'installments',
         name: 'Installments',
         component: () => import('@/views/installments/InstallmentList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       // Guardians
       {
         path: 'walezi',
         name: 'WaleziList',
         component: () => import('@/views/walezi/WaleziList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       // Reports
       {
         path: 'ripoti',
         name: 'Reports',
         component: () => import('@/views/reports/Reports.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner', 'headmaster', 'head_teacher', 'academic_teacher', 'academic_pri', 'academic_sec'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin', 'headmaster', 'head_teacher', 'academic_teacher', 'academic_pri', 'academic_sec'] },
       },
       // Expenses & Petty Cash
       {
         path: 'matumizi',
         name: 'Expenses',
         component: () => import('@/views/matumizi/MatumiziList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         path: 'matumizi/petty-cash',
         name: 'PettyCash',
         component: () => import('@/views/matumizi/PettyCashView.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       // Payroll
       {
         path: 'payroll',
         name: 'Payroll',
         component: () => import('@/views/payroll/PayrollView.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       {
         path: 'payroll/employees',
         name: 'Employees',
         component: () => import('@/views/payroll/EmployeeList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       // Suppliers
       {
         path: 'wasambazaji',
         name: 'Suppliers',
         component: () => import('@/views/wasambazaji/SupplierList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
       },
       // Assets → merged into Inventory
       { path: 'mali', redirect: '/inventory' },
@@ -155,25 +155,25 @@ const routes = [
         path: 'admin/schools',
         name: 'Schools',
         component: () => import('@/views/admin/Schools.vue'),
-        meta: { requiresAuth: true, roles: ['owner'] },
+        meta: { requiresAuth: true, roles: ['admin'] },
       },
       {
         path: 'admin/branding',
         name: 'Branding',
         component: () => import('@/views/admin/SchoolBranding.vue'),
-        meta: { requiresAuth: true, roles: ['owner', 'superadmin'] },
+        meta: { requiresAuth: true, roles: ['admin', 'superadmin'] },
       },
       {
         path: 'admin/wafanyakazi',
         name: 'Wafanyakazi',
         component: () => import('@/views/admin/WafanyakaziView.vue'),
-        meta: { requiresAuth: true, roles: ['owner', 'superadmin'] },
+        meta: { requiresAuth: true, roles: ['admin', 'superadmin'] },
       },
       {
         path: 'admin/session-timeout',
         name: 'SessionTimeoutSettings',
         component: () => import('@/views/admin/SessionTimeoutSettings.vue'),
-        meta: { requiresAuth: true, roles: ['owner', 'superadmin'] },
+        meta: { requiresAuth: true, roles: ['admin', 'superadmin'] },
       },
       {
         path: 'superadmin/roles',
@@ -197,50 +197,50 @@ const routes = [
         path: 'admin/academic-years',
         name: 'AcademicYears',
         component: () => import('@/views/admin/AcademicYearsView.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner', 'superadmin'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin'] },
       },
       {
         path: 'admin/terms',
         name: 'Terms',
         component: () => import('@/views/admin/TermsView.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'owner', 'superadmin'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin'] },
       },
       {
         path: 'admin/rollover',
         name: 'Rollover',
         component: () => import('@/views/admin/RolloverWizard.vue'),
-        meta: { requiresAuth: true, roles: ['owner'] },
+        meta: { requiresAuth: true, roles: ['admin'] },
       },
       {
         path: 'admin/bulk-import',
         name: 'BulkImport',
         component: () => import('@/views/admin/BulkImport.vue'),
-        meta: { requiresAuth: true, roles: ['owner'] },
+        meta: { requiresAuth: true, roles: ['admin'] },
       },
       // Budget
       {
         path: 'bajeti',
         name: 'Bajeti',
         component: () => import('@/views/budgets/BudgetView.vue'),
-        meta: { requiresAuth: true, roles: ['owner'] },
+        meta: { requiresAuth: true, roles: ['admin'] },
       },
       // Audit
       {
         path: 'audit',
         name: 'AuditLog',
         component: () => import('@/views/audit/AuditLog.vue'),
-        meta: { requiresAuth: true, roles: ['owner'] },
+        meta: { requiresAuth: true, roles: ['admin'] },
       },
       // Shule modules
       { path: 'usafiri', name: 'Usafiri', component: () => import('@/views/usafiri/UsafiriView.vue'), meta: { requiresAuth: true } },
       { path: 'inventory', name: 'Inventory', component: () => import('@/views/inventory/InventoryView.vue'), meta: { requiresAuth: true } },
-      { path: 'mahudhurio', name: 'Mahudhurio', component: () => import('@/views/mahudhurio/MahudhurioView.vue'), meta: { requiresAuth: true, roles: ['teacher', 'teacher_pri', 'teacher_sec', 'head_teacher', 'academic_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'owner', 'superadmin'] } },
+      { path: 'mahudhurio', name: 'Mahudhurio', component: () => import('@/views/mahudhurio/MahudhurioView.vue'), meta: { requiresAuth: true, roles: ['teacher', 'teacher_pri', 'teacher_sec', 'head_teacher', 'academic_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'admin', 'superadmin'] } },
       { path: 'arifa', name: 'Arifa', component: () => import('@/views/arifa/ArifaView.vue'), meta: { requiresAuth: true } },
       // Profile
       { path: 'profile', name: 'Profile', component: () => import('@/views/auth/ProfileView.vue'), meta: { requiresAuth: true } },
       // Stationary
       { path: 'stationary/mine', name: 'MyStationary', component: () => import('@/views/stationary/MyStationaryView.vue'), meta: { requiresAuth: true, roles: ['teacher', 'teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec'] } },
-      { path: 'stationary/manage', name: 'StationaryManage', component: () => import('@/views/stationary/StationaryManageView.vue'), meta: { requiresAuth: true, roles: ['accountant', 'owner', 'superadmin'] } },
+      { path: 'stationary/manage', name: 'StationaryManage', component: () => import('@/views/stationary/StationaryManageView.vue'), meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin'] } },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/dashibodi' },

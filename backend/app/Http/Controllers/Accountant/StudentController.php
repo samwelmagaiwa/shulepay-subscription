@@ -56,7 +56,7 @@ class StudentController extends Controller
             ? $request->integer('school_id')
             : ((int) $request->header('X-School-Id') ?: null);
 
-        if ($user->hasRole('superadmin') || $user->hasRole('owner') || $user->hasRole('accountant')) {
+        if ($user->hasRole('superadmin') || $user->hasRole('admin') || $user->hasRole('accountant')) {
             $schoolId = $requestedSchoolId ?? $user->school_id;
         } else {
             $schoolId = $user->school_id;
@@ -92,7 +92,7 @@ class StudentController extends Controller
             $query->whereHas('enrollments', fn ($q) => $q->where('school_class_id', $request->school_class_id));
         }
 
-        // has_debt=1 → unpaid or partial; has_debt=partial → partial only; has_debt=0 → fully paid
+        // has_debt=1 â†’ unpaid or partial; has_debt=partial â†’ partial only; has_debt=0 â†’ fully paid
         if ($request->filled('has_debt')) {
             $schoolIdForDebt = $schoolId ?? auth()->user()->school_id;
             if ($request->has_debt === 'partial') {
@@ -272,10 +272,10 @@ class StudentController extends Controller
      */
     public function duplicates(Request $request): JsonResponse
     {
-        // Student carries no school_id of its own (identity-only — see the
+        // Student carries no school_id of its own (identity-only â€” see the
         // model), so scoping to the active school means filtering by
         // enrollment. Left null in "Shule Zote" mode (no active_school
-        // bound), which keeps today's system-wide behavior there — matching
+        // bound), which keeps today's system-wide behavior there â€” matching
         // how Invoice/Payment's own BelongsToSchool scope already behaves
         // everywhere else in the app.
         $schoolId = app()->bound('active_school') ? app('active_school')?->id : null;
@@ -295,7 +295,7 @@ class StudentController extends Controller
                 ->whereDate('date_of_birth', $key->date_of_birth)
                 ->when($schoolId, fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->where('school_id', $schoolId)))
                 // Invoice's own BelongsToSchool scope already restricts to the
-                // active school automatically — no need to strip it here.
+                // active school automatically â€” no need to strip it here.
                 ->with(['currentEnrollment.schoolClass', 'invoices'])
                 ->orderBy('id')
                 ->get();
@@ -353,7 +353,7 @@ class StudentController extends Controller
         DB::transaction(function () use ($student) {
             AuditLog::record('student_deleted', $student, $student->toArray(), []);
 
-            // Soft-deleting the student alone does not cascade to enrollments — the FK's
+            // Soft-deleting the student alone does not cascade to enrollments â€” the FK's
             // cascadeOnDelete only fires on a real SQL DELETE, never on a soft delete.
             // Left untouched, the enrollment stays status='active' forever, so every count
             // based on active enrollments (dashboard "All Students", etc.) keeps including
@@ -365,7 +365,7 @@ class StudentController extends Controller
             //
             // This used to hard-delete every invoice and force-delete every
             // payment in the same transaction, which destroyed the record that
-            // money had ever been collected — irreversibly, and with nothing in
+            // money had ever been collected â€” irreversibly, and with nothing in
             // the confirm dialog to say so. Deleting a student is a roll-call
             // correction; it should not erase the school's financial history.
             //
@@ -406,7 +406,7 @@ class StudentController extends Controller
             return [
                 'id' => $invoice->id,
                 'invoice_number' => $invoice->invoice_number,
-                'term' => $invoice->term->name ?? '—',
+                'term' => $invoice->term->name ?? 'â€”',
                 'total_cents' => $invoice->total_amount_cents->cents(),
                 'paid_cents' => $paid,
                 'status' => $invoice->status,
@@ -424,11 +424,11 @@ class StudentController extends Controller
     }
 
     /**
-     * Student carries no school_id of its own (identity-only — a student can
+     * Student carries no school_id of its own (identity-only â€” a student can
      * have enrollments at more than one school over time), so route-model
      * binding alone lets ANY authenticated finance/teaching-staff user view,
      * edit, or delete another school's student purely by guessing/incrementing
-     * the numeric ID — there was no ownership check anywhere on this
+     * the numeric ID â€” there was no ownership check anywhere on this
      * controller. Access is granted if the user can reach at least one school
      * this student has ever been enrolled at.
      */

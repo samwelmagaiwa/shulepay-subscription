@@ -12,7 +12,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionController extends Controller
 {
-    // ── All application permissions, grouped by module ────────────────────────
+    // â”€â”€ All application permissions, grouped by module â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public static function allPermissions(): array
     {
         return [
@@ -49,7 +49,7 @@ class RolePermissionController extends Controller
         ];
     }
 
-    // ── Seed all permissions into DB (idempotent) ─────────────────────────────
+    // â”€â”€ Seed all permissions into DB (idempotent) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     private function ensurePermissionsExist(): void
     {
         foreach (self::allPermissions() as $perms) {
@@ -59,7 +59,7 @@ class RolePermissionController extends Controller
         }
     }
 
-    // ── GET /superadmin/roles ─────────────────────────────────────────────────
+    // â”€â”€ GET /superadmin/roles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function index(): JsonResponse
     {
         $this->ensurePermissionsExist();
@@ -81,7 +81,7 @@ class RolePermissionController extends Controller
         ]);
     }
 
-    // ── POST /superadmin/roles ────────────────────────────────────────────────
+    // â”€â”€ POST /superadmin/roles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -102,10 +102,10 @@ class RolePermissionController extends Controller
         ], 201);
     }
 
-    // ── DELETE /superadmin/roles/{role} ───────────────────────────────────────
+    // â”€â”€ DELETE /superadmin/roles/{role} â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function destroy(Role $role): JsonResponse
     {
-        $protected = ['superadmin', 'owner', 'accountant', 'parent',
+        $protected = ['superadmin', 'admin', 'accountant', 'parent',
             'teacher', 'head_teacher', 'headmaster', 'academic_teacher'];
 
         if (in_array($role->name, $protected)) {
@@ -122,7 +122,7 @@ class RolePermissionController extends Controller
         return response()->json(null, 204);
     }
 
-    // ── PUT /superadmin/roles/{role}/permissions ───────────────────────────────
+    // â”€â”€ PUT /superadmin/roles/{role}/permissions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function syncPermissions(Request $request, Role $role): JsonResponse
     {
         $data = $request->validate([
@@ -155,7 +155,7 @@ class RolePermissionController extends Controller
         ]);
     }
 
-    // ── GET /superadmin/permissions ───────────────────────────────────────────
+    // â”€â”€ GET /superadmin/permissions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     public function permissions(): JsonResponse
     {
         $this->ensurePermissionsExist();

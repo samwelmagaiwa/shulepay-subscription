@@ -16,8 +16,8 @@ class UserController extends Controller
     // Roles any school level can use
     private const ROLES_ALL = ['accountant'];
 
-    // Owner role — only superadmin may assign this
-    private const ROLES_SUPERADMIN_ONLY = ['owner'];
+    // Owner role â€” only superadmin may assign this
+    private const ROLES_SUPERADMIN_ONLY = ['admin'];
 
     // Roles restricted to primary schools only
     private const ROLES_PRIMARY = ['teacher_pri', 'academic_pri', 'head_teacher'];
@@ -81,7 +81,7 @@ class UserController extends Controller
         $isSuperadmin = auth()->user()?->hasRole('superadmin');
 
         $all = [
-            ['value' => 'owner',        'label' => 'Owner / Director',               'levels' => ['primary', 'secondary'], 'superadmin_only' => true],
+            ['value' => 'admin',        'label' => 'Owner / Director',               'levels' => ['primary', 'secondary'], 'superadmin_only' => true],
             ['value' => 'accountant',   'label' => 'Accountant',                     'levels' => ['primary', 'secondary'], 'superadmin_only' => false],
             ['value' => 'head_teacher', 'label' => 'Head Teacher',                   'levels' => ['primary'],              'superadmin_only' => false],
             ['value' => 'headmaster',   'label' => 'Headmaster / Headmistress',      'levels' => ['secondary'],            'superadmin_only' => false],
@@ -108,7 +108,7 @@ class UserController extends Controller
         $activeSchool = app()->bound('active_school') ? app('active_school') : null;
         $schoolId = $activeSchool?->id ?? $authUser->school_id;
 
-        // Superadmin with no active school → show all staff across all schools
+        // Superadmin with no active school â†’ show all staff across all schools
         if ($authUser->hasRole('superadmin') && ! $activeSchool) {
             $users = User::with(['roles', 'school:id,name'])
                 ->withCount('accessibleSchools')
@@ -124,7 +124,7 @@ class UserController extends Controller
                 ->paginate(100);
         }
 
-        // Map accessible_schools_count → multi_school_count for clarity
+        // Map accessible_schools_count â†’ multi_school_count for clarity
         $users->getCollection()->transform(function ($u) {
             $u->multi_school_count = $u->accessible_schools_count ?? 0;
 

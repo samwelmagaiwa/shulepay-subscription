@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  *   3. Seeds default roles and permissions
  *   4. Creates a trial subscription in the central database
  *
- * Intentionally not coupled to HTTP or CLI — call from a Job, a Command, or a test.
+ * Intentionally not coupled to HTTP or CLI â€” call from a Job, a Command, or a test.
  */
 final class ProvisionSchool
 {
@@ -101,13 +101,13 @@ final class ProvisionSchool
 
     /**
      * Create (or locate existing) owner user for the school in the central DB.
-     * Returns ['email', 'password', 'created'] — password is plaintext for one-time display.
+     * Returns ['email', 'password', 'created'] â€” password is plaintext for one-time display.
      */
     private function ensureOwnerUser(School $school): array
     {
         // If an owner already exists for this school, return their email only (no new password)
         $existing = User::where('school_id', $school->id)
-            ->whereHas('roles', fn ($q) => $q->where('name', 'owner'))
+            ->whereHas('roles', fn ($q) => $q->where('name', 'admin'))
             ->first();
 
         if ($existing) {
@@ -127,7 +127,7 @@ final class ProvisionSchool
             'is_active' => true,
         ]);
 
-        $user->syncRoles(['owner']);
+        $user->syncRoles(['admin']);
 
         return ['email' => $email, 'password' => $password, 'created' => true];
     }

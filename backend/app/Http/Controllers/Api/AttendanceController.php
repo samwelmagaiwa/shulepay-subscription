@@ -133,13 +133,13 @@ class AttendanceController extends Controller
                     'date' => $date,
                     'absent_count' => $absentRecords->count(),
                 ],
-                'recipient_role' => 'owner',
+                'recipient_role' => 'admin',
                 'is_read' => false,
             ]);
 
             // SMS to school owner(s) + fixed alert number
             $ownerPhones = User::where('school_id', $schoolId)
-                ->whereHas('roles', fn ($q) => $q->where('name', 'owner'))
+                ->whereHas('roles', fn ($q) => $q->where('name', 'admin'))
                 ->whereNotNull('phone')
                 ->pluck('phone')
                 ->push('0743519104')

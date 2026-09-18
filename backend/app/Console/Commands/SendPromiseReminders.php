@@ -20,7 +20,7 @@ class SendPromiseReminders extends Command
         $today = now()->toDateString();
         $tomorrow = now()->addDay()->toDateString();
 
-        // ── 1. Day-before reminder → guardian ───────────────────────────────
+        // â”€â”€ 1. Day-before reminder â†’ guardian â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         $dayBefore = PaymentPromise::with(['student', 'guardian', 'invoice'])
             ->where('status', 'pending')
             ->where('promised_date', $tomorrow)
@@ -33,7 +33,7 @@ class SendPromiseReminders extends Command
                 ->wherePivot('is_primary', true)->first()?->phone;
 
             if (! $phone) {
-                $this->warn("Promise #{$promise->id}: no guardian phone — skipped day-before SMS.");
+                $this->warn("Promise #{$promise->id}: no guardian phone â€” skipped day-before SMS.");
 
                 continue;
             }
@@ -43,14 +43,14 @@ class SendPromiseReminders extends Command
             $promise->update(['reminder_sent_day_before' => true]);
 
             $this->line($ok
-                ? "✓ Day-before SMS sent to {$phone} (Promise #{$promise->id})"
-                : "✗ Day-before SMS FAILED to {$phone} (Promise #{$promise->id})"
+                ? "âœ“ Day-before SMS sent to {$phone} (Promise #{$promise->id})"
+                : "âœ— Day-before SMS FAILED to {$phone} (Promise #{$promise->id})"
             );
 
             Log::info('[PromiseReminder] day-before', ['promise_id' => $promise->id, 'phone' => $phone, 'ok' => $ok]);
         }
 
-        // ── 2. On-the-day reminder → accountant ─────────────────────────────
+        // â”€â”€ 2. On-the-day reminder â†’ accountant â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         $onDay = PaymentPromise::with(['student', 'guardian', 'invoice', 'recordedBy'])
             ->where('status', 'pending')
             ->where('promised_date', $today)
@@ -64,7 +64,7 @@ class SendPromiseReminders extends Command
             // Fallback: any active accountant/owner at the student's school
             if (! $phone) {
                 $schoolId = $promise->student->currentEnrollment?->school_id;
-                $phone = User::whereHas('roles', fn ($r) => $r->whereIn('name', ['accountant', 'owner']))
+                $phone = User::whereHas('roles', fn ($r) => $r->whereIn('name', ['accountant', 'admin']))
                     ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
                     ->whereNotNull('phone')
                     ->value('phone');
@@ -76,12 +76,12 @@ class SendPromiseReminders extends Command
             if ($phone) {
                 $ok = $sms->send($phone, $message);
                 $this->line($ok
-                    ? "✓ On-day SMS sent to accountant {$phone} (Promise #{$promise->id})"
-                    : "✗ On-day SMS FAILED to {$phone} (Promise #{$promise->id})"
+                    ? "âœ“ On-day SMS sent to accountant {$phone} (Promise #{$promise->id})"
+                    : "âœ— On-day SMS FAILED to {$phone} (Promise #{$promise->id})"
                 );
                 Log::info('[PromiseReminder] on-day', ['promise_id' => $promise->id, 'phone' => $phone, 'ok' => $ok]);
             } else {
-                $this->warn("Promise #{$promise->id}: no accountant phone — skipped on-day SMS.");
+                $this->warn("Promise #{$promise->id}: no accountant phone â€” skipped on-day SMS.");
             }
 
             // Always mark as sent so we don't retry endlessly

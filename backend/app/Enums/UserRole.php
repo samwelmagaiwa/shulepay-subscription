@@ -11,7 +11,7 @@ namespace App\Enums;
 enum UserRole: string
 {
     case SuperAdmin = 'superadmin';
-    case Owner = 'owner';
+    case Owner = 'admin';
     case Accountant = 'accountant';
     case HeadTeacher = 'head_teacher';    // Primary school
     case Headmaster = 'headmaster';      // Secondary school
@@ -27,7 +27,7 @@ enum UserRole: string
     {
         return match ($this) {
             self::SuperAdmin => 'Super Admin',
-            self::Owner => 'Owner',
+            self::Owner => 'School Admin',
             self::Accountant => 'Accountant',
             self::HeadTeacher => 'Head Teacher',
             self::Headmaster => 'Headmaster',

@@ -11,9 +11,9 @@ use Illuminate\Validation\Rule;
 
 class BrandingController extends Controller
 {
-    // ── GET /api/v1/branding?school_id=X ────────────────────────────────────
+    // â”€â”€ GET /api/v1/branding?school_id=X â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Superadmin can pass ?school_id=X to fetch a specific school's branding.
-    // Otherwise resolves the authenticated user's school → system → defaults.
+    // Otherwise resolves the authenticated user's school â†’ system â†’ defaults.
     public function show(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -24,7 +24,7 @@ class BrandingController extends Controller
         }
 
         // Any authenticated user can READ branding for any active school.
-        // Branding (name, tagline, logo) is not sensitive — it's displayed publicly.
+        // Branding (name, tagline, logo) is not sensitive â€” it's displayed publicly.
         if ($request->filled('school_id')) {
             $school = School::where('id', (int) $request->school_id)
                 ->where('is_active', true)
@@ -43,7 +43,7 @@ class BrandingController extends Controller
         }
 
         // A superadmin who sent no school_id is on "System Default", so return the
-        // system values — not their own school's. update() already routes the same
+        // system values â€” not their own school's. update() already routes the same
         // request to updateSystem(), and the two disagreeing meant the form showed
         // one school's details while saving somewhere else entirely.
         if ($user->hasRole('superadmin')) {
@@ -61,21 +61,21 @@ class BrandingController extends Controller
         return response()->json($this->resolve($schoolBranding, $system, $school));
     }
 
-    // ── POST /api/v1/branding ────────────────────────────────────────────────
-    // Superadmin + school_id  → writes that school's branding
-    // Superadmin (no school)  → writes system-wide defaults
-    // Owner                   → writes their own school's branding
+    // â”€â”€ POST /api/v1/branding â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Superadmin + school_id  â†’ writes that school's branding
+    // Superadmin (no school)  â†’ writes system-wide defaults
+    // Owner                   â†’ writes their own school's branding
     public function update(Request $request): JsonResponse
     {
         $user = $request->user();
 
         abort_unless(
-            $user->hasRole('owner') || $user->hasRole('superadmin'),
+            $user->hasRole('admin') || $user->hasRole('superadmin'),
             403,
             'Only owners and superadmins can update branding.'
         );
 
-        // The school whose record these details belong to — needed up front so the
+        // The school whose record these details belong to â€” needed up front so the
         // code's uniqueness rule can ignore that school's own current code.
         $targetSchoolId = $user->hasRole('superadmin') && $request->filled('school_id')
             ? (int) $request->school_id
@@ -89,7 +89,7 @@ class BrandingController extends Controller
 
             // School contact details. These live on the schools table rather than in
             // the branding JSON because they are real record fields, not display
-            // preferences — receipts, statements and SMS all read them.
+            // preferences â€” receipts, statements and SMS all read them.
             'phone' => 'sometimes|nullable|string|max:20',
             'email' => 'sometimes|nullable|email|max:255',
 
@@ -104,7 +104,7 @@ class BrandingController extends Controller
                 Rule::unique('schools', 'code')->ignore($targetSchoolId),
             ],
             // Letterhead block printed on receipts, statements and reports.
-            // Stored in settings.letterhead rather than as columns — these are
+            // Stored in settings.letterhead rather than as columns â€” these are
             // presentation lines that vary per school and are only ever printed.
             'phone_2' => 'sometimes|nullable|string|max:30',
             'phone_3' => 'sometimes|nullable|string|max:30',
@@ -135,16 +135,16 @@ class BrandingController extends Controller
         return $this->updateSchool($request, $validated, $school);
     }
 
-    // ── DELETE /api/v1/branding/logo ─────────────────────────────────────────
-    // Superadmin + ?school_id → removes logo for that school
-    // Superadmin (no school)  → removes system logo
-    // Owner                   → removes their school's logo
+    // â”€â”€ DELETE /api/v1/branding/logo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Superadmin + ?school_id â†’ removes logo for that school
+    // Superadmin (no school)  â†’ removes system logo
+    // Owner                   â†’ removes their school's logo
     public function deleteLogo(Request $request): JsonResponse
     {
         $user = $request->user();
 
         abort_unless(
-            $user->hasRole('owner') || $user->hasRole('superadmin'),
+            $user->hasRole('admin') || $user->hasRole('superadmin'),
             403
         );
 
@@ -172,7 +172,7 @@ class BrandingController extends Controller
         return $this->removeSchoolLogo($school);
     }
 
-    // ── Private helpers ───────────────────────────────────────────────────────
+    // â”€â”€ Private helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private function updateSystem(Request $request, array $validated): JsonResponse
     {
@@ -233,7 +233,7 @@ class BrandingController extends Controller
         $settings['letterhead'] = $letterhead;
 
         // Contact details and the short code are columns on the school itself, not
-        // branding preferences — receipts, statements, SMS and admission numbers
+        // branding preferences â€” receipts, statements, SMS and admission numbers
         // read them from there.
         $columns = ['settings' => $settings];
         foreach (['phone', 'email'] as $field) {

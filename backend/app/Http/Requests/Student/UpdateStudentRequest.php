@@ -14,7 +14,7 @@ class UpdateStudentRequest extends FormRequest
         }
 
         // Only superadmin, accountant, and owner can edit students
-        if (! ($user->hasRole('superadmin') || $user->hasRole('accountant') || $user->hasRole('owner'))) {
+        if (! ($user->hasRole('superadmin') || $user->hasRole('accountant') || $user->hasRole('admin'))) {
             return false;
         }
 
@@ -35,7 +35,7 @@ class UpdateStudentRequest extends FormRequest
             'last_name' => 'sometimes|string|max:100',
             'date_of_birth' => 'nullable|date|before:today',
             'gender' => 'nullable|in:male,female',
-            // Must mirror RegisterStudentRequest — a student registered as sponsored or
+            // Must mirror RegisterStudentRequest â€” a student registered as sponsored or
             // orphaned was previously impossible to save from the edit form.
             'status' => 'sometimes|in:active,transferred,graduated,dropped,sponsored,orphaned,half_sponsored',
             'sponsorship_type' => 'sometimes|in:none,half,full,full_paid',

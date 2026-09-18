@@ -3775,3 +3775,47 @@ restriction is restricted for that module and not the other."
 [0;36m[2026-09-02 15:47:22][0m   ShulePay — Release
 [0;36m[2026-09-02 15:47:22][0m ══════════════════════════════════════════
 [0;36m[2026-09-02 15:47:22][0m Checking working tree...
+[0;36m[2026-09-02 15:47:22][0m Files staged for commit:
+[0;36m[2026-09-02 15:47:22][0m Committing: "fix(deploy): fail fast on a wedged Docker daemon instead of hanging for 10m
+
+The last deploy printed three banner lines and then nothing until GitHub killed
+the step at its 10-minute limit. The log gave no clue where it stopped, because
+the next statement after the banner is require_env/require_docker and neither
+announced itself.
+
+The stall is docker info. A hung daemon does not refuse the call - it accepts it
+and never answers, so the script blocked forever while the site kept serving
+from containers that were already running.
+
+Every Docker call in the preconditions is now wrapped in timeout: 20s for the
+compose plugin, 30s for the daemon. The pull gets 300s and the container start
+180s, both chosen to fit inside the CI step's budget with room to spare, so a
+stall reports itself rather than consuming the whole window.
+
+When the daemon check fails the script now prints disk usage and the docker
+service state before exiting, and names the fix - a full disk is the usual cause
+and whoever reads the CI log may not be able to reach the box quickly.
+
+Each precondition also logs before it runs, so the last line printed always
+identifies the step that failed.
+
+Note: this does not repair the current server, which still needs
+sudo systemctl restart docker. It stops the next occurrence from being a silent
+10-minute timeout."
+[0;32m✔ Committed[0m
+[0;36m[2026-09-02 15:47:23][0m Pushing to origin/master...
+[0;32m✔ Pushed to origin/master[0m
+[0;32m✔ Release done! CI/CD pipeline will now trigger on GitHub. 🚀[0m
+[0;36m[2026-09-02 15:47:29][0m Watch it at: https://github.com/samwelmagaiwa/shulepay/actions
+[0;36m[2026-09-18 09:27:37][0m ══════════════════════════════════════════
+[0;36m[2026-09-18 09:27:37][0m   ShulePay — Starting Deployment
+[0;36m[2026-09-18 09:27:37][0m ══════════════════════════════════════════
+[0;36m[2026-09-18 09:27:37][0m Checking Docker Compose plugin...
+[0;36m[2026-09-18 09:27:38][0m Checking Docker daemon...
+[1;33m⚠ Docker daemon did not respond within 30s.[0m
+[1;33m⚠ Disk usage:[0m
+Filesystem            Size  Used Avail Use% Mounted on
+C:/Program Files/Git  501G  229G  272G  46% /
+[1;33m⚠ Docker service state:[0m
+deploy.sh: line 77: systemctl: command not found
+[0;31m✖ Docker daemon is unresponsive. On the server: sudo systemctl restart docker[0m

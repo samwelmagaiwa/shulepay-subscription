@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '@/services/api'
 
@@ -424,7 +424,7 @@ async function deleteRole() {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const SYSTEM_ROLES = ['superadmin', 'owner', 'accountant', 'parent',
+const SYSTEM_ROLES = ['superadmin', 'admin', 'accountant', 'parent',
                       'teacher', 'head_teacher', 'headmaster', 'academic_teacher']
 
 function isSystem(role) { return SYSTEM_ROLES.includes(role.name) }

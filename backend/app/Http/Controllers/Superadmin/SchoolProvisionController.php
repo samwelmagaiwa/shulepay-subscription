@@ -30,7 +30,7 @@ final class SchoolProvisionController extends Controller
      * POST /superadmin/schools/{school}/provision
      *
      * Dispatches an async provisioning job for the given school.
-     * Idempotent — re-dispatching on an already-provisioned school returns 409.
+     * Idempotent â€” re-dispatching on an already-provisioned school returns 409.
      */
     public function store(Request $request, School $school): JsonResponse
     {
@@ -59,7 +59,7 @@ final class SchoolProvisionController extends Controller
     /**
      * POST /superadmin/schools/{school}/provision/sync
      *
-     * Provisions synchronously — useful for immediate feedback in the UI or CLI.
+     * Provisions synchronously â€” useful for immediate feedback in the UI or CLI.
      * Only available for non-provisioned schools.
      */
     public function storeSync(Request $request, School $school, ProvisionSchool $action): JsonResponse
@@ -93,13 +93,13 @@ final class SchoolProvisionController extends Controller
         ];
 
         if ($result->ownerCreated && $result->ownerTempPassword) {
-            $response['owner'] = [
+            $response['admin'] = [
                 'email' => $result->ownerEmail,
                 'temp_password' => $result->ownerTempPassword,
                 'note' => 'Share these credentials with the school admin. They must change their password on first login.',
             ];
         } elseif ($result->ownerEmail) {
-            $response['owner'] = [
+            $response['admin'] = [
                 'email' => $result->ownerEmail,
                 'note' => 'An owner account already existed for this school.',
             ];
@@ -111,7 +111,7 @@ final class SchoolProvisionController extends Controller
     /**
      * DELETE /superadmin/schools/{school}/provision
      *
-     * Resets provisioning state — for development and support use only.
+     * Resets provisioning state â€” for development and support use only.
      * Does NOT drop the tenant database (data safety).
      */
     public function destroy(School $school): JsonResponse
@@ -128,7 +128,7 @@ final class SchoolProvisionController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Provisioning state reset. Tenant database was NOT dropped — do that manually if needed.',
+            'message' => 'Provisioning state reset. Tenant database was NOT dropped â€” do that manually if needed.',
         ]);
     }
 }

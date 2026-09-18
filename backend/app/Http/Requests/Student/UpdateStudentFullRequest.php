@@ -5,7 +5,7 @@ namespace App\Http\Requests\Student;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Backs PUT /students/{student}/full — the wizard-driven edit path used when
+ * Backs PUT /students/{student}/full â€” the wizard-driven edit path used when
  * "Edit" reopens AddStudentModal instead of the old single-page form.
  * Deliberately separate from UpdateStudentRequest (the narrower, pre-existing
  * PUT /students/{student} contract) so that endpoint's callers are unaffected.
@@ -19,7 +19,7 @@ class UpdateStudentFullRequest extends FormRequest
             return false;
         }
 
-        if (! ($user->hasRole('superadmin') || $user->hasRole('accountant') || $user->hasRole('owner'))) {
+        if (! ($user->hasRole('superadmin') || $user->hasRole('accountant') || $user->hasRole('admin'))) {
             return false;
         }
 

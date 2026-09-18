@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <CContainer fluid class="p-2 p-md-3">
 
     <!-- ── Search / filter bar ─────────────────────────────────────────────── -->
