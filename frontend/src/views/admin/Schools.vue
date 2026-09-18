@@ -739,6 +739,7 @@ import { ref, computed, onMounted, watch, defineComponent, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useSchoolsStore } from '@/stores/schools'
+import { useSchoolStore } from '@/stores/school'
 
 const { t } = useI18n()
 
@@ -779,6 +780,7 @@ const ErrMsg = defineComponent({
 
 // ── Store ────────────────────────────────────────────────────────────────────
 const store = useSchoolsStore()
+const schoolStore = useSchoolStore()
 
 // ── Registration number auto-generation ──────────────────────────────────────
 function buildRegNumber(name, level) {
@@ -1039,11 +1041,21 @@ async function doDelete() {
   saving.value = true
   deleteError.value = ''
   try {
-    await api.delete(`/schools/${toDelete.value.id}`, {
+    const deletedId = toDelete.value.id
+    await api.delete(`/schools/${deletedId}`, {
       data: { confirm_name: deleteConfirmName.value.trim() },
     })
-    store.schools = store.schools.filter(s => s.id !== toDelete.value.id)
+    store.schools = store.schools.filter(s => s.id !== deletedId)
     closeDeleteModal()
+    // If we just deleted the currently active school, clear context and go to base domain
+    if (schoolStore.activeSchoolId === deletedId) {
+      schoolStore.setActive(null)
+      // Strip subdomain to get base origin (stmarys.localhost:3000 → localhost:3000)
+      const host = window.location.host
+      const parts = host.split('.')
+      const baseHost = parts.length > 1 ? parts.slice(1).join('.') : host
+      window.location.href = `${window.location.protocol}//${baseHost}/admin/schools`
+    }
   } catch (e) {
     deleteError.value = e?.response?.data?.message || 'Hitilafu ya kufuta'
   } finally { saving.value = false }
