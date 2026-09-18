@@ -183,13 +183,42 @@ class SchoolController extends Controller
         });
 
         // ── Step 4: DROP tenant database (DDL — must be outside transaction) ─
+        //
+        // Four-layer safety check before any DROP:
+        //   1. Sanitise to [a-z0-9_] — prevents backtick/SQL injection
+        //   2. Must match exactly "tenant_{slug}" derived from THIS school's slug
+        //      — rules out any value that doesn't belong to this school
+        //   3. Must NOT equal the central DB name — extra guard against misconfiguration
+        //   4. Confirm the database actually exists in MySQL before issuing DROP
         $tenantDropped = false;
         if ($dbName) {
-            // Sanitise: only allow [a-z0-9_] to prevent injection
             $safe = preg_replace('/[^a-z0-9_]/', '', strtolower($dbName));
-            if ($safe && str_starts_with($safe, 'tenant_')) {
-                DB::statement("DROP DATABASE IF EXISTS `{$safe}`");
-                $tenantDropped = true;
+
+            // Build the expected name from the school's own slug
+            $expectedDb = 'tenant_'.preg_replace('/[^a-z0-9_]/', '_', strtolower($school->slug ?? ''));
+
+            // Central DB name from config (never drop this)
+            $centralDb = config('database.connections.mysql.database', '');
+
+            $safeToDropChecks = [
+                $safe !== '',                         // not empty after sanitise
+                strlen($safe) > strlen('tenant_'),   // more than just the prefix
+                $safe === $expectedDb,                // matches this school's expected DB name
+                $safe !== strtolower($centralDb),     // not the central database
+                str_starts_with($safe, 'tenant_'),   // still starts with tenant_
+            ];
+
+            if (! in_array(false, $safeToDropChecks, true)) {
+                // Verify database actually exists before issuing DROP
+                $exists = DB::select(
+                    'SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?',
+                    [$safe]
+                );
+
+                if (! empty($exists)) {
+                    DB::statement("DROP DATABASE `{$safe}`");
+                    $tenantDropped = true;
+                }
             }
         }
 
