@@ -1,18 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '@/services/api'
+import { saveSession, readSession, clearSession } from '@/utils/sharedSession'
 
 export const useAuthStore = defineStore('auth', () => {
-  // Read from localStorage once at init — guard against 'undefined' string
-  function readLS(key) {
-    const v = localStorage.getItem(key)
-    return (!v || v === 'undefined' || v === 'null') ? null : v
-  }
+  const { token: _initToken, user: _initUser } = readSession()
 
-  const token = ref(readLS('shulepay_token'))
-  const user = ref((() => {
-    try { return JSON.parse(readLS('shulepay_user')) } catch { return null }
-  })())
+  const token = ref(_initToken)
+  const user  = ref(_initUser)
 
   const isAuthenticated       = computed(() => !!token.value && token.value !== 'undefined')
   const role                  = computed(() => user.value?.role ?? null)
@@ -64,9 +59,8 @@ export const useAuthStore = defineStore('auth', () => {
 
     if (!t) throw new Error('Seva haikutoa tokeni sahihi.')
 
-    // Persist to localStorage FIRST
-    localStorage.setItem('shulepay_token', t)
-    localStorage.setItem('shulepay_user', JSON.stringify(u))
+    // Persist to localStorage + shared domain cookie
+    saveSession(t, u)
 
     // Then update reactive state
     token.value = t
@@ -91,14 +85,13 @@ export const useAuthStore = defineStore('auth', () => {
     api.post('/auth/logout').catch(() => { })
     token.value = null
     user.value = null
-    localStorage.removeItem('shulepay_token')
-    localStorage.removeItem('shulepay_user')
+    clearSession()
   }
 
   async function fetchMe() {
     const res = await api.get('/auth/me')
     user.value = res.data
-    localStorage.setItem('shulepay_user', JSON.stringify(res.data))
+    saveSession(token.value, res.data)
     return res.data
   }
 

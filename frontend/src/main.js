@@ -11,24 +11,6 @@ import { useSchoolStore } from '@/stores/school'
 import { i18n } from '@/i18n'
 import { installModalGuard } from '@/utils/modalGuard'
 
-// Cross-subdomain token handoff: when switching schools the current origin
-// appends ?_t=<token>&_u=<user> to the target URL so the new origin can
-// restore the session before the auth guard runs.
-;(function restoreHandoffToken() {
-  try {
-    const params = new URLSearchParams(window.location.search)
-    const handoffToken = params.get('_t')
-    const handoffUser  = params.get('_u')
-    if (!handoffToken) return
-    localStorage.setItem('shulepay_token', handoffToken)
-    if (handoffUser) localStorage.setItem('shulepay_user', decodeURIComponent(handoffUser))
-    params.delete('_t')
-    params.delete('_u')
-    const clean = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash
-    window.history.replaceState({}, '', clean)
-  } catch { /* ignore */ }
-})()
-
 const app = createApp(App)
 const pinia = createPinia()
 
