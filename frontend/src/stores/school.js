@@ -14,12 +14,38 @@ export const useSchoolStore = defineStore('school', () => {
     schools.value.find((s) => s.id === activeSchoolId.value) ?? null,
   )
 
+  /**
+   * Detect the school slug from the current subdomain.
+   * shule-a.shulepay.nexoryatech.com → "shule-a"
+   * localhost / shulepay.nexoryatech.com → null
+   */
+  function slugFromHostname() {
+    const parts = window.location.hostname.split('.')
+    if (parts.length < 2) return null            // bare localhost
+    const candidate = parts[0]
+    if (candidate === 'www' || candidate === '') return null
+    // On the apex domain (e.g. shulepay.nexoryatech.com) the first part is
+    // "shulepay" which is not a school slug — only treat it as a slug when
+    // there are 3+ segments (subdomain.domain.tld).
+    if (parts.length < 3) return null
+    return candidate
+  }
+
   async function fetchSchools() {
     loading.value = true
     try {
       const res = await api.get('/schools')
       const list = res.data.data ?? res.data
       schools.value = list
+
+      // Detect school from subdomain — takes priority over stored active_school_id
+      // so that switching subdomains always shows the correct school in the header.
+      const slug = slugFromHostname()
+      const subdomainSchool = slug ? list.find((s) => s.slug === slug) : null
+      if (subdomainSchool) {
+        setActive(subdomainSchool.id)
+        return
+      }
 
       // If no active school yet, default to first in the accessible list
       if (!activeSchoolId.value && list.length > 0) {
@@ -34,9 +60,6 @@ export const useSchoolStore = defineStore('school', () => {
       }
 
       // Active school is in the list — apply its branding now that we have the data.
-      // This covers login (setActive fired before fetchSchools completed) and page refresh.
-      // Skip if fetchBranding already returned successfully — API data is authoritative and
-      // already includes system-level fallbacks that applyFromSchool cannot provide.
       if (activeSchoolId.value) {
         const active = list.find((s) => s.id === activeSchoolId.value)
         if (active?.branding) {
