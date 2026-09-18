@@ -30,8 +30,8 @@ function toggleMenu(id, event) {
   const btn = event.currentTarget
   const rect = btn.getBoundingClientRect()
   menuPos.value = {
-    top: rect.bottom + window.scrollY + 4,
-    left: rect.right + window.scrollX - 180,
+    top: rect.bottom + 4,
+    left: rect.right - 180,
   }
   openMenu.value = id
 }
@@ -746,7 +746,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 }
 
 .floating-menu {
-  position: absolute;
+  position: fixed;
   background: #fff;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
