@@ -30,24 +30,24 @@ class ClearDemoData extends Command
             // Disable FK checks so we can truncate in any order
             DB::statement('SET FOREIGN_KEY_CHECKS=0');
 
-            // Payments first (FK â†’ invoices)
+            // Payments first (FK â†' invoices)
             $paymentCount = DB::table('payments')->where('school_id', $schoolId)->delete();
 
-            // Invoice lines (FK â†’ invoices)
+            // Invoice lines (FK â†' invoices)
             $invoiceIds = DB::table('invoices')->where('school_id', $schoolId)->pluck('id');
             $lineCount = DB::table('invoice_lines')->whereIn('invoice_id', $invoiceIds)->delete();
 
             // Invoices
             $invoiceCount = DB::table('invoices')->where('school_id', $schoolId)->delete();
 
-            // Enrollments (FK â†’ students)
+            // Enrollments (FK â†' students)
             $enrollCount = DB::table('enrollments')->where('school_id', $schoolId)->delete();
 
             // Student-guardian pivot
             $studentIds = DB::table('students')->pluck('id');
             $pivotCount = DB::table('guardian_student')->whereIn('student_id', $studentIds)->delete();
 
-            // Students (no school_id column â€” delete all since enrollments are gone)
+            // Students (no school_id column â€" delete all since enrollments are gone)
             $studentCount = DB::table('students')->delete();
 
             // Guardians that are NOT system users (keep owner/accountant accounts)

@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  *   3. Seeds default roles and permissions
  *   4. Creates a trial subscription in the central database
  *
- * Intentionally not coupled to HTTP or CLI â€” call from a Job, a Command, or a test.
+ * Intentionally not coupled to HTTP or CLI â€" call from a Job, a Command, or a test.
  */
 final class ProvisionSchool
 {
@@ -101,7 +101,7 @@ final class ProvisionSchool
 
     /**
      * Create (or locate existing) owner user for the school in the central DB.
-     * Returns ['email', 'password', 'created'] â€” password is plaintext for one-time display.
+     * Returns ['email', 'password', 'created'] â€" password is plaintext for one-time display.
      */
     private function ensureOwnerUser(School $school): array
     {
