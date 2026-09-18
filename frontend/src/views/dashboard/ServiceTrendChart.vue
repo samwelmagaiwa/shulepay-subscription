@@ -106,6 +106,16 @@ const formatTrendDayLabel = (date) => {
 
 const rawTrendData = computed(() => dashboard.serviceTrendData || { labels: [], datasets: [] })
 
+const metricDetails = computed(() => [
+  { id: 'trend', label: t('dashboard.seriesOverallTrend'), color: '#1e293b' },
+  { id: 'opd', label: t('dashboard.cardTotalStudents'), color: '#3b82f6' },
+  { id: 'emergency', label: t('dashboard.cardDebt'), color: '#dc3545' },
+  { id: 'consulted', label: t('dashboard.seriesPaid'), color: '#16a34a' },
+  { id: 'not_consulted', label: dashboard.isTodaySelected ? t('dashboard.cardNotPaidToday') : t('dashboard.cardUnpaid'), color: '#ec4899' },
+  { id: 'new', label: t('dashboard.cardNewStudents'), color: '#06b6d4' },
+  { id: 'followup', label: t('dashboard.cardTodayCollect'), color: '#6610f2' },
+])
+
 const normalizedTrendData = computed(() => {
   const rawData = rawTrendData.value
 
@@ -249,16 +259,6 @@ const needsScroll = computed(() => {
   const threshold = 4
   return labels.length > threshold
 })
-
-const metricDetails = computed(() => [
-  { id: 'trend', label: t('dashboard.seriesOverallTrend'), color: '#1e293b' },
-  { id: 'opd', label: t('dashboard.cardTotalStudents'), color: '#3b82f6' },
-  { id: 'emergency', label: t('dashboard.cardDebt'), color: '#dc3545' },
-  { id: 'consulted', label: t('dashboard.seriesPaid'), color: '#16a34a' },
-  { id: 'not_consulted', label: dashboard.isTodaySelected ? t('dashboard.cardNotPaidToday') : t('dashboard.cardUnpaid'), color: '#ec4899' },
-  { id: 'new', label: t('dashboard.cardNewStudents'), color: '#06b6d4' },
-  { id: 'followup', label: t('dashboard.cardTodayCollect'), color: '#6610f2' },
-])
 
 // ── Top-card figures, plotted on the bar chart ─────────────────────────────
 const cardMetrics = computed(() => {

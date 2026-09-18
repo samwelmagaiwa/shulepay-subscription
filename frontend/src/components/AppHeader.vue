@@ -50,30 +50,10 @@ const showSchoolSwitcher = computed(
 
 function switchSchool(id) {
   if (id === schoolStore.activeSchoolId) return
-
-  const school = schoolStore.schools.find(s => s.id === id)
-  if (!school?.slug) return
-
-  const { protocol, hostname, port } = window.location
-  const portSuffix = port ? `:${port}` : ''
-  const parts = hostname.split('.')
-
-  // Always reduce to the canonical base domain by stripping ALL leading segments
-  // that match a known school slug. This prevents URL accumulation when switching
-  // from an already-doubled subdomain like stmarys.shule-b.localhost.
-  // On localhost (last part === 'localhost'), always collapse to bare 'localhost'.
-  let baseDomain
-  if (parts[parts.length - 1] === 'localhost') {
-    baseDomain = 'localhost'
-  } else {
-    let remaining = [...parts]
-    while (remaining.length > 1 && schoolStore.schools.some(s => s.slug === remaining[0])) {
-      remaining = remaining.slice(1)
-    }
-    baseDomain = remaining.join('.')
-  }
-
-  window.location.href = `${protocol}//${school.slug}.${baseDomain}${portSuffix}/dashibodi`
+  // Update active school in store — api.js sends X-School-Id on every request,
+  // and DefaultLayout keys <router-view> on activeSchoolId so all components
+  // remount and re-fetch without a full page reload.
+  schoolStore.setActive(id)
 }
 
 function switchLang(lang) {

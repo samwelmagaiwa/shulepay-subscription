@@ -24,24 +24,19 @@ class InitializeTenancy
 
     public function handle(Request $request, Closure $next): mixed
     {
-        $slug = $this->resolveSlug($request);
-
-        // No subdomain or base domain → superadmin/central access, skip tenancy
-        if ($slug === null) {
-            return $next($request);
-        }
-
-        // Auth endpoints must work from any subdomain — no tenancy required
+        // Auth endpoints must work from any context — no tenancy required
         if ($request->is(self::AUTH_PASSTHROUGH)) {
             return $next($request);
         }
 
-        $school = School::where('slug', $slug)
-            ->where('is_active', true)
-            ->where('is_provisioned', true)
-            ->first();
+        $school = $this->resolveSchool($request);
 
-        if (! $school) {
+        // No school context (base domain, no header) → superadmin/central access
+        if ($school === null) {
+            return $next($request);
+        }
+
+        if ($school === false) {
             return response()->json([
                 'message' => 'School not found or not yet provisioned.',
             ], 404);
@@ -62,41 +57,70 @@ class InitializeTenancy
     }
 
     /**
+     * Resolve the tenant school from the request.
+     *
+     * Priority: X-School-Id header → X-School-Slug header → subdomain slug.
+     *
+     * Returns null  → no school context (central/superadmin access).
+     * Returns false → school identifier present but school not found/provisioned.
+     * Returns School → resolved and ready to use.
+     */
+    private function resolveSchool(Request $request): School|null|false
+    {
+        // 1. Header-based resolution (used by the SPA school switcher — no page reload needed)
+        $headerId = (int) $request->header('X-School-Id');
+        $headerSlug = $request->header('X-School-Slug');
+
+        if ($headerId > 0 || $headerSlug) {
+            $query = School::where('is_active', true)->where('is_provisioned', true);
+            $school = $headerId > 0
+                ? $query->find($headerId)
+                : $query->where('slug', $headerSlug)->first();
+
+            return $school ?? false;
+        }
+
+        // 2. Subdomain-based resolution (direct URL access / bookmarks)
+        $slug = $this->resolveSlugFromHost($request);
+        if ($slug === null) {
+            return null; // base domain → central access
+        }
+
+        $school = School::where('slug', $slug)
+            ->where('is_active', true)
+            ->where('is_provisioned', true)
+            ->first();
+
+        return $school ?? false;
+    }
+
+    /**
      * Extract the school slug from the subdomain.
      * stmarys.shulepay.nexoryatech.com → "stmarys"
      * shulepay.nexoryatech.com → null (central/superadmin domain)
      */
-    private function resolveSlug(Request $request): ?string
+    private function resolveSlugFromHost(Request $request): ?string
     {
         $host = $request->getHost();
         $baseDomain = config('tenancy.central_domain', env('CENTRAL_DOMAIN', 'shulepay.nexoryatech.com'));
 
-        // Exact base domain → no tenant
         if ($host === $baseDomain) {
             return null;
         }
 
-        // Must end with .{baseDomain}
         $suffix = '.'.$baseDomain;
         if (! str_ends_with($host, $suffix)) {
-            // Localhost or unknown — check if there is a slug in the host
-            // e.g. stmarys.localhost → "stmarys"
+            // Localhost: stmarys.localhost → "stmarys"
             $parts = explode('.', $host);
             if (count($parts) >= 2 && $parts[0] !== 'www') {
                 return $parts[0];
             }
-
             return null;
         }
 
         $slug = substr($host, 0, -strlen($suffix));
 
-        // Reject www or empty
-        if ($slug === '' || $slug === 'www') {
-            return null;
-        }
-
-        return $slug;
+        return ($slug === '' || $slug === 'www') ? null : $slug;
     }
 
     private function checkSubscription(School $school): ?JsonResponse

@@ -34,9 +34,6 @@ function toggleMenu(id, event) {
 
 function closeMenu() { openMenu.value = null }
 
-onMounted(() => { load(); document.addEventListener('click', closeMenu) })
-onUnmounted(() => { document.removeEventListener('click', closeMenu) })
-
 async function load() {
   loading.value = true
   error.value = ''
@@ -254,22 +251,23 @@ async function unsuspend(school) {
 
     <!-- Global floating dropdown — rendered at body level to escape overflow:hidden -->
     <Teleport to="body">
+      <!-- Invisible backdrop catches outside clicks to close the menu -->
+      <div v-if="openMenu !== null" class="menu-backdrop" @click="closeMenu" />
       <div
         v-if="openMenu !== null"
         class="floating-menu"
         :style="{ top: menuPos.top + 'px', left: menuPos.left + 'px' }"
-        @click.stop
       >
         <template v-for="school in filtered" :key="school.id">
           <template v-if="openMenu === school.id">
-            <button class="menu-item menu-item--activate" @click="openActivate(school); closeMenu()">
+            <button class="menu-item menu-item--activate" @click.stop="openActivate(school); closeMenu()">
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M10 3v14M3 10h14"/></svg>
               {{ resolveStatus(school) === 'active' ? 'Ongeza Muda' : 'Washa Subscription' }}
             </button>
             <button
               v-if="resolveStatus(school) !== 'suspended' && school.subscription"
               class="menu-item menu-item--suspend"
-              @click="openSuspend(school); closeMenu()"
+              @click.stop="openSuspend(school); closeMenu()"
             >
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="5" y="3" width="3" height="14" rx="1"/><rect x="12" y="3" width="3" height="14" rx="1"/></svg>
               Simamisha
@@ -277,7 +275,7 @@ async function unsuspend(school) {
             <button
               v-if="resolveStatus(school) === 'suspended'"
               class="menu-item menu-item--unsuspend"
-              @click="unsuspend(school); closeMenu()"
+              @click.stop="unsuspend(school); closeMenu()"
             >
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5,3 15,10 5,17"/></svg>
               Rudisha
@@ -706,6 +704,12 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .dots-btn:hover { background: #f3f4f6; border-color: #d1d5db; color: #374151; }
 
 /* ── Floating menu (Teleported to body, position:fixed) ── */
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99998;
+}
+
 .floating-menu {
   position: absolute;
   background: #fff;
