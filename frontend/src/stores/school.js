@@ -31,6 +31,18 @@ export const useSchoolStore = defineStore('school', () => {
     return candidate
   }
 
+  /** Strip subdomain from current hostname → base origin URL. */
+  function baseOrigin() {
+    const parts = window.location.host.split('.')
+    const baseHost = parts.length > 1 ? parts.slice(1).join('.') : parts[0]
+    return `${window.location.protocol}//${baseHost}`
+  }
+
+  /** Redirect to base domain, preserving path (minus the subdomain context). */
+  function redirectToBase(path = '/admin/schools') {
+    window.location.replace(`${baseOrigin()}${path}`)
+  }
+
   async function fetchSchools() {
     loading.value = true
     try {
@@ -38,9 +50,18 @@ export const useSchoolStore = defineStore('school', () => {
       const list = res.data.data ?? res.data
       schools.value = list
 
+      const slug = slugFromHostname()
+
+      // Subdomain present but no matching school in the list → school was deleted
+      // or never existed. Get off this subdomain immediately.
+      if (slug && !list.find((s) => s.slug === slug)) {
+        localStorage.removeItem('active_school_id')
+        redirectToBase()
+        return
+      }
+
       // Detect school from subdomain — takes priority over stored active_school_id
       // so that switching subdomains always shows the correct school in the header.
-      const slug = slugFromHostname()
       const subdomainSchool = slug ? list.find((s) => s.slug === slug) : null
       if (subdomainSchool) {
         setActive(subdomainSchool.id)
@@ -50,13 +71,13 @@ export const useSchoolStore = defineStore('school', () => {
       // If no active school yet, default to first in the accessible list
       if (!activeSchoolId.value && list.length > 0) {
         setActive(list[0].id)
-        return  // setActive already applies branding
+        return
       }
 
-      // If active school is no longer accessible, reset to first
-      if (activeSchoolId.value && list.length > 0 && !list.find((s) => s.id === activeSchoolId.value)) {
-        setActive(list[0].id)
-        return  // setActive already applies branding
+      // Stored active_school_id points to a school that no longer exists — clear it
+      if (activeSchoolId.value && !list.find((s) => s.id === activeSchoolId.value)) {
+        setActive(list.length > 0 ? list[0].id : null)
+        return
       }
 
       // Active school is in the list — apply its branding now that we have the data.
@@ -100,5 +121,5 @@ export const useSchoolStore = defineStore('school', () => {
     }
   }
 
-  return { schools, loading, activeSchoolId, activeSchool, fetchSchools, setActive }
+  return { schools, loading, activeSchoolId, activeSchool, fetchSchools, setActive, redirectToBase }
 })

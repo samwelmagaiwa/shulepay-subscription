@@ -1047,15 +1047,11 @@ async function doDelete() {
     })
     store.schools = store.schools.filter(s => s.id !== deletedId)
     closeDeleteModal()
-    // If we just deleted the currently active school, clear context and go to base domain
+    // Always clear the deleted school from context and escape the subdomain URL
     if (schoolStore.activeSchoolId === deletedId) {
       schoolStore.setActive(null)
-      // Strip subdomain to get base origin (stmarys.localhost:3000 → localhost:3000)
-      const host = window.location.host
-      const parts = host.split('.')
-      const baseHost = parts.length > 1 ? parts.slice(1).join('.') : host
-      window.location.href = `${window.location.protocol}//${baseHost}/admin/schools`
     }
+    schoolStore.redirectToBase('/admin/schools')
   } catch (e) {
     deleteError.value = e?.response?.data?.message || 'Hitilafu ya kufuta'
   } finally { saving.value = false }
