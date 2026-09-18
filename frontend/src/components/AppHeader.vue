@@ -65,7 +65,15 @@ function switchSchool(id) {
   // strip the first segment; if on the apex domain keep it as-is.
   const baseDomain = parts.length > 2 ? parts.slice(1).join('.') : host
 
-  window.location.href = `${window.location.protocol}//${school.slug}.${baseDomain}/dashibodi`
+  // Pass auth credentials via URL so the new origin can restore the session.
+  // localStorage is per-origin — without this handoff the target subdomain
+  // has no token and the auth guard sends the user to login.
+  const targetUrl = new URL(`${window.location.protocol}//${school.slug}.${baseDomain}/dashibodi`)
+  const token = localStorage.getItem('shulepay_token')
+  const user  = localStorage.getItem('shulepay_user')
+  if (token) targetUrl.searchParams.set('_t', token)
+  if (user)  targetUrl.searchParams.set('_u', encodeURIComponent(user))
+  window.location.href = targetUrl.toString()
 }
 
 function switchLang(lang) {
