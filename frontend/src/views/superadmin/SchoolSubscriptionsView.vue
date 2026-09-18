@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import api from '@/services/api'
 
 const schools = ref([])
@@ -17,6 +17,10 @@ const activateForm = ref({ months: 3, amount: '', reference: '', plan: 'basic' }
 const showSuspend = ref(false)
 const suspendTarget = ref(null)
 const suspending = ref(false)
+
+const showUnsuspend = ref(false)
+const unsuspendTarget = ref(null)
+const unsuspending = ref(false)
 
 const openMenu = ref(null)
 const menuPos = ref({ top: 0, left: 0 })
@@ -46,6 +50,8 @@ async function load() {
     loading.value = false
   }
 }
+
+onMounted(() => { load() })
 
 const filtered = computed(() =>
   schools.value.filter(s => {
@@ -147,8 +153,15 @@ async function confirmSuspend() {
   } catch { closeSuspend() } finally { suspending.value = false }
 }
 
-async function unsuspend(school) {
-  try { await api.post(`/superadmin/schools/${school.id}/subscription/unsuspend`); await load() } catch {}
+function openUnsuspend(school) { unsuspendTarget.value = school; showUnsuspend.value = true }
+function closeUnsuspend() { showUnsuspend.value = false; unsuspendTarget.value = null }
+
+async function confirmUnsuspend() {
+  unsuspending.value = true
+  try {
+    await api.post(`/superadmin/schools/${unsuspendTarget.value.id}/subscription/unsuspend`)
+    closeUnsuspend(); await load()
+  } catch { closeUnsuspend() } finally { unsuspending.value = false }
 }
 </script>
 
@@ -275,7 +288,7 @@ async function unsuspend(school) {
             <button
               v-if="resolveStatus(school) === 'suspended'"
               class="menu-item menu-item--unsuspend"
-              @click.stop="unsuspend(school); closeMenu()"
+              @click.stop="openUnsuspend(school); closeMenu()"
             >
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5,3 15,10 5,17"/></svg>
               Rudisha
@@ -351,6 +364,28 @@ async function unsuspend(school) {
             <button class="btn-cancel" @click="closeSuspend">Ghairi</button>
             <button class="btn-danger" @click="confirmSuspend" :disabled="suspending">
               {{ suspending ? 'Inasimamisha…' : 'Ndio, Simamisha' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Unsuspend Confirm -->
+    <Teleport to="body">
+      <div v-if="showUnsuspend" class="modal-overlay" @click.self="closeUnsuspend">
+        <div class="modal modal--sm">
+          <div class="modal-header">
+            <h3>Rudisha Akaunti</h3>
+            <button class="modal-close" @click="closeUnsuspend">✕</button>
+          </div>
+          <p class="modal-school">
+            Una uhakika wa kurudisha <strong>{{ unsuspendTarget?.name }}</strong>?
+            Watumiaji wataweza kuingia tena mara moja.
+          </p>
+          <div class="modal-actions">
+            <button class="btn-cancel" @click="closeUnsuspend">Ghairi</button>
+            <button class="btn-confirm" @click="confirmUnsuspend" :disabled="unsuspending">
+              {{ unsuspending ? 'Inarudisha…' : 'Ndio, Rudisha' }}
             </button>
           </div>
         </div>

@@ -115,6 +115,7 @@ class InitializeTenancy
             if (count($parts) >= 2 && $parts[0] !== 'www') {
                 return $parts[0];
             }
+
             return null;
         }
 
