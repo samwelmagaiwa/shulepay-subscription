@@ -609,10 +609,9 @@
           </CCol>
           <CCol xs="12" md="6">
             <FieldLabel required>{{ t('schools.role') }}</FieldLabel>
-            <CFormSelect v-model="userForm.role" :invalid="!!userErrors.role">
-              <option value="">{{ t('common.select') }}</option>
-              <option value="owner">{{ t('schools.roles.owner') }}</option>
-              <option value="accountant">{{ t('schools.roles.accountant') }}</option>
+            <CFormSelect v-model="userForm.role" :invalid="!!userErrors.role" :disabled="loadingRoles">
+              <option value="">{{ loadingRoles ? 'Loading…' : t('common.select') }}</option>
+              <option v-for="r in availableRoles" :key="r.value" :value="r.value">{{ r.label }}</option>
             </CFormSelect>
             <ErrMsg :errors="userErrors.role" />
           </CCol>
@@ -832,6 +831,20 @@ const editingUser   = ref(null)
 const userForm      = ref({ name: '', email: '', role: '', password: '' })
 const userErrors    = ref({})
 const userFormError = ref('')
+const availableRoles = ref([])
+const loadingRoles   = ref(false)
+
+async function loadRoles(schoolId) {
+  loadingRoles.value = true
+  try {
+    const { data } = await api.get('/users/roles', { params: { school_id: schoolId } })
+    availableRoles.value = data
+  } catch {
+    availableRoles.value = [{ value: 'accountant', label: 'Accountant' }]
+  } finally {
+    loadingRoles.value = false
+  }
+}
 const userSaving    = ref(false)
 
 // Delete state
@@ -848,11 +861,23 @@ function initials(name) {
   return (name || '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()
 }
 function roleColor(role) {
-  return { owner: 'danger', accountant: 'primary', parent: 'info' }[role] || 'secondary'
+  const map = {
+    superadmin: 'dark', owner: 'danger', accountant: 'primary',
+    head_teacher: 'success', headmaster: 'success',
+    academic_pri: 'warning', academic_sec: 'warning',
+    teacher_pri: 'info', teacher_sec: 'info', parent: 'light',
+  }
+  return map[role] || 'secondary'
 }
 function roleLabel(role) {
-  const map = { owner: 'schools.roles.owner', accountant: 'schools.roles.accountant', parent: 'schools.roles.parent' }
-  return map[role] ? t(map[role]) : (role || '—')
+  const map = {
+    superadmin: 'Super Admin', owner: 'Owner / Director', accountant: 'Accountant',
+    head_teacher: 'Head Teacher', headmaster: 'Headmaster',
+    academic_pri: 'Academic Coord. (Pri)', academic_sec: 'Academic Coord. (Sec)',
+    teacher_pri: 'Class Teacher (Pri)', teacher_sec: 'Class Teacher (Sec)',
+    parent: 'Parent / Guardian',
+  }
+  return map[role] || (role || '—')
 }
 
 // ── School CRUD ───────────────────────────────────────────────────────────────
@@ -1112,6 +1137,7 @@ function openAddUser() {
   userErrors.value  = {}
   userFormError.value = ''
   showUserForm.value  = true
+  loadRoles(selected.value?.id)
 }
 
 function openEditUser(u) {
@@ -1120,6 +1146,7 @@ function openEditUser(u) {
   userErrors.value  = {}
   userFormError.value = ''
   showUserForm.value  = true
+  loadRoles(selected.value?.id)
 }
 
 async function submitUser() {

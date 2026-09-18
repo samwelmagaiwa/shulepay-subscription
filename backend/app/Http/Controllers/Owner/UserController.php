@@ -13,8 +13,11 @@ use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
-    // Roles available for any school level
-    private const ROLES_ALL = ['owner', 'accountant'];
+    // Roles any school level can use
+    private const ROLES_ALL = ['accountant'];
+
+    // Owner role — only superadmin may assign this
+    private const ROLES_SUPERADMIN_ONLY = ['owner'];
 
     // Roles restricted to primary schools only
     private const ROLES_PRIMARY = ['teacher_pri', 'academic_pri', 'head_teacher'];
@@ -24,7 +27,27 @@ class UserController extends Controller
 
     private function allAllowedRoles(): array
     {
-        return array_merge(self::ROLES_ALL, self::ROLES_PRIMARY, self::ROLES_SECONDARY);
+        $roles = array_merge(self::ROLES_ALL, self::ROLES_PRIMARY, self::ROLES_SECONDARY);
+
+        // Superadmin can also assign/view the owner role
+        if (auth()->user()?->hasRole('superadmin')) {
+            $roles = array_merge(self::ROLES_SUPERADMIN_ONLY, $roles);
+        }
+
+        return $roles;
+    }
+
+    /** Roles the current auth user may assign to others. */
+    private function assignableRoles(): array
+    {
+        // Owner can assign all roles EXCEPT owner itself (only superadmin can do that)
+        $roles = array_merge(self::ROLES_ALL, self::ROLES_PRIMARY, self::ROLES_SECONDARY);
+
+        if (auth()->user()?->hasRole('superadmin')) {
+            $roles = array_merge(self::ROLES_SUPERADMIN_ONLY, $roles);
+        }
+
+        return $roles;
     }
 
     private function validateRoleForSchool(string $role, int $schoolId): void
@@ -43,6 +66,38 @@ class UserController extends Controller
                 'role' => "Role '$role' is only allowed for secondary schools.",
             ]);
         }
+    }
+
+    /**
+     * GET /users/roles?school_id=X
+     * Returns assignable roles filtered by school level and caller's own role.
+     */
+    public function roles(Request $request): JsonResponse
+    {
+        $schoolId = $request->integer('school_id', auth()->user()?->school_id ?? 0);
+        $school = School::find($schoolId);
+        $level = $school?->level?->value ?? 'primary';
+
+        $isSuperadmin = auth()->user()?->hasRole('superadmin');
+
+        $all = [
+            ['value' => 'owner',        'label' => 'Owner / Director',               'levels' => ['primary', 'secondary'], 'superadmin_only' => true],
+            ['value' => 'accountant',   'label' => 'Accountant',                     'levels' => ['primary', 'secondary'], 'superadmin_only' => false],
+            ['value' => 'head_teacher', 'label' => 'Head Teacher',                   'levels' => ['primary'],              'superadmin_only' => false],
+            ['value' => 'headmaster',   'label' => 'Headmaster / Headmistress',      'levels' => ['secondary'],            'superadmin_only' => false],
+            ['value' => 'academic_pri', 'label' => 'Academic Coordinator (Primary)', 'levels' => ['primary'],              'superadmin_only' => false],
+            ['value' => 'academic_sec', 'label' => 'Academic Coordinator (Sec)',     'levels' => ['secondary'],            'superadmin_only' => false],
+            ['value' => 'teacher_pri',  'label' => 'Class Teacher (Primary)',        'levels' => ['primary'],              'superadmin_only' => false],
+            ['value' => 'teacher_sec',  'label' => 'Class Teacher (Secondary)',      'levels' => ['secondary'],            'superadmin_only' => false],
+        ];
+
+        $roles = collect($all)
+            ->filter(fn ($r) => in_array($level, $r['levels']))
+            ->filter(fn ($r) => ! $r['superadmin_only'] || $isSuperadmin)
+            ->map(fn ($r) => ['value' => $r['value'], 'label' => $r['label']])
+            ->values();
+
+        return response()->json($roles);
     }
 
     public function index(Request $request): JsonResponse
@@ -85,7 +140,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'phone' => 'nullable|string|max:20',
-            'role' => 'required|string|in:'.implode(',', $this->allAllowedRoles()),
+            'role' => 'required|string|in:'.implode(',', $this->assignableRoles()),
         ]);
 
         $schoolId = auth()->user()->school_id;
@@ -124,7 +179,7 @@ class UserController extends Controller
             'email' => 'sometimes|required|email|unique:users,email,'.$user->id,
             'password' => 'sometimes|required|string|min:8',
             'phone' => 'nullable|string|max:20',
-            'role' => 'sometimes|required|string|in:'.implode(',', $this->allAllowedRoles()),
+            'role' => 'sometimes|required|string|in:'.implode(',', $this->assignableRoles()),
         ]);
 
         $before = $user->only(['name', 'email', 'school_id']);
