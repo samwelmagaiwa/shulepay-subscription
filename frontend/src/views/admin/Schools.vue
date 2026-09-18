@@ -119,7 +119,7 @@
 
                 <!-- ── Action buttons ───────────────────────────────────────── -->
                 <CTableDataCell class="text-center">
-                  <CDropdown placement="bottom-end">
+                  <CDropdown placement="bottom-end" auto-close="true" :popper-options="{ modifiers: [{ name: 'flip', options: { fallbackPlacements: ['top-end'] } }] }">
                     <CDropdownToggle color="info" variant="outline" size="sm" :caret="false" style="min-width:36px;">
                       <CIcon icon="cilLowVision" />
                     </CDropdownToggle>
@@ -1244,7 +1244,9 @@ onMounted(async () => {
 <style scoped>
 /* ── Danger delete modal ──────────────────────────────────────────────────── */
 .sp-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.sp-modal--delete { background: #fff; border-radius: 14px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden; }
+.sp-modal { background: #fff; border-radius: 14px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden; }
+.sp-modal--sm { max-width: 400px; }
+.sp-modal--delete { max-width: 480px; }
 
 .sp-modal-delete-header { display: flex; align-items: center; gap: 14px; padding: 20px 24px 16px; background: #fff5f5; border-bottom: 2px solid #fecaca; }
 .sp-modal-delete-icon { font-size: 2rem; line-height: 1; }
