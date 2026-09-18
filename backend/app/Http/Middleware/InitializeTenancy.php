@@ -101,6 +101,14 @@ class InitializeTenancy
 
     private function checkSubscription(School $school): ?JsonResponse
     {
+        // Superadmin can view any school regardless of subscription status.
+        // auth('sanctum')->user() resolves from the Bearer token without requiring
+        // the auth:sanctum middleware to have already run.
+        $user = auth('sanctum')->user();
+        if ($user && $user->hasRole('superadmin')) {
+            return null;
+        }
+
         $subscription = Subscription::where('school_id', $school->id)
             ->orderByDesc('id')
             ->first();

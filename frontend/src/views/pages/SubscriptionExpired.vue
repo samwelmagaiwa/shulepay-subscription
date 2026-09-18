@@ -78,10 +78,24 @@ const configs = {
 
 const info = computed(() => configs[code.value] || configs.EXPIRED)
 
+function isSuperAdmin() {
+  try { return JSON.parse(localStorage.getItem('shulepay_user') || 'null')?.role === 'superadmin' } catch { return false }
+}
+const superAdmin = isSuperAdmin()
+
 function logout() {
   localStorage.removeItem('shulepay_token')
   localStorage.removeItem('shulepay_user')
   window.location.href = '/login'
+}
+
+function goToAdmin() {
+  // Navigate back to the central superadmin domain
+  const host = window.location.hostname
+  const parts = host.split('.')
+  // Strip school subdomain to get base domain, then go to superadmin
+  const baseDomain = parts.length >= 3 ? parts.slice(1).join('.') : host
+  window.location.href = `${window.location.protocol}//${baseDomain}/superadmin/subscriptions`
 }
 </script>
 
@@ -177,8 +191,24 @@ function logout() {
             Data yako iko salama — itafunguliwa mara tu malipo yatakapothibitishwa
           </div>
 
-          <!-- Logout -->
-          <button class="logout-btn" @click="logout">
+          <!-- Superadmin: go back to admin panel instead of being stuck -->
+          <div v-if="superAdmin" style="display:flex;flex-direction:column;gap:0.75rem;margin-bottom:1.5rem;">
+            <button class="admin-btn" @click="goToAdmin">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 19l-7-7 7-7"/>
+              </svg>
+              Rudi Kwenye Usimamizi wa Subscriptions
+            </button>
+            <button class="logout-btn" @click="logout">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              Toka (Logout)
+            </button>
+          </div>
+
+          <!-- Regular user: logout only -->
+          <button v-else class="logout-btn" @click="logout">
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
@@ -383,6 +413,28 @@ function logout() {
   height: 14px;
   flex-shrink: 0;
   color: rgba(255,255,255,0.4);
+}
+
+/* ── Admin back button ── */
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.5rem;
+  border-radius: 10px;
+  border: 1px solid rgba(99,179,237,0.4);
+  background: rgba(99,179,237,0.08);
+  color: #63b3ed;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  width: 100%;
+  justify-content: center;
+}
+.admin-btn:hover {
+  border-color: rgba(99,179,237,0.7);
+  background: rgba(99,179,237,0.15);
 }
 
 /* ── Logout ── */
