@@ -18,7 +18,7 @@ class DashboardController extends Controller
         $user = $request->user();
         $schoolId = $request->integer('school_id')
             ?: (int) $request->header('X-School-Id')
-            ?: $user->school_id;
+            ?: ($request->attributes->get('tenant_school')?->id ?? $user->school_id);
 
         $stats = $this->service->stats($schoolId ?: null);
 
@@ -53,7 +53,7 @@ class DashboardController extends Controller
     {
         $id = $request->integer('school_id')
             ?: (int) $request->header('X-School-Id')
-            ?: $request->user()->school_id;
+            ?: ($request->attributes->get('tenant_school')?->id ?? $request->user()->school_id);
 
         return $id ?: null;
     }
