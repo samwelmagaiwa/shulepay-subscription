@@ -49,6 +49,9 @@
       </CCardBody>
     </CCard>
 
+    <!-- Sticky wrapper: topbar + toolbar stay pinned while table scrolls -->
+    <div class="sg-sticky-header">
+
     <!-- Top info bar: count + per-page left, add button + pagination right -->
     <div class="sg-topbar">
       <div class="sg-topbar-left">
@@ -85,6 +88,8 @@
       </div>
       <span class="sg-toolbar-hint">Double-click a row to open &middot; right-click for actions</span>
     </div>
+
+    </div><!-- /sg-sticky-header -->
 
     <!-- Table -->
     <div class="student-grid-wrap">
@@ -497,6 +502,16 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* ── Sticky outer wrapper (topbar + toolbar together) ── */
+.sg-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #f4f6f8;  /* match page bg so content doesn't bleed through */
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
 /* ── Top bar ── */
 .sg-topbar {
   display: flex;
@@ -504,8 +519,7 @@ onUnmounted(() => {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 4px;
-  padding: 0 2px;
+  padding: 6px 4px 4px;
 }
 .sg-topbar-left { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4a5568; }
 .sg-topbar-right { display: flex; align-items: center; gap: 8px; }
@@ -529,9 +543,6 @@ onUnmounted(() => {
 
 /* ── Sticky toolbar ── */
 .sg-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -594,7 +605,7 @@ onUnmounted(() => {
   user-select: none;
   border-bottom: 2px solid #9cb8d8;
   position: sticky;
-  top: 37px; /* height of toolbar */
+  top: 0; /* sticks within the scroll container, below the fixed sg-sticky-header */
   z-index: 40;
 }
 
