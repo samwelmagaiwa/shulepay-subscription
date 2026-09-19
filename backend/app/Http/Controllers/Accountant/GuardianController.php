@@ -47,7 +47,7 @@ class GuardianController extends Controller
 
         $items = $guardians->getCollection()->map(fn ($g) => [
             'id' => $g->id,
-            'full_name' => $g->fullName() ?: ($g->user?->name ?? '—'),
+            'full_name' => trim($g->fullName()) ?: ($g->user?->name ?? '—'),
             'phone' => $g->phone ?: $g->user?->phone,
             'email' => $g->email ?: $g->user?->email,
             'relation' => $g->students->first()?->pivot?->relation ?? null,

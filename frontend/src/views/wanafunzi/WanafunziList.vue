@@ -76,66 +76,68 @@
     </div>
 
     <!-- Table -->
-    <CCard>
-      <CCardBody class="p-0">
-        <div v-if="studentsStore.loading" class="text-center py-5">
-          <CSpinner color="primary" />
-        </div>
-        <CTable v-else responsive hover class="mb-0">
-          <CTableHead class="table-light">
-            <CTableRow>
-              <CTableHeaderCell>{{ t('students.admission') }}</CTableHeaderCell>
-              <CTableHeaderCell>{{ t('students.fullName') }}</CTableHeaderCell>
-              <CTableHeaderCell>{{ t('common.class') }}</CTableHeaderCell>
-              <CTableHeaderCell>{{ t('students.gender') }}</CTableHeaderCell>
-              <CTableHeaderCell>{{ t('common.status') }}</CTableHeaderCell>
-              <CTableHeaderCell>{{ t('students.debt') }}</CTableHeaderCell>
-              <CTableHeaderCell class="text-center" style="width:56px;">{{ t('common.actions') }}</CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            <CTableRow
-              v-for="s in studentsStore.students"
-              :key="s.id"
-              style="cursor:pointer"
-              @click="openDetail(s)"
-            >
-              <CTableDataCell class="fw-medium">{{ s.admission_number }}</CTableDataCell>
-              <CTableDataCell>{{ s.full_name }}</CTableDataCell>
-              <CTableDataCell>{{ s.school_class?.name || '—' }}</CTableDataCell>
-              <CTableDataCell>{{ s.gender === 'male' || s.gender === 'me' ? t('students.male') : s.gender === 'female' || s.gender === 'ke' ? t('students.female') : '—' }}</CTableDataCell>
-              <CTableDataCell><StatusBadge :status="s.status" /></CTableDataCell>
-              <CTableDataCell>
-                <span v-if="!s.outstanding_balance_cents || s.outstanding_balance_cents <= 0"
-                      class="d-inline-flex align-items-center gap-1 px-2 py-1 rounded-pill fw-semibold"
-                      style="background:rgba(25,135,84,0.1); color:#198754; font-size:.75rem;">
-                  ✓ Amelipa
-                </span>
-                <span v-else class="fw-semibold text-danger">
-                  {{ formatMoney(s.outstanding_balance_cents) }}
-                </span>
-              </CTableDataCell>
-              <CTableDataCell style="position:relative; min-width:56px; text-align:center;">
-                <CButton size="sm" color="secondary" variant="ghost" @click.stop="activeRow = activeRow === s.id ? null : s.id">👁️</CButton>
-                <div v-if="activeRow === s.id"
-                     style="position:absolute; bottom:100%; right:0; background:#fff; border:1px solid #dee2e6; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,.12); padding:4px; display:flex; flex-direction:column; gap:2px; z-index:100; min-width:160px;"
-                     @click.stop>
-                  <CButton size="sm" color="info" variant="ghost" class="text-start" @click="openDetail(s); activeRow = null">👁️ {{ t('common.view') }}</CButton>
-                  <CButton size="sm" color="primary" variant="ghost" class="text-start" @click="openEdit(s); activeRow = null">✏️ {{ t('common.edit') }}</CButton>
-                  <CButton size="sm" color="warning" variant="ghost" class="text-start" @click="router.push({ name: 'MwanafunziDetail', params: { id: s.id }, query: { tab: 'ahadi' } }); activeRow = null">🤝 {{ t('students.summary.recordPromise') }}</CButton>
-                  <CButton size="sm" color="danger" variant="ghost" class="text-start" @click="confirmDelete(s); activeRow = null">🗑️ {{ t('common.delete') }}</CButton>
+    <div class="student-grid-wrap">
+      <div v-if="studentsStore.loading" class="text-center py-5">
+        <CSpinner color="primary" />
+      </div>
+      <template v-else>
+        <div class="student-grid">
+          <!-- Header -->
+          <div class="sg-head">
+            <div class="sg-cell sg-sort" @click="toggleSort('full_name')">
+              {{ t('students.fullName') }}
+              <span class="sg-arrow">{{ sortKey==='full_name' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
+            </div>
+            <div class="sg-cell sg-sort" @click="toggleSort('admission_number')">
+              {{ t('students.admission') }}
+              <span class="sg-arrow">{{ sortKey==='admission_number' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
+            </div>
+            <div class="sg-cell">{{ t('common.class') }}</div>
+            <div class="sg-cell">{{ t('students.gender') }}</div>
+            <div class="sg-cell">{{ t('common.status') }}</div>
+            <div class="sg-cell sg-sort" @click="toggleSort('outstanding_balance_cents')">
+              {{ t('students.debt') }}
+              <span class="sg-arrow">{{ sortKey==='outstanding_balance_cents' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
+            </div>
+            <div class="sg-cell sg-actions-head">{{ t('common.actions') }}</div>
+          </div>
+          <!-- Rows -->
+          <div
+            v-for="(s, idx) in sortedStudents"
+            :key="s.id"
+            class="sg-row"
+            :class="{ 'sg-row--selected': selectedRowId === s.id, 'sg-row--alt': idx % 2 === 1 }"
+            @click="selectRow(s)"
+          >
+            <div class="sg-cell sg-name">{{ s.full_name }}</div>
+            <div class="sg-cell sg-mono">{{ s.admission_number }}</div>
+            <div class="sg-cell">{{ s.school_class?.name || '—' }}</div>
+            <div class="sg-cell">
+              {{ s.gender === 'male' || s.gender === 'me' ? t('students.male') : s.gender === 'female' || s.gender === 'ke' ? t('students.female') : '—' }}
+            </div>
+            <div class="sg-cell"><StatusBadge :status="s.status" /></div>
+            <div class="sg-cell">
+              <span v-if="!s.outstanding_balance_cents || s.outstanding_balance_cents <= 0" class="sg-paid">✓ Amelipa</span>
+              <span v-else class="sg-debt">{{ formatMoney(s.outstanding_balance_cents) }}</span>
+            </div>
+            <div class="sg-cell sg-actions" @click.stop>
+              <div class="sg-menu-wrap">
+                <button class="sg-btn sg-btn--eye" @click="activeRow = activeRow === s.id ? null : s.id">👁️</button>
+                <div v-if="activeRow === s.id" class="sg-dropdown">
+                  <button class="sg-dd-item" @click="openDetail(s); activeRow = null">👁️ {{ t('common.view') }}</button>
+                  <button class="sg-dd-item" @click="openEdit(s); activeRow = null">✏️ {{ t('common.edit') }}</button>
+                  <button class="sg-dd-item" @click="router.push({ name: 'MwanafunziDetail', params: { id: s.id }, query: { tab: 'ahadi' } }); activeRow = null">🤝 {{ t('students.summary.recordPromise') }}</button>
+                  <button class="sg-dd-item sg-dd-item--danger" @click="confirmDelete(s); activeRow = null">🗑️ {{ t('common.delete') }}</button>
                 </div>
-              </CTableDataCell>
-            </CTableRow>
-            <CTableRow v-if="!studentsStore.loading && studentsStore.students.length === 0">
-              <CTableDataCell colspan="7" class="text-center text-muted py-4">
-                {{ t('students.noStudents') }}
-              </CTableDataCell>
-            </CTableRow>
-          </CTableBody>
-        </CTable>
-      </CCardBody>
-    </CCard>
+              </div>
+            </div>
+          </div>
+          <div v-if="sortedStudents.length === 0" class="sg-empty">
+            {{ t('students.noStudents') }}
+          </div>
+        </div>
+      </template>
+    </div>
 
 
     <!-- Student Detail Drawer -->
@@ -234,11 +236,43 @@ const schoolStore   = useSchoolStore()
 
 const filters        = ref({ search: '', school_id: '', status: '', sponsorship_type: '', has_debt: '' })
 const selectedStudent  = ref(null)
+const selectedRowId    = ref(null)
 const showAddModal     = ref(false)
 const showEditModal    = ref(false)
 const editStudent      = ref(null)
 const activeRow        = ref(null)
 const showDeleteModal  = ref(false)
+const sortKey          = ref('full_name')
+const sortDir          = ref('asc')
+
+const sortedStudents = computed(() => {
+  const list = [...(studentsStore.students || [])]
+  if (!sortKey.value) return list
+  return list.sort((a, b) => {
+    const av = a[sortKey.value] ?? ''
+    const bv = b[sortKey.value] ?? ''
+    if (typeof av === 'number' && typeof bv === 'number') {
+      return sortDir.value === 'asc' ? av - bv : bv - av
+    }
+    return sortDir.value === 'asc'
+      ? String(av).localeCompare(String(bv))
+      : String(bv).localeCompare(String(av))
+  })
+})
+
+function toggleSort(key) {
+  if (sortKey.value === key) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sortKey.value = key
+    sortDir.value = 'asc'
+  }
+}
+
+function selectRow(student) {
+  selectedRowId.value = student.id
+  openDetail(student)
+}
 const deleteTarget     = ref(null)
 const deleting         = ref(false)
 const page            = ref(1)
@@ -385,6 +419,146 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-:deep(.table-responsive) { overflow: visible; }
-:deep(.card) { overflow: visible; }
+/* ── DICOM-style student grid ── */
+.student-grid-wrap {
+  border: 1px solid #c8d3e0;
+  border-radius: 4px;
+  overflow: visible;
+  background: #fff;
+  font-size: 13px;
+}
+
+.student-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 7-column layout matching the reference image proportions */
+.sg-head,
+.sg-row {
+  display: grid;
+  grid-template-columns:
+    minmax(120px, 1.6fr)  /* Name */
+    minmax(110px, 1.2fr)  /* Admission */
+    minmax(90px,  1fr)    /* Class */
+    70px                  /* Gender */
+    minmax(90px,  1fr)    /* Status */
+    minmax(110px, 1.2fr)  /* Balance */
+    52px;                 /* Actions */
+  align-items: center;
+  border-bottom: 1px solid #d0dae6;
+}
+
+/* Header */
+.sg-head {
+  background: #dce8f5;
+  font-weight: 700;
+  font-size: 12px;
+  color: #1a2a3a;
+  user-select: none;
+  border-bottom: 2px solid #9cb8d8;
+}
+
+.sg-cell {
+  padding: 5px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-right: 1px solid #c8d3e0;
+  line-height: 1.3;
+}
+.sg-cell:last-child { border-right: none; }
+
+/* Sortable header cells */
+.sg-sort {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sg-sort:hover { background: #c6d9ef; }
+.sg-arrow { font-size: 10px; color: #5a7a9a; flex-shrink: 0; }
+
+/* Data rows */
+.sg-row {
+  background: #fff;
+  cursor: pointer;
+  transition: background 0.08s;
+  overflow: visible;
+  position: relative;
+}
+.sg-row--alt { background: #f2f6fb; }
+.sg-row:hover:not(.sg-row--selected) { background: #dbeeff; }
+
+/* Selected row — solid blue like the reference */
+.sg-row--selected {
+  background: #1565c0 !important;
+  color: #fff !important;
+}
+.sg-row--selected .sg-paid,
+.sg-row--selected .sg-debt { color: #fff !important; }
+.sg-row--selected .sg-btn { color: #fff; opacity: 0.85; }
+.sg-row--selected .sg-btn:hover { opacity: 1; }
+
+/* Cell variants */
+.sg-name { font-weight: 600; }
+.sg-mono { font-family: 'Consolas', 'Courier New', monospace; color: #0d47a1; letter-spacing: .02em; }
+
+.sg-paid { color: #1b7a3e; font-weight: 600; font-size: 12px; }
+.sg-debt { color: #c62828; font-weight: 700; font-size: 12px; }
+
+/* Actions column */
+.sg-actions-head { text-align: center; }
+.sg-actions { display: flex; align-items: center; justify-content: center; }
+
+.sg-menu-wrap { position: relative; }
+
+.sg-btn {
+  background: none;
+  border: none;
+  padding: 3px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  transition: background 0.1s;
+}
+.sg-btn--eye:hover { background: rgba(0,0,0,.1); }
+
+.sg-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 2px);
+  background: #fff;
+  border: 1px solid #c8d3e0;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.15);
+  z-index: 200;
+  min-width: 170px;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+}
+.sg-dd-item {
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 3px;
+  color: #1a2a3a;
+  white-space: nowrap;
+}
+.sg-dd-item:hover { background: #eaf2ff; }
+.sg-dd-item--danger { color: #c62828; }
+.sg-dd-item--danger:hover { background: #fdecea; }
+
+/* Empty state */
+.sg-empty {
+  padding: 32px;
+  text-align: center;
+  color: #6c757d;
+  font-size: 14px;
+}
 </style>
