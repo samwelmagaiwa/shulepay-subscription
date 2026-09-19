@@ -1,6 +1,9 @@
 <template>
   <CContainer fluid>
-    <!-- Top info bar: scrolls away with page -->
+    <!-- Sticky wrapper: topbar + filter panel + toolbar all stay pinned -->
+    <div class="sg-sticky-header">
+
+    <!-- Top info bar -->
     <div class="sg-topbar">
       <div class="sg-topbar-left">
         <span class="sg-count">
@@ -13,6 +16,9 @@
           <option value="100">100</option>
         </select>
         <span class="sg-count">{{ t('common.perPage') }}</span>
+        <button class="sg-filter-btn" :class="{ active: showFilters || hasActiveFilters }" @click="showFilters = !showFilters">
+          ☰ Filter<span v-if="hasActiveFilters" class="sg-filter-dot"></span>
+        </button>
       </div>
       <div class="sg-topbar-right">
         <CButton color="primary" size="sm" @click="showAddModal = true" class="sg-addbtn">
@@ -26,11 +32,8 @@
       </div>
     </div>
 
-    <!-- Sticky wrapper: filters + toolbar stay pinned while table scrolls -->
-    <div class="sg-sticky-header">
-
-    <!-- Filters row (sticky) -->
-    <div class="sg-filters">
+    <!-- Collapsible filter panel -->
+    <div v-if="showFilters" class="sg-filters">
       <CFormInput v-model="filters.search" :placeholder="t('students.searchPlaceholder')" @input="debouncedFetch" class="sg-filter-input" />
       <CFormSelect v-model="filters.school_id" @update:modelValue="page = 1; fetchData()" class="sg-filter-select">
         <option value="">{{ t('common.allSchools') }}</option>
@@ -254,6 +257,10 @@ const schoolsStore  = useSchoolsStore()
 const schoolStore   = useSchoolStore()
 
 const filters        = ref({ search: '', school_id: '', status: '', sponsorship_type: '', has_debt: '' })
+const showFilters    = ref(false)
+const hasActiveFilters = computed(() =>
+  !!(filters.value.search || filters.value.school_id || filters.value.status || filters.value.sponsorship_type || filters.value.has_debt)
+)
 const selectedStudent  = ref(null)
 const selectedRowId    = ref(null)
 const showAddModal     = ref(false)
@@ -502,29 +509,41 @@ onUnmounted(() => {
   margin-bottom: 0;
 }
 
-/* ── Filters row (sticky, inside wrapper) ── */
+/* ── Filter toggle button (in topbar) ── */
+.sg-filter-btn {
+  position: relative;
+  border: 1px solid #c8d3e0;
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 13px;
+  background: #fff;
+  cursor: pointer;
+  color: #1a2a3a;
+  white-space: nowrap;
+  transition: background 0.1s, border-color 0.1s;
+}
+.sg-filter-btn:hover { background: #e8f0fe; border-color: #1565c0; }
+.sg-filter-btn.active { background: #e8f0fe; border-color: #1565c0; color: #1565c0; font-weight: 600; }
+.sg-filter-dot {
+  position: absolute;
+  top: 3px; right: 3px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #e53935;
+}
+
+/* ── Filters panel (sticky, inside wrapper, collapsible) ── */
 .sg-filters {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 6px 4px 5px;
   flex-wrap: nowrap;
-  background: #f4f6f8;
+  background: #eef2f7;
+  border-bottom: 1px solid #c8d3e0;
 }
-.sg-filters .sg-filter-input,
-.sg-filters .sg-filter-input input {
-  flex: 1.2;
-  min-width: 0;
-  width: auto !important;
-  font-size: 13px;
-}
-.sg-filters .sg-filter-select,
-.sg-filters .sg-filter-select select {
-  flex: 1;
-  min-width: 0;
-  width: auto !important;
-  font-size: 13px;
-}
+.sg-filters .sg-filter-input  { flex: 1.2; min-width: 0; width: auto !important; font-size: 13px; }
+.sg-filters .sg-filter-select { flex: 1;   min-width: 0; width: auto !important; font-size: 13px; }
 .sg-filter-reset { flex-shrink: 0; white-space: nowrap; font-size: 13px; }
 
 /* Pager */
