@@ -122,13 +122,7 @@
             </div>
             <div class="sg-cell sg-actions" @click.stop>
               <div class="sg-menu-wrap">
-                <button class="sg-btn sg-btn--eye" @click="activeRow = activeRow === s.id ? null : s.id">👁️</button>
-                <div v-if="activeRow === s.id" class="sg-dropdown">
-                  <button class="sg-dd-item" @click="openDetail(s); activeRow = null">👁️ {{ t('common.view') }}</button>
-                  <button class="sg-dd-item" @click="openEdit(s); activeRow = null">✏️ {{ t('common.edit') }}</button>
-                  <button class="sg-dd-item" @click="router.push({ name: 'MwanafunziDetail', params: { id: s.id }, query: { tab: 'ahadi' } }); activeRow = null">🤝 {{ t('students.summary.recordPromise') }}</button>
-                  <button class="sg-dd-item sg-dd-item--danger" @click="confirmDelete(s); activeRow = null">🗑️ {{ t('common.delete') }}</button>
-                </div>
+                <button class="sg-btn sg-btn--eye" @click="toggleMenu(s.id, $event)">👁️</button>
               </div>
             </div>
           </div>
@@ -139,6 +133,18 @@
       </template>
     </div>
 
+
+    <!-- Action dropdown — teleported to body so it escapes all overflow clipping -->
+    <Teleport to="body">
+      <div v-if="activeRow && menuPos" class="sg-dropdown"
+           :style="{ top: menuPos.top + 'px', left: menuPos.left + 'px' }"
+           @click.stop>
+        <button class="sg-dd-item" @click="openDetail(menuStudent); activeRow = null">👁️ {{ t('common.view') }}</button>
+        <button class="sg-dd-item" @click="openEdit(menuStudent); activeRow = null">✏️ {{ t('common.edit') }}</button>
+        <button class="sg-dd-item" @click="router.push({ name: 'MwanafunziDetail', params: { id: menuStudent.id }, query: { tab: 'ahadi' } }); activeRow = null">🤝 {{ t('students.summary.recordPromise') }}</button>
+        <button class="sg-dd-item sg-dd-item--danger" @click="confirmDelete(menuStudent); activeRow = null">🗑️ {{ t('common.delete') }}</button>
+      </div>
+    </Teleport>
 
     <!-- Student Detail Drawer -->
     <MwanafunziDrawer v-if="selectedStudent" :student="selectedStudent" @close="selectedStudent = null" />
@@ -244,6 +250,8 @@ const activeRow        = ref(null)
 const showDeleteModal  = ref(false)
 const sortKey          = ref('full_name')
 const sortDir          = ref('asc')
+const menuPos          = ref(null)
+const menuStudent      = ref(null)
 
 const sortedStudents = computed(() => {
   const list = [...(studentsStore.students || [])]
@@ -272,6 +280,27 @@ function toggleSort(key) {
 function selectRow(student) {
   selectedRowId.value = student.id
   openDetail(student)
+}
+
+function toggleMenu(id, event) {
+  if (activeRow.value === id) { activeRow.value = null; menuPos.value = null; return }
+  const btn = event.currentTarget
+  const r = btn.getBoundingClientRect()
+  // Open upward, aligned to right edge of button
+  menuPos.value = {
+    top: r.top - 4,   // will be adjusted after mount; start above button
+    left: r.right - 175, // 175 = min-width of dropdown, align right edge
+  }
+  menuStudent.value = sortedStudents.value.find(s => s.id === id) || null
+  activeRow.value = id
+  // After Vue renders, shift so bottom of menu sits at top of button
+  requestAnimationFrame(() => {
+    const dd = document.querySelector('.sg-dropdown')
+    if (dd) {
+      const h = dd.offsetHeight
+      menuPos.value = { ...menuPos.value, top: r.top - h - 2 }
+    }
+  })
 }
 const deleteTarget     = ref(null)
 const deleting         = ref(false)
@@ -431,20 +460,21 @@ onUnmounted(() => {
 .student-grid {
   display: flex;
   flex-direction: column;
+  overflow: visible;
 }
 
-/* 7-column layout matching the reference image proportions */
+/* 7-column layout */
 .sg-head,
 .sg-row {
   display: grid;
   grid-template-columns:
-    minmax(120px, 1.6fr)  /* Name */
-    minmax(110px, 1.2fr)  /* Admission */
+    minmax(120px, 1.4fr)  /* Name */
+    minmax(130px, 1.3fr)  /* Admission */
     minmax(90px,  1fr)    /* Class */
-    70px                  /* Gender */
-    minmax(90px,  1fr)    /* Status */
-    minmax(110px, 1.2fr)  /* Balance */
-    52px;                 /* Actions */
+    68px                  /* Gender */
+    minmax(80px,  0.9fr)  /* Status */
+    minmax(100px, 1fr)    /* Balance */
+    72px;                 /* Actions — fixed, never shrink */
   align-items: center;
   border-bottom: 1px solid #d0dae6;
 }
@@ -525,34 +555,7 @@ onUnmounted(() => {
 }
 .sg-btn--eye:hover { background: rgba(0,0,0,.1); }
 
-.sg-dropdown {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 2px);
-  background: #fff;
-  border: 1px solid #c8d3e0;
-  border-radius: 5px;
-  box-shadow: 0 4px 12px rgba(0,0,0,.15);
-  z-index: 200;
-  min-width: 170px;
-  padding: 3px;
-  display: flex;
-  flex-direction: column;
-}
-.sg-dd-item {
-  background: none;
-  border: none;
-  text-align: left;
-  padding: 6px 10px;
-  font-size: 13px;
-  cursor: pointer;
-  border-radius: 3px;
-  color: #1a2a3a;
-  white-space: nowrap;
-}
-.sg-dd-item:hover { background: #eaf2ff; }
-.sg-dd-item--danger { color: #c62828; }
-.sg-dd-item--danger:hover { background: #fdecea; }
+/* dropdown styles intentionally left empty here — see global block below */
 
 /* Empty state */
 .sg-empty {
@@ -561,4 +564,35 @@ onUnmounted(() => {
   color: #6c757d;
   font-size: 14px;
 }
+</style>
+
+<!-- Dropdown is teleported to <body>; must be un-scoped -->
+<style>
+.sg-dropdown {
+  position: fixed;
+  background: #fff;
+  border: 1px solid #c8d3e0;
+  border-radius: 5px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18);
+  z-index: 9999;
+  min-width: 175px;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+}
+.sg-dd-item {
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 3px;
+  color: #1a2a3a;
+  white-space: nowrap;
+  width: 100%;
+}
+.sg-dd-item:hover { background: #eaf2ff; }
+.sg-dd-item--danger { color: #c62828; }
+.sg-dd-item--danger:hover { background: #fdecea; }
 </style>
