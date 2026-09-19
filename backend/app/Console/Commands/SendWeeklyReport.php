@@ -26,7 +26,7 @@ class SendWeeklyReport extends Command
 
         $schools = School::where('is_active', true)->get();
 
-        $this->info("Generating weekly reports for {$schools->count()} school(s) ({$from->toDateString()} â€" {$to->toDateString()})");
+        $this->info("Generating weekly reports for {$schools->count()} school(s) ({$from->toDateString()} -- {$to->toDateString()})");
 
         foreach ($schools as $school) {
             $this->processSchool($school, $from, $to);
@@ -89,7 +89,7 @@ class SendWeeklyReport extends Command
                 app(SmsService::class)->sendTemplate($owner->phone, $message);
                 $this->line("  [{$school->name}] SMS sent to owner ({$owner->phone})");
             } else {
-                $this->line("  [{$school->name}] No owner phone found â€" SMS skipped");
+                $this->line("  [{$school->name}] No owner phone found -- SMS skipped");
                 Log::channel('daily')->info('[reports:weekly] No owner phone', ['school' => $school->name]);
             }
         } catch (\Throwable $e) {

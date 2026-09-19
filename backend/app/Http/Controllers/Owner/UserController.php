@@ -16,7 +16,7 @@ class UserController extends Controller
     // Roles any school level can use
     private const ROLES_ALL = ['accountant'];
 
-    // Owner role â€" only superadmin may assign this
+    // Owner role --" only superadmin may assign this
     private const ROLES_SUPERADMIN_ONLY = ['admin'];
 
     // Roles restricted to primary schools only
@@ -105,8 +105,11 @@ class UserController extends Controller
     public function index(Request $request): JsonResponse
     {
         // Tenant context: all users in this DB belong to this school — no school_id filter needed.
+        // Exclude guardian placeholder emails regardless of any erroneously assigned role.
         $users = User::with('roles')
             ->whereHas('roles', fn ($q) => $q->whereIn('name', $this->allAllowedRoles()))
+            ->where('email', 'not like', '%@guardian.local')
+            ->where('email', 'not like', '%@guardian.com')
             ->orderBy('name')
             ->paginate(100);
 

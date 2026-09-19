@@ -33,7 +33,7 @@ class SendPromiseReminders extends Command
                 ->wherePivot('is_primary', true)->first()?->phone;
 
             if (! $phone) {
-                $this->warn("Promise #{$promise->id}: no guardian phone â€" skipped day-before SMS.");
+                $this->warn("Promise #{$promise->id}: no guardian phone -- skipped day-before SMS.");
 
                 continue;
             }
@@ -43,8 +43,8 @@ class SendPromiseReminders extends Command
             $promise->update(['reminder_sent_day_before' => true]);
 
             $this->line($ok
-                ? "âœ" Day-before SMS sent to {$phone} (Promise #{$promise->id})"
-                : "âœ— Day-before SMS FAILED to {$phone} (Promise #{$promise->id})"
+                ? "[OK] Day-before SMS sent to {$phone} (Promise #{$promise->id})"
+                : "[FAIL] Day-before SMS FAILED to {$phone} (Promise #{$promise->id})"
             );
 
             Log::info('[PromiseReminder] day-before', ['promise_id' => $promise->id, 'phone' => $phone, 'ok' => $ok]);
@@ -76,12 +76,12 @@ class SendPromiseReminders extends Command
             if ($phone) {
                 $ok = $sms->send($phone, $message);
                 $this->line($ok
-                    ? "âœ" On-day SMS sent to accountant {$phone} (Promise #{$promise->id})"
-                    : "âœ— On-day SMS FAILED to {$phone} (Promise #{$promise->id})"
+                    ? "[OK] On-day SMS sent to accountant {$phone} (Promise #{$promise->id})"
+                    : "[FAIL] On-day SMS FAILED to {$phone} (Promise #{$promise->id})"
                 );
                 Log::info('[PromiseReminder] on-day', ['promise_id' => $promise->id, 'phone' => $phone, 'ok' => $ok]);
             } else {
-                $this->warn("Promise #{$promise->id}: no accountant phone â€" skipped on-day SMS.");
+                $this->warn("Promise #{$promise->id}: no accountant phone -- skipped on-day SMS.");
             }
 
             // Always mark as sent so we don't retry endlessly

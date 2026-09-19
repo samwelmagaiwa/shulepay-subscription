@@ -232,9 +232,17 @@ class StudentRegistrationService
         //
         // When no phone is provided, fall back to a unique placeholder e-mail so
         // the users table unique constraint is still satisfied.
+        // Build a human-readable fallback email: firstname@guardian.com (+ numeric suffix for uniqueness).
+        $baseName = strtolower(preg_replace('/\s+/', '', $this->firstName($gData['full_name'])));
+        $candidate = $baseName . '@guardian.com';
+        $suffix = 1;
+        while (User::where('email', $candidate)->exists()) {
+            $candidate = $baseName . $suffix . '@guardian.com';
+            $suffix++;
+        }
         $fallbackEmail = $gData['phone']
             ? $gData['phone'].'@guardian.local'
-            : Str::uuid().'@guardian.local';
+            : $candidate;
 
         $user = User::create([
             'name' => $gData['full_name'],
