@@ -17,7 +17,7 @@ class AuthController extends Controller
     private const ROLE_PRIORITY = [
         'superadmin', 'admin', 'accountant',
         'head_teacher', 'headmaster', 'academic_pri', 'academic_sec',
-        'teacher_pri', 'teacher_sec', 'teacher', 'academic_teacher',
+        'teacher_pri', 'teacher_sec', 'teacher',
         'parent',
     ];
 
@@ -33,7 +33,7 @@ class AuthController extends Controller
         return $names[0] ?? 'unknown';
     }
 
-    /** Public endpoint â€" returns schools list for login dropdown */
+    /** Public endpoint --" returns schools list for login dropdown */
     public function schools(): JsonResponse
     {
         $schools = School::where('is_active', true)
@@ -131,7 +131,7 @@ class AuthController extends Controller
             'attempted_at' => now(),
         ]);
 
-        // If 2FA is enabled, do not issue a token yet â€" ask frontend to verify OTP
+        // If 2FA is enabled, do not issue a token yet --" ask frontend to verify OTP
         if ($user->{'2fa_enabled'}) {
             Auth::logout(); // un-auth the session guard; Sanctum is stateless but guard may be set
 

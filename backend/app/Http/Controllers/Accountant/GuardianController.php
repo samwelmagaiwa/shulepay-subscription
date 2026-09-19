@@ -20,7 +20,7 @@ class GuardianController extends Controller
         // are listed — matching every other school-switchable list page.
         $schoolId = $this->activeSchoolId($request);
 
-        $guardians = Guardian::with(['user', 'students' => function ($q) use ($schoolId) {
+        $guardians = Guardian::with(['user.roles', 'students' => function ($q) use ($schoolId) {
             $q->withPivot(['relation', 'is_primary']);
             if ($schoolId) {
                 $q->whereHas('enrollments', fn ($e) => $e->where('school_id', $schoolId));
@@ -52,7 +52,16 @@ class GuardianController extends Controller
             'email' => $g->email ?: $g->user?->email,
             'relation' => $g->students->first()?->pivot?->relation ?? null,
             'is_primary' => (bool) ($g->students->first()?->pivot?->is_primary ?? false),
-            'user' => $g->user ? ['id' => $g->user->id, 'name' => $g->user->name, 'phone' => $g->user->phone] : null,
+            'login_email' => $g->user?->email,
+            'role' => $g->user?->roles->first()?->name ?? 'parent',
+            'user' => $g->user ? [
+                'id' => $g->user->id,
+                'name' => $g->user->name,
+                'phone' => $g->user->phone,
+                'email' => $g->user->email,
+                'role' => $g->user->roles->first()?->name ?? 'parent',
+                'must_change_password' => (bool) $g->user->must_change_password,
+            ] : null,
             'students' => $g->students->map(fn ($s) => [
                 'id' => $s->id,
                 'full_name' => $s->fullName(),

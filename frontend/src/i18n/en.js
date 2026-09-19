@@ -920,6 +920,11 @@ export default {
     mother:      'Mother',
     mlezi:       'Guardian',
     relative:    'Relative',
+    parentRole:       'Parent / Guardian',
+    loginCredentials: 'Login Credentials',
+    username:         'Username',
+    mustChange:       'must change on first login',
+    passwordSet:      'Password has been set',
     relationship: 'Relationship',
     phoneExists: 'A guardian with this number already exists. They will be linked without duplication.',
     errors: {

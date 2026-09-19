@@ -17,7 +17,9 @@
           <CTableHead class="table-light">
             <CTableRow>
               <CTableHeaderCell style="white-space:nowrap;">{{ t('common.name') }}</CTableHeaderCell>
+              <CTableHeaderCell style="white-space:nowrap;">{{ t('common.email') }}</CTableHeaderCell>
               <CTableHeaderCell style="white-space:nowrap;">{{ t('guardians.phone') }}</CTableHeaderCell>
+              <CTableHeaderCell style="white-space:nowrap;">{{ t('staff.role') }}</CTableHeaderCell>
               <CTableHeaderCell style="white-space:nowrap;">{{ t('guardians.relation') }}</CTableHeaderCell>
               <CTableHeaderCell style="white-space:nowrap;">{{ t('guardians.children') }}</CTableHeaderCell>
               <CTableHeaderCell class="text-center" style="width:56px; white-space:nowrap; padding-top:38px;">{{ t('common.actions') }}</CTableHeaderCell>
@@ -26,7 +28,13 @@
           <CTableBody>
             <CTableRow v-for="g in store.guardians" :key="g.id">
               <CTableDataCell class="fw-semibold" style="white-space:nowrap;">{{ g.full_name || g.user?.name || '—' }}</CTableDataCell>
+              <CTableDataCell style="white-space:nowrap; font-size:.85rem;" class="text-muted">{{ g.login_email || g.email || g.user?.email || '—' }}</CTableDataCell>
               <CTableDataCell style="white-space:nowrap;">{{ g.phone || g.user?.phone || '—' }}</CTableDataCell>
+              <CTableDataCell style="white-space:nowrap;">
+                <CBadge color="secondary" class="px-2 py-1" style="font-size:.75rem;">
+                  👨‍👩‍👧 {{ t('guardians.parentRole') }}
+                </CBadge>
+              </CTableDataCell>
               <CTableDataCell style="white-space:nowrap;">{{ g.relation || '—' }}</CTableDataCell>
               <!-- Children: single badge inline; multiple → collapsible dropdown -->
               <CTableDataCell style="position:relative; white-space:nowrap;">
@@ -108,8 +116,8 @@
             <div>{{ viewTarget.phone || viewTarget.user?.phone || '—' }}</div>
           </CCol>
           <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('common.email') }}</div>
-            <div>{{ viewTarget.email || viewTarget.user?.email || '—' }}</div>
+            <div class="text-muted small fw-semibold mb-1">{{ t('guardians.relation') }}</div>
+            <div>{{ viewTarget.relation || '—' }}</div>
           </CCol>
           <CCol xs="12">
             <div class="text-muted small fw-semibold mb-2">{{ t('guardians.children') }}</div>
@@ -119,6 +127,30 @@
               </CBadge>
             </div>
             <div v-else class="text-muted">—</div>
+          </CCol>
+
+          <!-- Login credentials -->
+          <CCol xs="12">
+            <div class="border rounded-3 p-3 bg-light">
+              <div class="fw-semibold mb-2">🔑 {{ t('guardians.loginCredentials') }}</div>
+              <div class="d-flex flex-wrap gap-3">
+                <div>
+                  <div class="text-muted small fw-semibold mb-1">{{ t('common.email') }} ({{ t('guardians.username') }})</div>
+                  <div class="font-monospace small">{{ viewTarget.login_email || viewTarget.user?.email || '—' }}</div>
+                </div>
+                <div>
+                  <div class="text-muted small fw-semibold mb-1">{{ t('staff.role') }}</div>
+                  <CBadge color="secondary" class="px-2 py-1">👨‍👩‍👧 {{ t('guardians.parentRole') }}</CBadge>
+                </div>
+                <div>
+                  <div class="text-muted small fw-semibold mb-1">{{ t('staff.password') }}</div>
+                  <div class="font-monospace small">
+                    <span v-if="viewTarget.user?.must_change_password" class="text-warning">SCHOOL <span class="text-muted">({{ t('guardians.mustChange') }})</span></span>
+                    <span v-else class="text-success">{{ t('guardians.passwordSet') }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </CCol>
         </CRow>
       </CModalBody>

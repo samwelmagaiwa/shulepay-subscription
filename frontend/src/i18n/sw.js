@@ -910,6 +910,11 @@ export default {
     mother:      'Mama',
     mlezi:       'Mlezi',
     relative:    'Ndugu',
+    parentRole:       'Mzazi / Mlezi',
+    loginCredentials: 'Taarifa za Kuingia',
+    username:         'Jina la Mtumiaji',
+    mustChange:       'lazima abadilishe wakati wa kuingia kwanza',
+    passwordSet:      'Nywila imewekwa',
     relationship: 'Uhusiano',
     phoneExists: 'Mlezi mwenye nambari hii tayari yupo. Ataunganishwa bila kurudiwa.',
     errors: {
