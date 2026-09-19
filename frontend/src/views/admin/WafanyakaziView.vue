@@ -4,10 +4,12 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import { useSchoolStore } from '@/stores/school'
 import { ROLES, getRoleLabel, getRoleIcon, getRoleBadgeColor, getRolesForLevel } from '@/utils/roles'
 
 const { t } = useI18n()
 const auth = useAuthStore()
+const schoolStore = useSchoolStore()
 const router = useRouter()
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -30,16 +32,22 @@ function resetForm() {
   return { name: '', email: '', phone: '', role: '', school_id: '' }
 }
 
-// ── Role definitions (from central registry) ──────────────────────────────────
-const ALL_ROLES = ROLES.filter(r => !['parent', 'superadmin', 'teacher'].includes(r.value))
+// ── Role definitions filtered by the current active school's level ────────────
+// Universal roles (admin, accountant) appear for all schools.
+// Level-specific roles only appear when the school matches.
+const ALL_ROLES = computed(() => {
+  const level = schoolStore.activeSchool?.level ?? null
+  if (!level) return ROLES.filter(r => !['parent', 'superadmin', 'teacher'].includes(r.value))
+  return getRolesForLevel(level)
+})
 
-// ── Available roles based on selected school level ────────────────────────────
+// ── Available roles for the Add/Edit form (based on the school chosen in form) ─
 const selectedSchool = computed(() =>
   schools.value.find(s => s.id == (form.value.school_id || auth.user?.school_id))
 )
 
 const availableRoles = computed(() => {
-  const level = selectedSchool.value?.level ?? 'primary'
+  const level = selectedSchool.value?.level ?? schoolStore.activeSchool?.level ?? 'primary'
   return getRolesForLevel(level)
 })
 
