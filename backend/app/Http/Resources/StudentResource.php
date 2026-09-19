@@ -96,10 +96,9 @@ class StudentResource extends JsonResource
                 fn () => InvoiceResource::collection($this->invoices)
             ),
 
-            'outstanding_balance_cents' => $this->when(
-                $this->relationLoaded('invoices'),
-                fn () => $this->outstandingBalanceCents()
-            ),
+            // Use SQL-computed value when available (index), else compute via loaded invoices
+            'outstanding_balance_cents' => $this->outstanding_balance_cents
+                ?? ($this->relationLoaded('invoices') ? $this->outstandingBalanceCents() : null),
 
             'created_at' => $this->created_at?->toISOString(),
         ];
