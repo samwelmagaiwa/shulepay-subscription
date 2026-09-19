@@ -49,30 +49,41 @@
       </CCardBody>
     </CCard>
 
-    <!-- Count + per-page + Add button + Pagination — all on one row -->
-    <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
-      <div class="d-flex align-items-center gap-2">
-        <small class="text-medium-emphasis text-nowrap">
+    <!-- Top info bar: count + per-page left, add button + pagination right -->
+    <div class="sg-topbar">
+      <div class="sg-topbar-left">
+        <span class="sg-count">
           {{ t('common.showing', { from: meta.total === 0 ? 0 : (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
-        </small>
-        <CFormSelect v-model="perPage" @update:modelValue="onPerPageChange" size="sm" style="width:80px;">
+        </span>
+        <select v-model="perPage" @change="onPerPageChange" class="sg-perpage">
           <option value="10">10</option>
           <option value="20">20</option>
           <option value="50">50</option>
           <option value="100">100</option>
-        </CFormSelect>
-        <small class="text-medium-emphasis text-nowrap">{{ t('common.perPage') }}</small>
+        </select>
+        <span class="sg-count">{{ t('common.perPage') }}</span>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <CButton color="primary" size="sm" @click="showAddModal = true">
+      <div class="sg-topbar-right">
+        <CButton color="primary" size="sm" @click="showAddModal = true" class="sg-addbtn">
           <CIcon icon="cilPlus" class="me-1" /> {{ t('students.add') }}
         </CButton>
-        <CPagination v-if="meta.last_page > 1" aria-label="Page" size="sm" class="mb-0">
-          <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; fetchData()">{{ t('common.prev') }}</CPaginationItem>
-          <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; fetchData()">{{ p }}</CPaginationItem>
-          <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; fetchData()">{{ t('common.next') }}</CPaginationItem>
-        </CPagination>
+        <div v-if="meta.last_page > 1" class="sg-pager">
+          <button class="sg-page-btn" :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; fetchData()">{{ t('common.prev') }}</button>
+          <button v-for="p in visiblePages" :key="p" class="sg-page-btn" :class="{ active: p === meta.current_page }" @click="page = p; fetchData()">{{ p }}</button>
+          <button class="sg-page-btn" :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; fetchData()">{{ t('common.next') }}</button>
+        </div>
       </div>
+    </div>
+
+    <!-- Sticky action toolbar -->
+    <div class="sg-toolbar" ref="toolbarEl">
+      <div class="sg-toolbar-actions">
+        <button class="sg-tb-btn sg-tb-view"    :disabled="!selectedStudent2" @click="selectedStudent2 && openDetail(selectedStudent2)">● {{ t('common.view') }}</button>
+        <button class="sg-tb-btn sg-tb-edit"    :disabled="!selectedStudent2" @click="selectedStudent2 && openEdit(selectedStudent2)">✏️ {{ t('common.edit') }}</button>
+        <button class="sg-tb-btn sg-tb-promise" :disabled="!selectedStudent2" @click="selectedStudent2 && router.push({ name: 'MwanafunziDetail', params: { id: selectedStudent2.id }, query: { tab: 'ahadi' } })">🤝 {{ t('students.summary.recordPromise') }}</button>
+        <button class="sg-tb-btn sg-tb-delete"  :disabled="!selectedStudent2" @click="selectedStudent2 && confirmDelete(selectedStudent2)">🗑️ {{ t('common.delete') }}</button>
+      </div>
+      <span class="sg-toolbar-hint">Double-click a row to open &middot; right-click for actions</span>
     </div>
 
     <!-- Table -->
@@ -92,14 +103,26 @@
               {{ t('students.admission') }}
               <span class="sg-arrow">{{ sortKey==='admission_number' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
             </div>
-            <div class="sg-cell">{{ t('common.class') }}</div>
+            <div class="sg-cell sg-sort" @click="toggleSort('date_of_birth')">
+              {{ t('students.dob') }}
+              <span class="sg-arrow">{{ sortKey==='date_of_birth' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
+            </div>
+            <div class="sg-cell sg-sort" @click="toggleSort('school_class')">
+              {{ t('common.class') }}
+              <span class="sg-arrow">{{ sortKey==='school_class' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
+            </div>
+            <div class="sg-cell">{{ t('common.school') || 'School' }}</div>
             <div class="sg-cell">{{ t('students.gender') }}</div>
-            <div class="sg-cell">{{ t('common.status') }}</div>
+            <div class="sg-cell">Sponsorship</div>
+            <div class="sg-cell sg-sort" @click="toggleSort('admitted_at')">
+              Admitted
+              <span class="sg-arrow">{{ sortKey==='admitted_at' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
+            </div>
             <div class="sg-cell sg-sort" @click="toggleSort('outstanding_balance_cents')">
               {{ t('students.debt') }}
               <span class="sg-arrow">{{ sortKey==='outstanding_balance_cents' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
             </div>
-            <div class="sg-cell sg-actions-head">{{ t('common.actions') }}</div>
+            <div class="sg-cell">{{ t('common.status') }}</div>
           </div>
           <!-- Rows -->
           <div
@@ -108,23 +131,24 @@
             class="sg-row"
             :class="{ 'sg-row--selected': selectedRowId === s.id, 'sg-row--alt': idx % 2 === 1 }"
             @click="selectRow(s)"
+            @dblclick="openDetail(s)"
+            @contextmenu.prevent="toggleMenu(s.id, $event)"
           >
             <div class="sg-cell sg-name">{{ s.full_name }}</div>
             <div class="sg-cell sg-mono">{{ s.admission_number }}</div>
+            <div class="sg-cell">{{ fmtDate(s.date_of_birth) }}</div>
             <div class="sg-cell">{{ s.school_class?.name || '—' }}</div>
+            <div class="sg-cell">{{ s.school?.name || '—' }}</div>
             <div class="sg-cell">
               {{ s.gender === 'male' || s.gender === 'me' ? t('students.male') : s.gender === 'female' || s.gender === 'ke' ? t('students.female') : '—' }}
             </div>
-            <div class="sg-cell"><StatusBadge :status="s.status" /></div>
+            <div class="sg-cell">{{ fmtSponsorship(s.sponsorship_type) }}</div>
+            <div class="sg-cell">{{ fmtDate(s.admitted_at) }}</div>
             <div class="sg-cell">
-              <span v-if="!s.outstanding_balance_cents || s.outstanding_balance_cents <= 0" class="sg-paid">✓ Amelipa</span>
+              <span v-if="!s.outstanding_balance_cents || s.outstanding_balance_cents <= 0" class="sg-paid">Paid up</span>
               <span v-else class="sg-debt">{{ formatMoney(s.outstanding_balance_cents) }}</span>
             </div>
-            <div class="sg-cell sg-actions" @click.stop>
-              <div class="sg-menu-wrap">
-                <button class="sg-btn sg-btn--eye" @click="toggleMenu(s.id, $event)">👁️</button>
-              </div>
-            </div>
+            <div class="sg-cell"><StatusBadge :status="s.status" /></div>
           </div>
           <div v-if="sortedStudents.length === 0" class="sg-empty">
             {{ t('students.noStudents') }}
@@ -132,6 +156,18 @@
         </div>
       </template>
     </div>
+
+    <!-- Right-click context menu (teleported) -->
+    <Teleport to="body">
+      <div v-if="activeRow && menuPos" class="sg-dropdown"
+           :style="{ top: menuPos.top + 'px', left: menuPos.left + 'px' }"
+           @click.stop>
+        <button class="sg-dd-item" @click="openDetail(menuStudent); activeRow = null">👁️ {{ t('common.view') }}</button>
+        <button class="sg-dd-item" @click="openEdit(menuStudent); activeRow = null">✏️ {{ t('common.edit') }}</button>
+        <button class="sg-dd-item" @click="router.push({ name: 'MwanafunziDetail', params: { id: menuStudent.id }, query: { tab: 'ahadi' } }); activeRow = null">🤝 {{ t('students.summary.recordPromise') }}</button>
+        <button class="sg-dd-item sg-dd-item--danger" @click="confirmDelete(menuStudent); activeRow = null">🗑️ {{ t('common.delete') }}</button>
+      </div>
+    </Teleport>
 
 
     <!-- Action dropdown — teleported to body so it escapes all overflow clipping -->
@@ -252,6 +288,8 @@ const sortKey          = ref('full_name')
 const sortDir          = ref('asc')
 const menuPos          = ref(null)
 const menuStudent      = ref(null)
+const selectedStudent2 = ref(null)   // tracks toolbar-selected student
+const toolbarEl        = ref(null)
 
 const sortedStudents = computed(() => {
   const list = [...(studentsStore.students || [])]
@@ -279,26 +317,37 @@ function toggleSort(key) {
 
 function selectRow(student) {
   selectedRowId.value = student.id
-  openDetail(student)
+  selectedStudent2.value = student
+}
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
+function fmtDate(d) {
+  if (!d) return '—'
+  const [y, m, day] = d.split('-')
+  return `${parseInt(day)}-${MONTHS[parseInt(m) - 1]}-${y}`
+}
+
+function fmtSponsorship(type) {
+  const map = { none: 'Not Sponsored', half: 'Half Sponsored', full_paid: 'Sponsored (Paid)', full: 'Sponsored (Free)' }
+  return map[type] || type || '—'
 }
 
 function toggleMenu(id, event) {
-  if (activeRow.value === id) { activeRow.value = null; menuPos.value = null; return }
-  const btn = event.currentTarget
-  const r = btn.getBoundingClientRect()
-  // Open upward, aligned to right edge of button
-  menuPos.value = {
-    top: r.top - 4,   // will be adjusted after mount; start above button
-    left: r.right - 175, // 175 = min-width of dropdown, align right edge
+  if (activeRow.value === id && !event.type?.includes('context')) {
+    activeRow.value = null; menuPos.value = null; return
   }
   menuStudent.value = sortedStudents.value.find(s => s.id === id) || null
   activeRow.value = id
-  // After Vue renders, shift so bottom of menu sits at top of button
+  // Position near cursor (right-click) or below element (eye button)
+  const x = event.clientX ?? (event.currentTarget?.getBoundingClientRect().right ?? 0)
+  const y = event.clientY ?? (event.currentTarget?.getBoundingClientRect().bottom ?? 0)
+  menuPos.value = { top: y + 4, left: x - 175 }
   requestAnimationFrame(() => {
     const dd = document.querySelector('.sg-dropdown')
     if (dd) {
       const h = dd.offsetHeight
-      menuPos.value = { ...menuPos.value, top: r.top - h - 2 }
+      const vh = window.innerHeight
+      if (y + 4 + h > vh) menuPos.value = { ...menuPos.value, top: y - h - 4 }
     }
   })
 }
@@ -448,38 +497,95 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* ── DICOM-style student grid ── */
+/* ── Top bar ── */
+.sg-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 0 2px;
+}
+.sg-topbar-left { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4a5568; }
+.sg-topbar-right { display: flex; align-items: center; gap: 8px; }
+.sg-count { white-space: nowrap; }
+.sg-perpage {
+  padding: 2px 4px; font-size: 13px; border: 1px solid #c8d3e0;
+  border-radius: 3px; background: #fff; cursor: pointer;
+}
+.sg-addbtn { white-space: nowrap; }
+
+/* Pager */
+.sg-pager { display: flex; gap: 2px; }
+.sg-page-btn {
+  background: #fff; border: 1px solid #c8d3e0; color: #1a2a3a;
+  padding: 3px 9px; font-size: 12px; border-radius: 3px; cursor: pointer;
+  transition: background 0.1s;
+}
+.sg-page-btn:hover:not(:disabled) { background: #e8f0fe; }
+.sg-page-btn.active { background: #1565c0; color: #fff; border-color: #1565c0; }
+.sg-page-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* ── Sticky toolbar ── */
+.sg-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  background: #f0f4f8;
+  border: 1px solid #c8d3e0;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sg-toolbar-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.sg-tb-btn {
+  border: 1px solid #b0bec5; border-radius: 3px; padding: 4px 12px;
+  font-size: 13px; cursor: pointer; background: #fff;
+  transition: background 0.1s, opacity 0.1s;
+  white-space: nowrap;
+}
+.sg-tb-btn:disabled { opacity: 0.38; cursor: default; }
+.sg-tb-view:not(:disabled):hover    { background: #e3f2fd; }
+.sg-tb-edit:not(:disabled):hover    { background: #e8f5e9; }
+.sg-tb-promise:not(:disabled):hover { background: #fff8e1; }
+.sg-tb-delete:not(:disabled):hover  { background: #ffebee; color: #c62828; }
+.sg-toolbar-hint { font-size: 11px; color: #90a4ae; white-space: nowrap; }
+
+/* ── Grid ── */
 .student-grid-wrap {
   border: 1px solid #c8d3e0;
-  border-radius: 4px;
+  border-radius: 0 0 4px 4px;
   overflow: visible;
   background: #fff;
   font-size: 13px;
 }
+.student-grid { display: flex; flex-direction: column; overflow: visible; }
 
-.student-grid {
-  display: flex;
-  flex-direction: column;
-  overflow: visible;
-}
-
-/* 7-column layout */
+/* 10-column layout */
 .sg-head,
 .sg-row {
   display: grid;
   grid-template-columns:
-    minmax(120px, 1.4fr)  /* Name */
-    minmax(130px, 1.3fr)  /* Admission */
+    minmax(130px, 1.8fr)  /* Name */
+    minmax(110px, 1.3fr)  /* Admission */
+    110px                 /* DOB */
     minmax(90px,  1fr)    /* Class */
-    68px                  /* Gender */
-    minmax(80px,  0.9fr)  /* Status */
-    minmax(100px, 1fr)    /* Balance */
-    72px;                 /* Actions — fixed, never shrink */
+    minmax(100px, 1.2fr)  /* School */
+    60px                  /* Gender */
+    minmax(90px,  1fr)    /* Sponsorship */
+    100px                 /* Admitted */
+    minmax(80px,  0.9fr)  /* Outstanding */
+    80px;                 /* Status */
   align-items: center;
   border-bottom: 1px solid #d0dae6;
 }
 
-/* Header */
 .sg-head {
   background: #dce8f5;
   font-weight: 700;
@@ -487,10 +593,13 @@ onUnmounted(() => {
   color: #1a2a3a;
   user-select: none;
   border-bottom: 2px solid #9cb8d8;
+  position: sticky;
+  top: 37px; /* height of toolbar */
+  z-index: 40;
 }
 
 .sg-cell {
-  padding: 5px 10px;
+  padding: 5px 8px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -499,71 +608,29 @@ onUnmounted(() => {
 }
 .sg-cell:last-child { border-right: none; }
 
-/* Sortable header cells */
-.sg-sort {
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
+.sg-sort { cursor: pointer; display: flex; align-items: center; gap: 4px; }
 .sg-sort:hover { background: #c6d9ef; }
 .sg-arrow { font-size: 10px; color: #5a7a9a; flex-shrink: 0; }
 
-/* Data rows */
 .sg-row {
   background: #fff;
   cursor: pointer;
-  transition: background 0.08s;
+  transition: background 0.07s;
   overflow: visible;
   position: relative;
 }
 .sg-row--alt { background: #f2f6fb; }
 .sg-row:hover:not(.sg-row--selected) { background: #dbeeff; }
-
-/* Selected row — solid blue like the reference */
-.sg-row--selected {
-  background: #1565c0 !important;
-  color: #fff !important;
-}
+.sg-row--selected { background: #1565c0 !important; color: #fff !important; }
 .sg-row--selected .sg-paid,
-.sg-row--selected .sg-debt { color: #fff !important; }
-.sg-row--selected .sg-btn { color: #fff; opacity: 0.85; }
-.sg-row--selected .sg-btn:hover { opacity: 1; }
+.sg-row--selected .sg-debt,
+.sg-row--selected .sg-mono { color: #fff !important; }
 
-/* Cell variants */
-.sg-name { font-weight: 600; }
-.sg-mono { font-family: 'Consolas', 'Courier New', monospace; color: #0d47a1; letter-spacing: .02em; }
-
-.sg-paid { color: #1b7a3e; font-weight: 600; font-size: 12px; }
-.sg-debt { color: #c62828; font-weight: 700; font-size: 12px; }
-
-/* Actions column */
-.sg-actions-head { text-align: center; }
-.sg-actions { display: flex; align-items: center; justify-content: center; }
-
-.sg-menu-wrap { position: relative; }
-
-.sg-btn {
-  background: none;
-  border: none;
-  padding: 3px 6px;
-  border-radius: 3px;
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-  transition: background 0.1s;
-}
-.sg-btn--eye:hover { background: rgba(0,0,0,.1); }
-
-/* dropdown styles intentionally left empty here — see global block below */
-
-/* Empty state */
-.sg-empty {
-  padding: 32px;
-  text-align: center;
-  color: #6c757d;
-  font-size: 14px;
-}
+.sg-name  { font-weight: 600; }
+.sg-mono  { font-family: 'Consolas','Courier New',monospace; color: #0d47a1; letter-spacing:.02em; }
+.sg-paid  { color: #1b7a3e; font-weight: 600; font-size: 12px; }
+.sg-debt  { color: #c62828; font-weight: 700; font-size: 12px; }
+.sg-empty { padding: 32px; text-align: center; color: #6c757d; font-size: 14px; }
 </style>
 
 <!-- Dropdown is teleported to <body>; must be un-scoped -->
