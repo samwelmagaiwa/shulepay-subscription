@@ -1,58 +1,6 @@
 <template>
   <CContainer fluid>
-    <!-- Filters -->
-    <CCard class="mb-2">
-      <CCardBody class="py-2">
-        <CRow class="g-2">
-          <CCol sm="4" md="2">
-            <CFormInput v-model="filters.search" :placeholder="t('students.searchPlaceholder')" @input="debouncedFetch" />
-          </CCol>
-          <CCol sm="3" md="2">
-            <CFormSelect v-model="filters.school_id" @update:modelValue="page = 1; fetchData()">
-              <option value="">{{ t('common.allSchools') }}</option>
-              <option v-for="s in schools" :key="s.id" :value="s.id">{{ s.name }}</option>
-            </CFormSelect>
-          </CCol>
-          <CCol sm="3" md="2">
-            <CFormSelect v-model="filters.status" @update:modelValue="page = 1; fetchData()">
-              <option value="">{{ t('common.allStatuses') }}</option>
-              <option value="active">{{ t('students.statuses.active') }}</option>
-              <option value="sponsored">{{ t('students.statuses.sponsored') }}</option>
-              <option value="half_sponsored">{{ t('students.statuses.half_sponsored') }}</option>
-              <option value="orphaned">{{ t('students.statuses.orphaned') }}</option>
-              <option value="transferred">{{ t('students.statuses.transferred') }}</option>
-              <option value="graduated">{{ t('students.statuses.graduated') }}</option>
-              <option value="dropped">{{ t('students.statuses.dropped') }}</option>
-            </CFormSelect>
-          </CCol>
-          <CCol sm="3" md="2">
-            <CFormSelect v-model="filters.sponsorship_type" @update:modelValue="page = 1; fetchData()">
-              <option value="">🎗️ {{ t('students.allSponsorshipTypes') }}</option>
-              <option value="none">{{ t('students.notSponsored') }}</option>
-              <option value="half">{{ t('students.halfSponsored') }}</option>
-              <option value="full_paid">{{ t('students.fullySponsoredPaid') }}</option>
-              <option value="full">{{ t('students.fullySponsoredFree') }}</option>
-            </CFormSelect>
-          </CCol>
-          <CCol sm="3" md="2">
-            <CFormSelect v-model="filters.has_debt" @update:modelValue="page = 1; fetchData()">
-              <option value="">💰 {{ t('students.allPaymentStatus') }}</option>
-              <option value="1">🔴 {{ t('students.hasDebt') }}</option>
-              <option value="partial">🟡 {{ t('students.partialPaid') }}</option>
-              <option value="0">✅ {{ t('students.noDebt') }}</option>
-            </CFormSelect>
-          </CCol>
-          <CCol sm="2" md="2">
-            <CButton color="secondary" variant="outline" @click="resetFilters" class="w-100">{{ t('common.reset') }}</CButton>
-          </CCol>
-        </CRow>
-      </CCardBody>
-    </CCard>
-
-    <!-- Sticky wrapper: topbar + toolbar stay pinned while table scrolls -->
-    <div class="sg-sticky-header">
-
-    <!-- Top info bar: count + per-page left, add button + pagination right -->
+    <!-- Top info bar: scrolls away with page -->
     <div class="sg-topbar">
       <div class="sg-topbar-left">
         <span class="sg-count">
@@ -76,6 +24,42 @@
           <button class="sg-page-btn" :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; fetchData()">{{ t('common.next') }}</button>
         </div>
       </div>
+    </div>
+
+    <!-- Sticky wrapper: filters + toolbar stay pinned while table scrolls -->
+    <div class="sg-sticky-header">
+
+    <!-- Filters row (sticky) -->
+    <div class="sg-filters">
+      <CFormInput v-model="filters.search" :placeholder="t('students.searchPlaceholder')" @input="debouncedFetch" class="sg-filter-input" />
+      <CFormSelect v-model="filters.school_id" @update:modelValue="page = 1; fetchData()" class="sg-filter-select">
+        <option value="">{{ t('common.allSchools') }}</option>
+        <option v-for="s in schools" :key="s.id" :value="s.id">{{ s.name }}</option>
+      </CFormSelect>
+      <CFormSelect v-model="filters.status" @update:modelValue="page = 1; fetchData()" class="sg-filter-select">
+        <option value="">{{ t('common.allStatuses') }}</option>
+        <option value="active">{{ t('students.statuses.active') }}</option>
+        <option value="sponsored">{{ t('students.statuses.sponsored') }}</option>
+        <option value="half_sponsored">{{ t('students.statuses.half_sponsored') }}</option>
+        <option value="orphaned">{{ t('students.statuses.orphaned') }}</option>
+        <option value="transferred">{{ t('students.statuses.transferred') }}</option>
+        <option value="graduated">{{ t('students.statuses.graduated') }}</option>
+        <option value="dropped">{{ t('students.statuses.dropped') }}</option>
+      </CFormSelect>
+      <CFormSelect v-model="filters.sponsorship_type" @update:modelValue="page = 1; fetchData()" class="sg-filter-select">
+        <option value="">🎗️ {{ t('students.allSponsorshipTypes') }}</option>
+        <option value="none">{{ t('students.notSponsored') }}</option>
+        <option value="half">{{ t('students.halfSponsored') }}</option>
+        <option value="full_paid">{{ t('students.fullySponsoredPaid') }}</option>
+        <option value="full">{{ t('students.fullySponsoredFree') }}</option>
+      </CFormSelect>
+      <CFormSelect v-model="filters.has_debt" @update:modelValue="page = 1; fetchData()" class="sg-filter-select">
+        <option value="">💰 {{ t('students.allPaymentStatus') }}</option>
+        <option value="1">🔴 {{ t('students.hasDebt') }}</option>
+        <option value="partial">🟡 {{ t('students.partialPaid') }}</option>
+        <option value="0">✅ {{ t('students.noDebt') }}</option>
+      </CFormSelect>
+      <CButton color="secondary" variant="outline" @click="resetFilters" class="sg-filter-reset">{{ t('common.reset') }}</CButton>
     </div>
 
     <!-- Sticky action toolbar -->
@@ -174,18 +158,6 @@
       </div>
     </Teleport>
 
-
-    <!-- Action dropdown — teleported to body so it escapes all overflow clipping -->
-    <Teleport to="body">
-      <div v-if="activeRow && menuPos" class="sg-dropdown"
-           :style="{ top: menuPos.top + 'px', left: menuPos.left + 'px' }"
-           @click.stop>
-        <button class="sg-dd-item" @click="openDetail(menuStudent); activeRow = null">👁️ {{ t('common.view') }}</button>
-        <button class="sg-dd-item" @click="openEdit(menuStudent); activeRow = null">✏️ {{ t('common.edit') }}</button>
-        <button class="sg-dd-item" @click="router.push({ name: 'MwanafunziDetail', params: { id: menuStudent.id }, query: { tab: 'ahadi' } }); activeRow = null">🤝 {{ t('students.summary.recordPromise') }}</button>
-        <button class="sg-dd-item sg-dd-item--danger" @click="confirmDelete(menuStudent); activeRow = null">🗑️ {{ t('common.delete') }}</button>
-      </div>
-    </Teleport>
 
     <!-- Student Detail Drawer -->
     <MwanafunziDrawer v-if="selectedStudent" :student="selectedStudent" @close="selectedStudent = null" />
@@ -502,17 +474,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* ── Sticky outer wrapper (topbar + toolbar together) ── */
-.sg-sticky-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: #f4f6f8;  /* match page bg so content doesn't bleed through */
-  padding-bottom: 0;
-  margin-bottom: 0;
-}
-
-/* ── Top bar ── */
+/* ── Top bar (scrolls away) ── */
 .sg-topbar {
   display: flex;
   align-items: center;
@@ -529,6 +491,41 @@ onUnmounted(() => {
   border-radius: 3px; background: #fff; cursor: pointer;
 }
 .sg-addbtn { white-space: nowrap; }
+
+/* ── Sticky outer wrapper (filters + toolbar together) ── */
+.sg-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #f4f6f8;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+/* ── Filters row (sticky, inside wrapper) ── */
+.sg-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px 5px;
+  flex-wrap: nowrap;
+  background: #f4f6f8;
+}
+.sg-filters .sg-filter-input,
+.sg-filters .sg-filter-input input {
+  flex: 1.2;
+  min-width: 0;
+  width: auto !important;
+  font-size: 13px;
+}
+.sg-filters .sg-filter-select,
+.sg-filters .sg-filter-select select {
+  flex: 1;
+  min-width: 0;
+  width: auto !important;
+  font-size: 13px;
+}
+.sg-filter-reset { flex-shrink: 0; white-space: nowrap; font-size: 13px; }
 
 /* Pager */
 .sg-pager { display: flex; gap: 2px; }
