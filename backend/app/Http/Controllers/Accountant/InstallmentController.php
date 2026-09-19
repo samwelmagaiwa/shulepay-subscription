@@ -25,7 +25,7 @@ class InstallmentController extends Controller
         $query = InstallmentPlan::with(['invoice', 'student'])->latest();
 
         if ($request->filled('student_id')) {
-            $query->where('student_id', $request->integer('student_id'));
+            $query->whereHas('invoice', fn ($q) => $q->where('student_id', $request->integer('student_id')));
         }
 
         if ($request->filled('invoice_id')) {

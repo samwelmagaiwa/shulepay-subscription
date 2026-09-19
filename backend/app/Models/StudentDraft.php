@@ -10,6 +10,9 @@ class StudentDraft extends Model
 {
     use SoftDeletes;
 
+    // student_drafts lives in the central DB, not in the per-school tenant DB
+    protected $connection = 'mysql';
+
     protected $fillable = [
         // User & School
         'user_id', 'school_id',
