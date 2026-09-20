@@ -47,7 +47,7 @@ class ClearDemoData extends Command
             $studentIds = DB::table('students')->pluck('id');
             $pivotCount = DB::table('guardian_student')->whereIn('student_id', $studentIds)->delete();
 
-            // Students (no school_id column â€" delete all since enrollments are gone)
+            // Students (no school_id column --" delete all since enrollments are gone)
             $studentCount = DB::table('students')->delete();
 
             // Guardians that are NOT system users (keep owner/accountant accounts)

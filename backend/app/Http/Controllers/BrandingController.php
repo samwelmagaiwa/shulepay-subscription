@@ -24,7 +24,7 @@ class BrandingController extends Controller
         }
 
         // Any authenticated user can READ branding for any active school.
-        // Branding (name, tagline, logo) is not sensitive â€" it's displayed publicly.
+        // Branding (name, tagline, logo) is not sensitive --" it's displayed publicly.
         if ($request->filled('school_id')) {
             $query = School::where('id', (int) $request->school_id);
             // Superadmin can view branding for inactive schools.
@@ -46,7 +46,7 @@ class BrandingController extends Controller
         }
 
         // A superadmin who sent no school_id is on "System Default", so return the
-        // system values â€" not their own school's. update() already routes the same
+        // system values --" not their own school's. update() already routes the same
         // request to updateSystem(), and the two disagreeing meant the form showed
         // one school's details while saving somewhere else entirely.
         if ($user->hasRole('superadmin')) {
@@ -78,7 +78,7 @@ class BrandingController extends Controller
             'Only owners and superadmins can update branding.'
         );
 
-        // The school whose record these details belong to â€" needed up front so the
+        // The school whose record these details belong to --" needed up front so the
         // code's uniqueness rule can ignore that school's own current code.
         $targetSchoolId = $user->hasRole('superadmin') && $request->filled('school_id')
             ? (int) $request->school_id
@@ -92,7 +92,7 @@ class BrandingController extends Controller
 
             // School contact details. These live on the schools table rather than in
             // the branding JSON because they are real record fields, not display
-            // preferences â€" receipts, statements and SMS all read them.
+            // preferences --" receipts, statements and SMS all read them.
             'phone' => 'sometimes|nullable|string|max:20',
             'email' => 'sometimes|nullable|email|max:255',
 
@@ -107,7 +107,7 @@ class BrandingController extends Controller
                 Rule::unique('schools', 'code')->ignore($targetSchoolId),
             ],
             // Letterhead block printed on receipts, statements and reports.
-            // Stored in settings.letterhead rather than as columns â€" these are
+            // Stored in settings.letterhead rather than as columns --" these are
             // presentation lines that vary per school and are only ever printed.
             'phone_2' => 'sometimes|nullable|string|max:30',
             'phone_3' => 'sometimes|nullable|string|max:30',
@@ -236,7 +236,7 @@ class BrandingController extends Controller
         $settings['letterhead'] = $letterhead;
 
         // Contact details and the short code are columns on the school itself, not
-        // branding preferences â€" receipts, statements, SMS and admission numbers
+        // branding preferences --" receipts, statements, SMS and admission numbers
         // read them from there.
         $columns = ['settings' => $settings];
         foreach (['phone', 'email'] as $field) {

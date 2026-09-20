@@ -162,7 +162,7 @@ class SuperadminUserController extends Controller
             return response()->json(['message' => 'User is already deactivated.'], 422);
         }
 
-        // Revoke all active tokens immediately â€" no further API access
+        // Revoke all active tokens immediately --" no further API access
         $user->tokens()->delete();
 
         $user->update([
@@ -318,7 +318,7 @@ class SuperadminUserController extends Controller
         $conflict = array_intersect($forbidList, $directPerms);
         if (! empty($conflict)) {
             return response()->json([
-                'message' => 'Conflict: these permissions are directly granted â€" remove them first before forbidding: '.implode(', ', $conflict),
+                'message' => 'Conflict: these permissions are directly granted --" remove them first before forbidding: '.implode(', ', $conflict),
             ], 422);
         }
 
