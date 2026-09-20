@@ -234,10 +234,10 @@ class StudentRegistrationService
         // the users table unique constraint is still satisfied.
         // Build a human-readable fallback email: firstname@guardian.com (+ numeric suffix for uniqueness).
         $baseName = strtolower(preg_replace('/\s+/', '', $this->firstName($gData['full_name'])));
-        $candidate = $baseName . '@guardian.com';
+        $candidate = $baseName.'@guardian.com';
         $suffix = 1;
         while (User::where('email', $candidate)->exists()) {
-            $candidate = $baseName . $suffix . '@guardian.com';
+            $candidate = $baseName.$suffix.'@guardian.com';
             $suffix++;
         }
         $fallbackEmail = $gData['phone']
