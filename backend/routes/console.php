@@ -3,6 +3,7 @@
 use App\Console\Commands\SendPromiseReminders;
 use App\Console\Commands\SendSubscriptionReminders;
 use App\Console\Commands\SendWeeklyReport;
+use App\Console\Commands\TransitionExpiredSubscriptions;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -18,7 +19,14 @@ Schedule::command(SendPromiseReminders::class)
     ->withoutOverlapping()
     ->runInBackground();
 
-// Subscription reminders — 7 / 3 / 1 day before expiry, and on-the-day expired
+// Subscription state machine — runs just after midnight so status is correct
+// before any user traffic hits the subscription gate.
+Schedule::command(TransitionExpiredSubscriptions::class)
+    ->dailyAt('00:05')
+    ->withoutOverlapping()
+    ->runInBackground();
+
+// Subscription reminders — 7 / 3 / 1 day before expiry, grace warning, on-the-day expiry
 Schedule::command(SendSubscriptionReminders::class)
     ->dailyAt('08:00')
     ->withoutOverlapping()
