@@ -675,10 +675,13 @@ onBeforeUnmount(() => {
 /* ── Filter panel ── */
 .am-filters {
   display: flex; align-items: center; gap: 6px; padding: 6px 4px 5px;
-  flex-wrap: wrap; background: #eef2f7; border-bottom: 1px solid #c8d3e0;
+  flex-wrap: nowrap; background: #eef2f7; border-bottom: 1px solid #c8d3e0;
+  overflow-x: auto;
 }
-.am-filters .am-filter-sel { flex: 1; min-width: 0; width: auto !important; font-size: 13px; }
-.am-filters .am-filter-inp { flex: 1.5; min-width: 0; width: auto !important; font-size: 13px; }
+.am-filters .am-filter-sel,
+.am-filters .am-filter-sel select { flex: 1; min-width: 0; width: auto !important; font-size: 13px; }
+.am-filters .am-filter-inp,
+.am-filters .am-filter-inp input { flex: 1.2; min-width: 0; width: auto !important; font-size: 13px; }
 .am-filter-reset { flex-shrink: 0; white-space: nowrap; font-size: 13px; }
 
 /* ── Toolbar ── */
