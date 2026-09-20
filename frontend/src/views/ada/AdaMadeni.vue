@@ -191,15 +191,7 @@
             </div>
             <div class="am-cell"><StatusBadge :status="group.primary.status" /></div>
             <div class="am-cell am-actions-cell">
-              <button class="am-row-btn am-row-btn--view" @click.stop="openDrawer(group.primary.student)" title="View">🔍</button>
-              <button v-if="group.primary.status !== 'paid'" class="am-row-btn am-row-btn--pay" @click.stop="openPayment(group.primary)" title="Pay">💳</button>
-              <button class="am-row-btn am-row-btn--print"
-                      @click.stop="printStatement(group.studentId)"
-                      :disabled="printingStatementFor === group.studentId"
-                      :title="t('invoices.printAllReceipt')">
-                <CSpinner v-if="printingStatementFor === group.studentId" size="sm" />
-                <span v-else>🖨</span>
-              </button>
+              <button class="am-dots-btn" @click.stop="openActionMenu(group.primary, group.studentId, $event)" title="Actions">⋮</button>
             </div>
           </div>
           <div v-if="groupedInvoices.length === 0" class="am-empty">{{ t('invoices.noInvoices') }}</div>
@@ -213,6 +205,15 @@
         <button class="am-ctx-item" @click="openDrawer(ctxRow.student); ctxRow = null">🔍 {{ t('common.view') }}</button>
         <button v-if="ctxRow.status !== 'paid'" class="am-ctx-item" @click="openPayment(ctxRow); ctxRow = null">💳 {{ t('invoices.payNow') }}</button>
         <button class="am-ctx-item" @click="printStatement(ctxRow.student?.id); ctxRow = null">🖨 {{ t('invoices.printAllReceipt') }}</button>
+      </div>
+    </Teleport>
+
+    <!-- Dots-button action dropdown -->
+    <Teleport to="body">
+      <div v-if="actionMenuRow && actionMenuPos" class="am-ctx-menu" :style="{ top: actionMenuPos.top + 'px', left: actionMenuPos.left + 'px' }" @click.stop>
+        <button class="am-ctx-item" @click="openDrawer(actionMenuRow.student); actionMenuRow = null">🔍 {{ t('common.view') }}</button>
+        <button v-if="actionMenuRow.status !== 'paid'" class="am-ctx-item" @click="openPayment(actionMenuRow); actionMenuRow = null">💳 {{ t('invoices.payNow') }}</button>
+        <button class="am-ctx-item" @click="printStatement(actionMenuStudentId); actionMenuRow = null">🖨 {{ t('invoices.printAllReceipt') }}</button>
       </div>
     </Teleport>
 
@@ -277,6 +278,9 @@ const selectedRowId    = ref(null)
 const selectedRow      = ref(null)
 const ctxRow           = ref(null)
 const ctxPos           = ref(null)
+const actionMenuRow    = ref(null)
+const actionMenuPos    = ref(null)
+const actionMenuStudentId = ref(null)
 const selectedInvoice  = ref(null)
 const showPayModal     = ref(false)
 const drawerStudent    = ref(null)
@@ -301,6 +305,24 @@ function rowStatusClass(inv) {
   return ''
 }
 
+function openActionMenu(inv, studentId, event) {
+  actionMenuRow.value = inv
+  actionMenuStudentId.value = studentId
+  // Position to the left of the dots button
+  const rect = event.currentTarget.getBoundingClientRect()
+  const menuWidth = 185
+  actionMenuPos.value = { top: rect.bottom + 4, left: rect.right - menuWidth }
+  requestAnimationFrame(() => {
+    const el = document.querySelector('.am-ctx-menu:last-of-type') || document.querySelector('.am-ctx-menu')
+    if (el) {
+      const h = el.offsetHeight
+      if (rect.bottom + 4 + h > window.innerHeight) {
+        actionMenuPos.value = { ...actionMenuPos.value, top: rect.top - h - 4 }
+      }
+    }
+  })
+}
+
 function openCtxMenu(inv, event) {
   ctxRow.value = inv
   const x = event.clientX
@@ -320,7 +342,7 @@ function resetFilters() {
   fetchData(1)
 }
 
-function onDocClick() { ctxRow.value = null }
+function onDocClick() { ctxRow.value = null; actionMenuRow.value = null }
 
 const invoices   = computed(() => invoicesStore.invoices)
 const loading    = computed(() => invoicesStore.loading)
@@ -724,7 +746,7 @@ onBeforeUnmount(() => {
     minmax(90px,  1fr)    /* Paid */
     minmax(90px,  1fr)    /* Debt */
     70px                  /* Status */
-    100px;                /* Actions */
+    50px;                 /* Actions */
   align-items: center;
   border-bottom: 1px solid #d0dae6;
 }
@@ -777,17 +799,16 @@ onBeforeUnmount(() => {
 .am-more-dd { flex-shrink: 0; }
 .am-more-btn { font-size: 11px !important; padding: 1px 5px !important; min-height: 22px !important; }
 
-/* Inline row action buttons */
-.am-actions-cell { display: flex; gap: 4px; overflow: visible; }
-.am-row-btn {
-  border: 1px solid #c8d3e0; border-radius: 3px; padding: 3px 7px;
-  font-size: 13px; cursor: pointer; background: #fff; white-space: nowrap;
-  transition: background 0.1s;
+/* Dots button */
+.am-actions-cell { display: flex; align-items: center; justify-content: center; overflow: visible; }
+.am-dots-btn {
+  border: 1px solid #c8d3e0; border-radius: 4px; padding: 2px 8px;
+  font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer;
+  background: #fff; color: #1a2a3a; transition: background 0.1s;
+  display: flex; align-items: center; justify-content: center;
 }
-.am-row-btn:disabled { opacity: 0.4; cursor: default; }
-.am-row-btn--view:hover  { background: #e3f2fd; }
-.am-row-btn--pay:hover   { background: #e8f5e9; }
-.am-row-btn--print:hover { background: #fff8e1; }
+.am-dots-btn:hover { background: #e8f0fe; border-color: #1565c0; }
+.am-row--selected .am-dots-btn { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.4); color: #fff; }
 
 .am-empty { padding: 32px; text-align: center; color: #6c757d; font-size: 14px; }
 
