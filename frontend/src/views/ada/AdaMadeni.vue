@@ -746,7 +746,7 @@ onBeforeUnmount(() => {
     minmax(90px,  1fr)    /* Paid */
     minmax(90px,  1fr)    /* Debt */
     70px                  /* Status */
-    50px;                 /* Actions */
+    80px;                 /* Actions */
   align-items: center;
   border-bottom: 1px solid #d0dae6;
 }
