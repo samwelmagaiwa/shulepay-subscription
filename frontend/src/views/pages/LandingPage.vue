@@ -956,10 +956,11 @@ onUnmounted(() => {
   background: #0f172a;
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 20px;
-  padding: 36px;
+  padding: 36px 36px 48px;
   width: 100%; max-width: 560px;
   box-shadow: 0 24px 80px rgba(0,0,0,0.6);
   position: relative;
+  margin-bottom: 32px;
 }
 .lp-modal-close {
   position: absolute; top: 16px; right: 20px;
