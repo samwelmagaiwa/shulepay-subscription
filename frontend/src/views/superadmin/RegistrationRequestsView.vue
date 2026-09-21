@@ -1,30 +1,23 @@
 <template>
-  <div class="p-6 max-w-7xl mx-auto">
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
-        {{ t('regRequests.title') }}
-      </h1>
-      <span class="bg-amber-100 text-amber-800 text-sm font-medium px-3 py-1 rounded-full dark:bg-amber-900 dark:text-amber-200">
-        {{ pendingCount }} {{ t('regRequests.pending') }}
-      </span>
-    </div>
+  <div class="p-3 max-w-7xl mx-auto">
 
     <!-- Filters -->
-    <div class="d-flex gap-2 mb-3 flex-wrap">
+    <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
       <input
         v-model="search"
         type="text"
         :placeholder="t('regRequests.searchPlaceholder')"
-        class="form-control form-control-sm flex-grow-1"
-        style="max-width:320px"
+        class="form-control form-control-sm"
+        style="max-width:280px"
         @input="load"
       />
-      <select v-model="statusFilter" class="form-select form-select-sm" style="max-width:160px" @change="load">
+      <select v-model="statusFilter" class="form-select form-select-sm" style="max-width:150px" @change="load">
         <option value="">{{ t('regRequests.allStatuses') }}</option>
         <option value="pending">{{ t('regRequests.statusPending') }}</option>
         <option value="approved">{{ t('regRequests.statusApproved') }}</option>
         <option value="rejected">{{ t('regRequests.statusRejected') }}</option>
       </select>
+      <CBadge color="warning" class="ms-auto">{{ pendingCount }} {{ t('regRequests.pending') }}</CBadge>
     </div>
 
     <!-- Table -->
