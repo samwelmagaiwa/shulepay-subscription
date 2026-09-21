@@ -576,11 +576,11 @@ function tierRange(tier) {
             <table class="tier-table">
               <thead>
                 <tr>
-                  <th style="width:22%">{{ t('subscriptions.pricing.columns.students') }}</th>
-                  <th style="width:28%">{{ t('subscriptions.pricing.columns.price') }}</th>
-                  <th style="width:14%">{{ t('subscriptions.pricing.columns.currency') }}</th>
-                  <th style="width:24%">{{ t('subscriptions.pricing.columns.label') }}</th>
-                  <th style="width:12%">ACTION</th>
+                  <th style="width:20%">{{ t('subscriptions.pricing.columns.students') }}</th>
+                  <th style="width:22%">{{ t('subscriptions.pricing.columns.price') }}</th>
+                  <th style="width:12%">{{ t('subscriptions.pricing.columns.currency') }}</th>
+                  <th style="width:22%">{{ t('subscriptions.pricing.columns.label') }}</th>
+                  <th style="width:24%">ACTION</th>
                 </tr>
               </thead>
               <tbody>
@@ -600,12 +600,12 @@ function tierRange(tier) {
                     <td><input v-model="editingTier.price_per_student" type="number" min="0" step="0.01" class="tier-input" /></td>
                     <td><span class="currency-badge">{{ editingTier.currency }}</span></td>
                     <td><input v-model="editingTier.label" type="text" class="tier-input" :placeholder="t('subscriptions.pricing.columns.label')" /></td>
-                    <td class="tier-actions">
+                    <td class="tier-actions tier-actions--edit">
                       <button class="btn-tier-save" @click="saveEditTier" :disabled="savingTier" title="Save">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                         {{ savingTier ? t('subscriptions.pricing.saving') : t('subscriptions.pricing.save') }}
                       </button>
-                      <button class="btn-tier-cancel" @click="cancelEditTier" title="Cancel">✕</button>
+                      <button class="btn-tier-cancel" @click="cancelEditTier" title="Cancel">✕ Cancel</button>
                     </td>
                   </tr>
                   <!-- Display row -->
@@ -852,6 +852,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .tier-label-cell { color: #6b7280; font-size: 0.8rem; }
 .currency-badge { background: #f3f4f6; color: #374151; font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
 .tier-actions { display: flex; gap: 0.4rem; align-items: center; }
+.tier-actions--edit { flex-direction: column; align-items: stretch; gap: 0.3rem; }
 .tier-action-wrap { position: relative; display: inline-block; }
 .btn-tier-view { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border: 1px solid #93c5fd; background: #eff6ff; border-radius: 6px; cursor: pointer; color: #1d4ed8; padding:0; }
 .btn-tier-view:hover { background: #dbeafe; }
