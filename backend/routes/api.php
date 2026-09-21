@@ -67,9 +67,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/subscription/status', [SubscriptionStatusController::class, 'show'])
     ->middleware('auth:sanctum');
 
-// ── Public: school registration request (landing page form) ─────────────────
-Route::post('/register-request', [RegistrationRequestController::class, 'store'])
-    ->middleware('throttle:5,1');
+// ── Public: landing page endpoints (no auth) ─────────────────────────────────
+Route::get('/pricing-tiers/public', [PricingTierController::class, 'public'])->middleware('throttle:60,1');
+Route::post('/register-request', [RegistrationRequestController::class, 'store'])->middleware('throttle:5,1');
 
 // ── Public ────────────────────────────────────────────────────
 Route::get('/auth/schools', [AuthController::class, 'schools']);

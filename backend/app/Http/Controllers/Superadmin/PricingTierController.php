@@ -28,6 +28,16 @@ final class PricingTierController extends Controller
     }
 
     /**
+     * GET /api/pricing-tiers/public
+     * Public endpoint used by the landing page — no auth required.
+     * Returns tiers grouped by plan, sorted by min_students ascending.
+     */
+    public function public(): JsonResponse
+    {
+        return response()->json(['data' => $this->pricing->allTiers()]);
+    }
+
+    /**
      * POST /superadmin/pricing-tiers
      * Create a new tier.
      */

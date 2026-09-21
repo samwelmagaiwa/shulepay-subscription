@@ -2313,5 +2313,9 @@ export default {
     submitSuccessDesc: 'Timu yetu itawasiliana nawe ndani ya masaa 24. Nambari yako ya kumbukumbu ni:',
     submitError:      'Kuna tatizo. Tafadhali jaribu tena.',
     footerRights:     'Haki zote zimehifadhiwa.',
+    tierStudents:     'Wanafunzi',
+    tierPrice:        'Bei / Mwanafunzi / Mwezi',
+    tierStudentsUnit: 'wanafunzi',
+    tierContact:      'Wasiliana nasi kwa maelezo ya bei.',
   },
 }

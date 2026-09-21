@@ -2324,5 +2324,9 @@ export default {
     submitSuccessDesc: 'Our team will contact you within 24 hours. Your reference number is:',
     submitError:      'Something went wrong. Please try again.',
     footerRights:     'All rights reserved.',
+    tierStudents:     'Students',
+    tierPrice:        'Price / Student / Month',
+    tierStudentsUnit: 'students',
+    tierContact:      'Contact us for pricing details.',
   },
 }

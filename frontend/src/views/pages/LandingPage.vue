@@ -30,7 +30,9 @@
         <h2 class="section-title">{{ t('landing.pricingTitle') }}</h2>
         <p class="section-subtitle">{{ t('landing.pricingSubtitle') }}</p>
 
-        <div class="plans-grid">
+        <div v-if="tiersLoading" class="tiers-loading">{{ t('common.loading') }}</div>
+
+        <div v-else class="plans-grid">
           <div
             v-for="plan in plans"
             :key="plan.key"
@@ -40,13 +42,31 @@
             <h3 class="plan-name">{{ plan.key.charAt(0).toUpperCase() + plan.key.slice(1) }}</h3>
             <p class="plan-desc">{{ t('landing.plan_' + plan.key + '_desc') }}</p>
 
-            <div class="plan-price">
-              <span class="plan-price-label">{{ t('landing.pricingFrom') }}</span>
-              <div class="plan-price-amount">
-                TZS {{ formatPrice(plan.startingPrice) }}
-                <span class="plan-price-unit">/{{ t('landing.perStudentMonth') }}</span>
+            <!-- Live pricing tiers table -->
+            <div v-if="tiersByPlan[plan.key]?.length" class="tier-table">
+              <div class="tier-table-head">
+                <span>{{ t('landing.tierStudents') }}</span>
+                <span>{{ t('landing.tierPrice') }}</span>
+              </div>
+              <div
+                v-for="tier in tiersByPlan[plan.key]"
+                :key="tier.id"
+                class="tier-row"
+              >
+                <span class="tier-range">
+                  {{ tier.min_students.toLocaleString() }}
+                  {{ tier.max_students ? '– ' + tier.max_students.toLocaleString() : '+' }}
+                  {{ t('landing.tierStudentsUnit') }}
+                </span>
+                <span class="tier-price">
+                  {{ tier.currency }} {{ tier.price_per_student.toLocaleString() }}
+                  <span class="tier-price-unit">/{{ t('landing.perStudentMonth') }}</span>
+                </span>
               </div>
             </div>
+
+            <!-- Fallback if no tiers configured -->
+            <div v-else class="tier-empty">{{ t('landing.tierContact') }}</div>
 
             <ul class="plan-features">
               <li v-for="feat in plan.features" :key="feat" class="plan-feature">
@@ -177,7 +197,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 
@@ -189,24 +209,23 @@ const submitting = ref(false)
 const submitSuccess = ref(false)
 const submitReference = ref('')
 const submitError = ref('')
+const tiersLoading = ref(true)
+const tiersByPlan = ref({})
 
 const plans = [
   {
     key: 'basic',
     featured: false,
-    startingPrice: 200,
     features: ['fees', 'students', 'invoices', 'reports', 'sms_basic'],
   },
   {
     key: 'pro',
     featured: true,
-    startingPrice: 300,
     features: ['fees', 'students', 'invoices', 'reports', 'sms_blast', 'exams', 'attendance', 'expenses', 'payroll'],
   },
   {
     key: 'enterprise',
     featured: false,
-    startingPrice: 450,
     features: ['fees', 'students', 'invoices', 'reports', 'sms_blast', 'exams', 'attendance', 'expenses', 'payroll', 'transport', 'inventory', 'assets', 'budget', 'api'],
   },
 ]
@@ -225,15 +244,24 @@ const form = reactive({
   notes: '',
 })
 
-function formatPrice(hundreds) {
-  return (hundreds * 100).toLocaleString()
+const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
+
+async function loadTiers() {
+  tiersLoading.value = true
+  try {
+    const { data } = await axios.get(`${baseUrl}/pricing-tiers/public`)
+    tiersByPlan.value = data.data ?? {}
+  } catch {
+    // Non-fatal — show empty state instead of crashing
+  } finally {
+    tiersLoading.value = false
+  }
 }
 
 async function submitRegister() {
   submitting.value = true
   submitError.value = ''
   try {
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
     const { data } = await axios.post(`${baseUrl}/register-request`, {
       ...form,
       approx_students: form.approx_students || undefined,
@@ -247,6 +275,8 @@ async function submitRegister() {
     submitting.value = false
   }
 }
+
+onMounted(loadTiers)
 </script>
 
 <style scoped>
@@ -379,6 +409,14 @@ async function submitRegister() {
   margin-bottom: 40px;
 }
 
+/* ── Loading ───────────────────────────────────────────────── */
+.tiers-loading {
+  text-align: center;
+  padding: 40px;
+  color: #93c5fd;
+  font-size: 15px;
+}
+
 /* ── Plan cards ────────────────────────────────────────────── */
 .plans-grid {
   display: grid;
@@ -440,6 +478,48 @@ async function submitRegister() {
   padding: 3px 0;
 }
 .feature-check { color: #60a5fa; flex-shrink: 0; font-weight: 700; }
+/* ── Tier table ────────────────────────────────────────────── */
+.tier-table {
+  background: rgba(0,0,0,0.2);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.tier-table-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #93c5fd;
+  background: rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.tier-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  transition: background 0.15s;
+}
+.tier-row:last-child { border-bottom: none; }
+.tier-row:hover { background: rgba(255,255,255,0.04); }
+.tier-range { color: #dbeafe; }
+.tier-price { font-weight: 700; color: #fff; text-align: right; }
+.tier-price-unit { font-weight: 400; font-size: 11px; color: #93c5fd; }
+.tier-empty {
+  font-size: 13px;
+  color: #93c5fd;
+  font-style: italic;
+  margin-bottom: 20px;
+  padding: 8px 0;
+}
+
 .plan-offer {
   background: rgba(255,255,255,0.06);
   border-radius: 8px;
