@@ -869,10 +869,11 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .btn-tier-save { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.25rem 0.75rem; border: none; background: #007f3e; color: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; font-weight: 600; }
 .btn-tier-save:disabled { opacity: 0.6; }
 .btn-tier-cancel { padding: 0.25rem 0.6rem; border: 1px solid #d1d5db; background: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #374151; }
-.tier-input { padding: 0.35rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.85rem; width: 100%; outline: none; box-sizing: border-box; }
+.tier-input { padding: 0.35rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.85rem; width: 80px; outline: none; box-sizing: border-box; }
 .tier-input:focus { border-color: #007f3e; }
-.tier-input--sm { width: 80px; }
+.tier-input--sm { width: 60px; }
 .range-inputs { display: flex; align-items: center; gap: 0.3rem; }
+.tier-edit-row td { white-space: nowrap; }
 
 .add-tier-section { border-top: 1px solid #f3f4f6; padding-top: 1rem; }
 .add-tier-section h4 { margin: 0 0 0.75rem; font-size: 0.875rem; color: #374151; font-weight: 700; }
