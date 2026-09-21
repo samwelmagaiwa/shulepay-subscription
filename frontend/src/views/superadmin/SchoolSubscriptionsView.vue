@@ -592,9 +592,8 @@ function tierRange(tier) {
                   <tr v-if="editingTier?.id === tier.id" class="tier-edit-row">
                     <td>
                       <div class="range-inputs">
-                        <input v-model="editingTier.min_students" type="number" min="0" class="tier-input tier-input--sm" :placeholder="t('subscriptions.pricing.fields.min')" />
-                        <span>–</span>
-                        <input v-model="editingTier.max_students" type="number" min="1" class="tier-input tier-input--sm" :placeholder="t('subscriptions.pricing.fields.max')" />
+                        <input v-model="editingTier.min_students" type="number" min="0" class="tier-input" :placeholder="t('subscriptions.pricing.fields.min')" />
+                        <input v-model="editingTier.max_students" type="number" min="1" class="tier-input" :placeholder="t('subscriptions.pricing.fields.max')" />
                       </div>
                     </td>
                     <td><input v-model="editingTier.price_per_student" type="number" min="0" step="0.01" class="tier-input" /></td>
@@ -872,8 +871,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .btn-tier-cancel { padding: 0.25rem 0.6rem; border: 1px solid #d1d5db; background: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #374151; }
 .tier-input { padding: 0.35rem 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.82rem; width: 100%; outline: none; box-sizing: border-box; min-width: 0; }
 .tier-input:focus { border-color: #007f3e; }
-.tier-input--sm { width: 0; flex: 1; min-width: 0; }
-.range-inputs { display: flex; align-items: center; gap: 0.25rem; width: 100%; }
+.range-inputs { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; }
 .tier-edit-row td { vertical-align: middle; }
 
 .add-tier-section { border-top: 1px solid #f3f4f6; padding-top: 1rem; }
