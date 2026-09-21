@@ -568,7 +568,7 @@ onMounted(loadTiers)
 .lp-hero-inner {
   position: relative; z-index: 2;
   display: grid;
-  grid-template-columns: minmax(300px,1fr) auto minmax(300px,1fr);
+  grid-template-columns: minmax(260px,1fr) auto minmax(260px,1fr);
   gap: 40px;
   align-items: center;
   min-height: 360px;
@@ -635,22 +635,23 @@ onMounted(loadTiers)
   text-align: left; justify-self: start;
 }
 
-/* CENTER column — stats stacked vertically */
+/* CENTER column — stats horizontal row */
 .lp-hero-center {
-  display: flex; flex-direction: column; align-items: center;
+  display: flex; flex-direction: row; align-items: center;
   gap: 0;
   background: rgba(255,255,255,0.04);
   border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 20px; padding: 28px 32px;
+  border-radius: 20px; padding: 20px 28px;
   text-align: center;
+  white-space: nowrap;
 }
 .lp-hero-stats { display: contents; }
-.lp-stat { padding: 10px 0; }
+.lp-stat { padding: 0 20px; }
 .lp-stat-num { display: block; font-size: 32px; font-weight: 900; color: #f1f5f9; line-height: 1; }
 .lp-stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; display: block; }
 .lp-stat-div {
-  width: 40px; height: 1px;
-  background: rgba(255,255,255,0.1); margin: 4px auto;
+  width: 1px; height: 40px;
+  background: rgba(255,255,255,0.1); flex-shrink: 0;
 }
 
 /* RIGHT column — flush to right corner */
