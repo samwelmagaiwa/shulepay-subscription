@@ -100,12 +100,27 @@
           <button class="lp-btn-hero" @click="openRegister()">Get Started Free →</button>
           <a href="#plans" class="lp-btn-hero-ghost">View Pricing</a>
         </div>
+        <!-- Stats bar -->
         <div class="lp-hero-stats">
           <div class="lp-stat"><span class="lp-stat-num">87+</span><span class="lp-stat-label">Schools</span></div>
           <div class="lp-stat-div"></div>
           <div class="lp-stat"><span class="lp-stat-num">30</span><span class="lp-stat-label">Day Free Trial</span></div>
           <div class="lp-stat-div"></div>
           <div class="lp-stat"><span class="lp-stat-num">3</span><span class="lp-stat-label">Plans</span></div>
+        </div>
+
+        <!-- 30-day offer ribbon -->
+        <div class="lp-hero-offer" @click="openRegister()">
+          <span class="lp-hero-offer-badge">🎁 30-DAY FREE</span>
+          <span class="lp-hero-offer-text">Every new school gets full Enterprise access for the first 30 days — no payment needed.</span>
+          <span class="lp-hero-offer-cta">Claim →</span>
+        </div>
+
+        <!-- Feature pills -->
+        <div class="lp-hero-features">
+          <div v-for="f in featureStrip" :key="f.icon" class="lp-hero-feat">
+            <span>{{ f.icon }}</span><span>{{ f.name }}</span>
+          </div>
         </div>
       </div>
     </section>
@@ -193,40 +208,6 @@
                 BUY NOW
               </button>
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── 30-Day Offer ─────────────────────────────────────── -->
-    <section id="offer" class="lp-offer-section">
-      <div class="lp-wrap">
-        <div class="lp-offer-card">
-          <div class="lp-offer-left">
-            <div class="lp-offer-badge">LIMITED TIME</div>
-            <h2 class="lp-offer-title">🎁 30-Day Full Access for Every New School</h2>
-            <p class="lp-offer-desc">
-              New Basic and Pro schools get unrestricted Enterprise-level access for the first 30 days after activation — completely free. Explore every feature before your plan limits apply.
-            </p>
-            <button class="lp-btn-hero" @click="openRegister()">Claim Your Free Trial →</button>
-          </div>
-          <div class="lp-offer-right">
-            <div class="lp-offer-circle">
-              <span class="lp-offer-days">30</span>
-              <span class="lp-offer-days-label">DAYS<br/>FREE</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── Features strip ──────────────────────────────────── -->
-    <section class="lp-features-strip">
-      <div class="lp-wrap">
-        <div class="lp-strip-grid">
-          <div v-for="f in featureStrip" :key="f.icon" class="lp-strip-item">
-            <div class="lp-strip-icon">{{ f.icon }}</div>
-            <div class="lp-strip-name">{{ f.name }}</div>
           </div>
         </div>
       </div>
@@ -544,7 +525,7 @@ onMounted(loadTiers)
 /* ─── Hero ───────────────────────────────────────────────── */
 .lp-hero {
   position: relative; overflow: hidden;
-  padding: 56px 0 120px;
+  padding: 48px 0 60px;
   background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,102,241,0.15) 0%, transparent 70%);
 }
 .lp-hero-glow {
@@ -614,6 +595,42 @@ onMounted(loadTiers)
 .lp-stat-num { display: block; font-size: 22px; font-weight: 800; color: #f1f5f9; }
 .lp-stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
 .lp-stat-div { width: 1px; height: 36px; background: rgba(255,255,255,0.08); }
+
+/* 30-day offer ribbon inside hero */
+.lp-hero-offer {
+  margin-top: 20px;
+  display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  background: rgba(99,102,241,0.12);
+  border: 1px solid rgba(99,102,241,0.3);
+  border-radius: 100px; padding: 10px 20px;
+  cursor: pointer; transition: background .2s;
+  max-width: 680px;
+}
+.lp-hero-offer:hover { background: rgba(99,102,241,0.2); }
+.lp-hero-offer-badge {
+  background: linear-gradient(135deg,#6366f1,#a855f7);
+  color: #fff; font-size: 11px; font-weight: 800;
+  letter-spacing: 1px; padding: 3px 10px; border-radius: 100px;
+  white-space: nowrap;
+}
+.lp-hero-offer-text { font-size: 12.5px; color: #cbd5e1; line-height: 1.4; }
+.lp-hero-offer-cta { font-size: 13px; font-weight: 700; color: #a5b4fc; white-space: nowrap; }
+
+/* Feature pills inside hero */
+.lp-hero-features {
+  margin-top: 20px;
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  max-width: 720px; margin-left: auto; margin-right: auto;
+}
+.lp-hero-feat {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 100px; padding: 6px 14px;
+  font-size: 12.5px; color: #94a3b8;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.lp-hero-feat:hover { border-color: rgba(99,102,241,0.5); color: #e2e8f0; background: rgba(99,102,241,0.08); }
 
 /* ─── Section shared ─────────────────────────────────────── */
 .lp-section { padding: 48px 0; }
@@ -783,56 +800,6 @@ onMounted(loadTiers)
 .lp-plan-btn--pro        { background: linear-gradient(135deg,#7c3aed,#a855f7); color: #fff; box-shadow: 0 6px 24px rgba(124,58,237,0.45); }
 .lp-plan-btn--enterprise { background: linear-gradient(135deg,#f953c6,#b91d73); color: #fff; box-shadow: 0 6px 24px rgba(249,83,198,0.45); }
 
-/* ─── 30-Day offer ───────────────────────────────────────── */
-.lp-offer-section { padding: 0 0 40px; }
-.lp-offer-card {
-  border-radius: 24px; padding: 36px 40px;
-  background: linear-gradient(135deg,rgba(99,102,241,0.15),rgba(168,85,247,0.1));
-  border: 1px solid rgba(99,102,241,0.25);
-  box-shadow: 0 8px 60px rgba(99,102,241,0.12);
-  display: flex; align-items: center; gap: 48px;
-  flex-wrap: wrap;
-}
-.lp-offer-left { flex: 1; min-width: 260px; }
-.lp-offer-badge {
-  display: inline-block; padding: 4px 12px; border-radius: 100px;
-  background: rgba(99,102,241,0.2); border: 1px solid rgba(99,102,241,0.3);
-  font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
-  color: #a5b4fc; text-transform: uppercase; margin-bottom: 16px;
-}
-.lp-offer-title { font-size: 22px; font-weight: 800; margin-bottom: 10px; color: #f1f5f9; line-height: 1.25; }
-.lp-offer-desc  { font-size: 14px; color: #94a3b8; margin-bottom: 20px; line-height: 1.6; }
-.lp-offer-right { display: flex; justify-content: center; flex-shrink: 0; }
-.lp-offer-circle {
-  width: 120px; height: 120px; border-radius: 50%;
-  background: linear-gradient(135deg,#6366f1,#a855f7);
-  box-shadow: 0 0 40px rgba(99,102,241,0.5);
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-}
-.lp-offer-days { font-size: 42px; font-weight: 900; color: #fff; line-height: 1; }
-.lp-offer-days-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.7); text-align: center; line-height: 1.3; }
-
-/* ─── Feature strip ──────────────────────────────────────── */
-.lp-features-strip {
-  padding: 28px 0;
-  background: rgba(255,255,255,0.02);
-  border-top: 1px solid rgba(255,255,255,0.05);
-  border-bottom: 1px solid rgba(255,255,255,0.05);
-}
-.lp-strip-grid {
-  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
-}
-.lp-strip-item {
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.07);
-  border-radius: 100px; padding: 10px 18px;
-  font-size: 13px; color: #94a3b8;
-  transition: border-color .2s, color .2s;
-}
-.lp-strip-item:hover { border-color: rgba(99,102,241,0.4); color: #e2e8f0; }
-.lp-strip-icon { font-size: 16px; }
 
 /* ─── Footer ─────────────────────────────────────────────── */
 .lp-footer {
