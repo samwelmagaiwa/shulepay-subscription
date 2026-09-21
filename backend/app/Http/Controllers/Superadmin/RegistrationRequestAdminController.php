@@ -80,6 +80,34 @@ final class RegistrationRequestAdminController extends Controller
     }
 
     /**
+     * POST /superadmin/registration-requests/{request}/confirm-payment
+     * Mark payment as received for an approved request.
+     */
+    public function confirmPayment(Request $request, SchoolRegistrationRequest $registrationRequest): JsonResponse
+    {
+        if ($registrationRequest->status !== 'approved') {
+            return response()->json(['message' => 'Request must be approved before confirming payment.'], 422);
+        }
+
+        $data = $request->validate([
+            'payment_method'    => 'required|string|max:60',
+            'payment_reference' => 'nullable|string|max:100',
+            'payment_amount_cents' => 'nullable|integer|min:1',
+        ]);
+
+        $registrationRequest->update([
+            'payment_status'       => 'paid',
+            'payment_confirmed_at' => now(),
+            'payment_confirmed_by' => auth()->id(),
+            'payment_method'       => $data['payment_method'],
+            'payment_reference'    => $data['payment_reference'] ?? null,
+            'payment_amount_cents' => $data['payment_amount_cents'] ?? null,
+        ]);
+
+        return response()->json(['data' => $this->format($registrationRequest->fresh(['reviewer', 'school']))]);
+    }
+
+    /**
      * POST /superadmin/registration-requests/{request}/provision
      *
      * Creates the school record and provisions its tenant database in one step.
@@ -91,13 +119,17 @@ final class RegistrationRequestAdminController extends Controller
             return response()->json(['message' => 'Request must be approved before provisioning.'], 422);
         }
 
+        if ($registrationRequest->payment_status !== 'paid') {
+            return response()->json(['message' => 'Payment must be confirmed before provisioning.'], 422);
+        }
+
         if ($registrationRequest->school_id) {
             return response()->json(['message' => 'School already provisioned for this request.'], 409);
         }
 
         $data = $request->validate([
             'name' => 'required|string|max:150',
-            'code' => 'required|string|max:10|alpha_num|uppercase|unique:schools,code',
+            'code' => 'required|string|max:10|alpha_num|uppercase|unique:mysql.schools,code',
             'level' => 'required|in:primary,secondary',
             'registration_number' => 'nullable|string|max:50',
             'owner_name' => 'nullable|string|max:100',
@@ -219,10 +251,17 @@ final class RegistrationRequestAdminController extends Controller
             'region' => $r->region,
             'district' => $r->district,
             'address' => $r->address,
+            'registration_number' => $r->registration_number,
             'approx_students' => $r->approx_students,
             'preferred_plan' => $r->preferred_plan,
             'notes' => $r->notes,
+            'registration_number' => $r->registration_number,
             'status' => $r->status,
+            'payment_status' => $r->payment_status ?? 'unpaid',
+            'payment_method' => $r->payment_method,
+            'payment_reference' => $r->payment_reference,
+            'payment_amount_cents' => $r->payment_amount_cents,
+            'payment_confirmed_at' => $r->payment_confirmed_at?->toDateTimeString(),
             'reviewer' => $r->reviewer?->name,
             'review_notes' => $r->review_notes,
             'reviewed_at' => $r->reviewed_at?->toDateTimeString(),

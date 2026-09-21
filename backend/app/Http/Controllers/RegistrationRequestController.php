@@ -29,6 +29,7 @@ final class RegistrationRequestController extends Controller
             'region' => 'nullable|string|max:80',
             'district' => 'nullable|string|max:80',
             'address' => 'nullable|string|max:200',
+            'registration_number' => 'nullable|string|max:50',
             'approx_students' => 'nullable|integer|min:1|max:100000',
             'preferred_plan' => 'nullable|in:basic,pro,enterprise',
             'notes' => 'nullable|string|max:1000',

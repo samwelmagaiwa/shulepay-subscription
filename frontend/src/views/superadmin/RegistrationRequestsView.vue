@@ -67,8 +67,16 @@
                   <CButton size="sm" color="success" @click="openAction(req, 'approve')">{{ t('regRequests.approve') }}</CButton>
                   <CButton size="sm" color="danger" @click="openAction(req, 'reject')">{{ t('regRequests.reject') }}</CButton>
                 </div>
-                <div v-else-if="req.status === 'approved' && !req.school" class="d-flex gap-1">
-                  <CButton size="sm" color="primary" @click="openProvision(req)">⚡ {{ t('regRequests.provisionNow') }}</CButton>
+                <div v-else-if="req.status === 'approved' && !req.school" class="d-flex flex-column gap-1">
+                  <!-- Step 1: confirm payment -->
+                  <CButton v-if="req.payment_status !== 'paid'" size="sm" color="warning" @click="openPayment(req)">
+                    💳 Confirm Payment
+                  </CButton>
+                  <!-- Step 2: provision (only after payment) -->
+                  <CButton v-else size="sm" color="primary" @click="openProvision(req)">
+                    ⚡ {{ t('regRequests.provisionNow') }}
+                  </CButton>
+                  <span v-if="req.payment_status === 'paid'" class="text-success small">✓ Payment received</span>
                 </div>
                 <div v-else-if="req.school" class="text-success small fw-semibold">✓ {{ req.school.name }}</div>
                 <span v-else class="text-secondary small">–</span>
@@ -115,9 +123,14 @@
             <CButton color="danger" @click="openAction(detailReq, 'reject')">{{ t('regRequests.reject') }}</CButton>
             <CButton color="success" @click="openAction(detailReq, 'approve')">{{ t('regRequests.approve') }}</CButton>
           </template>
-          <CButton v-else-if="detailReq?.status === 'approved' && !detailReq?.school" color="primary" @click="openProvision(detailReq)">
-            ⚡ {{ t('regRequests.provisionNow') }}
-          </CButton>
+          <template v-else-if="detailReq?.status === 'approved' && !detailReq?.school">
+            <CButton v-if="detailReq.payment_status !== 'paid'" color="warning" @click="openPayment(detailReq)">
+              💳 Confirm Payment
+            </CButton>
+            <CButton v-else color="primary" @click="openProvision(detailReq)">
+              ⚡ {{ t('regRequests.provisionNow') }}
+            </CButton>
+          </template>
         </CModalFooter>
       </CModal>
 
@@ -235,6 +248,46 @@
           </template>
         </CModalFooter>
       </CModal>
+      <!-- Payment Confirmation Modal -->
+      <CModal :visible="paymentModal.show" @close="paymentModal.show = false">
+        <CModalHeader>
+          <CModalTitle>💳 Confirm Payment Received</CModalTitle>
+        </CModalHeader>
+        <CModalBody v-if="paymentModal.show">
+          <CAlert color="info" class="small mb-3">
+            Record the payment received from <strong>{{ paymentModal.req?.school_name }}</strong> before provisioning.
+          </CAlert>
+          <CRow class="g-3">
+            <CCol :sm="12">
+              <CFormLabel>Payment Method *</CFormLabel>
+              <CFormSelect v-model="paymentForm.payment_method">
+                <option value="">Select method…</option>
+                <option value="M-Pesa">M-Pesa</option>
+                <option value="Tigo Pesa">Tigo Pesa</option>
+                <option value="Airtel Money">Airtel Money</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cash">Cash</option>
+              </CFormSelect>
+            </CCol>
+            <CCol :sm="12">
+              <CFormLabel>Transaction / Reference No.</CFormLabel>
+              <CFormInput v-model="paymentForm.payment_reference" placeholder="e.g. QK78ABC12345" />
+            </CCol>
+            <CCol :sm="12">
+              <CFormLabel>Amount Paid (TZS)</CFormLabel>
+              <CFormInput v-model.number="paymentForm.payment_amount" type="number" min="1" placeholder="e.g. 5000" />
+            </CCol>
+          </CRow>
+          <CAlert v-if="paymentModal.error" color="danger" class="mt-3 small">{{ paymentModal.error }}</CAlert>
+        </CModalBody>
+        <CModalFooter>
+          <CButton color="secondary" @click="paymentModal.show = false">Cancel</CButton>
+          <CButton color="warning" :disabled="paymentModal.saving" @click="submitPayment">
+            <span v-if="paymentModal.saving">⏳ Saving…</span>
+            <span v-else>✓ Confirm Payment</span>
+          </CButton>
+        </CModalFooter>
+      </CModal>
     </Teleport>
   </div>
 </template>
@@ -253,6 +306,9 @@ const statusFilter = ref('pending')
 const detailReq = ref(null)
 
 const actionModal = reactive({ show: false, type: '', req: null, notes: '', saving: false })
+
+const paymentModal = reactive({ show: false, req: null, saving: false, error: '' })
+const paymentForm = reactive({ payment_method: '', payment_reference: '', payment_amount: '' })
 
 const provisionModal = reactive({
   show: false,
@@ -313,13 +369,42 @@ async function submitAction() {
   }
 }
 
+function openPayment(req) {
+  Object.assign(paymentForm, { payment_method: '', payment_reference: '', payment_amount: '' })
+  Object.assign(paymentModal, { show: true, req, saving: false, error: '' })
+}
+
+async function submitPayment() {
+  if (!paymentForm.payment_method) { paymentModal.error = 'Please select a payment method.'; return }
+  paymentModal.saving = true
+  paymentModal.error = ''
+  try {
+    const { data } = await api.post(
+      `/superadmin/registration-requests/${paymentModal.req.id}/confirm-payment`,
+      {
+        payment_method: paymentForm.payment_method,
+        payment_reference: paymentForm.payment_reference || undefined,
+        payment_amount_cents: paymentForm.payment_amount ? Math.round(paymentForm.payment_amount * 100) : undefined,
+      }
+    )
+    const idx = requests.value.findIndex(r => r.id === paymentModal.req.id)
+    if (idx !== -1) requests.value[idx] = data.data
+    if (detailReq.value?.id === paymentModal.req.id) detailReq.value = data.data
+    paymentModal.show = false
+  } catch (e) {
+    paymentModal.error = e.response?.data?.message || 'Failed to confirm payment.'
+  } finally {
+    paymentModal.saving = false
+  }
+}
+
 function openProvision(req) {
   // Pre-fill from request data
   Object.assign(provisionForm, {
     name: req.school_name,
     code: '',
     level: req.school_level || 'primary',
-    registration_number: '',
+    registration_number: req.registration_number || '',
     owner_name: req.contact_name,
     phone: req.contact_phone,
     email: req.contact_email || '',

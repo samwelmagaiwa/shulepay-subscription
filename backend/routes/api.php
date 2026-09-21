@@ -453,6 +453,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('registration-requests', [RegistrationRequestAdminController::class, 'index']);
         Route::post('registration-requests/{registrationRequest}/approve', [RegistrationRequestAdminController::class, 'approve']);
         Route::post('registration-requests/{registrationRequest}/reject', [RegistrationRequestAdminController::class, 'reject']);
+        Route::post('registration-requests/{registrationRequest}/confirm-payment', [RegistrationRequestAdminController::class, 'confirmPayment']);
         Route::post('registration-requests/{registrationRequest}/provision', [RegistrationRequestAdminController::class, 'provision']);
     });
 

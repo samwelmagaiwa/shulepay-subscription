@@ -158,6 +158,7 @@
             <!-- Popular ribbon -->
             <div v-if="plan.featured" class="lp-plan-ribbon">MOST POPULAR</div>
 
+            <div class="lp-plan-inner">
             <!-- Colored header with wave bottom -->
             <div :class="['lp-plan-header', `lp-plan-header--${plan.key}`]">
               <div class="lp-plan-icon">{{ plan.icon }}</div>
@@ -205,6 +206,7 @@
                 BUY NOW
               </button>
             </div>
+            </div><!-- /.lp-plan-inner -->
           </div>
         </div>
       </div>
@@ -229,14 +231,37 @@
     <Teleport to="body">
       <div v-if="showModal" class="lp-modal-overlay" @click.self="showModal = false">
         <div class="lp-modal">
-          <div class="lp-modal-close" @click="showModal = false">&times;</div>
+          <div v-if="!submitSuccess" class="lp-modal-close" @click="showModal = false">&times;</div>
 
           <div v-if="submitSuccess" class="lp-success">
-            <div class="lp-success-icon">✅</div>
-            <h3>Request Submitted!</h3>
-            <p>Our team will contact you within 24 hours.</p>
-            <div class="lp-success-ref">{{ submitReference }}</div>
-            <button class="lp-plan-btn lp-plan-btn--pro" style="width:100%;margin-top:16px" @click="showModal = false">Close</button>
+            <!-- Confetti dots -->
+            <div class="lp-success-confetti" aria-hidden="true">
+              <span v-for="i in 12" :key="i" :class="`lp-dot lp-dot--${i}`"></span>
+            </div>
+
+            <!-- Animated check ring -->
+            <div class="lp-success-ring">
+              <svg class="lp-check-svg" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle class="lp-check-circle" cx="40" cy="40" r="36" stroke="url(#cg)" stroke-width="4" stroke-linecap="round"/>
+                <polyline class="lp-check-mark" points="24,40 35,52 56,28" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <defs>
+                  <linearGradient id="cg" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#a855f7"/>
+                    <stop offset="100%" stop-color="#38bdf8"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+
+            <h3 class="lp-success-title">Request Submitted!</h3>
+            <p class="lp-success-sub">Our team will contact you within <strong>24 hours</strong>.</p>
+
+            <div class="lp-success-ref-wrap">
+              <span class="lp-success-ref-label">Reference ID</span>
+              <div class="lp-success-ref">{{ submitReference }}</div>
+            </div>
+
+            <button class="lp-success-btn" @click="showModal = false">Got it, thanks!</button>
           </div>
 
           <form v-else @submit.prevent="submitRegister">
@@ -290,6 +315,10 @@
               <div class="lp-field">
                 <label>District</label>
                 <input v-model="form.district" placeholder="e.g. Kinondoni" />
+              </div>
+              <div class="lp-field">
+                <label>School Reg. Number</label>
+                <input v-model="form.registration_number" placeholder="e.g. S.4321 / SM/021/2019" />
               </div>
               <div class="lp-field">
                 <label>Est. No. of Students</label>
@@ -402,10 +431,10 @@ const featureStrip = [
 const form = reactive({
   school_name: '', school_level: '', contact_name: '', contact_phone: '',
   contact_email: '', contact_role: '', region: '', district: '',
-  approx_students: '', preferred_plan: '', notes: '',
+  registration_number: '', approx_students: '', preferred_plan: '', notes: '',
 })
 
-const baseUrl = '/api'
+const baseUrl = import.meta.env.VITE_API_PUBLIC_URL || 'https://shulepay.nexoryatech.com/api'
 
 function lowestTier(planKey) {
   const entry = tiersByPlan.value[planKey]
@@ -423,9 +452,13 @@ function openRegister(plan = '') {
 async function loadTiers() {
   tiersLoading.value = true
   try {
-    const { data } = await axios.get(`${baseUrl}/pricing-tiers/public`)
-    tiersByPlan.value = data.data ?? {}
-  } catch { /* show empty state */ } finally {
+    const res = await axios.get(`${baseUrl}/pricing-tiers/public`)
+    console.log('[Landing] pricing raw:', res.data)
+    tiersByPlan.value = res.data?.data ?? {}
+    console.log('[Landing] tiersByPlan:', tiersByPlan.value)
+  } catch (e) {
+    console.error('[Landing] pricing load error:', e)
+  } finally {
     tiersLoading.value = false
   }
 }
@@ -797,13 +830,57 @@ onUnmounted(() => {
 
 /* Ribbon */
 .lp-plan-ribbon {
-  position: absolute; top: 20px; right: -30px;
-  background: linear-gradient(90deg,#7c3aed,#a855f7);
-  color: #fff; font-size: 10px; font-weight: 800;
-  letter-spacing: 1.5px; padding: 5px 40px;
+  position: absolute;
+  top: 22px; right: -28px;
+  width: 140px;
+  background: linear-gradient(90deg, #6d28d9, #a855f7);
+  color: #fff;
+  font-size: 9px; font-weight: 900;
+  letter-spacing: 2px;
+  text-align: center;
+  padding: 7px 0;
   transform: rotate(35deg);
-  box-shadow: 0 2px 10px rgba(124,58,237,0.4);
-  z-index: 10;
+  transform-origin: center center;
+  z-index: 20;
+  overflow: hidden;
+  border-radius: 2px;
+  animation: ribbon-pulse 2.8s ease-in-out infinite;
+}
+.lp-plan-ribbon::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -80%;
+  width: 50%; height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(255,255,255,0.65) 50%,
+    transparent 85%
+  );
+  animation: ribbon-shimmer 2.8s ease-in-out infinite;
+}
+@keyframes ribbon-shimmer {
+  0%        { left: -80%; opacity: 0; }
+  15%       { opacity: 1; }
+  55%       { left: 160%; opacity: 1; }
+  56%, 100% { left: 160%; opacity: 0; }
+}
+@keyframes ribbon-pulse {
+  0%, 100% {
+    box-shadow: 0 3px 12px rgba(124,58,237,0.45);
+    background: linear-gradient(90deg, #6d28d9, #a855f7);
+  }
+  50% {
+    box-shadow: 0 6px 28px rgba(168,85,247,0.8), 0 0 40px rgba(168,85,247,0.35);
+    background: linear-gradient(90deg, #7c3aed, #c084fc);
+  }
+}
+
+/* Inner clip wrapper — keeps card content clipped at border-radius
+   while the outer .lp-plan is overflow:visible for the ribbon */
+.lp-plan-inner {
+  border-radius: 20px;
+  overflow: hidden;
 }
 
 /* Colored headers */
@@ -987,14 +1064,132 @@ onUnmounted(() => {
   font-size: 13px; color: #fda4af; margin-top: 8px;
 }
 
-/* Success */
-.lp-success { text-align: center; padding: 16px 0; }
-.lp-success-icon { font-size: 56px; margin-bottom: 14px; }
-.lp-success h3 { font-size: 22px; font-weight: 800; color: #f1f5f9; margin-bottom: 8px; }
-.lp-success p  { color: #64748b; margin-bottom: 8px; }
+/* ── Success State ─────────────────────────────────────── */
+/* pull success card flush with modal edges, covering its bg */
+.lp-success {
+  position: relative;
+  text-align: center;
+  padding: 8px 0 20px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+  border-radius: 16px;
+  margin: -24px -28px -28px;
+}
+
+/* Confetti dots */
+.lp-success-confetti { position: absolute; inset: 0; pointer-events: none; }
+.lp-dot {
+  position: absolute;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  animation: dot-burst 1s ease-out forwards;
+  opacity: 0;
+}
+.lp-dot--1  { top:10%; left:15%; background:#f472b6; animation-delay:.05s; }
+.lp-dot--2  { top:8%;  left:50%; background:#38bdf8; animation-delay:.1s;  width:6px;height:6px; }
+.lp-dot--3  { top:12%; left:82%; background:#a78bfa; animation-delay:.08s; }
+.lp-dot--4  { top:35%; left:5%;  background:#fbbf24; animation-delay:.15s; width:6px;height:6px; }
+.lp-dot--5  { top:35%; left:92%; background:#34d399; animation-delay:.12s; }
+.lp-dot--6  { top:65%; left:8%;  background:#38bdf8; animation-delay:.18s; width:10px;height:10px; }
+.lp-dot--7  { top:65%; left:88%; background:#f472b6; animation-delay:.14s; width:7px;height:7px; }
+.lp-dot--8  { top:85%; left:20%; background:#a78bfa; animation-delay:.2s;  }
+.lp-dot--9  { top:88%; left:50%; background:#fbbf24; animation-delay:.22s; width:6px;height:6px; }
+.lp-dot--10 { top:85%; left:78%; background:#34d399; animation-delay:.16s; }
+.lp-dot--11 { top:20%; left:30%; background:#38bdf8; animation-delay:.25s; width:5px;height:5px; }
+.lp-dot--12 { top:20%; left:70%; background:#f472b6; animation-delay:.2s;  width:5px;height:5px; }
+@keyframes dot-burst {
+  0%   { transform: scale(0) translateY(0);  opacity: 0; }
+  30%  { opacity: 1; }
+  80%  { opacity: 0.6; }
+  100% { transform: scale(1) translateY(-18px); opacity: 0; }
+}
+
+/* Check ring */
+.lp-success-ring {
+  position: relative;
+  width: 100px; height: 100px;
+  margin: 32px auto 20px;
+  background: radial-gradient(circle at 40% 40%, rgba(168,85,247,.25), transparent 70%);
+  border-radius: 50%;
+  animation: ring-pop .5s cubic-bezier(.34,1.56,.64,1) forwards;
+  transform: scale(0);
+}
+@keyframes ring-pop {
+  to { transform: scale(1); }
+}
+.lp-check-svg { width: 100%; height: 100%; }
+.lp-check-circle {
+  stroke-dasharray: 226;
+  stroke-dashoffset: 226;
+  animation: draw-circle .7s .2s ease-out forwards;
+}
+@keyframes draw-circle {
+  to { stroke-dashoffset: 0; }
+}
+.lp-check-mark {
+  stroke-dasharray: 50;
+  stroke-dashoffset: 50;
+  animation: draw-check .4s .8s ease-out forwards;
+}
+@keyframes draw-check {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Text */
+.lp-success-title {
+  font-size: 26px; font-weight: 900;
+  background: linear-gradient(90deg, #a855f7, #38bdf8);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 10px;
+  animation: fade-up .5s .5s both;
+}
+.lp-success-sub {
+  color: #94a3b8; font-size: 15px; line-height: 1.6;
+  margin-bottom: 24px;
+  animation: fade-up .5s .6s both;
+}
+.lp-success-sub strong { color: #e2e8f0; }
+
+/* Reference box */
+.lp-success-ref-wrap {
+  display: inline-block;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(168,85,247,.3);
+  border-radius: 14px;
+  padding: 14px 32px;
+  margin-bottom: 28px;
+  animation: fade-up .5s .7s both;
+}
+.lp-success-ref-label {
+  display: block;
+  font-size: 10px; font-weight: 700; letter-spacing: 2px;
+  color: #64748b; text-transform: uppercase; margin-bottom: 6px;
+}
 .lp-success-ref {
-  font-family: monospace; font-size: 26px; font-weight: 900;
-  color: #6366f1; margin: 16px 0;
+  font-family: monospace; font-size: 28px; font-weight: 900;
+  background: linear-gradient(90deg, #a855f7, #38bdf8);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+/* Button */
+.lp-success-btn {
+  display: block; width: 100%;
+  padding: 16px;
+  background: linear-gradient(90deg, #7c3aed, #38bdf8);
+  color: #fff; font-size: 14px; font-weight: 800;
+  letter-spacing: 1px; text-transform: uppercase;
+  border: none; border-radius: 14px; cursor: pointer;
+  box-shadow: 0 8px 30px rgba(124,58,237,.45);
+  transition: transform .15s, box-shadow .15s;
+  animation: fade-up .5s .8s both;
+}
+.lp-success-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(124,58,237,.6);
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ─── School background ──────────────────────────────────── */
