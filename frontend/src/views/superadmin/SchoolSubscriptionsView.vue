@@ -16,7 +16,9 @@ const filterStatus = ref('')
 const showPricing = ref(false)
 const planPrices = ref({})     // { basic: { id, price_per_student, currency }, ... }
 const loadingTiers = ref(false)
-const savingPlan = ref(null)   // plan key currently being saved
+const activePricingPlan = ref('basic')
+const editingPlan = ref(null)
+const savingPlan = ref(null)
 const editPrices = ref({ basic: '', pro: '', enterprise: '' })
 const tierError = ref('')
 
@@ -158,6 +160,7 @@ async function openPricingModal() {
 
 function closePricingModal() {
   showPricing.value = false
+  editingPlan.value = null
   tierError.value = ''
 }
 
@@ -513,34 +516,73 @@ function tierRange(tier) {
             <h3>{{ t('subscriptions.pricing.modalTitle') }}</h3>
             <button class="sp-modal-close" @click="closePricingModal">✕</button>
           </div>
-          <p class="pricing-subtitle">Flat rate per student per month — applies to all schools regardless of size.</p>
+          <p class="pricing-subtitle">{{ t('subscriptions.pricing.formula') }}</p>
+
+          <!-- Plan tabs -->
+          <div class="plan-tabs">
+            <button
+              v-for="plan in ['basic','pro','enterprise']" :key="plan"
+              :class="['plan-tab', { 'plan-tab--active': activePricingPlan === plan }]"
+              :style="activePricingPlan === plan ? { '--tc': planColor(plan) } : {}"
+              @click="activePricingPlan = plan; editingPlan = null"
+            >
+              {{ t(`subscriptions.pricing.plans.${plan}`) }}
+            </button>
+          </div>
 
           <div v-if="loadingTiers" class="pricing-loading"><span class="spinner"/> {{ t('subscriptions.pricing.calcLoading') }}</div>
-          <div v-else class="plan-price-grid">
-            <div v-for="plan in ['basic','pro','enterprise']" :key="plan" :class="['plan-price-card', `plan-price-card--${plan}`]">
-              <div class="plan-price-header" :style="{ background: planColor(plan) }">
-                <span class="plan-price-icon">{{ plan === 'basic' ? '🏠' : plan === 'pro' ? '🚀' : '🏆' }}</span>
-                <span class="plan-price-name">{{ plan.toUpperCase() }}</span>
-              </div>
-              <div class="plan-price-body">
-                <div class="plan-price-current" v-if="planPrices[plan]?.price_per_student != null">
-                  <span class="plan-price-amount">TZS {{ planPrices[plan].price_per_student.toLocaleString('en-TZ', { minimumFractionDigits: 2 }) }}</span>
-                  <span class="plan-price-unit">per student / month</span>
-                </div>
-                <div class="plan-price-current plan-price-current--empty" v-else>
-                  <span>Not configured</span>
-                </div>
-                <div class="plan-price-edit">
-                  <label>Price per student (TZS)</label>
-                  <div class="plan-price-input-row">
-                    <input v-model="editPrices[plan]" type="number" min="1" step="1" class="tier-input" placeholder="e.g. 150" />
-                    <button class="btn-tier-save" @click="savePlanPrice(plan)" :disabled="savingPlan === plan">
-                      {{ savingPlan === plan ? 'Saving…' : 'Save' }}
+          <div v-else>
+            <table class="tier-table">
+              <thead>
+                <tr>
+                  <th style="width:34%">{{ t('subscriptions.pricing.columns.price') }}</th>
+                  <th style="width:16%">{{ t('subscriptions.pricing.columns.currency') }}</th>
+                  <th style="width:26%">{{ t('subscriptions.pricing.columns.label') }}</th>
+                  <th style="width:24%">ACTION</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- No price yet: show inline create row -->
+                <tr v-if="!planPrices[activePricingPlan]?.price_per_student" class="tier-edit-row">
+                  <td><input v-model="editPrices[activePricingPlan]" type="number" min="1" step="1" class="tier-input" placeholder="e.g. 150" /></td>
+                  <td><span class="currency-badge">TZS</span></td>
+                  <td><span class="tier-label-cell">{{ activePricingPlan.charAt(0).toUpperCase() + activePricingPlan.slice(1) }}</span></td>
+                  <td class="tier-actions tier-actions--edit">
+                    <button class="btn-tier-save" @click="savePlanPrice(activePricingPlan)" :disabled="savingPlan === activePricingPlan">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                      {{ savingPlan === activePricingPlan ? t('subscriptions.pricing.saving') : t('subscriptions.pricing.save') }}
                     </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+                  </td>
+                </tr>
+                <template v-else>
+                  <!-- Edit row -->
+                  <tr v-if="editingPlan === activePricingPlan" class="tier-edit-row">
+                    <td><input v-model="editPrices[activePricingPlan]" type="number" min="1" step="1" class="tier-input" /></td>
+                    <td><span class="currency-badge">{{ planPrices[activePricingPlan].currency }}</span></td>
+                    <td><span class="tier-label-cell">{{ planPrices[activePricingPlan].label }}</span></td>
+                    <td class="tier-actions tier-actions--edit">
+                      <button class="btn-tier-save" @click="savePlanPrice(activePricingPlan); editingPlan = null" :disabled="savingPlan === activePricingPlan">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        {{ savingPlan === activePricingPlan ? t('subscriptions.pricing.saving') : t('subscriptions.pricing.save') }}
+                      </button>
+                      <button class="btn-tier-cancel" @click="editingPlan = null">✕ Cancel</button>
+                    </td>
+                  </tr>
+                  <!-- Display row -->
+                  <tr v-else class="tier-row">
+                    <td class="tier-price">{{ planPrices[activePricingPlan].currency }} {{ planPrices[activePricingPlan].price_per_student.toLocaleString('en-TZ', { minimumFractionDigits: 2 }) }}</td>
+                    <td><span class="currency-badge">{{ planPrices[activePricingPlan].currency }}</span></td>
+                    <td class="tier-label-cell">{{ planPrices[activePricingPlan].label ?? '—' }}</td>
+                    <td class="tier-actions">
+                      <button class="btn-tier-edit" @click="editingPlan = activePricingPlan; editPrices[activePricingPlan] = planPrices[activePricingPlan].price_per_student">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        Edit
+                      </button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
           </div>
 
           <p v-if="tierError" class="error-msg">{{ tierError }}</p>
@@ -708,24 +750,28 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .price-calc-formula { color: #15803d; font-weight: 700; font-size: 0.9rem; }
 
 /* ── Pricing tiers modal ── */
-.pricing-subtitle { color: #6b7280; font-size: 0.85rem; margin: 0.2rem 0 1.25rem; }
+.pricing-subtitle { color: #6b7280; font-size: 0.85rem; margin: 0.2rem 0 1rem; }
+.plan-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; border-bottom: 2px solid #f3f4f6; padding-bottom: 0.75rem; }
+.plan-tab { padding: 0.45rem 1.1rem; border-radius: 8px; border: 1.5px solid #e5e7eb; background: #fff; color: #6b7280; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.plan-tab--active { background: var(--tc, #2563eb); border-color: var(--tc, #2563eb); color: #fff; }
 .pricing-loading { display: flex; align-items: center; gap: 0.5rem; color: #6b7280; padding: 1.5rem 0; }
 
-/* Plan price grid */
-.plan-price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
-.plan-price-card { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
-.plan-price-header { display: flex; flex-direction: column; align-items: center; padding: 1rem 0.75rem 0.75rem; color: #fff; }
-.plan-price-icon { font-size: 1.5rem; margin-bottom: 0.25rem; }
-.plan-price-name { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.1em; }
-.plan-price-body { padding: 1rem; }
-.plan-price-current { text-align: center; margin-bottom: 1rem; padding: 0.75rem; background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0; }
-.plan-price-current--empty { background: #f9fafb; border-color: #e5e7eb; color: #9ca3af; font-size: 0.8rem; }
-.plan-price-amount { display: block; font-size: 1.1rem; font-weight: 800; color: #15803d; }
-.plan-price-unit { display: block; font-size: 0.7rem; color: #6b7280; margin-top: 0.15rem; }
-.plan-price-edit label { display: block; font-size: 0.72rem; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.4rem; }
-.plan-price-input-row { display: flex; gap: 0.4rem; }
-.tier-input { padding: 0.4rem 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.85rem; width: 100%; outline: none; box-sizing: border-box; min-width: 0; }
-.tier-input:focus { border-color: #007f3e; }
-.btn-tier-save { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.4rem 0.75rem; border: none; background: #007f3e; color: #fff; border-radius: 6px; font-size: 0.8rem; cursor: pointer; font-weight: 600; white-space: nowrap; }
+.tier-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 1.25rem; table-layout: fixed; }
+.tier-table thead th { text-align: left; padding: 0.5rem 0.75rem; background: #f9fafb; color: #6b7280; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e5e7eb; }
+.tier-row { border-bottom: 1px solid #f3f4f6; }
+.tier-row:hover { background: #f9fafb; }
+.tier-edit-row { background: #fffbeb; border-bottom: 1px solid #fde68a; }
+.tier-table td { padding: 0.6rem 0.75rem; vertical-align: middle; }
+.tier-price { color: #15803d; font-weight: 700; }
+.tier-label-cell { color: #6b7280; font-size: 0.8rem; }
+.currency-badge { background: #f3f4f6; color: #374151; font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+.tier-actions { display: flex; gap: 0.4rem; align-items: center; }
+.tier-actions--edit { flex-direction: column; align-items: stretch; gap: 0.3rem; }
+.btn-tier-edit { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.35rem 0.75rem; border: 1px solid #d1d5db; background: #fff; border-radius: 6px; font-size: 0.78rem; cursor: pointer; color: #374151; }
+.btn-tier-edit:hover { background: #f3f4f6; }
+.btn-tier-save { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.25rem 0.75rem; border: none; background: #007f3e; color: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; font-weight: 600; }
 .btn-tier-save:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-tier-cancel { padding: 0.25rem 0.6rem; border: 1px solid #d1d5db; background: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #374151; }
+.tier-input { padding: 0.35rem 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.82rem; width: 100%; outline: none; box-sizing: border-box; min-width: 0; }
+.tier-input:focus { border-color: #007f3e; }
 </style>
