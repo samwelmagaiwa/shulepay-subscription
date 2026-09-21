@@ -310,7 +310,7 @@
               </div>
               <div class="lp-field lp-field--full">
                 <label>Additional Notes</label>
-                <textarea v-model="form.notes" rows="2" placeholder="Anything else you'd like us to know…"></textarea>
+                <textarea v-model="form.notes" rows="1" placeholder="Anything else you'd like us to know…"></textarea>
               </div>
             </div>
 
@@ -949,40 +949,41 @@ onUnmounted(() => {
   position: fixed; inset: 0; z-index: 9999;
   background: rgba(0,0,0,0.75);
   backdrop-filter: blur(4px);
-  display: flex; align-items: flex-start; justify-content: center;
-  padding: 32px 16px; overflow-y: auto;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
 }
 .lp-modal {
   background: #0f172a;
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 20px;
-  padding: 36px 36px 48px;
-  width: 100%; max-width: 560px;
+  padding: 24px 28px 28px;
+  width: 100%; max-width: 580px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   box-shadow: 0 24px 80px rgba(0,0,0,0.6);
   position: relative;
-  margin-bottom: 32px;
 }
 .lp-modal-close {
-  position: absolute; top: 16px; right: 20px;
-  font-size: 28px; color: #475569; cursor: pointer; line-height: 1;
+  position: absolute; top: 14px; right: 18px;
+  font-size: 24px; color: #475569; cursor: pointer; line-height: 1;
 }
 .lp-modal-close:hover { color: #e2e8f0; }
-.lp-modal-header { margin-bottom: 24px; }
-.lp-modal-header h2 { font-size: 22px; font-weight: 800; color: #f1f5f9; margin-bottom: 6px; }
-.lp-modal-header p  { font-size: 14px; color: #64748b; line-height: 1.5; }
+.lp-modal-header { margin-bottom: 14px; }
+.lp-modal-header h2 { font-size: 20px; font-weight: 800; color: #f1f5f9; margin-bottom: 3px; }
+.lp-modal-header p  { font-size: 13px; color: #64748b; line-height: 1.4; }
 
 /* Form */
-.lp-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.lp-field { display: flex; flex-direction: column; gap: 5px; }
+.lp-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lp-field { display: flex; flex-direction: column; gap: 3px; }
 .lp-field--full { grid-column: 1 / -1; }
-.lp-field label { font-size: 12px; font-weight: 600; color: #94a3b8; letter-spacing: 0.3px; }
+.lp-field label { font-size: 11px; font-weight: 600; color: #94a3b8; letter-spacing: 0.3px; }
 .lp-field input,
 .lp-field select,
 .lp-field textarea {
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 10px; padding: 10px 14px;
-  font-size: 14px; color: #e2e8f0; font-family: inherit;
+  border-radius: 8px; padding: 7px 12px;
+  font-size: 13px; color: #e2e8f0; font-family: inherit;
   outline: none; transition: border-color .15s;
 }
 .lp-field input::placeholder,
