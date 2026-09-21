@@ -26,20 +26,26 @@ return new class extends Migration
             $table->index(['plan', 'min_students', 'max_students']);
         });
 
-        // Seed default tiers
-        // Plan boundaries: Basic=1–499, Pro=500–999, Enterprise=1000+
-        // Each plan has a single default tier matching its range.
-        // Superadmin can add more tiers (sub-ranges) or adjust rates at any time.
+        // Seed default tiers.
+        // Plan = price level (Basic cheapest, Enterprise premium).
+        // Every plan covers all student ranges so any school can be assigned any plan.
+        // Student ranges give volume discounts within each plan.
         $now = now();
         $tiers = [
-            // ── Basic: schools with 1–499 students ────────────────────────
-            ['plan' => 'basic', 'min_students' => 1, 'max_students' => 499, 'price_per_student_cents' => 20000, 'label' => 'Basic (1–499)', 'currency' => 'TZS'],
+            // ── Basic ─────────────────────────────────────────────────────
+            ['plan' => 'basic', 'min_students' => 1,    'max_students' => 499,  'price_per_student_cents' => 20000, 'label' => 'Basic (1–499)',    'currency' => 'TZS'],
+            ['plan' => 'basic', 'min_students' => 500,  'max_students' => 999,  'price_per_student_cents' => 18000, 'label' => 'Basic (500–999)',  'currency' => 'TZS'],
+            ['plan' => 'basic', 'min_students' => 1000, 'max_students' => null, 'price_per_student_cents' => 15000, 'label' => 'Basic (1000+)',   'currency' => 'TZS'],
 
-            // ── Pro: schools with 500–999 students ────────────────────────
-            ['plan' => 'pro', 'min_students' => 500, 'max_students' => 999, 'price_per_student_cents' => 17000, 'label' => 'Pro (500–999)', 'currency' => 'TZS'],
+            // ── Pro ───────────────────────────────────────────────────────
+            ['plan' => 'pro', 'min_students' => 1,    'max_students' => 499,  'price_per_student_cents' => 30000, 'label' => 'Pro (1–499)',    'currency' => 'TZS'],
+            ['plan' => 'pro', 'min_students' => 500,  'max_students' => 999,  'price_per_student_cents' => 27000, 'label' => 'Pro (500–999)', 'currency' => 'TZS'],
+            ['plan' => 'pro', 'min_students' => 1000, 'max_students' => null, 'price_per_student_cents' => 23000, 'label' => 'Pro (1000+)',   'currency' => 'TZS'],
 
-            // ── Enterprise: schools with 1000+ students ───────────────────
-            ['plan' => 'enterprise', 'min_students' => 1000, 'max_students' => null, 'price_per_student_cents' => 14000, 'label' => 'Enterprise (1000+)', 'currency' => 'TZS'],
+            // ── Enterprise ────────────────────────────────────────────────
+            ['plan' => 'enterprise', 'min_students' => 1,    'max_students' => 499,  'price_per_student_cents' => 45000, 'label' => 'Enterprise (1–499)',   'currency' => 'TZS'],
+            ['plan' => 'enterprise', 'min_students' => 500,  'max_students' => 999,  'price_per_student_cents' => 40000, 'label' => 'Enterprise (500–999)', 'currency' => 'TZS'],
+            ['plan' => 'enterprise', 'min_students' => 1000, 'max_students' => null, 'price_per_student_cents' => 35000, 'label' => 'Enterprise (1000+)',   'currency' => 'TZS'],
         ];
 
         foreach ($tiers as &$tier) {
