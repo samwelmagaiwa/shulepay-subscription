@@ -513,7 +513,7 @@ onUnmounted(() => {
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 .lp {
   min-height: 100vh;
-  background: #060b1a;
+  background: linear-gradient(145deg, #0d0628 0%, #0a1a4a 35%, #061830 65%, #0d0628 100%);
   color: #fff;
   font-family: 'Inter', system-ui, sans-serif;
   overflow-x: hidden;
