@@ -2,6 +2,11 @@
 
 const routes = [
   {
+    path: '/landing',
+    name: 'Landing',
+    component: () => import('@/views/pages/LandingPage.vue'),
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/pages/Login.vue'),
@@ -185,6 +190,12 @@ const routes = [
         path: 'superadmin/users',
         name: 'SuperadminUsers',
         component: () => import('@/views/superadmin/SuperadminUsersView.vue'),
+        meta: { requiresAuth: true, roles: ['superadmin'] },
+      },
+      {
+        path: 'superadmin/registration-requests',
+        name: 'RegistrationRequests',
+        component: () => import('@/views/superadmin/RegistrationRequestsView.vue'),
         meta: { requiresAuth: true, roles: ['superadmin'] },
       },
       {

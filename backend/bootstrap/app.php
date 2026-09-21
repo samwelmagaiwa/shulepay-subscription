@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureDashboardUnlocked;
 use App\Http\Middleware\EnsureParentOwnsStudent;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\InitializeTenancy;
+use App\Http\Middleware\PlanGate;
 use App\Http\Middleware\SetActiveSchool;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -41,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'parent.owns_student' => EnsureParentOwnsStudent::class,
             'dashboard.unlocked' => EnsureDashboardUnlocked::class,
+            'plan' => PlanGate::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

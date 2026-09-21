@@ -53,7 +53,9 @@ use App\Http\Controllers\Shared\TermController;
 use App\Http\Controllers\Shared\UserSettingsController;
 use App\Http\Controllers\Sms\SmsController;
 use App\Http\Controllers\SubscriptionStatusController;
+use App\Http\Controllers\RegistrationRequestController;
 use App\Http\Controllers\Superadmin\PricingTierController;
+use App\Http\Controllers\Superadmin\RegistrationRequestAdminController;
 use App\Http\Controllers\Superadmin\RolePermissionController;
 use App\Http\Controllers\Superadmin\SchoolProvisionController;
 use App\Http\Controllers\Superadmin\SubscriptionController;
@@ -64,6 +66,10 @@ use Illuminate\Support\Facades\Route;
 // ── Subscription status (tenant-only, exempt from subscription block) ─────────
 Route::get('/subscription/status', [SubscriptionStatusController::class, 'show'])
     ->middleware('auth:sanctum');
+
+// ── Public: school registration request (landing page form) ─────────────────
+Route::post('/register-request', [RegistrationRequestController::class, 'store'])
+    ->middleware('throttle:5,1');
 
 // ── Public ────────────────────────────────────────────────────
 Route::get('/auth/schools', [AuthController::class, 'schools']);
@@ -431,6 +437,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('users/{user}/permissions', [SuperadminUserController::class, 'syncPermissions']);
         Route::put('users/{user}/restrict', [SuperadminUserController::class, 'restrictPermissions']);
         Route::post('schools/{school}/set-owner', [SuperadminUserController::class, 'setOwner']);
+
+        // Registration requests
+        Route::get('registration-requests', [RegistrationRequestAdminController::class, 'index']);
+        Route::post('registration-requests/{registrationRequest}/approve', [RegistrationRequestAdminController::class, 'approve']);
+        Route::post('registration-requests/{registrationRequest}/reject', [RegistrationRequestAdminController::class, 'reject']);
     });
 
     // Parent portal — read-only, own children only
