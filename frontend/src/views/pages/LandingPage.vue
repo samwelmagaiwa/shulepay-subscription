@@ -546,7 +546,7 @@ onMounted(loadTiers)
 /* ─── Hero ───────────────────────────────────────────────── */
 .lp-hero {
   position: relative; overflow: hidden;
-  padding: 112px 0 60px; /* 64px nav height + 48px top spacing */
+  padding: 80px 0 60px; /* 64px nav height + 16px top spacing */
   background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,102,241,0.15) 0%, transparent 70%);
 }
 .lp-hero-glow {
@@ -570,7 +570,7 @@ onMounted(loadTiers)
   display: grid;
   grid-template-columns: minmax(260px,1fr) auto minmax(260px,1fr);
   gap: 40px;
-  align-items: center;
+  align-items: flex-start;
   min-height: 360px;
   width: 100%;
   padding: 0 56px;
