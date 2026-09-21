@@ -39,25 +39,29 @@ final class ProvisionSchool
 
         $dbName = $this->buildDatabaseName($school->slug);
 
-        // DDL (CREATE DATABASE) causes an implicit commit in MySQL and cannot
-        // be wrapped in a transaction — run it before opening the transaction.
+        // MySQL DDL statements (CREATE DATABASE, CREATE TABLE from migrations)
+        // issue implicit commits and cannot be wrapped in a transaction.
+        // Steps are executed sequentially; the controller catches any Throwable
+        // and deletes the school record to allow a clean retry.
+
+        // 1. Create tenant database
         $this->createDatabase($dbName);
 
+        // 2. Mark school as provisioned
+        $school->update([
+            'database' => $dbName,
+            'is_provisioned' => true,
+        ]);
+
+        // 3. Run tenant migrations + seed roles (DDL — cannot be transactional)
+        $this->runTenantMigrations($school);
+        $this->seedTenantRoles();
+        $this->tenancy->end();
+
+        // 4. DML-only: create subscription + owner user (safe to wrap)
         $ownerCredentials = null;
-
-        DB::transaction(function () use ($school, $dbName, $trialDays, $trialPlan, &$ownerCredentials) {
-            $school->update([
-                'database' => $dbName,
-                'is_provisioned' => true,
-            ]);
-
-            $this->runTenantMigrations($school);
-            $this->seedTenantRoles();
-
-            $this->tenancy->end();
-
+        DB::connection('mysql')->transaction(function () use ($school, $trialDays, $trialPlan, &$ownerCredentials) {
             $this->createTrialSubscription($school, $trialDays, $trialPlan ?? 'basic');
-
             $ownerCredentials = $this->ensureOwnerUser($school);
         });
 
