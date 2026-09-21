@@ -89,21 +89,19 @@
       <div class="lp-hero-glow lp-hero-glow--3"></div>
       <div class="lp-hero-inner">
 
-        <!-- LEFT: headline + subtitle + CTA -->
+        <!-- LEFT: headline + CTA -->
         <div class="lp-hero-left">
           <div class="lp-hero-badge">🇹🇿 Built for Tanzania Schools</div>
           <h1 class="lp-hero-title">
-            The Smarter Way to<br/>
-            <span class="lp-hero-gradient">Manage Your School</span>
+            The Smarter Way to <span class="lp-hero-gradient">Manage Your School</span>
           </h1>
-
           <div class="lp-hero-actions">
             <button class="lp-btn-hero" @click="openRegister()">Get Started Free →</button>
             <a href="#plans" class="lp-btn-hero-ghost">View Pricing</a>
           </div>
         </div>
 
-        <!-- CENTER: stats -->
+        <!-- RIGHT: stats -->
         <div class="lp-hero-center" ref="statsEl">
           <div class="lp-stat">
             <span class="lp-stat-num">{{ statVals[0] }}+</span>
@@ -120,9 +118,6 @@
             <span class="lp-stat-label">Plans</span>
           </div>
         </div>
-
-        <!-- RIGHT: empty placeholder to maintain 3-col grid -->
-        <div class="lp-hero-right"></div>
 
       </div>
 
@@ -606,7 +601,7 @@ onUnmounted(() => {
 .lp-hero-inner {
   position: relative; z-index: 2;
   display: grid;
-  grid-template-columns: minmax(260px,1fr) auto minmax(260px,1fr);
+  grid-template-columns: 1fr auto;
   gap: 40px;
   align-items: flex-start;
   min-height: auto;
@@ -622,9 +617,10 @@ onUnmounted(() => {
   margin-bottom: 14px; letter-spacing: 0.3px;
 }
 .lp-hero-title {
-  font-size: clamp(28px,2.8vw,44px); font-weight: 900;
-  line-height: 1.15; margin-bottom: 12px;
-  letter-spacing: -1.5px; color: #f1f5f9;
+  font-size: clamp(24px,2.4vw,40px); font-weight: 900;
+  line-height: 1.2; margin-bottom: 12px;
+  letter-spacing: -1px; color: #f1f5f9;
+  white-space: nowrap;
 }
 .lp-hero-gradient {
   background: linear-gradient(90deg,#6366f1,#06b6d4,#a855f7);
@@ -1041,12 +1037,11 @@ onUnmounted(() => {
 
 /* ─── Responsive ──────────────────────────────────────────── */
 @media (max-width: 1024px) {
-  .lp-hero-inner { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 20px; min-height: auto; padding: 0 28px; }
-  .lp-hero-left { grid-column: 1 / -1; align-items: center; text-align: center; justify-self: center; }
-  .lp-hero-sub { margin: 0 auto 20px; }
+  .lp-hero-inner { grid-template-columns: 1fr; gap: 20px; padding: 0 28px; }
+  .lp-hero-title { white-space: normal; font-size: clamp(22px,5vw,36px); }
+  .lp-hero-left { align-items: center; text-align: center; justify-self: center; }
   .lp-hero-actions { justify-content: center; }
   .lp-hero-center { justify-self: center; }
-  .lp-hero-right { align-items: center; justify-self: stretch; }
   .lp-marquee { width: 100%; }
 }
 @media (max-width: 900px) {
@@ -1058,12 +1053,11 @@ onUnmounted(() => {
   .lp-nav-links { display: none; }
   .lp-burger { display: block; }
   .lp-hero { padding: 100px 0 48px; }
-  .lp-hero-inner { grid-template-columns: 1fr; gap: 20px; min-height: auto; padding: 0 20px; }
+  .lp-hero-inner { grid-template-columns: 1fr; gap: 20px; padding: 0 20px; }
+  .lp-hero-title { white-space: normal; font-size: clamp(20px,6vw,32px); }
   .lp-hero-left { align-items: center; text-align: center; justify-self: center; }
-  .lp-hero-sub { margin: 0 auto 20px; }
   .lp-hero-actions { justify-content: center; }
   .lp-hero-center { padding: 20px 28px; justify-self: center; }
-  .lp-hero-right { align-items: center; width: 100%; justify-self: center; }
   .lp-marquee { width: 100%; }
   .lp-form-grid { grid-template-columns: 1fr; }
 }
