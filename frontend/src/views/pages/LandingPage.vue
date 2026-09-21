@@ -101,7 +101,7 @@
           <a href="#plans" class="lp-btn-hero-ghost">View Pricing</a>
         </div>
         <div class="lp-hero-stats">
-          <div class="lp-stat"><span class="lp-stat-num">500+</span><span class="lp-stat-label">Schools</span></div>
+          <div class="lp-stat"><span class="lp-stat-num">87+</span><span class="lp-stat-label">Schools</span></div>
           <div class="lp-stat-div"></div>
           <div class="lp-stat"><span class="lp-stat-num">30</span><span class="lp-stat-label">Day Free Trial</span></div>
           <div class="lp-stat-div"></div>
@@ -544,7 +544,7 @@ onMounted(loadTiers)
 /* ─── Hero ───────────────────────────────────────────────── */
 .lp-hero {
   position: relative; overflow: hidden;
-  padding: 100px 0 200px;
+  padding: 56px 0 120px;
   background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,102,241,0.15) 0%, transparent 70%);
 }
 .lp-hero-glow {
@@ -565,16 +565,16 @@ onMounted(loadTiers)
 }
 .lp-hero-inner { position: relative; z-index: 2; text-align: center; }
 .lp-hero-badge {
-  display: inline-block; padding: 6px 16px; border-radius: 100px;
+  display: inline-block; padding: 5px 14px; border-radius: 100px;
   border: 1px solid rgba(99,102,241,0.4);
   background: rgba(99,102,241,0.1);
-  font-size: 13px; color: #a5b4fc; font-weight: 600;
-  margin-bottom: 24px; letter-spacing: 0.3px;
+  font-size: 12px; color: #a5b4fc; font-weight: 600;
+  margin-bottom: 16px; letter-spacing: 0.3px;
 }
 .lp-hero-title {
-  font-size: clamp(36px,6vw,66px); font-weight: 900;
-  line-height: 1.1; margin-bottom: 20px;
-  letter-spacing: -2px; color: #f1f5f9;
+  font-size: clamp(30px,5vw,54px); font-weight: 900;
+  line-height: 1.1; margin-bottom: 14px;
+  letter-spacing: -1.5px; color: #f1f5f9;
 }
 .lp-hero-gradient {
   background: linear-gradient(90deg,#6366f1,#06b6d4,#a855f7);
@@ -582,10 +582,10 @@ onMounted(loadTiers)
   -webkit-text-fill-color: transparent;
 }
 .lp-hero-sub {
-  font-size: 18px; color: #94a3b8; max-width: 580px;
-  margin: 0 auto 36px; line-height: 1.7;
+  font-size: 16px; color: #94a3b8; max-width: 540px;
+  margin: 0 auto 24px; line-height: 1.6;
 }
-.lp-hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 48px; }
+.lp-hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; }
 .lp-btn-hero {
   padding: 14px 32px; font-size: 16px; font-weight: 700;
   border: none; border-radius: 14px; cursor: pointer;
@@ -605,19 +605,19 @@ onMounted(loadTiers)
 }
 .lp-btn-hero-ghost:hover { border-color: #6366f1; background: rgba(99,102,241,0.08); }
 .lp-hero-stats {
-  display: flex; align-items: center; justify-content: center; gap: 24px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 20px;
   background: rgba(255,255,255,0.04);
   border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px; padding: 20px 32px; display: inline-flex;
+  border-radius: 14px; padding: 14px 28px;
 }
 .lp-stat { text-align: center; }
-.lp-stat-num { display: block; font-size: 26px; font-weight: 800; color: #f1f5f9; }
-.lp-stat-label { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
+.lp-stat-num { display: block; font-size: 22px; font-weight: 800; color: #f1f5f9; }
+.lp-stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
 .lp-stat-div { width: 1px; height: 36px; background: rgba(255,255,255,0.08); }
 
 /* ─── Section shared ─────────────────────────────────────── */
-.lp-section { padding: 80px 0; }
-.lp-section-head { text-align: center; margin-bottom: 56px; }
+.lp-section { padding: 48px 0; }
+.lp-section-head { text-align: center; margin-bottom: 36px; }
 .lp-section-tag {
   display: inline-block; font-size: 11px; font-weight: 800;
   letter-spacing: 2px; color: #6366f1;
@@ -784,9 +784,9 @@ onMounted(loadTiers)
 .lp-plan-btn--enterprise { background: linear-gradient(135deg,#f953c6,#b91d73); color: #fff; box-shadow: 0 6px 24px rgba(249,83,198,0.45); }
 
 /* ─── 30-Day offer ───────────────────────────────────────── */
-.lp-offer-section { padding: 0 0 80px; }
+.lp-offer-section { padding: 0 0 40px; }
 .lp-offer-card {
-  border-radius: 24px; padding: 56px 48px;
+  border-radius: 24px; padding: 36px 40px;
   background: linear-gradient(135deg,rgba(99,102,241,0.15),rgba(168,85,247,0.1));
   border: 1px solid rgba(99,102,241,0.25);
   box-shadow: 0 8px 60px rgba(99,102,241,0.12);
@@ -800,22 +800,22 @@ onMounted(loadTiers)
   font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
   color: #a5b4fc; text-transform: uppercase; margin-bottom: 16px;
 }
-.lp-offer-title { font-size: 28px; font-weight: 800; margin-bottom: 14px; color: #f1f5f9; line-height: 1.25; }
-.lp-offer-desc  { font-size: 15px; color: #94a3b8; margin-bottom: 28px; line-height: 1.7; }
+.lp-offer-title { font-size: 22px; font-weight: 800; margin-bottom: 10px; color: #f1f5f9; line-height: 1.25; }
+.lp-offer-desc  { font-size: 14px; color: #94a3b8; margin-bottom: 20px; line-height: 1.6; }
 .lp-offer-right { display: flex; justify-content: center; flex-shrink: 0; }
 .lp-offer-circle {
-  width: 160px; height: 160px; border-radius: 50%;
+  width: 120px; height: 120px; border-radius: 50%;
   background: linear-gradient(135deg,#6366f1,#a855f7);
-  box-shadow: 0 0 60px rgba(99,102,241,0.5);
+  box-shadow: 0 0 40px rgba(99,102,241,0.5);
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
 }
-.lp-offer-days { font-size: 56px; font-weight: 900; color: #fff; line-height: 1; }
-.lp-offer-days-label { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); text-align: center; line-height: 1.3; }
+.lp-offer-days { font-size: 42px; font-weight: 900; color: #fff; line-height: 1; }
+.lp-offer-days-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.7); text-align: center; line-height: 1.3; }
 
 /* ─── Feature strip ──────────────────────────────────────── */
 .lp-features-strip {
-  padding: 48px 0;
+  padding: 28px 0;
   background: rgba(255,255,255,0.02);
   border-top: 1px solid rgba(255,255,255,0.05);
   border-bottom: 1px solid rgba(255,255,255,0.05);
@@ -948,7 +948,7 @@ onMounted(loadTiers)
 @media (max-width: 640px) {
   .lp-nav-links { display: none; }
   .lp-burger { display: block; }
-  .lp-hero { padding: 64px 0 48px; }
+  .lp-hero { padding: 40px 0 80px; }
   .lp-hero-stats { flex-direction: column; gap: 12px; }
   .lp-stat-div { width: 40px; height: 1px; }
   .lp-offer-card { padding: 36px 24px; }
