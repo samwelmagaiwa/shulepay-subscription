@@ -479,36 +479,44 @@ const statsEl   = ref(null)
 const statTargets = [87, 30, 3]
 const statVals  = ref([0, 0, 0])
 let countObserver = null
+let countLoopTimer = null
 
-function runCountUp() {
-  const duration = 1600
+function runCountLoop() {
+  const duration = 1800
+  const pause    = 800
   const fps = 60
   const steps = Math.round(duration / (1000 / fps))
-  let frame = 0
-  const interval = setInterval(() => {
-    frame++
-    const progress = frame / steps
-    const ease = 1 - Math.pow(1 - progress, 3)
-    statVals.value = statTargets.map(t => Math.round(t * ease))
-    if (frame >= steps) {
-      statVals.value = [...statTargets]
-      clearInterval(interval)
-    }
-  }, 1000 / fps)
+
+  function oneRound() {
+    statVals.value = [0, 0, 0]
+    let frame = 0
+    const interval = setInterval(() => {
+      frame++
+      const ease = 1 - Math.pow(1 - frame / steps, 3)
+      statVals.value = statTargets.map(t => Math.round(t * ease))
+      if (frame >= steps) {
+        statVals.value = [...statTargets]
+        clearInterval(interval)
+        countLoopTimer = setTimeout(oneRound, pause)
+      }
+    }, 1000 / fps)
+  }
+  oneRound()
 }
 
 onMounted(() => {
   loadTiers()
   countObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach(e => { if (e.isIntersecting) runCountUp() })
-    },
+    (entries) => { entries.forEach(e => { if (e.isIntersecting) runCountLoop() }) },
     { threshold: 0.5 }
   )
   if (statsEl.value) countObserver.observe(statsEl.value)
 })
 
-onUnmounted(() => { countObserver?.disconnect() })
+onUnmounted(() => {
+  countObserver?.disconnect()
+  clearTimeout(countLoopTimer)
+})
 </script>
 
 <style scoped>
