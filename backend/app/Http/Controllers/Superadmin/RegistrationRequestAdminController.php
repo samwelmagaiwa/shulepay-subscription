@@ -92,17 +92,17 @@ final class RegistrationRequestAdminController extends Controller
         }
 
         $data = $request->validate([
-            'name'                => 'required|string|max:150',
-            'code'                => 'required|string|max:10|alpha_num|uppercase|unique:schools,code',
-            'level'               => 'required|in:primary,secondary',
+            'name' => 'required|string|max:150',
+            'code' => 'required|string|max:10|alpha_num|uppercase|unique:schools,code',
+            'level' => 'required|in:primary,secondary',
             'registration_number' => 'nullable|string|max:50',
-            'owner_name'          => 'nullable|string|max:100',
-            'phone'               => 'nullable|string|max:20',
-            'email'               => 'nullable|email|max:100',
-            'region'              => 'nullable|string|max:100',
-            'district'            => 'nullable|string|max:100',
-            'address'             => 'nullable|string|max:255',
-            'trial_days'          => 'integer|min:0|max:90',
+            'owner_name' => 'nullable|string|max:100',
+            'phone' => 'nullable|string|max:20',
+            'email' => 'nullable|email|max:100',
+            'region' => 'nullable|string|max:100',
+            'district' => 'nullable|string|max:100',
+            'address' => 'nullable|string|max:255',
+            'trial_days' => 'integer|min:0|max:90',
         ]);
 
         // Auto-generate unique slug
@@ -132,20 +132,20 @@ final class RegistrationRequestAdminController extends Controller
 
         AuditLogger::log('school.provisioned_from_request', $result->school, [
             'request_id' => $registrationRequest->id,
-            'database'   => $result->database,
+            'database' => $result->database,
             'trial_days' => $trialDays,
         ]);
 
         $response = [
             'message' => 'School created and provisioned successfully.',
-            'school'  => ['id' => $school->id, 'name' => $school->name, 'slug' => $school->slug],
+            'school' => ['id' => $school->id, 'name' => $school->name, 'slug' => $school->slug],
         ];
 
         if ($result->ownerCreated && $result->ownerTempPassword) {
             $response['admin'] = [
-                'email'         => $result->ownerEmail,
+                'email' => $result->ownerEmail,
                 'temp_password' => $result->ownerTempPassword,
-                'note'          => 'Share these credentials with the school owner. They must change their password on first login.',
+                'note' => 'Share these credentials with the school owner. They must change their password on first login.',
             ];
         }
 
