@@ -90,17 +90,17 @@ final class RegistrationRequestAdminController extends Controller
         }
 
         $data = $request->validate([
-            'payment_method'    => 'required|string|max:60',
+            'payment_method' => 'required|string|max:60',
             'payment_reference' => 'nullable|string|max:100',
             'payment_amount_cents' => 'nullable|integer|min:1',
         ]);
 
         $registrationRequest->update([
-            'payment_status'       => 'paid',
+            'payment_status' => 'paid',
             'payment_confirmed_at' => now(),
             'payment_confirmed_by' => auth()->id(),
-            'payment_method'       => $data['payment_method'],
-            'payment_reference'    => $data['payment_reference'] ?? null,
+            'payment_method' => $data['payment_method'],
+            'payment_reference' => $data['payment_reference'] ?? null,
             'payment_amount_cents' => $data['payment_amount_cents'] ?? null,
         ]);
 
