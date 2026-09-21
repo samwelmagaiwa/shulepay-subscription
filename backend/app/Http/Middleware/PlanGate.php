@@ -39,9 +39,10 @@ class PlanGate
         $sub = Subscription::where('school_id', $school->id)->first();
 
         if (! $sub || $sub->status === 'trial') {
-            // Trials get basic access only
-            if ($this->planRank($requiredPlan) > self::PLAN_RANK['basic']) {
-                return $this->deny($requiredPlan, $sub?->plan ?? 'trial');
+            // Trial access is gated by the plan assigned at provisioning (not always basic)
+            $trialPlan = $sub?->plan ?? 'basic';
+            if ($this->planRank($requiredPlan) > $this->planRank($trialPlan)) {
+                return $this->deny($requiredPlan, $trialPlan);
             }
 
             return $next($request);

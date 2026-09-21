@@ -183,9 +183,39 @@
 
           <!-- Form -->
           <template v-else>
-            <CAlert color="info" class="small mb-3">
-              {{ t('regRequests.provisionHint') }}
+            <!-- Provision type selector -->
+            <div class="d-flex gap-2 mb-3">
+              <button
+                type="button"
+                class="flex-fill btn btn-sm"
+                :class="provisionForm.provision_type === 'trial' ? 'btn-primary' : 'btn-outline-secondary'"
+                @click="provisionForm.provision_type = 'trial'"
+              >
+                🎁 Start Trial
+              </button>
+              <button
+                type="button"
+                class="flex-fill btn btn-sm"
+                :class="provisionForm.provision_type === 'paid' ? 'btn-success' : 'btn-outline-secondary'"
+                :disabled="provisionModal.req?.payment_status !== 'paid'"
+                @click="provisionForm.provision_type = 'paid'"
+              >
+                💳 Paid Activation
+              </button>
+            </div>
+
+            <!-- Trial info banner -->
+            <CAlert v-if="provisionForm.provision_type === 'trial'" color="info" class="small mb-3 py-2">
+              <strong>Trial mode:</strong> No payment required. School gets access for the selected number of days at the chosen plan level. After the trial ends, they must pay to continue.
             </CAlert>
+            <!-- Paid info banner -->
+            <CAlert v-else-if="provisionModal.req?.payment_status === 'paid'" color="success" class="small mb-3 py-2">
+              <strong>Paid activation:</strong> Payment confirmed ({{ provisionModal.req?.payment_method }}). School will be activated immediately with the plan from their subscription.
+            </CAlert>
+            <CAlert v-else color="warning" class="small mb-3 py-2">
+              Confirm payment first before paid activation.
+            </CAlert>
+
             <CRow class="g-3">
               <CCol :sm="8">
                 <CFormLabel>{{ t('regRequests.fieldSchoolName') }} *</CFormLabel>
@@ -226,10 +256,26 @@
                 <CFormLabel>{{ t('regRequests.fieldDistrict') }}</CFormLabel>
                 <CFormInput v-model="provisionForm.district" />
               </CCol>
-              <CCol :sm="6">
-                <CFormLabel>{{ t('regRequests.trialDays') }}</CFormLabel>
-                <CFormInput v-model.number="provisionForm.trial_days" type="number" min="0" max="90" />
-              </CCol>
+
+              <!-- Trial-only fields -->
+              <template v-if="provisionForm.provision_type === 'trial'">
+                <CCol :sm="6">
+                  <CFormLabel>Trial Plan Access *</CFormLabel>
+                  <CFormSelect v-model="provisionForm.trial_plan">
+                    <option value="basic">Basic — Core features only</option>
+                    <option value="pro">Pro — All standard features</option>
+                    <option value="enterprise">Enterprise — Full access</option>
+                  </CFormSelect>
+                </CCol>
+                <CCol :sm="6">
+                  <CFormLabel>Trial Duration (days) *</CFormLabel>
+                  <CFormInput v-model.number="provisionForm.trial_days" type="number" min="1" max="365" />
+                  <div class="text-secondary small mt-1">
+                    Trial ends:
+                    <strong>{{ trialEndDate }}</strong>
+                  </div>
+                </CCol>
+              </template>
             </CRow>
 
             <CAlert v-if="provisionModal.error" color="danger" class="mt-3 small">{{ provisionModal.error }}</CAlert>
@@ -322,6 +368,7 @@ const provisionModal = reactive({
 })
 
 const provisionForm = reactive({
+  provision_type: 'trial',
   name: '',
   code: '',
   level: 'primary',
@@ -331,10 +378,19 @@ const provisionForm = reactive({
   email: '',
   region: '',
   district: '',
-  trial_days: 14,
+  trial_plan: 'basic',
+  trial_days: 30,
 })
 
 const pendingCount = computed(() => requests.value.filter(r => r.status === 'pending').length)
+
+const trialEndDate = computed(() => {
+  const days = parseInt(provisionForm.trial_days) || 0
+  if (!days) return '–'
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+})
 
 async function load() {
   loading.value = true
@@ -399,8 +455,10 @@ async function submitPayment() {
 }
 
 function openProvision(req) {
-  // Pre-fill from request data
+  // Pre-fill from request data; default to trial unless payment already confirmed
+  const defaultType = req.payment_status === 'paid' ? 'paid' : 'trial'
   Object.assign(provisionForm, {
+    provision_type: defaultType,
     name: req.school_name,
     code: '',
     level: req.school_level || 'primary',
@@ -410,7 +468,8 @@ function openProvision(req) {
     email: req.contact_email || '',
     region: req.region || '',
     district: req.district || '',
-    trial_days: 14,
+    trial_plan: 'basic',
+    trial_days: 30,
   })
   Object.assign(provisionModal, {
     show: true,
@@ -432,9 +491,25 @@ async function submitProvision() {
   provisionModal.saving = true
   provisionModal.error = ''
   try {
+    const payload = {
+      provision_type: provisionForm.provision_type,
+      name: provisionForm.name,
+      code: provisionForm.code,
+      level: provisionForm.level,
+      registration_number: provisionForm.registration_number || undefined,
+      owner_name: provisionForm.owner_name || undefined,
+      phone: provisionForm.phone || undefined,
+      email: provisionForm.email || undefined,
+      region: provisionForm.region || undefined,
+      district: provisionForm.district || undefined,
+    }
+    if (provisionForm.provision_type === 'trial') {
+      payload.trial_plan = provisionForm.trial_plan
+      payload.trial_days = provisionForm.trial_days
+    }
     const { data } = await api.post(
       `/superadmin/registration-requests/${provisionModal.req.id}/provision`,
-      provisionForm
+      payload
     )
     provisionModal.success = true
     provisionModal.schoolName = data.school?.name

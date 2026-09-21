@@ -27,7 +27,11 @@ final class ProvisionSchool
     /**
      * @throws \RuntimeException if the school is already provisioned
      */
-    public function execute(School $school, int $trialDays = 14): ProvisionSchoolResult
+    /**
+     * @param  int  $trialDays  Number of trial days (ignored when $trialPlan is null — paid provision)
+     * @param  string|null  $trialPlan  'basic'|'pro'|'enterprise' for a trial, null for a paid activation
+     */
+    public function execute(School $school, int $trialDays = 14, ?string $trialPlan = 'basic'): ProvisionSchoolResult
     {
         if ($school->is_provisioned) {
             throw new \RuntimeException("School [{$school->slug}] is already provisioned.");
@@ -37,7 +41,7 @@ final class ProvisionSchool
 
         $ownerCredentials = null;
 
-        DB::transaction(function () use ($school, $dbName, $trialDays, &$ownerCredentials) {
+        DB::transaction(function () use ($school, $dbName, $trialDays, $trialPlan, &$ownerCredentials) {
             $this->createDatabase($dbName);
 
             $school->update([
@@ -50,7 +54,7 @@ final class ProvisionSchool
 
             $this->tenancy->end();
 
-            $this->createTrialSubscription($school, $trialDays);
+            $this->createTrialSubscription($school, $trialDays, $trialPlan ?? 'basic');
 
             $ownerCredentials = $this->ensureOwnerUser($school);
         });
@@ -132,12 +136,12 @@ final class ProvisionSchool
         return ['email' => $email, 'password' => $password, 'created' => true];
     }
 
-    private function createTrialSubscription(School $school, int $trialDays): void
+    private function createTrialSubscription(School $school, int $trialDays, string $plan = 'basic'): void
     {
         Subscription::updateOrCreate(
             ['school_id' => $school->id],
             [
-                'plan' => 'trial',
+                'plan' => $plan,
                 'status' => 'trial',
                 'trial_ends_at' => now()->addDays($trialDays),
             ]

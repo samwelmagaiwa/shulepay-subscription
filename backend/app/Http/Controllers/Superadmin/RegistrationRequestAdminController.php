@@ -119,15 +119,12 @@ final class RegistrationRequestAdminController extends Controller
             return response()->json(['message' => 'Request must be approved before provisioning.'], 422);
         }
 
-        if ($registrationRequest->payment_status !== 'paid') {
-            return response()->json(['message' => 'Payment must be confirmed before provisioning.'], 422);
-        }
-
         if ($registrationRequest->school_id) {
             return response()->json(['message' => 'School already provisioned for this request.'], 409);
         }
 
         $data = $request->validate([
+            'provision_type' => 'required|in:trial,paid',
             'name' => 'required|string|max:150',
             'code' => 'required|string|max:10|alpha_num|uppercase|unique:mysql.schools,code',
             'level' => 'required|in:primary,secondary',
@@ -138,8 +135,14 @@ final class RegistrationRequestAdminController extends Controller
             'region' => 'nullable|string|max:100',
             'district' => 'nullable|string|max:100',
             'address' => 'nullable|string|max:255',
-            'trial_days' => 'integer|min:0|max:90',
+            // trial fields
+            'trial_plan' => 'required_if:provision_type,trial|nullable|in:basic,pro,enterprise',
+            'trial_days' => 'required_if:provision_type,trial|nullable|integer|min:1|max:365',
         ]);
+
+        if ($data['provision_type'] === 'paid' && $registrationRequest->payment_status !== 'paid') {
+            return response()->json(['message' => 'Payment must be confirmed before provisioning with paid type.'], 422);
+        }
 
         // Auto-generate unique slug
         $base = Str::slug($data['name']);
@@ -150,13 +153,16 @@ final class RegistrationRequestAdminController extends Controller
         }
         $data['slug'] = $slug;
 
+        $provisionType = $data['provision_type'];
         $trialDays = (int) ($data['trial_days'] ?? 14);
-        unset($data['trial_days']);
+        $trialPlan = $data['trial_plan'] ?? 'basic';
+
+        unset($data['provision_type'], $data['trial_days'], $data['trial_plan']);
 
         $school = School::create(array_merge($data, ['is_active' => true]));
 
         try {
-            $result = $action->execute($school, $trialDays);
+            $result = $action->execute($school, $trialDays, $provisionType === 'trial' ? $trialPlan : null);
         } catch (\Throwable $e) {
             $school->delete();
 
@@ -168,8 +174,10 @@ final class RegistrationRequestAdminController extends Controller
 
         AuditLogger::log('school.provisioned_from_request', $result->school, [
             'request_id' => $registrationRequest->id,
+            'provision_type' => $provisionType,
             'database' => $result->database,
             'trial_days' => $trialDays,
+            'trial_plan' => $provisionType === 'trial' ? $trialPlan : null,
         ]);
 
         // Auto-send credentials via SMS and email after provisioning
@@ -255,7 +263,6 @@ final class RegistrationRequestAdminController extends Controller
             'approx_students' => $r->approx_students,
             'preferred_plan' => $r->preferred_plan,
             'notes' => $r->notes,
-            'registration_number' => $r->registration_number,
             'status' => $r->status,
             'payment_status' => $r->payment_status ?? 'unpaid',
             'payment_method' => $r->payment_method,
