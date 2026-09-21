@@ -96,9 +96,7 @@
             The Smarter Way to<br/>
             <span class="lp-hero-gradient">Manage Your School</span>
           </h1>
-          <p class="lp-hero-sub">
-            Fees, payroll, exams, attendance, transport and more — all in one powerful platform trusted by schools across Tanzania.
-          </p>
+
           <div class="lp-hero-actions">
             <button class="lp-btn-hero" @click="openRegister()">Get Started Free →</button>
             <a href="#plans" class="lp-btn-hero-ghost">View Pricing</a>
