@@ -130,9 +130,17 @@
             <p class="lp-hero-offer-text">Full Enterprise access for the first 30 days — no payment needed.</p>
             <span class="lp-hero-offer-cta">Claim your free trial →</span>
           </div>
-          <div class="lp-hero-features">
-            <div v-for="f in featureStrip" :key="f.icon" class="lp-hero-feat">
-              <span>{{ f.icon }}</span><span>{{ f.name }}</span>
+          <!-- Animated marquee ticker -->
+          <div class="lp-marquee">
+            <div class="lp-marquee-track">
+              <!-- Set 1 -->
+              <div v-for="f in featureStrip" :key="'a-' + f.icon" class="lp-hero-feat">
+                <span>{{ f.icon }}</span><span>{{ f.name }}</span>
+              </div>
+              <!-- Set 2 (duplicate for seamless loop) -->
+              <div v-for="f in featureStrip" :key="'b-' + f.icon" class="lp-hero-feat" aria-hidden="true">
+                <span>{{ f.icon }}</span><span>{{ f.name }}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -678,20 +686,42 @@ onMounted(loadTiers)
   font-size: 13px; font-weight: 700; color: #a5b4fc;
 }
 
-/* Feature pills */
-.lp-hero-features {
-  display: flex; flex-wrap: wrap; gap: 6px;
+/* ── Marquee ticker ───────────────────────────────────── */
+.lp-marquee {
+  width: 100%;
+  overflow: hidden;
+  /* fade edges */
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
 }
+.lp-marquee-track {
+  display: flex;
+  gap: 10px;
+  width: max-content;
+  animation: marquee-scroll 22s linear infinite;
+}
+.lp-marquee:hover .lp-marquee-track { animation-play-state: paused; }
+
+@keyframes marquee-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
 .lp-hero-feat {
-  display: inline-flex; align-items: center; gap: 5px;
+  display: inline-flex; align-items: center; gap: 6px;
   background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 100px; padding: 5px 12px;
-  font-size: 12px; color: #94a3b8;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 100px; padding: 7px 14px;
+  font-size: 12.5px; color: #94a3b8;
+  white-space: nowrap; flex-shrink: 0;
   transition: border-color .2s, color .2s, background .2s;
-  white-space: nowrap;
+  cursor: default;
 }
-.lp-hero-feat:hover { border-color: rgba(99,102,241,0.5); color: #e2e8f0; background: rgba(99,102,241,0.08); }
+.lp-hero-feat:hover {
+  border-color: rgba(99,102,241,0.55);
+  color: #e2e8f0;
+  background: rgba(99,102,241,0.1);
+}
 
 /* ─── Section shared ─────────────────────────────────────── */
 .lp-section { padding: 48px 0; }
@@ -975,7 +1005,7 @@ onMounted(loadTiers)
   .lp-hero-actions { justify-content: center; }
   .lp-hero-center { justify-self: center; }
   .lp-hero-right { align-items: center; justify-self: stretch; }
-  .lp-hero-features { justify-content: center; }
+  .lp-marquee { width: 100%; }
 }
 @media (max-width: 900px) {
   .lp-plans { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; }
@@ -992,7 +1022,7 @@ onMounted(loadTiers)
   .lp-hero-actions { justify-content: center; }
   .lp-hero-center { padding: 20px 28px; justify-self: center; }
   .lp-hero-right { align-items: center; width: 100%; justify-self: center; }
-  .lp-hero-features { justify-content: center; }
+  .lp-marquee { width: 100%; }
   .lp-form-grid { grid-template-columns: 1fr; }
 }
 </style>
