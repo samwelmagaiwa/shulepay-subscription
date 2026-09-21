@@ -121,14 +121,8 @@
           </div>
         </div>
 
-        <!-- RIGHT: offer -->
-        <div class="lp-hero-right">
-          <div class="lp-hero-offer" @click="openRegister()">
-            <span class="lp-hero-offer-badge">🎁 30-DAY FREE</span>
-            <p class="lp-hero-offer-text">Full Enterprise access for the first 30 days — no payment needed.</p>
-            <span class="lp-hero-offer-cta">Claim your free trial →</span>
-          </div>
-        </div>
+        <!-- RIGHT: empty placeholder to maintain 3-col grid -->
+        <div class="lp-hero-right"></div>
 
       </div>
 
