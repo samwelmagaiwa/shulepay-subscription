@@ -104,45 +104,46 @@
         </div>
 
         <!-- CENTER: stats -->
-        <div class="lp-hero-center">
+        <div class="lp-hero-center" ref="statsEl">
           <div class="lp-stat">
-            <span class="lp-stat-num">87+</span>
+            <span class="lp-stat-num">{{ statVals[0] }}+</span>
             <span class="lp-stat-label">Schools</span>
           </div>
           <div class="lp-stat-div"></div>
           <div class="lp-stat">
-            <span class="lp-stat-num">30</span>
+            <span class="lp-stat-num">{{ statVals[1] }}</span>
             <span class="lp-stat-label">Day Free Trial</span>
           </div>
           <div class="lp-stat-div"></div>
           <div class="lp-stat">
-            <span class="lp-stat-num">3</span>
+            <span class="lp-stat-num">{{ statVals[2] }}</span>
             <span class="lp-stat-label">Plans</span>
           </div>
         </div>
 
-        <!-- RIGHT: offer + feature pills -->
+        <!-- RIGHT: offer -->
         <div class="lp-hero-right">
           <div class="lp-hero-offer" @click="openRegister()">
             <span class="lp-hero-offer-badge">🎁 30-DAY FREE</span>
             <p class="lp-hero-offer-text">Full Enterprise access for the first 30 days — no payment needed.</p>
             <span class="lp-hero-offer-cta">Claim your free trial →</span>
           </div>
-          <!-- Animated marquee ticker -->
-          <div class="lp-marquee">
-            <div class="lp-marquee-track">
-              <!-- Set 1 -->
-              <div v-for="f in featureStrip" :key="'a-' + f.icon" class="lp-hero-feat">
-                <span>{{ f.icon }}</span><span>{{ f.name }}</span>
-              </div>
-              <!-- Set 2 (duplicate for seamless loop) -->
-              <div v-for="f in featureStrip" :key="'b-' + f.icon" class="lp-hero-feat" aria-hidden="true">
-                <span>{{ f.icon }}</span><span>{{ f.name }}</span>
-              </div>
-            </div>
-          </div>
         </div>
 
+      </div>
+
+      <!-- Full-width animated marquee ticker -->
+      <div class="lp-marquee lp-marquee--full">
+        <div class="lp-marquee-track">
+          <!-- Set 1 -->
+          <div v-for="f in featureStrip" :key="'a-' + f.icon" class="lp-hero-feat">
+            <span>{{ f.icon }}</span><span>{{ f.name }}</span>
+          </div>
+          <!-- Set 2 (duplicate for seamless loop) -->
+          <div v-for="f in featureStrip" :key="'b-' + f.icon" class="lp-hero-feat" aria-hidden="true">
+            <span>{{ f.icon }}</span><span>{{ f.name }}</span>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -151,7 +152,7 @@
       <div class="lp-wrap">
         <div class="lp-section-head">
           <div class="lp-section-tag">PRICING</div>
-          <h2 class="lp-section-title">{{ t('landing.pricingTitle') }}</h2>
+          <h2 class="lp-section-title">🎁 30-DAY FREE</h2>
           <p class="lp-section-sub">{{ t('landing.pricingSubtitle') }}</p>
         </div>
 
@@ -338,7 +339,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 
@@ -473,7 +474,41 @@ async function submitRegister() {
   }
 }
 
-onMounted(loadTiers)
+// ── Stat count-up ────────────────────────────────────────
+const statsEl   = ref(null)
+const statTargets = [87, 30, 3]
+const statVals  = ref([0, 0, 0])
+let countObserver = null
+
+function runCountUp() {
+  const duration = 1600
+  const fps = 60
+  const steps = Math.round(duration / (1000 / fps))
+  let frame = 0
+  const interval = setInterval(() => {
+    frame++
+    const progress = frame / steps
+    const ease = 1 - Math.pow(1 - progress, 3)
+    statVals.value = statTargets.map(t => Math.round(t * ease))
+    if (frame >= steps) {
+      statVals.value = [...statTargets]
+      clearInterval(interval)
+    }
+  }, 1000 / fps)
+}
+
+onMounted(() => {
+  loadTiers()
+  countObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(e => { if (e.isIntersecting) runCountUp() })
+    },
+    { threshold: 0.5 }
+  )
+  if (statsEl.value) countObserver.observe(statsEl.value)
+})
+
+onUnmounted(() => { countObserver?.disconnect() })
 </script>
 
 <style scoped>
@@ -689,9 +724,14 @@ onMounted(loadTiers)
 .lp-marquee {
   width: 100%;
   overflow: hidden;
-  /* fade edges */
   -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
   mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+.lp-marquee--full {
+  position: relative; z-index: 2;
+  width: 100%;
+  margin-top: 28px;
+  padding: 0;
 }
 .lp-marquee-track {
   display: flex;
