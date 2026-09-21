@@ -9,7 +9,7 @@
           <span class="lp-brand-name">ShulepayPlus</span>
         </div>
         <div class="lp-nav-links">
-          <a href="#plans" class="lp-nav-link">{{ t('landing.pricingTitle') }}</a>
+          <a href="#plans" class="lp-nav-link">Pricing</a>
           <a href="#offer" class="lp-nav-link">30-Day Offer</a>
           <router-link to="/login" class="lp-btn-ghost">{{ t('landing.login') }}</router-link>
           <button class="lp-btn-cta" @click="openRegister()">{{ t('landing.register') }}</button>
@@ -589,7 +589,7 @@ onUnmounted(() => {
 /* ─── Hero ───────────────────────────────────────────────── */
 .lp-hero {
   position: relative; overflow: hidden;
-  padding: 80px 0 60px; /* 64px nav height + 16px top spacing */
+  padding: 80px 0 24px; /* 64px nav height + 16px top spacing */
   background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,102,241,0.15) 0%, transparent 70%);
 }
 .lp-hero-glow {
@@ -614,7 +614,7 @@ onUnmounted(() => {
   grid-template-columns: minmax(260px,1fr) auto minmax(260px,1fr);
   gap: 40px;
   align-items: flex-start;
-  min-height: 360px;
+  min-height: auto;
   width: 100%;
   padding: 0 56px;
   box-sizing: border-box;
@@ -738,7 +738,7 @@ onUnmounted(() => {
 .lp-marquee--full {
   position: relative; z-index: 2;
   width: 100%;
-  margin-top: 28px;
+  margin-top: 16px;
   padding: 0;
 }
 .lp-marquee-track {
