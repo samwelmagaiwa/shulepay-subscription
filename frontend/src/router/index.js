@@ -254,7 +254,7 @@ const routes = [
       { path: 'stationary/manage', name: 'StationaryManage', component: () => import('@/views/stationary/StationaryManageView.vue'), meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin'] } },
     ],
   },
-  { path: '/:pathMatch(.*)*', redirect: '/dashibodi' },
+  { path: '/:pathMatch(.*)*', redirect: '/landing' },
 ]
 
 const router = createRouter({
@@ -263,11 +263,15 @@ const router = createRouter({
 })
 
 router.beforeEach((to, _from, next) => {
-  if (!to.meta.requiresAuth) return next()
-
   const token = localStorage.getItem('shulepay_token')
   const valid = !!token && token !== 'undefined' && token !== 'null'
-  if (!valid) return next('/login')
+
+  // Redirect authenticated users away from the landing page
+  if (to.name === 'Landing' && valid) return next('/dashibodi')
+
+  if (!to.meta.requiresAuth) return next()
+
+  if (!valid) return next('/landing')
 
   // Force password change before accessing any page
   try {
