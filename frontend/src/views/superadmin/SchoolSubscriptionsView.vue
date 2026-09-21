@@ -872,8 +872,8 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .btn-tier-cancel { padding: 0.25rem 0.6rem; border: 1px solid #d1d5db; background: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #374151; }
 .tier-input { padding: 0.35rem 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.82rem; width: 100%; outline: none; box-sizing: border-box; min-width: 0; }
 .tier-input:focus { border-color: #007f3e; }
-.tier-input--sm { width: 45%; }
-.range-inputs { display: flex; align-items: center; gap: 0.25rem; }
+.tier-input--sm { width: 0; flex: 1; min-width: 0; }
+.range-inputs { display: flex; align-items: center; gap: 0.25rem; width: 100%; }
 .tier-edit-row td { vertical-align: middle; }
 
 .add-tier-section { border-top: 1px solid #f3f4f6; padding-top: 1rem; }
