@@ -39,11 +39,13 @@ final class ProvisionSchool
 
         $dbName = $this->buildDatabaseName($school->slug);
 
+        // DDL (CREATE DATABASE) causes an implicit commit in MySQL and cannot
+        // be wrapped in a transaction — run it before opening the transaction.
+        $this->createDatabase($dbName);
+
         $ownerCredentials = null;
 
         DB::transaction(function () use ($school, $dbName, $trialDays, $trialPlan, &$ownerCredentials) {
-            $this->createDatabase($dbName);
-
             $school->update([
                 'database' => $dbName,
                 'is_provisioned' => true,
