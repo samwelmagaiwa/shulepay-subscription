@@ -615,28 +615,27 @@ function tierRange(tier) {
                     <td><span class="currency-badge">{{ tier.currency }}</span></td>
                     <td class="tier-label-cell">{{ tier.label ?? '—' }}</td>
                     <td class="tier-actions">
-                      <button class="btn-tier-view" @click="viewingTier = viewingTier?.id === tier.id ? null : tier" :title="viewingTier?.id === tier.id ? 'Hide' : 'View details'">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                      </button>
-                      <button class="btn-tier-edit" @click="startEditTier(tier)" title="Edit">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                        {{ t('subscriptions.pricing.edit') }}
-                      </button>
-                      <button class="btn-tier-del" @click="deactivateTier(tier)" title="Delete">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-                        {{ t('subscriptions.pricing.delete') }}
-                      </button>
-                    </td>
-                  </tr>
-                  <!-- View detail row -->
-                  <tr v-if="viewingTier?.id === tier.id && editingTier?.id !== tier.id" class="tier-detail-row">
-                    <td colspan="5">
-                      <div class="tier-detail-card">
-                        <div class="tier-detail-item"><span>Students Range</span><strong>{{ tierRange(tier) }}</strong></div>
-                        <div class="tier-detail-item"><span>Price / Student / Month</span><strong>{{ tier.currency }} {{ tier.price_per_student.toLocaleString('en-TZ', { minimumFractionDigits: 2 }) }}</strong></div>
-                        <div class="tier-detail-item"><span>Currency</span><strong>{{ tier.currency }}</strong></div>
-                        <div class="tier-detail-item"><span>Label</span><strong>{{ tier.label ?? '—' }}</strong></div>
-                        <div class="tier-detail-item"><span>Status</span><strong style="color:#16a34a">Active</strong></div>
+                      <div class="tier-action-wrap">
+                        <button class="btn-tier-view" @click="viewingTier = viewingTier?.id === tier.id ? null : tier">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                        <div v-if="viewingTier?.id === tier.id" class="tier-action-dropdown">
+                          <div class="tier-action-info">
+                            <div><span>Range</span><strong>{{ tierRange(tier) }}</strong></div>
+                            <div><span>Price</span><strong>{{ tier.currency }} {{ tier.price_per_student.toLocaleString('en-TZ', { minimumFractionDigits: 2 }) }}</strong></div>
+                            <div><span>Label</span><strong>{{ tier.label ?? '—' }}</strong></div>
+                          </div>
+                          <div class="tier-action-btns">
+                            <button class="btn-tier-edit" @click="startEditTier(tier); viewingTier = null">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                              Edit
+                            </button>
+                            <button class="btn-tier-del" @click="deactivateTier(tier); viewingTier = null">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                              Delete
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -853,20 +852,23 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .tier-label-cell { color: #6b7280; font-size: 0.8rem; }
 .currency-badge { background: #f3f4f6; color: #374151; font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
 .tier-actions { display: flex; gap: 0.4rem; align-items: center; }
-.btn-tier-view { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.25rem 0.55rem; border: 1px solid #93c5fd; background: #eff6ff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #1d4ed8; }
+.tier-action-wrap { position: relative; display: inline-block; }
+.btn-tier-view { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border: 1px solid #93c5fd; background: #eff6ff; border-radius: 6px; cursor: pointer; color: #1d4ed8; padding:0; }
 .btn-tier-view:hover { background: #dbeafe; }
-.btn-tier-edit { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.25rem 0.6rem; border: 1px solid #d1d5db; background: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #374151; }
+.tier-action-dropdown { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); min-width: 200px; padding: 12px; }
+.tier-action-dropdown::before { content:''; position:absolute; top:-6px; right:10px; width:10px; height:10px; background:#fff; border-left:1px solid #e5e7eb; border-top:1px solid #e5e7eb; transform:rotate(45deg); }
+.tier-action-info { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #f3f4f6; }
+.tier-action-info div { display: flex; justify-content: space-between; align-items: center; }
+.tier-action-info span { font-size: 0.72rem; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.tier-action-info strong { font-size: 0.8rem; color: #111827; }
+.tier-action-btns { display: flex; gap: 0.5rem; }
+.btn-tier-edit { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.35rem 0.75rem; border: 1px solid #d1d5db; background: #fff; border-radius: 6px; font-size: 0.78rem; cursor: pointer; color: #374151; flex:1; justify-content:center; }
 .btn-tier-edit:hover { background: #f3f4f6; }
-.btn-tier-del { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.25rem 0.6rem; border: 1px solid #fca5a5; background: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #dc2626; }
+.btn-tier-del { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.35rem 0.75rem; border: 1px solid #fca5a5; background: #fff; border-radius: 6px; font-size: 0.78rem; cursor: pointer; color: #dc2626; flex:1; justify-content:center; }
 .btn-tier-del:hover { background: #fee2e2; }
 .btn-tier-save { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.25rem 0.75rem; border: none; background: #007f3e; color: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; font-weight: 600; }
 .btn-tier-save:disabled { opacity: 0.6; }
 .btn-tier-cancel { padding: 0.25rem 0.6rem; border: 1px solid #d1d5db; background: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #374151; }
-.tier-detail-row td { padding: 0; background: #f8faff; border-bottom: 1px solid #e5e7eb; }
-.tier-detail-card { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 0.75rem 1rem; }
-.tier-detail-item { display: flex; flex-direction: column; gap: 2px; min-width: 110px; }
-.tier-detail-item span { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; }
-.tier-detail-item strong { font-size: 0.85rem; color: #111827; }
 .tier-input { padding: 0.35rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.85rem; width: 100%; outline: none; box-sizing: border-box; }
 .tier-input:focus { border-color: #007f3e; }
 .tier-input--sm { width: 80px; }
