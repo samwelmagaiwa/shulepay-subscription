@@ -16,6 +16,67 @@ use Illuminate\Support\Facades\DB;
 final class SubscriptionController extends Controller
 {
     /**
+     * GET /superadmin/schools/{school}/history
+     * Full client profile: school info, current subscription, and billing history.
+     */
+    public function history(School $school): JsonResponse
+    {
+        $sub = $school->subscription;
+
+        $payments = SubscriptionPayment::where('school_id', $school->id)
+            ->with('activatedBy:id,name')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn (SubscriptionPayment $p) => [
+                'id' => $p->id,
+                'plan' => $p->plan,
+                'months' => $p->months,
+                'amount_cents' => $p->amount_cents,
+                'currency' => $p->currency,
+                'payment_reference' => $p->payment_reference,
+                'period_starts_at' => $p->period_starts_at?->toDateString(),
+                'period_ends_at' => $p->period_ends_at?->toDateString(),
+                'resulting_status' => $p->resulting_status,
+                'activated_by' => $p->activatedBy?->name,
+                'created_at' => $p->created_at->toDateTimeString(),
+            ]);
+
+        return response()->json([
+            'data' => [
+                'school' => [
+                    'id' => $school->id,
+                    'name' => $school->name,
+                    'slug' => $school->slug,
+                    'level' => $school->level,
+                    'code' => $school->code,
+                    'registration_number' => $school->registration_number,
+                    'region' => $school->region,
+                    'district' => $school->district,
+                    'phone' => $school->phone,
+                    'email' => $school->email,
+                    'is_provisioned' => $school->is_provisioned,
+                    'is_active' => $school->is_active,
+                    'provisioned_at' => $school->created_at->toDateTimeString(),
+                ],
+                'subscription' => $sub ? [
+                    'id' => $sub->id,
+                    'plan' => $sub->plan,
+                    'status' => $sub->status,
+                    'is_active' => $sub->isActive(),
+                    'days_left' => $sub->daysLeft(),
+                    'trial_ends_at' => $sub->trial_ends_at?->toDateTimeString(),
+                    'starts_at' => $sub->starts_at?->toDateTimeString(),
+                    'expires_at' => $sub->expires_at?->toDateTimeString(),
+                    'grace_ends_at' => $sub->grace_ends_at?->toDateTimeString(),
+                    'currency' => $sub->currency,
+                    'amount_cents' => $sub->amount_cents,
+                ] : null,
+                'payments' => $payments,
+            ],
+        ]);
+    }
+
+    /**
      * GET /superadmin/subscriptions
      * All schools with their current subscription record.
      */

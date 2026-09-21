@@ -78,7 +78,12 @@
                   </CButton>
                   <span v-if="req.payment_status === 'paid'" class="text-success small">✓ Payment received</span>
                 </div>
-                <div v-else-if="req.school" class="text-success small fw-semibold">✓ {{ req.school.name }}</div>
+                <div v-else-if="req.school" class="d-flex flex-column gap-1">
+                  <span class="text-success small fw-semibold">✓ {{ req.school.name }}</span>
+                  <CButton size="sm" color="light" variant="outline" @click="router.push({ name: 'SchoolHistory', params: { id: req.school.id } })">
+                    📋 View History
+                  </CButton>
+                </div>
                 <span v-else class="text-secondary small">–</span>
               </CTableDataCell>
             </CTableRow>
@@ -111,8 +116,11 @@
               <CCol :sm="12"><strong>{{ t('regRequests.fieldReviewNotes') }}:</strong> {{ detailReq.review_notes || '–' }}</CCol>
             </template>
             <CCol v-if="detailReq.school" :sm="12">
-              <CAlert color="success" class="mb-0 py-2">
-                ✓ {{ t('regRequests.provisionedAs') }}: <strong>{{ detailReq.school.name }}</strong>
+              <CAlert color="success" class="mb-0 py-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <span>✓ {{ t('regRequests.provisionedAs') }}: <strong>{{ detailReq.school.name }}</strong></span>
+                <CButton size="sm" color="success" variant="outline" @click="router.push({ name: 'SchoolHistory', params: { id: detailReq.school.id } })">
+                  📋 View Client History
+                </CButton>
               </CAlert>
             </CCol>
           </CRow>
@@ -341,9 +349,11 @@
 <script setup>
 import { ref, computed, onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import api from '@/services/api'
 
 const { t } = useI18n()
+const router = useRouter()
 
 const requests = ref([])
 const loading = ref(false)

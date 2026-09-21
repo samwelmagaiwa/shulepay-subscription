@@ -1,9 +1,11 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import api from '@/services/api'
 
 const { t } = useI18n()
+const router = useRouter()
 
 // ── Schools list ─────────────────────────────────────────────────────────────
 const schools = ref([])
@@ -429,6 +431,10 @@ function tierRange(tier) {
             <button v-if="resolveStatus(school) === 'suspended'" class="menu-item menu-item--unsuspend" @click.stop="openUnsuspend(school); closeMenu()">
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5,3 15,10 5,17"/></svg>
               {{ t('subscriptions.actions.unsuspend') }}
+            </button>
+            <button class="menu-item" @click.stop="router.push({ name: 'SchoolHistory', params: { id: school.id } }); closeMenu()">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>
+              View History
             </button>
           </template>
         </template>

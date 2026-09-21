@@ -433,6 +433,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('schools/{school}/subscription/unsuspend', [SubscriptionController::class, 'unsuspend']);
         Route::post('schools/{school}/subscription/cancel', [SubscriptionController::class, 'cancel']);
         Route::get('schools/{school}/subscription/payments', [SubscriptionController::class, 'payments']);
+        Route::get('schools/{school}/history', [SubscriptionController::class, 'history']);
         Route::post('schools/{school}/subscription/calculate', [PricingTierController::class, 'calculate']);
         Route::put('pricing-plans/{plan}', [PricingTierController::class, 'setPlan']);
         Route::apiResource('pricing-tiers', PricingTierController::class)->except(['show']);

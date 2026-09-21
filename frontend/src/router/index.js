@@ -205,6 +205,12 @@ const routes = [
         meta: { requiresAuth: true, roles: ['superadmin'] },
       },
       {
+        path: 'superadmin/schools/:id/history',
+        name: 'SchoolHistory',
+        component: () => import('@/views/superadmin/SchoolHistoryView.vue'),
+        meta: { requiresAuth: true, roles: ['superadmin'] },
+      },
+      {
         path: 'admin/academic-years',
         name: 'AcademicYears',
         component: () => import('@/views/admin/AcademicYearsView.vue'),
