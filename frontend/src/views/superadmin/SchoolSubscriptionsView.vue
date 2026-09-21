@@ -141,7 +141,7 @@ async function openPricingModal() {
     const res = await api.get('/superadmin/pricing-tiers')
     pricingTiers.value = res.data.data
   } catch {
-    tierError.value = 'Imeshindwa kupakia bei.'
+    tierError.value = t('subscriptions.pricing.loadErr')
   } finally {
     loadingTiers.value = false
   }
@@ -180,20 +180,20 @@ async function saveEditTier() {
     const res = await api.get('/superadmin/pricing-tiers')
     pricingTiers.value = res.data.data
   } catch (e) {
-    tierError.value = e.response?.data?.message || 'Imeshindwa kuhifadhi.'
+    tierError.value = e.response?.data?.message || t('subscriptions.pricing.saveErr')
   } finally {
     savingTier.value = false
   }
 }
 
 async function deactivateTier(tier) {
-  if (!confirm(`Futa bei: "${tier.label}"?`)) return
+  if (!confirm(t('subscriptions.pricing.deleteConfirm', { label: tier.label ?? tier.id }))) return
   try {
     await api.delete(`/superadmin/pricing-tiers/${tier.id}`)
     const res = await api.get('/superadmin/pricing-tiers')
     pricingTiers.value = res.data.data
   } catch {
-    tierError.value = 'Imeshindwa kufuta.'
+    tierError.value = t('subscriptions.pricing.deleteErr')
   }
 }
 
@@ -212,7 +212,7 @@ async function addNewTier() {
     const res = await api.get('/superadmin/pricing-tiers')
     pricingTiers.value = res.data.data
   } catch (e) {
-    tierError.value = e.response?.data?.message || 'Imeshindwa kuongeza.'
+    tierError.value = e.response?.data?.message || t('subscriptions.pricing.addErr')
   } finally {
     addingTier.value = false
   }
@@ -286,8 +286,8 @@ const activateSummary = computed(() => {
 
 async function confirmActivate() {
   activateError.value = ''
-  if (!activateForm.value.reference.trim()) { activateError.value = 'Weka nambari ya malipo (reference).'; return }
-  if (!activateForm.value.amount || parseFloat(activateForm.value.amount) <= 0) { activateError.value = 'Weka kiasi cha malipo.'; return }
+  if (!activateForm.value.reference.trim()) { activateError.value = t('subscriptions.activate.referenceRequired'); return }
+  if (!activateForm.value.amount || parseFloat(activateForm.value.amount) <= 0) { activateError.value = t('subscriptions.activate.amountRequired'); return }
   activating.value = true
   try {
     await api.post(`/superadmin/schools/${activateTarget.value.id}/subscription/activate`, {
@@ -299,7 +299,7 @@ async function confirmActivate() {
     closeActivate()
     await load()
   } catch (e) {
-    activateError.value = e.response?.data?.message || 'Imeshindwa. Jaribu tena.'
+    activateError.value = e.response?.data?.message || t('subscriptions.loadErr')
   } finally {
     activating.value = false
   }
@@ -361,7 +361,7 @@ function tierRange(tier) {
       </div>
       <button class="btn-pricing" @click="openPricingModal">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M10 2a8 8 0 1 0 0 16A8 8 0 0 0 10 2zm0 4v4l3 2"/></svg>
-        Usimamizi wa Bei
+        {{ t('subscriptions.pricing.btnLabel') }}
       </button>
       <button class="btn-refresh" @click="load" :disabled="loading">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
@@ -495,7 +495,7 @@ function tierRange(tier) {
 
           <!-- Pricing breakdown card -->
           <div v-if="calculatingPrice" class="price-calc-box price-calc-box--loading">
-            <span class="spinner spinner--sm"/> Inahesabu bei…
+            <span class="spinner spinner--sm"/> {{ t('subscriptions.pricing.calcLoading') }}
           </div>
           <div v-else-if="calculatedPrice?.breakdown" class="price-calc-box">
             <div class="price-calc-tier">
@@ -506,7 +506,7 @@ function tierRange(tier) {
           </div>
           <div v-else-if="!calculatingPrice && activateStudentCount !== null" class="price-calc-box price-calc-box--warn">
             <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14" class="warn-icon"><path d="M10 2a8 8 0 1 0 0 16A8 8 0 0 0 10 2zm0 4v5m0 2v1"/></svg>
-            Hakuna bei iliyowekwa kwa plan hii. Weka kiasi mwenyewe.
+            {{ t('subscriptions.pricing.noTier') }}
           </div>
 
           <div class="form-group">
@@ -537,10 +537,10 @@ function tierRange(tier) {
       <div v-if="showPricing" class="sp-modal-overlay" @click.self="closePricingModal">
         <div class="sp-modal sp-modal--lg">
           <div class="sp-modal-header">
-            <h3>Usimamizi wa Bei za Subscription</h3>
+            <h3>{{ t('subscriptions.pricing.modalTitle') }}</h3>
             <button class="sp-modal-close" @click="closePricingModal">✕</button>
           </div>
-          <p class="pricing-subtitle">Bei huhesabiwa: <strong>wanafunzi × bei/mwanafunzi × miezi</strong></p>
+          <p class="pricing-subtitle">{{ t('subscriptions.pricing.formula') }}</p>
 
           <!-- Plan tabs -->
           <div class="plan-tabs">
@@ -550,43 +550,43 @@ function tierRange(tier) {
               :style="activePricingPlan === plan ? { '--tc': planColor(plan) } : {}"
               @click="activePricingPlan = plan"
             >
-              {{ plan.charAt(0).toUpperCase() + plan.slice(1) }}
+              {{ t(`subscriptions.pricing.plans.${plan}`) }}
             </button>
           </div>
 
-          <div v-if="loadingTiers" class="pricing-loading"><span class="spinner"/> Inapakia…</div>
+          <div v-if="loadingTiers" class="pricing-loading"><span class="spinner"/> {{ t('subscriptions.pricing.calcLoading') }}</div>
           <div v-else>
             <!-- Tier table -->
             <table class="tier-table">
               <thead>
                 <tr>
-                  <th>Wanafunzi</th>
-                  <th>Bei / Mwanafunzi / Mwezi</th>
-                  <th>Sarafu</th>
-                  <th>Lebo</th>
+                  <th>{{ t('subscriptions.pricing.columns.students') }}</th>
+                  <th>{{ t('subscriptions.pricing.columns.price') }}</th>
+                  <th>{{ t('subscriptions.pricing.columns.currency') }}</th>
+                  <th>{{ t('subscriptions.pricing.columns.label') }}</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="currentPlanTiers.length === 0">
-                  <td colspan="5" class="empty-row">Hakuna bei zilizowekwa.</td>
+                  <td colspan="5" class="empty-row">{{ t('subscriptions.pricing.empty') }}</td>
                 </tr>
                 <template v-for="tier in currentPlanTiers" :key="tier.id">
                   <!-- Edit row -->
                   <tr v-if="editingTier?.id === tier.id" class="tier-edit-row">
                     <td>
                       <div class="range-inputs">
-                        <input v-model="editingTier.min_students" type="number" min="0" class="tier-input tier-input--sm" placeholder="Min" />
+                        <input v-model="editingTier.min_students" type="number" min="0" class="tier-input tier-input--sm" :placeholder="t('subscriptions.pricing.fields.min')" />
                         <span>–</span>
-                        <input v-model="editingTier.max_students" type="number" min="1" class="tier-input tier-input--sm" placeholder="Max (blank=∞)" />
+                        <input v-model="editingTier.max_students" type="number" min="1" class="tier-input tier-input--sm" :placeholder="t('subscriptions.pricing.fields.max')" />
                       </div>
                     </td>
                     <td><input v-model="editingTier.price_per_student" type="number" min="0" step="0.01" class="tier-input" /></td>
                     <td><span class="currency-badge">{{ editingTier.currency }}</span></td>
-                    <td><input v-model="editingTier.label" type="text" class="tier-input" placeholder="Lebo" /></td>
+                    <td><input v-model="editingTier.label" type="text" class="tier-input" :placeholder="t('subscriptions.pricing.columns.label')" /></td>
                     <td class="tier-actions">
-                      <button class="btn-tier-save" @click="saveEditTier" :disabled="savingTier">{{ savingTier ? '…' : 'Hifadhi' }}</button>
-                      <button class="btn-tier-cancel" @click="cancelEditTier">Ghairi</button>
+                      <button class="btn-tier-save" @click="saveEditTier" :disabled="savingTier">{{ savingTier ? t('subscriptions.pricing.saving') : t('subscriptions.pricing.save') }}</button>
+                      <button class="btn-tier-cancel" @click="cancelEditTier">{{ t('subscriptions.pricing.cancel') }}</button>
                     </td>
                   </tr>
                   <!-- Display row -->
@@ -596,8 +596,8 @@ function tierRange(tier) {
                     <td><span class="currency-badge">{{ tier.currency }}</span></td>
                     <td class="tier-label-cell">{{ tier.label ?? '—' }}</td>
                     <td class="tier-actions">
-                      <button class="btn-tier-edit" @click="startEditTier(tier)">Hariri</button>
-                      <button class="btn-tier-del" @click="deactivateTier(tier)">Futa</button>
+                      <button class="btn-tier-edit" @click="startEditTier(tier)">{{ t('subscriptions.pricing.edit') }}</button>
+                      <button class="btn-tier-del" @click="deactivateTier(tier)">{{ t('subscriptions.pricing.delete') }}</button>
                     </td>
                   </tr>
                 </template>
@@ -606,26 +606,26 @@ function tierRange(tier) {
 
             <!-- Add new tier -->
             <div class="add-tier-section">
-              <h4>Ongeza Daraja Jipya ({{ activePricingPlan.charAt(0).toUpperCase() + activePricingPlan.slice(1) }})</h4>
+              <h4>{{ t('subscriptions.pricing.addSection', { plan: t(`subscriptions.pricing.plans.${activePricingPlan}`) }) }}</h4>
               <div class="add-tier-form">
                 <div class="form-group form-group--inline">
-                  <label>Min</label>
+                  <label>{{ t('subscriptions.pricing.fields.min') }}</label>
                   <input v-model="newTierForm.min_students" type="number" min="0" class="tier-input" placeholder="0" />
                 </div>
                 <div class="form-group form-group--inline">
-                  <label>Max (blank=∞)</label>
+                  <label>{{ t('subscriptions.pricing.fields.max') }}</label>
                   <input v-model="newTierForm.max_students" type="number" min="1" class="tier-input" placeholder="499" />
                 </div>
                 <div class="form-group form-group--inline">
-                  <label>Bei / Mwanafunzi</label>
+                  <label>{{ t('subscriptions.pricing.fields.price') }}</label>
                   <input v-model="newTierForm.price_per_student_cents" type="number" min="0" step="0.01" class="tier-input" placeholder="200.00" />
                 </div>
                 <div class="form-group form-group--inline">
-                  <label>Lebo (hiari)</label>
+                  <label>{{ t('subscriptions.pricing.fields.label') }}</label>
                   <input v-model="newTierForm.label" type="text" class="tier-input" placeholder="Basic 1–499" />
                 </div>
                 <button class="btn-add-tier" @click="addNewTier" :disabled="addingTier">
-                  {{ addingTier ? '…' : '+ Ongeza' }}
+                  {{ addingTier ? t('subscriptions.pricing.adding') : t('subscriptions.pricing.addBtn') }}
                 </button>
               </div>
             </div>
@@ -634,7 +634,7 @@ function tierRange(tier) {
           <p v-if="tierError" class="error-msg">{{ tierError }}</p>
 
           <div class="sp-modal-actions">
-            <button class="btn-confirm" @click="closePricingModal">Imefanyika</button>
+            <button class="btn-confirm" @click="closePricingModal">{{ t('subscriptions.pricing.done') }}</button>
           </div>
         </div>
       </div>
