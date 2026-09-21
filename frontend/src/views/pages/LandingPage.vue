@@ -418,7 +418,7 @@ const form = reactive({
   approx_students: '', preferred_plan: '', notes: '',
 })
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
+const baseUrl = '/api'
 
 function lowestTier(planKey) {
   const tiers = tiersByPlan.value[planKey]
