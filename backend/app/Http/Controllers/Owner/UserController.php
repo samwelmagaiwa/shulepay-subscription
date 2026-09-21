@@ -131,7 +131,7 @@ class UserController extends Controller
         $activeSchool = app()->bound('active_school') ? app('active_school') : null;
         $this->validateRoleForSchool($data['role'], $activeSchool?->id);
 
-        $tempPassword = 'SCHOOL';
+        $tempPassword = 'SHULEPAY';
 
         $user = User::create([
             'name' => $data['name'],

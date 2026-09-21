@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\ExamController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Inventory\InventoryController;
@@ -80,6 +81,11 @@ Route::get('/auth/me', [AuthController::class, 'me'])->middleware('auth:sanctum'
 // 2FA — public because user is not yet authenticated when calling these
 Route::post('2fa/request', [TwoFactorController::class, 'request'])->middleware('throttle:10,1');
 Route::post('2fa/verify', [TwoFactorController::class, 'verify'])->middleware('throttle:5,15');
+
+// Forgot password via SMS OTP
+Route::post('auth/forgot-password', [ForgotPasswordController::class, 'sendOtp'])->middleware('throttle:5,15');
+Route::post('auth/verify-otp', [ForgotPasswordController::class, 'verifyOtp'])->middleware('throttle:5,15');
+Route::post('auth/reset-password', [ForgotPasswordController::class, 'resetPassword'])->middleware('throttle:5,15');
 
 Route::middleware('auth:sanctum')->group(function () {
 

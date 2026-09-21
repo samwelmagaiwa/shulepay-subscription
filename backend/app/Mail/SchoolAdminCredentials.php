@@ -22,7 +22,7 @@ class SchoolAdminCredentials extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "ShulePay – Your Admin Account for {$this->schoolName} Has Been Created",
+            subject: 'ShulePay – Your Admin Account is Ready',
         );
     }
 
