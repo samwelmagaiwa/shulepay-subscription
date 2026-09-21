@@ -100,20 +100,35 @@
           <button class="lp-btn-hero" @click="openRegister()">Get Started Free →</button>
           <a href="#plans" class="lp-btn-hero-ghost">View Pricing</a>
         </div>
-        <!-- Stats bar -->
-        <div class="lp-hero-stats">
-          <div class="lp-stat"><span class="lp-stat-num">87+</span><span class="lp-stat-label">Schools</span></div>
-          <div class="lp-stat-div"></div>
-          <div class="lp-stat"><span class="lp-stat-num">30</span><span class="lp-stat-label">Day Free Trial</span></div>
-          <div class="lp-stat-div"></div>
-          <div class="lp-stat"><span class="lp-stat-num">3</span><span class="lp-stat-label">Plans</span></div>
-        </div>
+        <!-- Stats + Offer row -->
+        <div class="lp-hero-bottom">
+          <!-- Stats block -->
+          <div class="lp-hero-stats">
+            <div class="lp-stat">
+              <span class="lp-stat-num">87+</span>
+              <span class="lp-stat-label">Schools</span>
+            </div>
+            <div class="lp-stat-div"></div>
+            <div class="lp-stat">
+              <span class="lp-stat-num">30</span>
+              <span class="lp-stat-label">Day Free Trial</span>
+            </div>
+            <div class="lp-stat-div"></div>
+            <div class="lp-stat">
+              <span class="lp-stat-num">3</span>
+              <span class="lp-stat-label">Plans</span>
+            </div>
+          </div>
 
-        <!-- 30-day offer ribbon -->
-        <div class="lp-hero-offer" @click="openRegister()">
-          <span class="lp-hero-offer-badge">🎁 30-DAY FREE</span>
-          <span class="lp-hero-offer-text">Every new school gets full Enterprise access for the first 30 days — no payment needed.</span>
-          <span class="lp-hero-offer-cta">Claim →</span>
+          <!-- Vertical divider -->
+          <div class="lp-bottom-sep"></div>
+
+          <!-- 30-day offer ribbon -->
+          <div class="lp-hero-offer" @click="openRegister()">
+            <span class="lp-hero-offer-badge">🎁 30-DAY FREE</span>
+            <span class="lp-hero-offer-text">Full Enterprise access for the first 30 days — no payment needed.</span>
+            <span class="lp-hero-offer-cta">Claim →</span>
+          </div>
         </div>
 
         <!-- Feature pills -->
@@ -544,7 +559,11 @@ onMounted(loadTiers)
   width: 300px; height: 300px; bottom: -80px; left: 40%;
   background: rgba(168,85,247,0.12);
 }
-.lp-hero-inner { position: relative; z-index: 2; text-align: center; }
+.lp-hero-inner {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+}
 .lp-hero-badge {
   display: inline-block; padding: 5px 14px; border-radius: 100px;
   border: 1px solid rgba(99,102,241,0.4);
@@ -596,39 +615,65 @@ onMounted(loadTiers)
 .lp-stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
 .lp-stat-div { width: 1px; height: 36px; background: rgba(255,255,255,0.08); }
 
-/* 30-day offer ribbon inside hero */
-.lp-hero-offer {
-  margin-top: 20px;
-  display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
-  background: rgba(99,102,241,0.12);
-  border: 1px solid rgba(99,102,241,0.3);
-  border-radius: 100px; padding: 10px 20px;
-  cursor: pointer; transition: background .2s;
-  max-width: 680px;
+/* Stats + Offer combined row */
+.lp-hero-bottom {
+  margin-top: 24px;
+  display: flex; align-items: center;
+  width: 100%; max-width: 820px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 18px; overflow: hidden;
 }
-.lp-hero-offer:hover { background: rgba(99,102,241,0.2); }
+
+/* Stats block (left portion) */
+.lp-hero-stats {
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  padding: 18px 28px; flex-shrink: 0;
+}
+
+/* Vertical separator between stats and offer */
+.lp-bottom-sep {
+  width: 1px; align-self: stretch;
+  background: rgba(255,255,255,0.08); flex-shrink: 0;
+}
+
+/* Offer section (right portion) */
+.lp-hero-offer {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 14px 20px;
+  cursor: pointer; transition: background .2s;
+}
+.lp-hero-offer:hover { background: rgba(99,102,241,0.1); }
 .lp-hero-offer-badge {
   background: linear-gradient(135deg,#6366f1,#a855f7);
   color: #fff; font-size: 11px; font-weight: 800;
-  letter-spacing: 1px; padding: 3px 10px; border-radius: 100px;
-  white-space: nowrap;
+  letter-spacing: 1px; padding: 4px 10px; border-radius: 100px;
+  white-space: nowrap; flex-shrink: 0;
 }
-.lp-hero-offer-text { font-size: 12.5px; color: #cbd5e1; line-height: 1.4; }
-.lp-hero-offer-cta { font-size: 13px; font-weight: 700; color: #a5b4fc; white-space: nowrap; }
+.lp-hero-offer-text {
+  font-size: 12px; color: #94a3b8; line-height: 1.4;
+  text-align: left; flex: 1; min-width: 0;
+}
+.lp-hero-offer-cta {
+  font-size: 13px; font-weight: 700; color: #a5b4fc;
+  white-space: nowrap; flex-shrink: 0;
+}
 
-/* Feature pills inside hero */
+/* Feature pills — single scrolling row */
 .lp-hero-features {
-  margin-top: 20px;
-  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
-  max-width: 720px; margin-left: auto; margin-right: auto;
+  margin-top: 14px;
+  display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+  max-width: 820px;
 }
 .lp-hero-feat {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 100px; padding: 6px 14px;
-  font-size: 12.5px; color: #94a3b8;
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 100px; padding: 5px 12px;
+  font-size: 12px; color: #94a3b8;
   transition: border-color .2s, color .2s, background .2s;
+  white-space: nowrap;
 }
 .lp-hero-feat:hover { border-color: rgba(99,102,241,0.5); color: #e2e8f0; background: rgba(99,102,241,0.08); }
 
@@ -915,10 +960,12 @@ onMounted(loadTiers)
 @media (max-width: 640px) {
   .lp-nav-links { display: none; }
   .lp-burger { display: block; }
-  .lp-hero { padding: 40px 0 80px; }
-  .lp-hero-stats { flex-direction: column; gap: 12px; }
-  .lp-stat-div { width: 40px; height: 1px; }
-  .lp-offer-card { padding: 36px 24px; }
+  .lp-hero { padding: 40px 0 60px; }
+  .lp-hero-bottom { flex-direction: column; border-radius: 14px; }
+  .lp-hero-stats { gap: 14px; padding: 16px 20px; }
+  .lp-bottom-sep { width: 100%; height: 1px; align-self: auto; }
+  .lp-hero-offer { padding: 12px 16px; }
+  .lp-stat-div { width: 1px; height: 28px; background: rgba(255,255,255,0.1); }
   .lp-form-grid { grid-template-columns: 1fr; }
 }
 </style>
