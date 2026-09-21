@@ -91,7 +91,6 @@
 
         <!-- LEFT: headline + CTA -->
         <div class="lp-hero-left">
-          <div class="lp-hero-badge">🇹🇿 Built for Tanzania Schools</div>
           <h1 class="lp-hero-title">
             The Smarter Way to <span class="lp-hero-gradient">Manage Your School</span>
           </h1>
