@@ -173,20 +173,51 @@
         </CModalHeader>
         <CModalBody v-if="provisionModal.show">
           <!-- Success state -->
-          <div v-if="provisionModal.success" class="text-center py-4">
-            <div style="font-size:48px">🎉</div>
-            <h4 class="mt-2">{{ t('regRequests.provisionSuccess') }}</h4>
-            <p class="text-secondary">{{ provisionModal.schoolName }}</p>
+          <div v-if="provisionModal.success" class="provision-success">
+            <!-- Hero -->
+            <div class="provision-success__hero">
+              <div class="provision-success__icon">🎉</div>
+              <h3 class="provision-success__title">School Provisioned!</h3>
+              <p class="provision-success__school">{{ provisionModal.schoolName }}</p>
+            </div>
 
-            <CAlert color="warning" class="text-start mt-3">
-              <strong>{{ t('regRequests.credentialsTitle') }}</strong>
-              <hr/>
-              <div><strong>Email:</strong> {{ provisionModal.adminEmail }}</div>
-              <div><strong>{{ t('regRequests.tempPassword') }}:</strong>
-                <code class="ms-1">{{ provisionModal.tempPassword }}</code>
+            <!-- Delivery badges -->
+            <div class="d-flex justify-content-center gap-2 mb-4">
+              <span class="badge rounded-pill" :class="provisionModal.smsSent ? 'bg-success' : 'bg-secondary'">
+                {{ provisionModal.smsSent ? '✓ SMS sent' : '✗ SMS not sent' }}
+              </span>
+              <span class="badge rounded-pill" :class="provisionModal.emailSent ? 'bg-success' : 'bg-secondary'">
+                {{ provisionModal.emailSent ? '✓ Email sent' : '✗ Email not sent' }}
+              </span>
+            </div>
+
+            <!-- Credentials card -->
+            <div class="provision-success__creds">
+              <div class="provision-success__creds-header">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Admin Login Credentials
               </div>
-              <div class="mt-2 text-secondary small">{{ t('regRequests.credentialsNote') }}</div>
-            </CAlert>
+              <div class="provision-success__creds-body">
+                <div class="provision-success__cred-row">
+                  <span class="provision-success__cred-label">Email</span>
+                  <span class="provision-success__cred-value">
+                    {{ provisionModal.adminEmail || '—' }}
+                  </span>
+                </div>
+                <div class="provision-success__cred-row">
+                  <span class="provision-success__cred-label">Password</span>
+                  <span v-if="provisionModal.tempPassword" class="provision-success__cred-value provision-success__cred-value--mono">
+                    {{ provisionModal.tempPassword }}
+                  </span>
+                  <span v-else class="provision-success__cred-value text-secondary fst-italic">
+                    Account already existed — use existing password
+                  </span>
+                </div>
+              </div>
+              <div class="provision-success__creds-note">
+                {{ provisionModal.credentialsNote || 'Share these credentials with the school director.' }}
+              </div>
+            </div>
           </div>
 
           <!-- Form -->
@@ -525,6 +556,10 @@ async function submitProvision() {
     provisionModal.schoolName = data.school?.name
     provisionModal.adminEmail = data.admin?.email || ''
     provisionModal.tempPassword = data.admin?.temp_password || ''
+    provisionModal.isNewAccount = data.admin?.is_new_account ?? true
+    provisionModal.smsSent = data.admin?.sms_sent ?? false
+    provisionModal.emailSent = data.admin?.email_sent ?? false
+    provisionModal.credentialsNote = data.admin?.note || ''
     // Update the request in the list
     const idx = requests.value.findIndex(r => r.id === provisionModal.req.id)
     if (idx !== -1) {
@@ -554,3 +589,112 @@ function formatDate(dt) {
 
 onMounted(load)
 </script>
+
+<style scoped>
+/* ── Provision success card ───────────────────────────────────────────── */
+.provision-success {
+  padding: 1.5rem 1rem;
+}
+
+.provision-success__hero {
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.provision-success__icon {
+  font-size: 3.5rem;
+  line-height: 1;
+  margin-bottom: .5rem;
+  filter: drop-shadow(0 4px 12px rgba(99,102,241,.35));
+  animation: pop .4s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+@keyframes pop {
+  from { transform: scale(.4); opacity: 0; }
+  to   { transform: scale(1);  opacity: 1; }
+}
+
+.provision-success__title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #6366f1, #06b6d4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0 0 .25rem;
+}
+
+.provision-success__school {
+  color: #64748b;
+  font-size: .95rem;
+  margin: 0;
+}
+
+/* ── Credentials card ─────────────────────────────────────────────────── */
+.provision-success__creds {
+  background: linear-gradient(135deg, #fefce8 0%, #fef9c3 100%);
+  border: 1.5px solid #fde047;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(234,179,8,.15);
+}
+
+.provision-success__creds-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  background: linear-gradient(135deg, #facc15, #fbbf24);
+  color: #78350f;
+  font-weight: 700;
+  font-size: .9rem;
+  padding: .7rem 1.1rem;
+}
+
+.provision-success__creds-body {
+  padding: .75rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+}
+
+.provision-success__cred-row {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+
+.provision-success__cred-label {
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #92400e;
+  min-width: 80px;
+}
+
+.provision-success__cred-value {
+  font-size: .95rem;
+  color: #1c1917;
+  word-break: break-all;
+}
+
+.provision-success__cred-value--mono {
+  font-family: 'Courier New', monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 6px;
+  padding: .15rem .5rem;
+  letter-spacing: .08em;
+}
+
+.provision-success__creds-note {
+  border-top: 1px solid #fde68a;
+  padding: .6rem 1.1rem;
+  font-size: .78rem;
+  color: #92400e;
+  background: #fffbeb;
+}
+</style>

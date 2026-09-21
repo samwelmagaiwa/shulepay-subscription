@@ -227,20 +227,22 @@ final class RegistrationRequestAdminController extends Controller
             'school' => ['id' => $school->id, 'name' => $school->name, 'slug' => $school->slug],
         ];
 
-        if ($result->ownerCreated && $result->ownerTempPassword) {
-            $delivered = array_filter(['SMS' => $smsSent, 'Email' => $emailSent]);
-            $channels = implode(' & ', array_keys($delivered));
+        // Always return admin email; temp_password is null for pre-existing accounts
+        $delivered = array_filter(['SMS' => $smsSent, 'Email' => $emailSent]);
+        $channels = implode(' & ', array_keys($delivered));
 
-            $response['admin'] = [
-                'email' => $result->ownerEmail,
-                'temp_password' => $result->ownerTempPassword,
-                'sms_sent' => $smsSent,
-                'email_sent' => $emailSent,
-                'note' => $channels
+        $response['admin'] = [
+            'email' => $result->ownerEmail,
+            'temp_password' => $result->ownerTempPassword,
+            'is_new_account' => $result->ownerCreated,
+            'sms_sent' => $smsSent,
+            'email_sent' => $emailSent,
+            'note' => $result->ownerCreated
+                ? ($channels
                     ? "Credentials sent via {$channels}. Director must change password on first login."
-                    : 'No phone/email on file — share these credentials manually. Director must change password on first login.',
-            ];
-        }
+                    : 'No phone/email on file — share these credentials manually. Director must change password on first login.')
+                : 'Account already existed — share the existing login email with the director.',
+        ];
 
         return response()->json($response, 201);
     }
