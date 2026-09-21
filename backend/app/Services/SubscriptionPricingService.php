@@ -77,7 +77,7 @@ final class SubscriptionPricingService
             'price_per_student_cents' => $t->price_per_student_cents,
             'price_per_student' => $t->price_per_student_cents / 100,
             'currency' => $t->currency,
-            'label' => $t->label,
+            'label' => ucfirst($t->plan),
             'is_active' => $t->is_active,
         ];
     }
