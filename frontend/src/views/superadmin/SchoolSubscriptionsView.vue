@@ -592,8 +592,9 @@ function tierRange(tier) {
                   <tr v-if="editingTier?.id === tier.id" class="tier-edit-row">
                     <td>
                       <div class="range-inputs">
-                        <input v-model="editingTier.min_students" type="number" min="0" class="tier-input" :placeholder="t('subscriptions.pricing.fields.min')" />
-                        <input v-model="editingTier.max_students" type="number" min="1" class="tier-input" :placeholder="t('subscriptions.pricing.fields.max')" />
+                        <input v-model="editingTier.min_students" type="number" min="0" class="tier-input tier-input--sm" :placeholder="t('subscriptions.pricing.fields.min')" />
+                        <span class="range-dash">–</span>
+                        <input v-model="editingTier.max_students" type="number" min="1" class="tier-input tier-input--sm" :placeholder="t('subscriptions.pricing.fields.max')" />
                       </div>
                     </td>
                     <td><input v-model="editingTier.price_per_student" type="number" min="0" step="0.01" class="tier-input" /></td>
@@ -794,7 +795,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .sp-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 1rem; }
 .sp-modal { background: #fff; border-radius: 14px; padding: 1.5rem; width: 100%; max-width: 460px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); max-height: 90vh; overflow-y: auto; overflow-x: hidden; }
 .sp-modal--sm { max-width: 380px; }
-.sp-modal--lg { max-width: 680px; }
+.sp-modal--lg { max-width: 860px; }
 .sp-modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem; }
 .sp-modal-header h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #111827; }
 .sp-modal-close { background: none; border: none; font-size: 1rem; color: #9ca3af; cursor: pointer; padding: 0.2rem 0.4rem; border-radius: 4px; line-height: 1; }
@@ -871,7 +872,9 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .btn-tier-cancel { padding: 0.25rem 0.6rem; border: 1px solid #d1d5db; background: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #374151; }
 .tier-input { padding: 0.35rem 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.82rem; width: 100%; outline: none; box-sizing: border-box; min-width: 0; }
 .tier-input:focus { border-color: #007f3e; }
-.range-inputs { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; }
+.tier-input--sm { flex: 1; min-width: 0; }
+.range-inputs { display: flex; align-items: center; gap: 0.25rem; width: 100%; }
+.range-dash { flex-shrink: 0; color: #6b7280; font-size: 0.85rem; }
 .tier-edit-row td { vertical-align: middle; }
 
 .add-tier-section { border-top: 1px solid #f3f4f6; padding-top: 1rem; }
