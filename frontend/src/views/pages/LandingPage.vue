@@ -970,24 +970,25 @@ onUnmounted(() => {
 .lp-modal-close:hover { color: #e2e8f0; }
 .lp-modal-header { margin-bottom: 14px; }
 .lp-modal-header h2 { font-size: 20px; font-weight: 800; color: #f1f5f9; margin-bottom: 3px; }
-.lp-modal-header p  { font-size: 13px; color: #64748b; line-height: 1.4; }
+.lp-modal-header p  { font-size: 13px; color: #94a3b8; line-height: 1.4; }
 
 /* Form */
 .lp-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .lp-field { display: flex; flex-direction: column; gap: 3px; }
 .lp-field--full { grid-column: 1 / -1; }
-.lp-field label { font-size: 11px; font-weight: 600; color: #94a3b8; letter-spacing: 0.3px; }
+.lp-field label { font-size: 11px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.3px; }
 .lp-field input,
 .lp-field select,
 .lp-field textarea {
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
   border-radius: 8px; padding: 7px 12px;
-  font-size: 13px; color: #e2e8f0; font-family: inherit;
+  font-size: 13px; color: #f1f5f9; font-family: inherit;
   outline: none; transition: border-color .15s;
 }
 .lp-field input::placeholder,
-.lp-field textarea::placeholder { color: #334155; }
+.lp-field select::placeholder,
+.lp-field textarea::placeholder { color: #7e8fa8; }
 .lp-field input:focus,
 .lp-field select:focus,
 .lp-field textarea:focus {
