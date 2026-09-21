@@ -41,33 +41,34 @@ final class PricingTierController extends Controller
     }
 
     /**
-     * POST /superadmin/pricing-tiers
-     * Create a new tier.
+     * PUT /superadmin/pricing-plans/{plan}
+     * Upsert the flat rate for a plan (one price per plan, no student ranges).
      */
-    public function store(Request $request): JsonResponse
+    public function setPlan(Request $request, string $plan): JsonResponse
     {
-        $data = $request->validate([
-            'plan' => 'required|in:basic,pro,enterprise',
-            'min_students' => 'required|integer|min:0',
-            'max_students' => 'nullable|integer|min:1|gt:min_students',
-            'price_per_student_cents' => 'required|integer|min:1',
-            'currency' => 'sometimes|string|size:3',
-            'label' => 'nullable|string|max:80',
-        ]);
-
-        $data['currency'] ??= 'TZS';
-        $data['is_active'] = true;
-
-        // Auto-label if none provided
-        if (empty($data['label'])) {
-            $max = isset($data['max_students']) ? $data['max_students'] : '+';
-            $data['label'] = ucfirst($data['plan']).' '.$data['min_students'].'–'.$max;
+        if (! in_array($plan, ['basic', 'pro', 'enterprise'])) {
+            return response()->json(['message' => 'Invalid plan.'], 422);
         }
 
-        $tier = SubscriptionPricingTier::create($data);
+        $data = $request->validate([
+            'price_per_student_cents' => 'required|integer|min:1',
+            'currency' => 'sometimes|string|size:3',
+        ]);
+
+        $tier = SubscriptionPricingTier::updateOrCreate(
+            ['plan' => $plan],
+            array_merge($data, [
+                'currency' => $data['currency'] ?? 'TZS',
+                'min_students' => 1,
+                'max_students' => null,
+                'label' => ucfirst($plan),
+                'is_active' => true,
+            ])
+        );
+
         Cache::forget('pricing_tiers_public');
 
-        return response()->json(['data' => $this->pricing->formatTier($tier)], 201);
+        return response()->json(['data' => $this->pricing->formatTier($tier)]);
     }
 
     /**

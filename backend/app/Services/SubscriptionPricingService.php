@@ -27,7 +27,7 @@ final class SubscriptionPricingService
     public function calculate(School $school, string $plan, int $months): array
     {
         $studentCount = $this->fetchStudentCount($school);
-        $tier = SubscriptionPricingTier::resolve($plan, $studentCount);
+        $tier = SubscriptionPricingTier::resolve($plan);
 
         if (! $tier) {
             return [
@@ -58,15 +58,14 @@ final class SubscriptionPricingService
         ];
     }
 
-    /** All active tiers grouped by plan for the frontend pricing config screen. */
+    /** One flat price per plan for the pricing config screen. */
     public function allTiers(): array
     {
         return SubscriptionPricingTier::active()
             ->orderBy('plan')
-            ->orderBy('min_students')
             ->get()
+            ->keyBy('plan')
             ->map(fn (SubscriptionPricingTier $t) => $this->formatTier($t))
-            ->groupBy('plan')
             ->toArray();
     }
 
@@ -75,8 +74,6 @@ final class SubscriptionPricingService
         return [
             'id' => $t->id,
             'plan' => $t->plan,
-            'min_students' => $t->min_students,
-            'max_students' => $t->max_students,
             'price_per_student_cents' => $t->price_per_student_cents,
             'price_per_student' => $t->price_per_student_cents / 100,
             'currency' => $t->currency,

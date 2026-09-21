@@ -31,17 +31,9 @@ class SubscriptionPricingTier extends Model
         $q->where('plan', $plan);
     }
 
-    /** Find the tier that covers $studentCount for the given plan. */
-    public static function resolve(string $plan, int $studentCount): ?self
+    /** Find the single flat-rate price for a plan. */
+    public static function resolve(string $plan): ?self
     {
-        return static::active()
-            ->forPlan($plan)
-            ->where('min_students', '<=', $studentCount)
-            ->where(function (Builder $q) use ($studentCount) {
-                $q->whereNull('max_students')
-                    ->orWhere('max_students', '>=', $studentCount);
-            })
-            ->orderByDesc('min_students') // most specific tier wins
-            ->first();
+        return static::active()->forPlan($plan)->first();
     }
 }

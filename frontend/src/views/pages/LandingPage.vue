@@ -174,27 +174,14 @@
 
               <!-- Price display -->
               <div :class="['lp-price-display', `lp-price-display--${plan.key}`]">
-                <template v-if="tiersByPlan[plan.key]?.length">
-                  <span class="lp-price-main">TZS {{ lowestTier(plan.key) }}</span>
-                  <span class="lp-price-sub">per student/month</span>
+                <template v-if="tiersByPlan[plan.key]">
+                  <span class="lp-price-main">TZS {{ tiersByPlan[plan.key].price_per_student.toLocaleString() }}</span>
+                  <span class="lp-price-sub">per student / month</span>
                 </template>
                 <template v-else>
                   <span class="lp-price-main" style="font-size:18px">Contact Us</span>
                   <span class="lp-price-sub">custom pricing</span>
                 </template>
-              </div>
-
-              <!-- Tier table (if tiers loaded) -->
-              <div v-if="tiersByPlan[plan.key]?.length" class="lp-tier-block">
-                <div class="lp-tier-label">Student ranges & rates</div>
-                <div v-for="tier in tiersByPlan[plan.key]" :key="tier.id" class="lp-tier-row">
-                  <span class="lp-tier-range">
-                    {{ tier.min_students.toLocaleString() }}{{ tier.max_students ? '–' + tier.max_students.toLocaleString() : '+' }} students
-                  </span>
-                  <span :class="['lp-tier-price', `lp-tier-price--${plan.key}`]">
-                    {{ tier.currency }} {{ tier.price_per_student.toLocaleString() }}
-                  </span>
-                </div>
               </div>
 
               <!-- Features -->
@@ -421,10 +408,8 @@ const form = reactive({
 const baseUrl = '/api'
 
 function lowestTier(planKey) {
-  const tiers = tiersByPlan.value[planKey]
-  if (!tiers?.length) return null
-  // Show the entry-level (smallest min_students) rate — what a new school pays
-  const entry = tiers.reduce((a, b) => a.min_students <= b.min_students ? a : b)
+  const entry = tiersByPlan.value[planKey]
+  if (!entry) return null
   return entry.price_per_student.toLocaleString()
 }
 
