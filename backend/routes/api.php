@@ -253,40 +253,41 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('bulk-import/preview', [BulkImportController::class, 'preview']);
         Route::post('bulk-import/import', [BulkImportController::class, 'import']);
 
-        // ── Phase 2: Expenses & Accounting ────────────────────────
+        // ── Phase 2: Expenses & Accounting (pro+) ─────────────────
+        Route::middleware('plan:pro')->group(function () {
+            // Expense Categories
+            Route::apiResource('expense-categories', ExpenseCategoryController::class)->except(['show']);
 
-        // Expense Categories
-        Route::apiResource('expense-categories', ExpenseCategoryController::class)->except(['show']);
+            // Expenses
+            Route::apiResource('expenses', ExpenseController::class);
+            Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])
+                ->middleware('role:'.UserRole::guard(UserRole::adminStaff()));
 
-        // Expenses
-        Route::apiResource('expenses', ExpenseController::class);
-        Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])
-            ->middleware('role:'.UserRole::guard(UserRole::adminStaff()));
+            // Petty Cash
+            Route::get('petty-cash/balance', [PettyCashController::class, 'balance']);
+            Route::apiResource('petty-cash', PettyCashController::class)->only(['index', 'store']);
 
-        // Petty Cash
-        Route::get('petty-cash/balance', [PettyCashController::class, 'balance']);
-        Route::apiResource('petty-cash', PettyCashController::class)->only(['index', 'store']);
+            // Employees & Payroll
+            Route::get('employees/active', [EmployeeController::class, 'active']);
+            Route::apiResource('employees', EmployeeController::class);
+            Route::post('payroll/bulk-generate', [PayrollController::class, 'bulkGenerate']);
+            Route::apiResource('payroll', PayrollController::class)->only(['index', 'store', 'show']);
+            Route::post('payroll/{payroll}/mark-paid', [PayrollController::class, 'markPaid']);
 
-        // Employees & Payroll
-        Route::get('employees/active', [EmployeeController::class, 'active']);
-        Route::apiResource('employees', EmployeeController::class);
-        Route::post('payroll/bulk-generate', [PayrollController::class, 'bulkGenerate']);
-        Route::apiResource('payroll', PayrollController::class)->only(['index', 'store', 'show']);
-        Route::post('payroll/{payroll}/mark-paid', [PayrollController::class, 'markPaid']);
+            // Suppliers
+            Route::apiResource('suppliers', SupplierController::class);
+            Route::apiResource('supplier-payments', SupplierPaymentController::class)->only(['index', 'store', 'destroy']);
 
-        // Suppliers
-        Route::apiResource('suppliers', SupplierController::class);
-        Route::apiResource('supplier-payments', SupplierPaymentController::class)->only(['index', 'store', 'destroy']);
+            // Assets — custom routes MUST precede apiResource
+            Route::get('assets/next-tag', [AssetController::class, 'nextTag']);
+            Route::post('assets/{asset}/dispose', [AssetController::class, 'dispose']);
+            Route::apiResource('assets', AssetController::class);
 
-        // Assets — custom routes MUST precede apiResource
-        Route::get('assets/next-tag', [AssetController::class, 'nextTag']);
-        Route::post('assets/{asset}/dispose', [AssetController::class, 'dispose']);
-        Route::apiResource('assets', AssetController::class);
-
-        // Budgets
-        Route::apiResource('budgets', BudgetController::class);
-        Route::post('budgets/{budget}/activate', [BudgetController::class, 'activate']);
-        Route::post('budgets/{budget}/close', [BudgetController::class, 'close']);
+            // Budgets
+            Route::apiResource('budgets', BudgetController::class);
+            Route::post('budgets/{budget}/activate', [BudgetController::class, 'activate']);
+            Route::post('budgets/{budget}/close', [BudgetController::class, 'close']);
+        });
 
         // ── Phase 3: Reports & Financial Statements ───────────────
         Route::prefix('reports')->group(function () {
@@ -307,20 +308,23 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('{type}/xlsx', [ReportController::class, 'exportReportXlsx']);
         });
 
-        // ── Phase 4: SMS ──────────────────────────────────────────
-        // Each call can message many recipients and costs real money per SMS —
-        // throttled tighter than the default API limit to bound abuse cost.
-        Route::post('sms/blast', [SmsController::class, 'blast'])->middleware('throttle:10,1');
-        Route::post('sms/reminder', [SmsController::class, 'reminder'])->middleware('throttle:10,1');
+        // ── Phase 4: SMS ─────────────────────────────────────────
+        // blast/reminder require pro+; basic gets read-only logs only
         Route::get('sms/logs', [SmsController::class, 'logs']);
+        Route::middleware('plan:pro')->group(function () {
+            Route::post('sms/blast', [SmsController::class, 'blast'])->middleware('throttle:10,1');
+            Route::post('sms/reminder', [SmsController::class, 'reminder'])->middleware('throttle:10,1');
+        });
 
-        // ── Phase 5: Academics & Missing Modules ──────────────────
-        Route::apiResource('subjects', SubjectController::class);
-        Route::apiResource('exams', ExamController::class);
-        Route::apiResource('attendances', AttendanceController::class);
+        // ── Phase 5: Academics (pro+) ─────────────────────────────
+        Route::middleware('plan:pro')->group(function () {
+            Route::apiResource('subjects', SubjectController::class);
+            Route::apiResource('exams', ExamController::class);
+            Route::apiResource('attendances', AttendanceController::class);
+        });
 
-        // Transport
-        Route::prefix('transport')->group(function () {
+        // ── Transport (enterprise only) ───────────────────────────
+        Route::middleware('plan:enterprise')->prefix('transport')->group(function () {
             Route::get('vehicles', [TransportController::class, 'vehicles']);
             Route::post('vehicles', [TransportController::class, 'storeVehicle']);
             Route::put('vehicles/{vehicle}', [TransportController::class, 'updateVehicle']);
@@ -336,8 +340,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('summary', [TransportController::class, 'vehicleSummary']);
         });
 
-        // Inventory (consumables + fixed assets)
-        Route::prefix('inventory')->group(function () {
+        // ── Inventory (enterprise only) ───────────────────────────
+        Route::middleware('plan:enterprise')->prefix('inventory')->group(function () {
             Route::get('next-tag', [InventoryController::class, 'nextTag']);
             Route::get('items', [InventoryController::class, 'index']);
             Route::post('items', [InventoryController::class, 'store']);
