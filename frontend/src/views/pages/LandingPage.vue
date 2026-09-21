@@ -87,7 +87,7 @@
       <div class="lp-hero-glow lp-hero-glow--1"></div>
       <div class="lp-hero-glow lp-hero-glow--2"></div>
       <div class="lp-hero-glow lp-hero-glow--3"></div>
-      <div class="lp-wrap lp-hero-inner">
+      <div class="lp-hero-inner">
 
         <!-- LEFT: headline + subtitle + CTA -->
         <div class="lp-hero-left">
@@ -563,9 +563,12 @@ onMounted(loadTiers)
   position: relative; z-index: 2;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  gap: 32px;
+  gap: 40px;
   align-items: center;
   min-height: 380px;
+  width: 100%;
+  padding: 0 48px;
+  box-sizing: border-box;
 }
 .lp-hero-badge {
   display: inline-block; padding: 5px 14px; border-radius: 100px;
@@ -620,10 +623,10 @@ onMounted(loadTiers)
 
 /* ── Hero 3-column layout ───────────────────────────── */
 
-/* LEFT column */
+/* LEFT column — flush to left corner */
 .lp-hero-left {
   display: flex; flex-direction: column; align-items: flex-start;
-  text-align: left;
+  text-align: left; justify-self: start;
 }
 
 /* CENTER column — stats stacked vertically */
@@ -644,10 +647,11 @@ onMounted(loadTiers)
   background: rgba(255,255,255,0.1); margin: 4px auto;
 }
 
-/* RIGHT column */
+/* RIGHT column — flush to right corner */
 .lp-hero-right {
   display: flex; flex-direction: column; gap: 14px;
-  align-items: flex-start;
+  align-items: flex-start; justify-self: end;
+  width: 100%;
 }
 
 /* Offer card */
@@ -965,12 +969,12 @@ onMounted(loadTiers)
 
 /* ─── Responsive ──────────────────────────────────────────── */
 @media (max-width: 1024px) {
-  .lp-hero-inner { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 24px; min-height: auto; }
-  .lp-hero-left { grid-column: 1 / -1; align-items: center; text-align: center; }
+  .lp-hero-inner { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 20px; min-height: auto; padding: 0 28px; }
+  .lp-hero-left { grid-column: 1 / -1; align-items: center; text-align: center; justify-self: center; }
   .lp-hero-sub { margin: 0 auto 20px; }
   .lp-hero-actions { justify-content: center; }
   .lp-hero-center { justify-self: center; }
-  .lp-hero-right { align-items: center; }
+  .lp-hero-right { align-items: center; justify-self: stretch; }
   .lp-hero-features { justify-content: center; }
 }
 @media (max-width: 900px) {
@@ -982,12 +986,12 @@ onMounted(loadTiers)
   .lp-nav-links { display: none; }
   .lp-burger { display: block; }
   .lp-hero { padding: 40px 0 48px; }
-  .lp-hero-inner { grid-template-columns: 1fr; gap: 24px; min-height: auto; }
-  .lp-hero-left { align-items: center; text-align: center; }
+  .lp-hero-inner { grid-template-columns: 1fr; gap: 20px; min-height: auto; padding: 0 20px; }
+  .lp-hero-left { align-items: center; text-align: center; justify-self: center; }
   .lp-hero-sub { margin: 0 auto 20px; }
   .lp-hero-actions { justify-content: center; }
-  .lp-hero-center { padding: 20px 28px; }
-  .lp-hero-right { align-items: center; width: 100%; }
+  .lp-hero-center { padding: 20px 28px; justify-self: center; }
+  .lp-hero-right { align-items: center; width: 100%; justify-self: center; }
   .lp-hero-features { justify-content: center; }
   .lp-form-grid { grid-template-columns: 1fr; }
 }
