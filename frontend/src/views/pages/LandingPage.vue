@@ -492,8 +492,8 @@ onMounted(loadTiers)
 
 /* ─── Navbar ─────────────────────────────────────────────── */
 .lp-nav {
-  position: sticky; top: 0; z-index: 200;
-  background: rgba(6,11,26,0.85);
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  background: rgba(6,11,26,0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(255,255,255,0.06);
 }
@@ -548,7 +548,7 @@ onMounted(loadTiers)
 /* ─── Hero ───────────────────────────────────────────────── */
 .lp-hero {
   position: relative; overflow: hidden;
-  padding: 48px 0 60px;
+  padding: 112px 0 60px; /* 64px nav height + 48px top spacing */
   background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,102,241,0.15) 0%, transparent 70%);
 }
 .lp-hero-glow {
@@ -570,12 +570,12 @@ onMounted(loadTiers)
 .lp-hero-inner {
   position: relative; z-index: 2;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(300px,1fr) auto minmax(300px,1fr);
   gap: 40px;
   align-items: center;
-  min-height: 380px;
+  min-height: 360px;
   width: 100%;
-  padding: 0 48px;
+  padding: 0 56px;
   box-sizing: border-box;
 }
 .lp-hero-badge {
@@ -586,8 +586,8 @@ onMounted(loadTiers)
   margin-bottom: 14px; letter-spacing: 0.3px;
 }
 .lp-hero-title {
-  font-size: clamp(26px,3.5vw,46px); font-weight: 900;
-  line-height: 1.1; margin-bottom: 12px;
+  font-size: clamp(28px,2.8vw,44px); font-weight: 900;
+  line-height: 1.15; margin-bottom: 12px;
   letter-spacing: -1.5px; color: #f1f5f9;
 }
 .lp-hero-gradient {
@@ -1015,7 +1015,7 @@ onMounted(loadTiers)
 @media (max-width: 640px) {
   .lp-nav-links { display: none; }
   .lp-burger { display: block; }
-  .lp-hero { padding: 40px 0 48px; }
+  .lp-hero { padding: 100px 0 48px; }
   .lp-hero-inner { grid-template-columns: 1fr; gap: 20px; min-height: auto; padding: 0 20px; }
   .lp-hero-left { align-items: center; text-align: center; justify-self: center; }
   .lp-hero-sub { margin: 0 auto 20px; }
