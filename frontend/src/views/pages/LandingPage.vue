@@ -88,55 +88,55 @@
       <div class="lp-hero-glow lp-hero-glow--2"></div>
       <div class="lp-hero-glow lp-hero-glow--3"></div>
       <div class="lp-wrap lp-hero-inner">
-        <div class="lp-hero-badge">🇹🇿 Built for Tanzania Schools</div>
-        <h1 class="lp-hero-title">
-          The Smarter Way to<br/>
-          <span class="lp-hero-gradient">Manage Your School</span>
-        </h1>
-        <p class="lp-hero-sub">
-          Fees, payroll, exams, attendance, transport and more — all in one powerful platform trusted by schools across Tanzania.
-        </p>
-        <div class="lp-hero-actions">
-          <button class="lp-btn-hero" @click="openRegister()">Get Started Free →</button>
-          <a href="#plans" class="lp-btn-hero-ghost">View Pricing</a>
-        </div>
-        <!-- Stats + Offer row -->
-        <div class="lp-hero-bottom">
-          <!-- Stats block -->
-          <div class="lp-hero-stats">
-            <div class="lp-stat">
-              <span class="lp-stat-num">87+</span>
-              <span class="lp-stat-label">Schools</span>
-            </div>
-            <div class="lp-stat-div"></div>
-            <div class="lp-stat">
-              <span class="lp-stat-num">30</span>
-              <span class="lp-stat-label">Day Free Trial</span>
-            </div>
-            <div class="lp-stat-div"></div>
-            <div class="lp-stat">
-              <span class="lp-stat-num">3</span>
-              <span class="lp-stat-label">Plans</span>
-            </div>
+
+        <!-- LEFT: headline + subtitle + CTA -->
+        <div class="lp-hero-left">
+          <div class="lp-hero-badge">🇹🇿 Built for Tanzania Schools</div>
+          <h1 class="lp-hero-title">
+            The Smarter Way to<br/>
+            <span class="lp-hero-gradient">Manage Your School</span>
+          </h1>
+          <p class="lp-hero-sub">
+            Fees, payroll, exams, attendance, transport and more — all in one powerful platform trusted by schools across Tanzania.
+          </p>
+          <div class="lp-hero-actions">
+            <button class="lp-btn-hero" @click="openRegister()">Get Started Free →</button>
+            <a href="#plans" class="lp-btn-hero-ghost">View Pricing</a>
           </div>
+        </div>
 
-          <!-- Vertical divider -->
-          <div class="lp-bottom-sep"></div>
+        <!-- CENTER: stats -->
+        <div class="lp-hero-center">
+          <div class="lp-stat">
+            <span class="lp-stat-num">87+</span>
+            <span class="lp-stat-label">Schools</span>
+          </div>
+          <div class="lp-stat-div"></div>
+          <div class="lp-stat">
+            <span class="lp-stat-num">30</span>
+            <span class="lp-stat-label">Day Free Trial</span>
+          </div>
+          <div class="lp-stat-div"></div>
+          <div class="lp-stat">
+            <span class="lp-stat-num">3</span>
+            <span class="lp-stat-label">Plans</span>
+          </div>
+        </div>
 
-          <!-- 30-day offer ribbon -->
+        <!-- RIGHT: offer + feature pills -->
+        <div class="lp-hero-right">
           <div class="lp-hero-offer" @click="openRegister()">
             <span class="lp-hero-offer-badge">🎁 30-DAY FREE</span>
-            <span class="lp-hero-offer-text">Full Enterprise access for the first 30 days — no payment needed.</span>
-            <span class="lp-hero-offer-cta">Claim →</span>
+            <p class="lp-hero-offer-text">Full Enterprise access for the first 30 days — no payment needed.</p>
+            <span class="lp-hero-offer-cta">Claim your free trial →</span>
+          </div>
+          <div class="lp-hero-features">
+            <div v-for="f in featureStrip" :key="f.icon" class="lp-hero-feat">
+              <span>{{ f.icon }}</span><span>{{ f.name }}</span>
+            </div>
           </div>
         </div>
 
-        <!-- Feature pills -->
-        <div class="lp-hero-features">
-          <div v-for="f in featureStrip" :key="f.icon" class="lp-hero-feat">
-            <span>{{ f.icon }}</span><span>{{ f.name }}</span>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -561,19 +561,22 @@ onMounted(loadTiers)
 }
 .lp-hero-inner {
   position: relative; z-index: 2;
-  display: flex; flex-direction: column; align-items: center;
-  text-align: center;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 32px;
+  align-items: center;
+  min-height: 380px;
 }
 .lp-hero-badge {
   display: inline-block; padding: 5px 14px; border-radius: 100px;
   border: 1px solid rgba(99,102,241,0.4);
   background: rgba(99,102,241,0.1);
   font-size: 12px; color: #a5b4fc; font-weight: 600;
-  margin-bottom: 16px; letter-spacing: 0.3px;
+  margin-bottom: 14px; letter-spacing: 0.3px;
 }
 .lp-hero-title {
-  font-size: clamp(30px,5vw,54px); font-weight: 900;
-  line-height: 1.1; margin-bottom: 14px;
+  font-size: clamp(26px,3.5vw,46px); font-weight: 900;
+  line-height: 1.1; margin-bottom: 12px;
   letter-spacing: -1.5px; color: #f1f5f9;
 }
 .lp-hero-gradient {
@@ -582,10 +585,10 @@ onMounted(loadTiers)
   -webkit-text-fill-color: transparent;
 }
 .lp-hero-sub {
-  font-size: 16px; color: #94a3b8; max-width: 540px;
-  margin: 0 auto 24px; line-height: 1.6;
+  font-size: 14px; color: #94a3b8;
+  margin: 0 0 20px; line-height: 1.6;
 }
-.lp-hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; }
+.lp-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 0; }
 .lp-btn-hero {
   padding: 14px 32px; font-size: 16px; font-weight: 700;
   border: none; border-radius: 14px; cursor: pointer;
@@ -615,56 +618,65 @@ onMounted(loadTiers)
 .lp-stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
 .lp-stat-div { width: 1px; height: 36px; background: rgba(255,255,255,0.08); }
 
-/* Stats + Offer combined row */
-.lp-hero-bottom {
-  margin-top: 24px;
-  display: flex; align-items: center;
-  width: 100%; max-width: 820px;
+/* ── Hero 3-column layout ───────────────────────────── */
+
+/* LEFT column */
+.lp-hero-left {
+  display: flex; flex-direction: column; align-items: flex-start;
+  text-align: left;
+}
+
+/* CENTER column — stats stacked vertically */
+.lp-hero-center {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0;
   background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 18px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 20px; padding: 28px 32px;
+  text-align: center;
+}
+.lp-hero-stats { display: contents; }
+.lp-stat { padding: 10px 0; }
+.lp-stat-num { display: block; font-size: 32px; font-weight: 900; color: #f1f5f9; line-height: 1; }
+.lp-stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; display: block; }
+.lp-stat-div {
+  width: 40px; height: 1px;
+  background: rgba(255,255,255,0.1); margin: 4px auto;
 }
 
-/* Stats block (left portion) */
-.lp-hero-stats {
-  display: flex; align-items: center; justify-content: center; gap: 18px;
-  padding: 18px 28px; flex-shrink: 0;
+/* RIGHT column */
+.lp-hero-right {
+  display: flex; flex-direction: column; gap: 14px;
+  align-items: flex-start;
 }
 
-/* Vertical separator between stats and offer */
-.lp-bottom-sep {
-  width: 1px; align-self: stretch;
-  background: rgba(255,255,255,0.08); flex-shrink: 0;
-}
-
-/* Offer section (right portion) */
+/* Offer card */
 .lp-hero-offer {
-  flex: 1; min-width: 0;
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 14px 20px;
+  display: flex; flex-direction: column; gap: 8px;
+  background: rgba(99,102,241,0.1);
+  border: 1px solid rgba(99,102,241,0.25);
+  border-radius: 16px; padding: 16px 18px;
   cursor: pointer; transition: background .2s;
+  width: 100%;
 }
-.lp-hero-offer:hover { background: rgba(99,102,241,0.1); }
+.lp-hero-offer:hover { background: rgba(99,102,241,0.18); }
 .lp-hero-offer-badge {
+  display: inline-flex; align-items: center;
   background: linear-gradient(135deg,#6366f1,#a855f7);
   color: #fff; font-size: 11px; font-weight: 800;
-  letter-spacing: 1px; padding: 4px 10px; border-radius: 100px;
-  white-space: nowrap; flex-shrink: 0;
+  letter-spacing: 1px; padding: 4px 12px; border-radius: 100px;
+  width: fit-content;
 }
 .lp-hero-offer-text {
-  font-size: 12px; color: #94a3b8; line-height: 1.4;
-  text-align: left; flex: 1; min-width: 0;
+  font-size: 12.5px; color: #94a3b8; line-height: 1.5; margin: 0;
 }
 .lp-hero-offer-cta {
   font-size: 13px; font-weight: 700; color: #a5b4fc;
-  white-space: nowrap; flex-shrink: 0;
 }
 
-/* Feature pills — single scrolling row */
+/* Feature pills */
 .lp-hero-features {
-  margin-top: 14px;
-  display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
-  max-width: 820px;
+  display: flex; flex-wrap: wrap; gap: 6px;
 }
 .lp-hero-feat {
   display: inline-flex; align-items: center; gap: 5px;
@@ -952,6 +964,15 @@ onMounted(loadTiers)
 }
 
 /* ─── Responsive ──────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .lp-hero-inner { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 24px; min-height: auto; }
+  .lp-hero-left { grid-column: 1 / -1; align-items: center; text-align: center; }
+  .lp-hero-sub { margin: 0 auto 20px; }
+  .lp-hero-actions { justify-content: center; }
+  .lp-hero-center { justify-self: center; }
+  .lp-hero-right { align-items: center; }
+  .lp-hero-features { justify-content: center; }
+}
 @media (max-width: 900px) {
   .lp-plans { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; }
   .lp-plan--featured { transform: none; }
@@ -960,12 +981,14 @@ onMounted(loadTiers)
 @media (max-width: 640px) {
   .lp-nav-links { display: none; }
   .lp-burger { display: block; }
-  .lp-hero { padding: 40px 0 60px; }
-  .lp-hero-bottom { flex-direction: column; border-radius: 14px; }
-  .lp-hero-stats { gap: 14px; padding: 16px 20px; }
-  .lp-bottom-sep { width: 100%; height: 1px; align-self: auto; }
-  .lp-hero-offer { padding: 12px 16px; }
-  .lp-stat-div { width: 1px; height: 28px; background: rgba(255,255,255,0.1); }
+  .lp-hero { padding: 40px 0 48px; }
+  .lp-hero-inner { grid-template-columns: 1fr; gap: 24px; min-height: auto; }
+  .lp-hero-left { align-items: center; text-align: center; }
+  .lp-hero-sub { margin: 0 auto 20px; }
+  .lp-hero-actions { justify-content: center; }
+  .lp-hero-center { padding: 20px 28px; }
+  .lp-hero-right { align-items: center; width: 100%; }
+  .lp-hero-features { justify-content: center; }
   .lp-form-grid { grid-template-columns: 1fr; }
 }
 </style>
