@@ -576,11 +576,11 @@ function tierRange(tier) {
             <table class="tier-table">
               <thead>
                 <tr>
-                  <th>{{ t('subscriptions.pricing.columns.students') }}</th>
-                  <th>{{ t('subscriptions.pricing.columns.price') }}</th>
-                  <th>{{ t('subscriptions.pricing.columns.currency') }}</th>
-                  <th>{{ t('subscriptions.pricing.columns.label') }}</th>
-                  <th>ACTION</th>
+                  <th style="width:22%">{{ t('subscriptions.pricing.columns.students') }}</th>
+                  <th style="width:28%">{{ t('subscriptions.pricing.columns.price') }}</th>
+                  <th style="width:14%">{{ t('subscriptions.pricing.columns.currency') }}</th>
+                  <th style="width:24%">{{ t('subscriptions.pricing.columns.label') }}</th>
+                  <th style="width:12%">ACTION</th>
                 </tr>
               </thead>
               <tbody>
@@ -793,7 +793,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 
 /* ── Modal base ── */
 .sp-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 1rem; }
-.sp-modal { background: #fff; border-radius: 14px; padding: 1.5rem; width: 100%; max-width: 460px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); max-height: 90vh; overflow-y: auto; }
+.sp-modal { background: #fff; border-radius: 14px; padding: 1.5rem; width: 100%; max-width: 460px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); max-height: 90vh; overflow-y: auto; overflow-x: hidden; }
 .sp-modal--sm { max-width: 380px; }
 .sp-modal--lg { max-width: 680px; }
 .sp-modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem; }
@@ -841,7 +841,7 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .plan-tab--active { background: var(--tc, #2563eb); border-color: var(--tc, #2563eb); color: #fff; }
 .pricing-loading { display: flex; align-items: center; gap: 0.5rem; color: #6b7280; padding: 1.5rem 0; }
 
-.tier-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 1.25rem; }
+.tier-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 1.25rem; table-layout: fixed; }
 .tier-table thead th { text-align: left; padding: 0.5rem 0.75rem; background: #f9fafb; color: #6b7280; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e5e7eb; }
 .tier-row { border-bottom: 1px solid #f3f4f6; }
 .tier-row:hover { background: #f9fafb; }
@@ -869,11 +869,11 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .btn-tier-save { display:inline-flex; align-items:center; gap:0.3rem; padding: 0.25rem 0.75rem; border: none; background: #007f3e; color: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; font-weight: 600; }
 .btn-tier-save:disabled { opacity: 0.6; }
 .btn-tier-cancel { padding: 0.25rem 0.6rem; border: 1px solid #d1d5db; background: #fff; border-radius: 5px; font-size: 0.78rem; cursor: pointer; color: #374151; }
-.tier-input { padding: 0.35rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.85rem; width: 80px; outline: none; box-sizing: border-box; }
+.tier-input { padding: 0.35rem 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.82rem; width: 100%; outline: none; box-sizing: border-box; min-width: 0; }
 .tier-input:focus { border-color: #007f3e; }
-.tier-input--sm { width: 60px; }
-.range-inputs { display: flex; align-items: center; gap: 0.3rem; }
-.tier-edit-row td { white-space: nowrap; }
+.tier-input--sm { width: 45%; }
+.range-inputs { display: flex; align-items: center; gap: 0.25rem; }
+.tier-edit-row td { vertical-align: middle; }
 
 .add-tier-section { border-top: 1px solid #f3f4f6; padding-top: 1rem; }
 .add-tier-section h4 { margin: 0 0 0.75rem; font-size: 0.875rem; color: #374151; font-weight: 700; }
