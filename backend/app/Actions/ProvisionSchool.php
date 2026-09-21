@@ -109,17 +109,26 @@ final class ProvisionSchool
      */
     private function ensureOwnerUser(School $school): array
     {
-        // If an owner already exists for this school, return their email only (no new password)
+        $slug = preg_replace('/[^a-z0-9]/', '', strtolower($school->slug));
+        $email = "admin.{$slug}@shulepay.app";
+
+        // Check by school_id+role first, then fall back to email match (handles
+        // orphaned users left from a previously failed provision attempt).
         $existing = User::where('school_id', $school->id)
             ->whereHas('roles', fn ($q) => $q->where('name', 'admin'))
+            ->orWhere('email', $email)
             ->first();
 
         if ($existing) {
+            // Claim the orphaned user for this school if it doesn't already belong to one
+            if (! $existing->school_id) {
+                $existing->update(['school_id' => $school->id, 'is_active' => true]);
+            }
+            $existing->syncRoles(['admin']);
+
             return ['email' => $existing->email, 'password' => null, 'created' => false];
         }
 
-        $slug = preg_replace('/[^a-z0-9]/', '', strtolower($school->slug));
-        $email = "admin.{$slug}@shulepay.app";
         $password = Str::random(12);
 
         $user = User::create([
