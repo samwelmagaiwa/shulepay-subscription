@@ -58,14 +58,15 @@ final class SubscriptionPricingService
         ];
     }
 
-    /** One flat price per plan for the pricing config screen. */
+    /** One flat price per plan — picks the single active tier per plan. */
     public function allTiers(): array
     {
         return SubscriptionPricingTier::active()
             ->orderBy('plan')
+            ->orderBy('min_students')
             ->get()
-            ->keyBy('plan')
-            ->map(fn (SubscriptionPricingTier $t) => $this->formatTier($t))
+            ->groupBy('plan')
+            ->map(fn ($tiers) => $this->formatTier($tiers->first()))
             ->toArray();
     }
 

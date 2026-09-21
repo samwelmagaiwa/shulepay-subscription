@@ -55,16 +55,18 @@ final class PricingTierController extends Controller
             'currency' => 'sometimes|string|size:3',
         ]);
 
-        $tier = SubscriptionPricingTier::updateOrCreate(
-            ['plan' => $plan],
-            array_merge($data, [
-                'currency' => $data['currency'] ?? 'TZS',
-                'min_students' => 1,
-                'max_students' => null,
-                'label' => ucfirst($plan),
-                'is_active' => true,
-            ])
-        );
+        // Deactivate all existing tiers for this plan, then keep one
+        SubscriptionPricingTier::where('plan', $plan)->update(['is_active' => false]);
+
+        $tier = SubscriptionPricingTier::create([
+            'plan' => $plan,
+            'price_per_student_cents' => $data['price_per_student_cents'],
+            'currency' => $data['currency'] ?? 'TZS',
+            'min_students' => 1,
+            'max_students' => null,
+            'label' => ucfirst($plan),
+            'is_active' => true,
+        ]);
 
         Cache::forget('pricing_tiers_public');
 
