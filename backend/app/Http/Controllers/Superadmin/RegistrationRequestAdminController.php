@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Superadmin;
 
 use App\Actions\ProvisionSchool;
 use App\Http\Controllers\Controller;
+use App\Mail\SchoolAdminCredentials;
 use App\Models\School;
 use App\Models\SchoolRegistrationRequest;
 use App\Services\AuditLogger;
+use App\Services\Sms\SmsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
@@ -81,7 +85,7 @@ final class RegistrationRequestAdminController extends Controller
      * Creates the school record and provisions its tenant database in one step.
      * The request must be approved first. Links school_id back to the request.
      */
-    public function provision(Request $request, SchoolRegistrationRequest $registrationRequest, ProvisionSchool $action): JsonResponse
+    public function provision(Request $request, SchoolRegistrationRequest $registrationRequest, ProvisionSchool $action, SmsService $sms): JsonResponse
     {
         if ($registrationRequest->status !== 'approved') {
             return response()->json(['message' => 'Request must be approved before provisioning.'], 422);
@@ -136,16 +140,65 @@ final class RegistrationRequestAdminController extends Controller
             'trial_days' => $trialDays,
         ]);
 
+        // Auto-send credentials via SMS and email after provisioning
+        $smsSent   = false;
+        $emailSent = false;
+
+        if ($result->ownerCreated && $result->ownerTempPassword) {
+            $appUrl = rtrim(config('app.url'), '/');
+
+            // SMS
+            $phone = $registrationRequest->contact_phone;
+            if ($phone) {
+                $smsText =
+                    "ShulePay: Akaunti ya {$school->name} imeundwa.\n".
+                    "Barua pepe: {$result->ownerEmail}\n".
+                    "Neno la siri: {$result->ownerTempPassword}\n".
+                    "Ingia: {$appUrl}\n".
+                    'Badilisha neno la siri baada ya kuingia.';
+
+                try {
+                    $sms->send($phone, $smsText);
+                    $smsSent = true;
+                } catch (\Throwable $e) {
+                    Log::warning("[Provision] SMS to director failed: {$e->getMessage()}");
+                }
+            }
+
+            // Email
+            $contactEmail = $registrationRequest->contact_email;
+            if ($contactEmail) {
+                try {
+                    Mail::to($contactEmail)->send(new SchoolAdminCredentials(
+                        schoolName:   $school->name,
+                        adminEmail:   $result->ownerEmail,
+                        tempPassword: $result->ownerTempPassword,
+                        loginUrl:     $appUrl,
+                    ));
+                    $emailSent = true;
+                } catch (\Throwable $e) {
+                    Log::warning("[Provision] Email to director failed: {$e->getMessage()}");
+                }
+            }
+        }
+
         $response = [
             'message' => 'School created and provisioned successfully.',
             'school' => ['id' => $school->id, 'name' => $school->name, 'slug' => $school->slug],
         ];
 
         if ($result->ownerCreated && $result->ownerTempPassword) {
+            $delivered = array_filter(['SMS' => $smsSent, 'Email' => $emailSent]);
+            $channels  = implode(' & ', array_keys($delivered));
+
             $response['admin'] = [
-                'email' => $result->ownerEmail,
-                'temp_password' => $result->ownerTempPassword,
-                'note' => 'Share these credentials with the school owner. They must change their password on first login.',
+                'email'        => $result->ownerEmail,
+                'temp_password'=> $result->ownerTempPassword,
+                'sms_sent'     => $smsSent,
+                'email_sent'   => $emailSent,
+                'note'         => $channels
+                    ? "Credentials sent via {$channels}. Director must change password on first login."
+                    : 'No phone/email on file — share these credentials manually. Director must change password on first login.',
             ];
         }
 

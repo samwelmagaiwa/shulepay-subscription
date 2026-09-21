@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Mail\UserAccountCreated;
 use App\Models\School;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
@@ -128,10 +131,12 @@ class UserController extends Controller
         $activeSchool = app()->bound('active_school') ? app('active_school') : null;
         $this->validateRoleForSchool($data['role'], $activeSchool?->id);
 
+        $tempPassword = 'SCHOOL';
+
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
-            'password' => Hash::make('SCHOOL'),
+            'password' => Hash::make($tempPassword),
             'must_change_password' => true,
             'phone' => $data['phone'] ?? null,
         ]);
@@ -141,6 +146,30 @@ class UserController extends Controller
         AuditLogger::log('user_created', $user, [
             'after' => ['name' => $user->name, 'email' => $user->email, 'role' => $data['role']],
         ]);
+
+        // Send login credentials to the user's email
+        try {
+            $roleLabels = [
+                'accountant'   => 'Accountant',
+                'head_teacher' => 'Head Teacher',
+                'headmaster'   => 'Headmaster / Headmistress',
+                'academic_pri' => 'Academic Coordinator',
+                'academic_sec' => 'Academic Coordinator',
+                'teacher_pri'  => 'Class Teacher',
+                'teacher_sec'  => 'Class Teacher',
+            ];
+
+            Mail::to($user->email)->send(new UserAccountCreated(
+                userName:     $user->name,
+                schoolName:   $activeSchool?->name ?? config('app.name'),
+                role:         $roleLabels[$data['role']] ?? ucfirst($data['role']),
+                userEmail:    $user->email,
+                tempPassword: $tempPassword,
+                loginUrl:     rtrim(config('app.url'), '/'),
+            ));
+        } catch (\Throwable $e) {
+            Log::warning("[UserController] Credentials email failed for {$user->email}: {$e->getMessage()}");
+        }
 
         return response()->json($user->load('roles'), 201);
     }
