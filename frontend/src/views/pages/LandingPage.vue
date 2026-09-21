@@ -435,8 +435,9 @@ const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
 function lowestTier(planKey) {
   const tiers = tiersByPlan.value[planKey]
   if (!tiers?.length) return null
-  const min = Math.min(...tiers.map(t => t.price_per_student))
-  return min.toLocaleString()
+  // Show the entry-level (smallest min_students) rate — what a new school pays
+  const entry = tiers.reduce((a, b) => a.min_students <= b.min_students ? a : b)
+  return entry.price_per_student.toLocaleString()
 }
 
 function openRegister(plan = '') {

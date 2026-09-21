@@ -8,6 +8,7 @@ use App\Models\SubscriptionPricingTier;
 use App\Services\SubscriptionPricingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Manages subscription pricing tiers and provides per-school quote calculation.
@@ -34,7 +35,9 @@ final class PricingTierController extends Controller
      */
     public function public(): JsonResponse
     {
-        return response()->json(['data' => $this->pricing->allTiers()]);
+        $data = Cache::remember('pricing_tiers_public', now()->addMinutes(10), fn () => $this->pricing->allTiers());
+
+        return response()->json(['data' => $data]);
     }
 
     /**
@@ -62,6 +65,7 @@ final class PricingTierController extends Controller
         }
 
         $tier = SubscriptionPricingTier::create($data);
+        Cache::forget('pricing_tiers_public');
 
         return response()->json(['data' => $this->pricing->formatTier($tier)], 201);
     }
@@ -83,6 +87,7 @@ final class PricingTierController extends Controller
         ]);
 
         $pricingTier->update($data);
+        Cache::forget('pricing_tiers_public');
 
         return response()->json(['data' => $this->pricing->formatTier($pricingTier->fresh())]);
     }
@@ -94,6 +99,7 @@ final class PricingTierController extends Controller
     public function destroy(SubscriptionPricingTier $pricingTier): JsonResponse
     {
         $pricingTier->update(['is_active' => false]);
+        Cache::forget('pricing_tiers_public');
 
         return response()->json(['message' => 'Tier deactivated.']);
     }
