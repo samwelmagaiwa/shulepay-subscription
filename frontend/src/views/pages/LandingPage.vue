@@ -947,13 +947,13 @@ onUnmounted(() => {
 /* ─── Modal ──────────────────────────────────────────────── */
 .lp-modal-overlay {
   position: fixed; inset: 0; z-index: 9999;
-  background: rgba(0,0,0,0.75);
-  backdrop-filter: blur(4px);
+  background: linear-gradient(135deg, rgba(99,102,241,0.55) 0%, rgba(6,182,212,0.4) 50%, rgba(168,85,247,0.5) 100%);
+  backdrop-filter: blur(16px);
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
 }
 .lp-modal {
-  background: #0f172a;
+  background: linear-gradient(160deg, #0f172a 60%, rgba(99,102,241,0.12) 100%);
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 20px;
   padding: 24px 28px 28px;
