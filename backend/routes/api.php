@@ -53,6 +53,7 @@ use App\Http\Controllers\Shared\TermController;
 use App\Http\Controllers\Shared\UserSettingsController;
 use App\Http\Controllers\Sms\SmsController;
 use App\Http\Controllers\SubscriptionStatusController;
+use App\Http\Controllers\Superadmin\PricingTierController;
 use App\Http\Controllers\Superadmin\RolePermissionController;
 use App\Http\Controllers\Superadmin\SchoolProvisionController;
 use App\Http\Controllers\Superadmin\SubscriptionController;
@@ -411,11 +412,13 @@ Route::middleware('auth:sanctum')->group(function () {
         // Subscription management
         Route::get('subscriptions', [SubscriptionController::class, 'index']);
         Route::get('schools/{school}/student-count', [SubscriptionController::class, 'studentCount']);
-        Route::post('schools/{school}/subscription/activate',   [SubscriptionController::class, 'activate']);
-        Route::post('schools/{school}/subscription/suspend',    [SubscriptionController::class, 'suspend']);
-        Route::post('schools/{school}/subscription/unsuspend',  [SubscriptionController::class, 'unsuspend']);
-        Route::post('schools/{school}/subscription/cancel',     [SubscriptionController::class, 'cancel']);
-        Route::get('schools/{school}/subscription/payments',    [SubscriptionController::class, 'payments']);
+        Route::post('schools/{school}/subscription/activate', [SubscriptionController::class, 'activate']);
+        Route::post('schools/{school}/subscription/suspend', [SubscriptionController::class, 'suspend']);
+        Route::post('schools/{school}/subscription/unsuspend', [SubscriptionController::class, 'unsuspend']);
+        Route::post('schools/{school}/subscription/cancel', [SubscriptionController::class, 'cancel']);
+        Route::get('schools/{school}/subscription/payments', [SubscriptionController::class, 'payments']);
+        Route::post('schools/{school}/subscription/calculate', [PricingTierController::class, 'calculate']);
+        Route::apiResource('pricing-tiers', PricingTierController::class)->except(['show']);
 
         // User management
         Route::get('users', [SuperadminUserController::class, 'index']);
