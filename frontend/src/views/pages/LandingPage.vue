@@ -133,28 +133,33 @@
             <!-- Popular ribbon -->
             <div v-if="plan.featured" class="lp-plan-ribbon">MOST POPULAR</div>
 
-            <!-- Colored header -->
+            <!-- Colored header with wave bottom -->
             <div :class="['lp-plan-header', `lp-plan-header--${plan.key}`]">
               <div class="lp-plan-icon">{{ plan.icon }}</div>
-              <h3 class="lp-plan-name">{{ plan.key.toUpperCase() }}</h3>
+              <h3 class="lp-plan-name">{{ plan.key === 'enterprise' ? 'ENTERPRISE' : plan.key.toUpperCase() }}</h3>
               <p class="lp-plan-cycle">Per Student / Month</p>
-
-              <!-- Price bubble -->
-              <div class="lp-price-bubble-wrap">
-                <div class="lp-price-bubble">
-                  <template v-if="tiersByPlan[plan.key]?.length">
-                    <span class="lp-price-currency">TZS</span>
-                    <span class="lp-price-amount">{{ lowestTier(plan.key) }}</span>
-                  </template>
-                  <span v-else class="lp-price-contact">Contact us</span>
-                </div>
-              </div>
+              <!-- Wave SVG -->
+              <svg class="lp-wave" viewBox="0 0 400 36" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                <path d="M0,0 C60,36 140,36 200,18 C260,0 340,0 400,18 L400,36 L0,36 Z" fill="#fff"/>
+              </svg>
             </div>
 
-            <!-- Body -->
+            <!-- White body -->
             <div class="lp-plan-body">
 
-              <!-- Tier table -->
+              <!-- Price display -->
+              <div :class="['lp-price-display', `lp-price-display--${plan.key}`]">
+                <template v-if="tiersByPlan[plan.key]?.length">
+                  <span class="lp-price-main">TZS {{ lowestTier(plan.key) }}</span>
+                  <span class="lp-price-sub">per student/month</span>
+                </template>
+                <template v-else>
+                  <span class="lp-price-main" style="font-size:18px">Contact Us</span>
+                  <span class="lp-price-sub">custom pricing</span>
+                </template>
+              </div>
+
+              <!-- Tier table (if tiers loaded) -->
               <div v-if="tiersByPlan[plan.key]?.length" class="lp-tier-block">
                 <div class="lp-tier-label">Student ranges & rates</div>
                 <div v-for="tier in tiersByPlan[plan.key]" :key="tier.id" class="lp-tier-row">
@@ -170,7 +175,9 @@
               <!-- Features -->
               <ul class="lp-features">
                 <li v-for="feat in plan.features" :key="feat.key" :class="['lp-feat', feat.included ? 'lp-feat--yes' : 'lp-feat--no']">
-                  <span :class="['lp-feat-icon', `lp-feat-icon--${plan.key}`]">{{ feat.included ? '✓' : '✕' }}</span>
+                  <span :class="['lp-feat-icon', feat.included ? `lp-feat-icon--${plan.key}` : 'lp-feat-icon--no']">
+                    {{ feat.included ? '✓' : '✕' }}
+                  </span>
                   <span class="lp-feat-text">{{ t('landing.feat_' + feat.key) }}</span>
                 </li>
               </ul>
@@ -183,7 +190,7 @@
 
               <!-- CTA -->
               <button :class="['lp-plan-btn', `lp-plan-btn--${plan.key}`]" @click="openRegister(plan.key)">
-                GET STARTED
+                BUY NOW
               </button>
             </div>
           </div>
@@ -616,7 +623,7 @@ onMounted(loadTiers)
   letter-spacing: 2px; color: #6366f1;
   text-transform: uppercase; margin-bottom: 12px;
 }
-.lp-section-title { font-size: 36px; font-weight: 800; margin-bottom: 12px; color: #f1f5f9; }
+.lp-section-title { font-size: 36px; font-weight: 800; margin-bottom: 12px; color: #0f172a; }
 .lp-section-sub { font-size: 16px; color: #64748b; max-width: 500px; margin: 0 auto; }
 
 /* ─── Loading ────────────────────────────────────────────── */
@@ -632,144 +639,149 @@ onMounted(loadTiers)
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ─── Plan cards ─────────────────────────────────────────── */
+.lp-section { background: #eef2f7; }
+
 .lp-plans {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: 28px;
   align-items: start;
 }
+
 .lp-plan {
-  border-radius: 24px; overflow: hidden;
-  background: #0f172a;
-  border: 1px solid rgba(255,255,255,0.07);
-  box-shadow: 0 4px 40px rgba(0,0,0,0.4);
+  border-radius: 20px; overflow: hidden;
+  background: #fff;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.12);
   position: relative;
   transition: transform .2s, box-shadow .2s;
 }
 .lp-plan:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 16px 60px rgba(0,0,0,0.5);
+  transform: translateY(-8px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.18);
 }
 .lp-plan--featured {
-  border-color: rgba(99,102,241,0.4);
-  box-shadow: 0 8px 60px rgba(99,102,241,0.25);
-  transform: scale(1.03);
+  box-shadow: 0 12px 60px rgba(124,58,237,0.3);
+  transform: scale(1.04);
 }
-.lp-plan--featured:hover { transform: scale(1.03) translateY(-6px); }
+.lp-plan--featured:hover { transform: scale(1.04) translateY(-8px); }
 
 /* Ribbon */
 .lp-plan-ribbon {
-  position: absolute; top: 18px; right: -28px;
-  background: linear-gradient(90deg,#6366f1,#a855f7);
+  position: absolute; top: 20px; right: -30px;
+  background: linear-gradient(90deg,#7c3aed,#a855f7);
   color: #fff; font-size: 10px; font-weight: 800;
-  letter-spacing: 1.5px; padding: 5px 36px;
+  letter-spacing: 1.5px; padding: 5px 40px;
   transform: rotate(35deg);
-  box-shadow: 0 2px 10px rgba(99,102,241,0.5);
+  box-shadow: 0 2px 10px rgba(124,58,237,0.4);
   z-index: 10;
 }
 
-/* Headers */
+/* Colored headers */
 .lp-plan-header {
-  padding: 32px 24px 0; text-align: center; position: relative;
+  padding: 28px 24px 0; text-align: center;
+  position: relative; overflow: hidden;
 }
-.lp-plan-header--basic  { background: linear-gradient(160deg,#0ea5e9,#38bdf8); }
-.lp-plan-header--pro    { background: linear-gradient(160deg,#7c3aed,#a855f7); }
-.lp-plan-header--enterprise { background: linear-gradient(160deg,#db2777,#f43f5e); }
+.lp-plan-header--basic      { background: linear-gradient(160deg,#00c6ff,#38bdf8); }
+.lp-plan-header--pro        { background: linear-gradient(160deg,#7c3aed,#a855f7); }
+.lp-plan-header--enterprise { background: linear-gradient(160deg,#f953c6,#b91d73); }
 
-.lp-plan-icon { font-size: 30px; margin-bottom: 6px; }
+.lp-plan-icon { font-size: 28px; margin-bottom: 4px; }
 .lp-plan-name {
-  font-size: 24px; font-weight: 900; letter-spacing: 2px;
-  text-transform: uppercase; color: #fff; margin-bottom: 4px;
+  font-size: 26px; font-weight: 900; letter-spacing: 3px;
+  text-transform: uppercase; color: #fff; margin-bottom: 2px;
 }
-.lp-plan-cycle { font-size: 13px; color: rgba(255,255,255,0.75); margin-bottom: 24px; }
+.lp-plan-cycle { font-size: 13px; color: rgba(255,255,255,0.8); margin-bottom: 16px; font-weight: 500; }
 
-/* Price bubble */
-.lp-price-bubble-wrap {
-  display: flex; justify-content: center;
-  transform: translateY(50%); position: relative; z-index: 2;
-}
-.lp-price-bubble {
-  width: 130px; height: 130px; border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.25);
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  gap: 2px;
-}
-.lp-price-currency { font-size: 11px; font-weight: 700; color: #64748b; }
-.lp-price-amount   { font-size: 22px; font-weight: 900; color: #0f172a; line-height: 1; }
-.lp-price-contact  { font-size: 13px; font-weight: 700; color: #64748b; text-align: center; padding: 0 12px; }
+/* Wave divider */
+.lp-wave { display: block; width: 100%; height: 36px; margin-bottom: -1px; }
 
-/* Body */
-.lp-plan-body {
-  padding: 80px 24px 28px;
+/* White body */
+.lp-plan-body { padding: 0 24px 28px; background: #fff; }
+
+/* Price pill display */
+.lp-price-display {
+  border-radius: 100px; padding: 14px 24px;
+  text-align: center; margin: 0 -4px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
 }
+.lp-price-display--basic      { background: rgba(0,198,255,0.1); }
+.lp-price-display--pro        { background: rgba(124,58,237,0.1); }
+.lp-price-display--enterprise { background: rgba(249,83,198,0.1); }
+
+.lp-price-main { font-size: 26px; font-weight: 900; line-height: 1.1; }
+.lp-price-display--basic      .lp-price-main { color: #00aadd; }
+.lp-price-display--pro        .lp-price-main { color: #7c3aed; }
+.lp-price-display--enterprise .lp-price-main { color: #c0188e; }
+
+.lp-price-sub { font-size: 11px; color: #94a3b8; font-weight: 500; }
 
 /* Tier block */
 .lp-tier-block {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.07);
-  border-radius: 12px; overflow: hidden; margin-bottom: 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px; overflow: hidden; margin-bottom: 16px;
 }
 .lp-tier-label {
   font-size: 10px; font-weight: 700; letter-spacing: 1px;
-  text-transform: uppercase; color: #475569;
-  padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,0.05);
+  text-transform: uppercase; color: #94a3b8;
+  padding: 7px 14px; border-bottom: 1px solid #e2e8f0;
+  background: #f1f5f9;
 }
 .lp-tier-row {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,0.04);
-  font-size: 13px;
+  padding: 8px 14px; border-bottom: 1px solid #f1f5f9;
+  font-size: 12.5px;
 }
 .lp-tier-row:last-child { border-bottom: none; }
-.lp-tier-range { color: #94a3b8; }
-.lp-tier-price { font-weight: 700; font-size: 13px; }
-.lp-tier-price--basic      { color: #38bdf8; }
-.lp-tier-price--pro        { color: #a855f7; }
-.lp-tier-price--enterprise { color: #f43f5e; }
+.lp-tier-range { color: #64748b; }
+.lp-tier-price { font-weight: 700; font-size: 12.5px; }
+.lp-tier-price--basic      { color: #00aadd; }
+.lp-tier-price--pro        { color: #7c3aed; }
+.lp-tier-price--enterprise { color: #c0188e; }
 
 /* Features list */
-.lp-features { list-style: none; margin-bottom: 20px; display: flex; flex-direction: column; gap: 1px; }
+.lp-features { list-style: none; margin-bottom: 20px; display: flex; flex-direction: column; }
 .lp-feat {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid #f1f5f9;
   font-size: 13.5px;
 }
 .lp-feat:last-child { border-bottom: none; }
-.lp-feat--yes .lp-feat-text { color: #e2e8f0; }
-.lp-feat--no  .lp-feat-text { color: #334155; text-decoration: line-through; }
+.lp-feat--yes .lp-feat-text { color: #334155; }
+.lp-feat--no  .lp-feat-text { color: #94a3b8; text-decoration: line-through; }
+
 .lp-feat-icon {
-  width: 22px; height: 22px; border-radius: 50%;
+  width: 20px; height: 20px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 11px; font-weight: 800; flex-shrink: 0;
+  font-size: 10px; font-weight: 900; flex-shrink: 0; margin-top: 1px;
 }
-.lp-feat--yes .lp-feat-icon--basic      { background: rgba(14,165,233,0.15); color: #38bdf8; }
-.lp-feat--yes .lp-feat-icon--pro        { background: rgba(168,85,247,0.15); color: #a855f7; }
-.lp-feat--yes .lp-feat-icon--enterprise { background: rgba(244,63,94,0.15);  color: #f43f5e; }
-.lp-feat--no  .lp-feat-icon             { background: rgba(255,255,255,0.04); color: #334155; }
+.lp-feat-icon--basic      { background: rgba(0,198,255,0.12); color: #00aadd; }
+.lp-feat-icon--pro        { background: rgba(124,58,237,0.12); color: #7c3aed; }
+.lp-feat-icon--enterprise { background: rgba(249,83,198,0.12); color: #c0188e; }
+.lp-feat-icon--no         { background: #f1f5f9; color: #cbd5e1; }
 
 /* Offer note */
 .lp-offer-note {
-  border-radius: 10px; padding: 10px 14px;
-  font-size: 12px; margin-bottom: 20px; line-height: 1.5;
-  display: flex; gap: 8px; align-items: flex-start;
+  border-radius: 10px; padding: 9px 12px;
+  font-size: 11.5px; margin-bottom: 18px; line-height: 1.5;
+  display: flex; gap: 7px; align-items: flex-start;
 }
-.lp-offer-note--basic      { background: rgba(14,165,233,0.08);  border: 1px solid rgba(14,165,233,0.2);  color: #7dd3fc; }
-.lp-offer-note--pro        { background: rgba(168,85,247,0.08);  border: 1px solid rgba(168,85,247,0.2);  color: #d8b4fe; }
-.lp-offer-note--enterprise { background: rgba(244,63,94,0.08);   border: 1px solid rgba(244,63,94,0.2);   color: #fda4af; }
+.lp-offer-note--basic      { background: rgba(0,198,255,0.07);   border: 1px solid rgba(0,198,255,0.2);   color: #0284c7; }
+.lp-offer-note--pro        { background: rgba(124,58,237,0.07);  border: 1px solid rgba(124,58,237,0.2);  color: #7c3aed; }
+.lp-offer-note--enterprise { background: rgba(249,83,198,0.07);  border: 1px solid rgba(249,83,198,0.2);  color: #be185d; }
 .lp-offer-icon { flex-shrink: 0; margin-top: 1px; }
 
-/* Plan buttons */
+/* Plan buttons — pill shaped like reference */
 .lp-plan-btn {
   width: 100%; padding: 13px; font-size: 14px; font-weight: 800;
-  letter-spacing: 1.5px; text-transform: uppercase;
-  border: none; border-radius: 12px; cursor: pointer;
-  transition: opacity .2s, transform .1s;
+  letter-spacing: 2px; text-transform: uppercase;
+  border: none; border-radius: 100px; cursor: pointer;
+  transition: opacity .2s, transform .15s, box-shadow .15s;
 }
-.lp-plan-btn:hover { opacity: 0.88; transform: translateY(-1px); }
-.lp-plan-btn--basic      { background: linear-gradient(135deg,#0ea5e9,#38bdf8); color: #fff; box-shadow: 0 6px 20px rgba(14,165,233,0.4); }
-.lp-plan-btn--pro        { background: linear-gradient(135deg,#7c3aed,#a855f7); color: #fff; box-shadow: 0 6px 20px rgba(168,85,247,0.4); }
-.lp-plan-btn--enterprise { background: linear-gradient(135deg,#db2777,#f43f5e); color: #fff; box-shadow: 0 6px 20px rgba(244,63,94,0.4); }
+.lp-plan-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+.lp-plan-btn--basic      { background: linear-gradient(135deg,#00c6ff,#38bdf8); color: #fff; box-shadow: 0 6px 24px rgba(0,198,255,0.45); }
+.lp-plan-btn--pro        { background: linear-gradient(135deg,#7c3aed,#a855f7); color: #fff; box-shadow: 0 6px 24px rgba(124,58,237,0.45); }
+.lp-plan-btn--enterprise { background: linear-gradient(135deg,#f953c6,#b91d73); color: #fff; box-shadow: 0 6px 24px rgba(249,83,198,0.45); }
 
 /* ─── 30-Day offer ───────────────────────────────────────── */
 .lp-offer-section { padding: 0 0 80px; }
