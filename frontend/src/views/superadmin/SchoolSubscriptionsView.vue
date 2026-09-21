@@ -136,7 +136,14 @@ async function openPricingModal() {
   tierError.value = ''
   try {
     const res = await api.get('/superadmin/pricing-tiers')
-    planPrices.value = res.data.data
+    const raw = res.data.data
+    // Normalize: backend may return { plan: tier } or { plan: [tier] } (old format)
+    const normalize = (v) => Array.isArray(v) ? (v[0] ?? null) : (v ?? null)
+    planPrices.value = {
+      basic: normalize(raw.basic),
+      pro: normalize(raw.pro),
+      enterprise: normalize(raw.enterprise),
+    }
     editPrices.value = {
       basic: planPrices.value.basic?.price_per_student ?? '',
       pro: planPrices.value.pro?.price_per_student ?? '',
@@ -516,7 +523,7 @@ function tierRange(tier) {
                 <span class="plan-price-name">{{ plan.toUpperCase() }}</span>
               </div>
               <div class="plan-price-body">
-                <div class="plan-price-current" v-if="planPrices[plan]">
+                <div class="plan-price-current" v-if="planPrices[plan]?.price_per_student != null">
                   <span class="plan-price-amount">TZS {{ planPrices[plan].price_per_student.toLocaleString('en-TZ', { minimumFractionDigits: 2 }) }}</span>
                   <span class="plan-price-unit">per student / month</span>
                 </div>
