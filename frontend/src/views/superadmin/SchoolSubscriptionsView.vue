@@ -279,6 +279,21 @@ async function recalculate() {
   }, 300)
 }
 
+const pricingBreakdown = computed(() => {
+  const p = calculatedPrice.value
+  if (!p?.amount_cents) return ''
+  const rate = (p.price_per_student / 100).toLocaleString('en-TZ')
+  const total = (p.amount_cents / 100).toLocaleString('en-TZ')
+  const students = p.student_count.toLocaleString('en-TZ')
+  return t('subscriptions.pricing.breakdownFormula', {
+    students,
+    currency: p.currency,
+    rate,
+    months: p.months,
+    total,
+  })
+})
+
 const activateSummary = computed(() => {
   const amt = parseFloat(activateForm.value.amount) || 0
   return amt > 0 ? `TZS ${amt.toLocaleString('en-TZ')}` : '—'
@@ -497,12 +512,12 @@ function tierRange(tier) {
           <div v-if="calculatingPrice" class="price-calc-box price-calc-box--loading">
             <span class="spinner spinner--sm"/> {{ t('subscriptions.pricing.calcLoading') }}
           </div>
-          <div v-else-if="calculatedPrice?.breakdown" class="price-calc-box">
+          <div v-else-if="calculatedPrice?.amount_cents" class="price-calc-box">
             <div class="price-calc-tier">
               <span class="tier-badge" :style="{ '--tc': planColor(activateForm.plan) }">{{ calculatedPrice.tier_label }}</span>
-              <span class="tier-rate">TZS {{ (calculatedPrice.price_per_student / 100).toLocaleString() }}/mwanafunzi/mwezi</span>
+              <span class="tier-rate">{{ calculatedPrice.currency }} {{ (calculatedPrice.price_per_student / 100).toLocaleString() }}/{{ t('subscriptions.pricing.perStudentMonth') }}</span>
             </div>
-            <div class="price-calc-formula">{{ calculatedPrice.breakdown }}</div>
+            <div class="price-calc-formula">{{ pricingBreakdown }}</div>
           </div>
           <div v-else-if="!calculatingPrice && activateStudentCount !== null" class="price-calc-box price-calc-box--warn">
             <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14" class="warn-icon"><path d="M10 2a8 8 0 1 0 0 16A8 8 0 0 0 10 2zm0 4v5m0 2v1"/></svg>
@@ -510,7 +525,7 @@ function tierRange(tier) {
           </div>
 
           <div class="form-group">
-            <label>{{ t('subscriptions.activate.amount') }} (TZS)</label>
+            <label>{{ t('subscriptions.activate.amount') }}</label>
             <input v-model="activateForm.amount" type="number" min="0" placeholder="e.g. 196000" />
             <span v-if="activateForm.amount" class="amount-preview">{{ activateSummary }}</span>
           </div>

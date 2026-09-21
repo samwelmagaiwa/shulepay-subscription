@@ -3819,3 +3819,7 @@ C:/Program Files/Git  501G  229G  272G  46% /
 [1;33m⚠ Docker service state:[0m
 deploy.sh: line 77: systemctl: command not found
 [0;31m✖ Docker daemon is unresponsive. On the server: sudo systemctl restart docker[0m
+[0;36m[2026-09-21 11:24:34][0m ══════════════════════════════════════════
+[0;36m[2026-09-21 11:24:34][0m   ShulePay — Release
+[0;36m[2026-09-21 11:24:34][0m ══════════════════════════════════════════
+[0;36m[2026-09-21 11:24:34][0m Checking working tree...

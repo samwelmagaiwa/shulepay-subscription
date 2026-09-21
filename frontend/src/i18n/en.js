@@ -2141,7 +2141,7 @@ export default {
       title:       'Activate / Extend Subscription',
       plan:        'Plan',
       months:      'Months',
-      amount:      'Amount (TZS)',
+      amount:      'Amount (TZS)',  // currency shown inline
       reference:   'Payment Reference',
       confirm:          'Confirm',
       confirming:       'Activating…',
@@ -2198,9 +2198,11 @@ export default {
         price:    'Price / Student',
         label:    'Label (optional)',
       },
-      done:          'Done',
-      calcLoading:   'Calculating price…',
-      noTier:        'No pricing configured for this plan. Enter amount manually.',
+      done:             'Done',
+      calcLoading:      'Calculating price…',
+      noTier:           'No pricing configured for this plan. Enter amount manually.',
+      perStudentMonth:  'student/month',
+      breakdownFormula: '{students} students × {currency} {rate}/student × {months} months = {currency} {total}',
     },
   },
 }
