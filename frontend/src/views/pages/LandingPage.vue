@@ -1,194 +1,326 @@
 <template>
-  <div class="landing-page">
+  <div class="lp">
 
-    <!-- Navbar -->
-    <nav class="landing-nav">
-      <div class="landing-container landing-nav-inner">
-        <div class="landing-brand">
-          <div class="landing-logo">SP</div>
-          <span class="landing-brand-name">ShulepayPlus</span>
+    <!-- ── Navbar ──────────────────────────────────────────── -->
+    <nav class="lp-nav">
+      <div class="lp-wrap lp-nav-inner">
+        <div class="lp-brand">
+          <div class="lp-logo">SP</div>
+          <span class="lp-brand-name">ShulepayPlus</span>
         </div>
-        <div class="landing-nav-actions">
-          <router-link to="/login" class="btn-nav-login">{{ t('landing.login') }}</router-link>
-          <button class="btn-nav-register" @click="showRegisterModal = true">{{ t('landing.register') }}</button>
+        <div class="lp-nav-links">
+          <a href="#plans" class="lp-nav-link">{{ t('landing.pricingTitle') }}</a>
+          <a href="#offer" class="lp-nav-link">30-Day Offer</a>
+          <router-link to="/login" class="lp-btn-ghost">{{ t('landing.login') }}</router-link>
+          <button class="lp-btn-cta" @click="openRegister()">{{ t('landing.register') }}</button>
         </div>
+        <button class="lp-burger" @click="mobileOpen = !mobileOpen">☰</button>
+      </div>
+      <div v-if="mobileOpen" class="lp-mobile-menu">
+        <router-link to="/login" class="lp-mobile-link" @click="mobileOpen=false">{{ t('landing.login') }}</router-link>
+        <button class="lp-btn-cta w-full" @click="openRegister(); mobileOpen=false">{{ t('landing.register') }}</button>
       </div>
     </nav>
 
-    <!-- Hero -->
-    <section class="landing-hero">
-      <div class="landing-container">
-        <h1 class="hero-title">{{ t('landing.heroTitle') }}</h1>
-        <p class="hero-subtitle">{{ t('landing.heroSubtitle') }}</p>
-        <button class="btn-hero" @click="showRegisterModal = true">{{ t('landing.getStarted') }}</button>
+    <!-- ── Hero ────────────────────────────────────────────── -->
+    <section class="lp-hero">
+      <!-- School scene background illustration -->
+      <div class="lp-school-bg" aria-hidden="true">
+        <!-- School building silhouette -->
+        <svg class="lp-school-building" viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet">
+          <!-- Main building -->
+          <rect x="140" y="120" width="280" height="220" fill="rgba(30,58,138,0.25)" rx="4"/>
+          <!-- Clock tower -->
+          <rect x="225" y="60" width="110" height="80" fill="rgba(30,58,138,0.3)" rx="3"/>
+          <rect x="255" y="30" width="50" height="40" fill="rgba(30,58,138,0.35)" rx="2"/>
+          <!-- Clock face -->
+          <circle cx="280" cy="90" r="18" fill="none" stroke="rgba(99,102,241,0.4)" stroke-width="2"/>
+          <line x1="280" y1="78" x2="280" y2="90" stroke="rgba(99,102,241,0.5)" stroke-width="1.5"/>
+          <line x1="280" y1="90" x2="290" y2="90" stroke="rgba(99,102,241,0.5)" stroke-width="1.5"/>
+          <!-- Flag on top -->
+          <line x1="280" y1="10" x2="280" y2="32" stroke="rgba(99,102,241,0.4)" stroke-width="2"/>
+          <polygon points="280,10 300,18 280,26" fill="rgba(99,102,241,0.4)"/>
+          <!-- Windows main building -->
+          <rect x="160" y="140" width="40" height="35" fill="rgba(99,102,241,0.15)" rx="3" stroke="rgba(99,102,241,0.25)" stroke-width="1"/>
+          <rect x="220" y="140" width="40" height="35" fill="rgba(99,102,241,0.15)" rx="3" stroke="rgba(99,102,241,0.25)" stroke-width="1"/>
+          <rect x="300" y="140" width="40" height="35" fill="rgba(99,102,241,0.15)" rx="3" stroke="rgba(99,102,241,0.25)" stroke-width="1"/>
+          <rect x="360" y="140" width="40" height="35" fill="rgba(99,102,241,0.15)" rx="3" stroke="rgba(99,102,241,0.25)" stroke-width="1"/>
+          <rect x="160" y="195" width="40" height="35" fill="rgba(99,102,241,0.12)" rx="3" stroke="rgba(99,102,241,0.2)" stroke-width="1"/>
+          <rect x="220" y="195" width="40" height="35" fill="rgba(99,102,241,0.12)" rx="3" stroke="rgba(99,102,241,0.2)" stroke-width="1"/>
+          <rect x="300" y="195" width="40" height="35" fill="rgba(99,102,241,0.12)" rx="3" stroke="rgba(99,102,241,0.2)" stroke-width="1"/>
+          <rect x="360" y="195" width="40" height="35" fill="rgba(99,102,241,0.12)" rx="3" stroke="rgba(99,102,241,0.2)" stroke-width="1"/>
+          <!-- Door -->
+          <rect x="255" y="270" width="50" height="70" fill="rgba(99,102,241,0.2)" rx="25 25 0 0" stroke="rgba(99,102,241,0.3)" stroke-width="1"/>
+          <!-- Right wing -->
+          <rect x="420" y="160" width="180" height="180" fill="rgba(30,58,138,0.18)" rx="3"/>
+          <rect x="440" y="180" width="35" height="30" fill="rgba(99,102,241,0.1)" rx="2" stroke="rgba(99,102,241,0.2)" stroke-width="1"/>
+          <rect x="490" y="180" width="35" height="30" fill="rgba(99,102,241,0.1)" rx="2" stroke="rgba(99,102,241,0.2)" stroke-width="1"/>
+          <rect x="540" y="180" width="35" height="30" fill="rgba(99,102,241,0.1)" rx="2" stroke="rgba(99,102,241,0.2)" stroke-width="1"/>
+          <rect x="440" y="225" width="35" height="30" fill="rgba(99,102,241,0.08)" rx="2" stroke="rgba(99,102,241,0.18)" stroke-width="1"/>
+          <rect x="490" y="225" width="35" height="30" fill="rgba(99,102,241,0.08)" rx="2" stroke="rgba(99,102,241,0.18)" stroke-width="1"/>
+          <rect x="540" y="225" width="35" height="30" fill="rgba(99,102,241,0.08)" rx="2" stroke="rgba(99,102,241,0.18)" stroke-width="1"/>
+          <!-- Trees -->
+          <ellipse cx="100" cy="240" rx="28" ry="50" fill="rgba(6,182,212,0.08)"/>
+          <rect x="96" y="280" width="8" height="60" fill="rgba(6,182,212,0.1)"/>
+          <ellipse cx="640" cy="230" rx="24" ry="44" fill="rgba(6,182,212,0.07)"/>
+          <rect x="636" y="268" width="8" height="72" fill="rgba(6,182,212,0.08)"/>
+          <ellipse cx="700" cy="240" rx="20" ry="38" fill="rgba(6,182,212,0.07)"/>
+          <rect x="696" y="272" width="8" height="68" fill="rgba(6,182,212,0.08)"/>
+          <!-- Ground line -->
+          <line x1="0" y1="340" x2="900" y2="340" stroke="rgba(99,102,241,0.1)" stroke-width="1"/>
+          <!-- Finance chart bar overlay (right side) -->
+          <rect x="760" y="220" width="18" height="80" fill="rgba(99,102,241,0.12)" rx="3"/>
+          <rect x="785" y="190" width="18" height="110" fill="rgba(6,182,212,0.12)" rx="3"/>
+          <rect x="810" y="250" width="18" height="80" fill="rgba(168,85,247,0.12)" rx="3"/>
+          <rect x="835" y="200" width="18" height="130" fill="rgba(99,102,241,0.1)" rx="3"/>
+          <polyline points="769,220 794,190 819,250 844,200" fill="none" stroke="rgba(99,102,241,0.3)" stroke-width="1.5"/>
+        </svg>
+        <!-- Floating school icons -->
+        <div class="lp-float lp-float--1">📚</div>
+        <div class="lp-float lp-float--2">🎓</div>
+        <div class="lp-float lp-float--3">✏️</div>
+        <div class="lp-float lp-float--4">📊</div>
+        <div class="lp-float lp-float--5">🧮</div>
+        <div class="lp-float lp-float--6">💳</div>
+      </div>
+
+      <div class="lp-hero-glow lp-hero-glow--1"></div>
+      <div class="lp-hero-glow lp-hero-glow--2"></div>
+      <div class="lp-hero-glow lp-hero-glow--3"></div>
+      <div class="lp-wrap lp-hero-inner">
+        <div class="lp-hero-badge">🇹🇿 Built for Tanzania Schools</div>
+        <h1 class="lp-hero-title">
+          The Smarter Way to<br/>
+          <span class="lp-hero-gradient">Manage Your School</span>
+        </h1>
+        <p class="lp-hero-sub">
+          Fees, payroll, exams, attendance, transport and more — all in one powerful platform trusted by schools across Tanzania.
+        </p>
+        <div class="lp-hero-actions">
+          <button class="lp-btn-hero" @click="openRegister()">Get Started Free →</button>
+          <a href="#plans" class="lp-btn-hero-ghost">View Pricing</a>
+        </div>
+        <div class="lp-hero-stats">
+          <div class="lp-stat"><span class="lp-stat-num">500+</span><span class="lp-stat-label">Schools</span></div>
+          <div class="lp-stat-div"></div>
+          <div class="lp-stat"><span class="lp-stat-num">30</span><span class="lp-stat-label">Day Free Trial</span></div>
+          <div class="lp-stat-div"></div>
+          <div class="lp-stat"><span class="lp-stat-num">3</span><span class="lp-stat-label">Plans</span></div>
+        </div>
       </div>
     </section>
 
-    <!-- Pricing -->
-    <section class="landing-section">
-      <div class="landing-container">
-        <h2 class="section-title">{{ t('landing.pricingTitle') }}</h2>
-        <p class="section-subtitle">{{ t('landing.pricingSubtitle') }}</p>
+    <!-- ── Plans ───────────────────────────────────────────── -->
+    <section id="plans" class="lp-section">
+      <div class="lp-wrap">
+        <div class="lp-section-head">
+          <div class="lp-section-tag">PRICING</div>
+          <h2 class="lp-section-title">{{ t('landing.pricingTitle') }}</h2>
+          <p class="lp-section-sub">{{ t('landing.pricingSubtitle') }}</p>
+        </div>
 
-        <div v-if="tiersLoading" class="tiers-loading">{{ t('common.loading') }}</div>
+        <div v-if="tiersLoading" class="lp-loading">
+          <div class="lp-spinner"></div>
+          <span>{{ t('common.loading') }}</span>
+        </div>
 
-        <div v-else class="plans-grid">
+        <div v-else class="lp-plans">
           <div
             v-for="plan in plans"
             :key="plan.key"
-            :class="['plan-card', plan.featured ? 'plan-card--featured' : '']"
+            :class="['lp-plan', `lp-plan--${plan.key}`, plan.featured ? 'lp-plan--featured' : '']"
           >
-            <div v-if="plan.featured" class="plan-badge">{{ t('landing.popular') }}</div>
-            <h3 class="plan-name">{{ plan.key.charAt(0).toUpperCase() + plan.key.slice(1) }}</h3>
-            <p class="plan-desc">{{ t('landing.plan_' + plan.key + '_desc') }}</p>
+            <!-- Popular ribbon -->
+            <div v-if="plan.featured" class="lp-plan-ribbon">MOST POPULAR</div>
 
-            <!-- Live pricing tiers table -->
-            <div v-if="tiersByPlan[plan.key]?.length" class="tier-table">
-              <div class="tier-table-head">
-                <span>{{ t('landing.tierStudents') }}</span>
-                <span>{{ t('landing.tierPrice') }}</span>
-              </div>
-              <div
-                v-for="tier in tiersByPlan[plan.key]"
-                :key="tier.id"
-                class="tier-row"
-              >
-                <span class="tier-range">
-                  {{ tier.min_students.toLocaleString() }}
-                  {{ tier.max_students ? '– ' + tier.max_students.toLocaleString() : '+' }}
-                  {{ t('landing.tierStudentsUnit') }}
-                </span>
-                <span class="tier-price">
-                  {{ tier.currency }} {{ tier.price_per_student.toLocaleString() }}
-                  <span class="tier-price-unit">/{{ t('landing.perStudentMonth') }}</span>
-                </span>
+            <!-- Colored header -->
+            <div :class="['lp-plan-header', `lp-plan-header--${plan.key}`]">
+              <div class="lp-plan-icon">{{ plan.icon }}</div>
+              <h3 class="lp-plan-name">{{ plan.key.toUpperCase() }}</h3>
+              <p class="lp-plan-cycle">Per Student / Month</p>
+
+              <!-- Price bubble -->
+              <div class="lp-price-bubble-wrap">
+                <div class="lp-price-bubble">
+                  <template v-if="tiersByPlan[plan.key]?.length">
+                    <span class="lp-price-currency">TZS</span>
+                    <span class="lp-price-amount">{{ lowestTier(plan.key) }}</span>
+                  </template>
+                  <span v-else class="lp-price-contact">Contact us</span>
+                </div>
               </div>
             </div>
 
-            <!-- Fallback if no tiers configured -->
-            <div v-else class="tier-empty">{{ t('landing.tierContact') }}</div>
+            <!-- Body -->
+            <div class="lp-plan-body">
 
-            <ul class="plan-features">
-              <li v-for="feat in plan.features" :key="feat" class="plan-feature">
-                <span class="feature-check">✓</span>
-                {{ t('landing.feat_' + feat) }}
-              </li>
-            </ul>
+              <!-- Tier table -->
+              <div v-if="tiersByPlan[plan.key]?.length" class="lp-tier-block">
+                <div class="lp-tier-label">Student ranges & rates</div>
+                <div v-for="tier in tiersByPlan[plan.key]" :key="tier.id" class="lp-tier-row">
+                  <span class="lp-tier-range">
+                    {{ tier.min_students.toLocaleString() }}{{ tier.max_students ? '–' + tier.max_students.toLocaleString() : '+' }} students
+                  </span>
+                  <span :class="['lp-tier-price', `lp-tier-price--${plan.key}`]">
+                    {{ tier.currency }} {{ tier.price_per_student.toLocaleString() }}
+                  </span>
+                </div>
+              </div>
 
-            <div class="plan-offer">
-              <strong>{{ t('landing.introOffer') }}</strong>
-              {{ plan.key !== 'enterprise' ? t('landing.introOfferDesc') : t('landing.introOfferEnterprise') }}
+              <!-- Features -->
+              <ul class="lp-features">
+                <li v-for="feat in plan.features" :key="feat.key" :class="['lp-feat', feat.included ? 'lp-feat--yes' : 'lp-feat--no']">
+                  <span :class="['lp-feat-icon', `lp-feat-icon--${plan.key}`]">{{ feat.included ? '✓' : '✕' }}</span>
+                  <span class="lp-feat-text">{{ t('landing.feat_' + feat.key) }}</span>
+                </li>
+              </ul>
+
+              <!-- Offer note -->
+              <div :class="['lp-offer-note', `lp-offer-note--${plan.key}`]">
+                <span class="lp-offer-icon">🎁</span>
+                <span>{{ plan.key !== 'enterprise' ? t('landing.introOfferDesc') : t('landing.introOfferEnterprise') }}</span>
+              </div>
+
+              <!-- CTA -->
+              <button :class="['lp-plan-btn', `lp-plan-btn--${plan.key}`]" @click="openRegister(plan.key)">
+                GET STARTED
+              </button>
             </div>
-
-            <button
-              :class="['btn-plan', plan.featured ? 'btn-plan--featured' : '']"
-              @click="showRegisterModal = true; selectedPlan = plan.key"
-            >
-              {{ t('landing.choosePlan') }}
-            </button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Offer Banner -->
-    <section class="landing-section">
-      <div class="landing-container">
-        <div class="offer-banner">
-          <div class="offer-banner-title">🎁 {{ t('landing.introOfferBannerTitle') }}</div>
-          <p class="offer-banner-desc">{{ t('landing.introOfferBannerDesc') }}</p>
+    <!-- ── 30-Day Offer ─────────────────────────────────────── -->
+    <section id="offer" class="lp-offer-section">
+      <div class="lp-wrap">
+        <div class="lp-offer-card">
+          <div class="lp-offer-left">
+            <div class="lp-offer-badge">LIMITED TIME</div>
+            <h2 class="lp-offer-title">🎁 30-Day Full Access for Every New School</h2>
+            <p class="lp-offer-desc">
+              New Basic and Pro schools get unrestricted Enterprise-level access for the first 30 days after activation — completely free. Explore every feature before your plan limits apply.
+            </p>
+            <button class="lp-btn-hero" @click="openRegister()">Claim Your Free Trial →</button>
+          </div>
+          <div class="lp-offer-right">
+            <div class="lp-offer-circle">
+              <span class="lp-offer-days">30</span>
+              <span class="lp-offer-days-label">DAYS<br/>FREE</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="landing-footer">
-      © {{ new Date().getFullYear() }} ShulepayPlus. {{ t('landing.footerRights') }}
+    <!-- ── Features strip ──────────────────────────────────── -->
+    <section class="lp-features-strip">
+      <div class="lp-wrap">
+        <div class="lp-strip-grid">
+          <div v-for="f in featureStrip" :key="f.icon" class="lp-strip-item">
+            <div class="lp-strip-icon">{{ f.icon }}</div>
+            <div class="lp-strip-name">{{ f.name }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Footer ──────────────────────────────────────────── -->
+    <footer class="lp-footer">
+      <div class="lp-wrap lp-footer-inner">
+        <div class="lp-brand">
+          <div class="lp-logo">SP</div>
+          <span class="lp-brand-name" style="color:#94a3b8">ShulepayPlus</span>
+        </div>
+        <p class="lp-footer-copy">© {{ new Date().getFullYear() }} ShulepayPlus. All rights reserved.</p>
+        <div class="lp-footer-links">
+          <router-link to="/login" class="lp-footer-link">Login</router-link>
+          <a href="#plans" class="lp-footer-link">Pricing</a>
+        </div>
+      </div>
     </footer>
 
-    <!-- Register Modal -->
+    <!-- ── Register Modal ──────────────────────────────────── -->
     <Teleport to="body">
-      <div v-if="showRegisterModal" class="modal-overlay" @click.self="showRegisterModal = false">
-        <div class="modal-box">
-          <div class="modal-header">
-            <h2 class="modal-title">{{ t('landing.registerTitle') }}</h2>
-            <button class="modal-close" @click="showRegisterModal = false">&times;</button>
+      <div v-if="showModal" class="lp-modal-overlay" @click.self="showModal = false">
+        <div class="lp-modal">
+          <div class="lp-modal-close" @click="showModal = false">&times;</div>
+
+          <div v-if="submitSuccess" class="lp-success">
+            <div class="lp-success-icon">✅</div>
+            <h3>Request Submitted!</h3>
+            <p>Our team will contact you within 24 hours.</p>
+            <div class="lp-success-ref">{{ submitReference }}</div>
+            <button class="lp-plan-btn lp-plan-btn--pro" style="width:100%;margin-top:16px" @click="showModal = false">Close</button>
           </div>
 
-          <!-- Success -->
-          <div v-if="submitSuccess" class="submit-success">
-            <div class="success-icon">✅</div>
-            <h3>{{ t('landing.submitSuccess') }}</h3>
-            <p>{{ t('landing.submitSuccessDesc') }}</p>
-            <div class="success-ref">{{ submitReference }}</div>
-            <button class="btn-submit" @click="showRegisterModal = false">{{ t('common.close') }}</button>
-          </div>
+          <form v-else @submit.prevent="submitRegister">
+            <div class="lp-modal-header">
+              <h2>Register Your School</h2>
+              <p>Fill in the details below and our team will reach out to activate your account.</p>
+            </div>
 
-          <form v-else @submit.prevent="submitRegister" class="reg-form">
-            <div class="form-row">
-              <div class="form-group form-group--full">
-                <label>{{ t('landing.fieldSchoolName') }} *</label>
-                <input v-model="form.school_name" required />
+            <div class="lp-form-grid">
+              <div class="lp-field lp-field--full">
+                <label>School Name *</label>
+                <input v-model="form.school_name" required placeholder="e.g. Mwanga Secondary School" />
               </div>
-              <div class="form-group">
-                <label>{{ t('landing.fieldLevel') }} *</label>
+              <div class="lp-field">
+                <label>School Level *</label>
                 <select v-model="form.school_level" required>
-                  <option value="">{{ t('landing.selectLevel') }}</option>
-                  <option value="primary">{{ t('landing.levelPrimary') }}</option>
-                  <option value="secondary">{{ t('landing.levelSecondary') }}</option>
+                  <option value="">Select level…</option>
+                  <option value="primary">Primary</option>
+                  <option value="secondary">Secondary</option>
                 </select>
               </div>
-              <div class="form-group">
-                <label>{{ t('landing.fieldPlan') }}</label>
+              <div class="lp-field">
+                <label>Preferred Plan</label>
                 <select v-model="form.preferred_plan">
-                  <option value="">{{ t('landing.notSure') }}</option>
+                  <option value="">Not sure yet</option>
                   <option value="basic">Basic</option>
                   <option value="pro">Pro</option>
                   <option value="enterprise">Enterprise</option>
                 </select>
               </div>
-              <div class="form-group">
-                <label>{{ t('landing.fieldContactName') }} *</label>
-                <input v-model="form.contact_name" required />
+              <div class="lp-field">
+                <label>Your Name *</label>
+                <input v-model="form.contact_name" required placeholder="Full name" />
               </div>
-              <div class="form-group">
-                <label>{{ t('landing.fieldRole') }}</label>
-                <input v-model="form.contact_role" :placeholder="t('landing.rolePlaceholder')" />
+              <div class="lp-field">
+                <label>Your Role</label>
+                <input v-model="form.contact_role" placeholder="e.g. Director, Bursar, Owner" />
               </div>
-              <div class="form-group">
-                <label>{{ t('landing.fieldPhone') }} *</label>
-                <input v-model="form.contact_phone" required type="tel" />
+              <div class="lp-field">
+                <label>Phone Number *</label>
+                <input v-model="form.contact_phone" required type="tel" placeholder="+255 7XX XXX XXX" />
               </div>
-              <div class="form-group">
-                <label>{{ t('landing.fieldEmail') }}</label>
-                <input v-model="form.contact_email" type="email" />
+              <div class="lp-field">
+                <label>Email Address</label>
+                <input v-model="form.contact_email" type="email" placeholder="your@email.com" />
               </div>
-              <div class="form-group">
-                <label>{{ t('landing.fieldRegion') }}</label>
-                <input v-model="form.region" />
+              <div class="lp-field">
+                <label>Region</label>
+                <input v-model="form.region" placeholder="e.g. Dar es Salaam" />
               </div>
-              <div class="form-group">
-                <label>{{ t('landing.fieldDistrict') }}</label>
-                <input v-model="form.district" />
+              <div class="lp-field">
+                <label>District</label>
+                <input v-model="form.district" placeholder="e.g. Kinondoni" />
               </div>
-              <div class="form-group">
-                <label>{{ t('landing.fieldStudents') }}</label>
-                <input v-model.number="form.approx_students" type="number" min="1" />
+              <div class="lp-field">
+                <label>Est. No. of Students</label>
+                <input v-model.number="form.approx_students" type="number" min="1" placeholder="e.g. 350" />
               </div>
-              <div class="form-group form-group--full">
-                <label>{{ t('landing.fieldNotes') }}</label>
-                <textarea v-model="form.notes" rows="2" :placeholder="t('landing.notesPlaceholder')" />
+              <div class="lp-field lp-field--full">
+                <label>Additional Notes</label>
+                <textarea v-model="form.notes" rows="2" placeholder="Anything else you'd like us to know…"></textarea>
               </div>
             </div>
 
-            <div v-if="submitError" class="form-error">{{ submitError }}</div>
+            <div v-if="submitError" class="lp-form-error">{{ submitError }}</div>
 
-            <div class="form-actions">
-              <button type="button" class="btn-cancel" @click="showRegisterModal = false">{{ t('common.cancel') }}</button>
-              <button type="submit" :disabled="submitting" class="btn-submit">
-                {{ submitting ? t('common.saving') : t('landing.submitRegister') }}
-              </button>
-            </div>
+            <button type="submit" :disabled="submitting" class="lp-plan-btn lp-plan-btn--pro" style="width:100%;margin-top:8px;font-size:15px">
+              {{ submitting ? 'Submitting…' : 'Submit Registration Request' }}
+            </button>
           </form>
         </div>
       </div>
@@ -203,57 +335,113 @@ import axios from 'axios'
 
 const { t } = useI18n()
 
-const showRegisterModal = ref(false)
-const selectedPlan = ref('')
-const submitting = ref(false)
+const showModal   = ref(false)
+const mobileOpen  = ref(false)
+const submitting  = ref(false)
 const submitSuccess = ref(false)
 const submitReference = ref('')
 const submitError = ref('')
 const tiersLoading = ref(true)
-const tiersByPlan = ref({})
+const tiersByPlan  = ref({})
 
 const plans = [
   {
     key: 'basic',
+    icon: '🏫',
     featured: false,
-    features: ['fees', 'students', 'invoices', 'reports', 'sms_basic'],
+    features: [
+      { key: 'fees',      included: true },
+      { key: 'students',  included: true },
+      { key: 'invoices',  included: true },
+      { key: 'reports',   included: true },
+      { key: 'sms_basic', included: true },
+      { key: 'exams',     included: false },
+      { key: 'payroll',   included: false },
+      { key: 'transport', included: false },
+    ],
   },
   {
     key: 'pro',
+    icon: '🚀',
     featured: true,
-    features: ['fees', 'students', 'invoices', 'reports', 'sms_blast', 'exams', 'attendance', 'expenses', 'payroll'],
+    features: [
+      { key: 'fees',        included: true },
+      { key: 'students',    included: true },
+      { key: 'invoices',    included: true },
+      { key: 'reports',     included: true },
+      { key: 'sms_blast',   included: true },
+      { key: 'exams',       included: true },
+      { key: 'attendance',  included: true },
+      { key: 'expenses',    included: true },
+      { key: 'payroll',     included: true },
+      { key: 'transport',   included: false },
+      { key: 'inventory',   included: false },
+    ],
   },
   {
     key: 'enterprise',
+    icon: '🏆',
     featured: false,
-    features: ['fees', 'students', 'invoices', 'reports', 'sms_blast', 'exams', 'attendance', 'expenses', 'payroll', 'transport', 'inventory', 'assets', 'budget', 'api'],
+    features: [
+      { key: 'fees',       included: true },
+      { key: 'students',   included: true },
+      { key: 'invoices',   included: true },
+      { key: 'reports',    included: true },
+      { key: 'sms_blast',  included: true },
+      { key: 'exams',      included: true },
+      { key: 'attendance', included: true },
+      { key: 'expenses',   included: true },
+      { key: 'payroll',    included: true },
+      { key: 'transport',  included: true },
+      { key: 'inventory',  included: true },
+      { key: 'assets',     included: true },
+      { key: 'budget',     included: true },
+      { key: 'api',        included: true },
+    ],
   },
 ]
 
+const featureStrip = [
+  { icon: '💰', name: 'Fee Collection' },
+  { icon: '🧾', name: 'Invoicing' },
+  { icon: '👨‍🎓', name: 'Student Records' },
+  { icon: '📊', name: 'Financial Reports' },
+  { icon: '📱', name: 'SMS Notifications' },
+  { icon: '📝', name: 'Exam Management' },
+  { icon: '✅', name: 'Attendance' },
+  { icon: '💼', name: 'Payroll' },
+  { icon: '🚌', name: 'Transport' },
+  { icon: '📦', name: 'Inventory' },
+]
+
 const form = reactive({
-  school_name: '',
-  school_level: '',
-  contact_name: '',
-  contact_phone: '',
-  contact_email: '',
-  contact_role: '',
-  region: '',
-  district: '',
-  approx_students: '',
-  preferred_plan: '',
-  notes: '',
+  school_name: '', school_level: '', contact_name: '', contact_phone: '',
+  contact_email: '', contact_role: '', region: '', district: '',
+  approx_students: '', preferred_plan: '', notes: '',
 })
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
+
+function lowestTier(planKey) {
+  const tiers = tiersByPlan.value[planKey]
+  if (!tiers?.length) return null
+  const min = Math.min(...tiers.map(t => t.price_per_student))
+  return min.toLocaleString()
+}
+
+function openRegister(plan = '') {
+  form.preferred_plan = plan
+  submitSuccess.value = false
+  submitError.value = ''
+  showModal.value = true
+}
 
 async function loadTiers() {
   tiersLoading.value = true
   try {
     const { data } = await axios.get(`${baseUrl}/pricing-tiers/public`)
     tiersByPlan.value = data.data ?? {}
-  } catch {
-    // Non-fatal — show empty state instead of crashing
-  } finally {
+  } catch { /* show empty state */ } finally {
     tiersLoading.value = false
   }
 }
@@ -265,12 +453,12 @@ async function submitRegister() {
     const { data } = await axios.post(`${baseUrl}/register-request`, {
       ...form,
       approx_students: form.approx_students || undefined,
-      preferred_plan: form.preferred_plan || undefined,
+      preferred_plan:  form.preferred_plan  || undefined,
     })
     submitReference.value = data.reference
-    submitSuccess.value = true
+    submitSuccess.value   = true
   } catch (err) {
-    submitError.value = err.response?.data?.message || t('landing.submitError')
+    submitError.value = err.response?.data?.message || 'Something went wrong. Please try again.'
   } finally {
     submitting.value = false
   }
@@ -280,402 +468,478 @@ onMounted(loadTiers)
 </script>
 
 <style scoped>
-/* ── Root ─────────────────────────────────────────────────── */
-.landing-page {
+/* ─── Reset & root ──────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+.lp {
   min-height: 100vh;
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #312e81 100%);
+  background: #060b1a;
   color: #fff;
-  font-family: inherit;
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow-x: hidden;
 }
-.landing-container {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
+.lp-wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
 
-/* ── Navbar ────────────────────────────────────────────────── */
-.landing-nav {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-}
-.landing-nav-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 14px;
-  padding-bottom: 14px;
-}
-.landing-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.landing-logo {
-  width: 36px;
-  height: 36px;
-  background: #60a5fa;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 13px;
-  color: #1e3a8a;
-}
-.landing-brand-name {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  color: #fff;
-}
-.landing-nav-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.btn-nav-login {
-  padding: 8px 18px;
-  font-size: 14px;
-  border: 1px solid rgba(96,165,250,0.4);
-  border-radius: 8px;
-  color: #93c5fd;
-  background: transparent;
-  text-decoration: none;
-  transition: border-color 0.2s;
-}
-.btn-nav-login:hover { border-color: #93c5fd; color: #fff; }
-.btn-nav-register {
-  padding: 8px 18px;
-  font-size: 14px;
-  border: none;
-  border-radius: 8px;
-  background: #60a5fa;
-  color: #1e3a8a;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.btn-nav-register:hover { background: #93c5fd; }
-
-/* ── Hero ──────────────────────────────────────────────────── */
-.landing-hero {
-  text-align: center;
-  padding: 80px 0 60px;
-}
-.hero-title {
-  font-size: clamp(32px, 5vw, 52px);
-  font-weight: 900;
-  line-height: 1.15;
-  margin-bottom: 16px;
-  color: #fff;
-}
-.hero-subtitle {
-  font-size: 18px;
-  color: #bfdbfe;
-  max-width: 600px;
-  margin: 0 auto 32px;
-  line-height: 1.6;
-}
-.btn-hero {
-  padding: 14px 36px;
-  font-size: 18px;
-  font-weight: 700;
-  background: #60a5fa;
-  color: #1e3a8a;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.1s;
-}
-.btn-hero:hover { background: #93c5fd; transform: translateY(-1px); }
-
-/* ── Sections ──────────────────────────────────────────────── */
-.landing-section { padding: 40px 0 60px; }
-.section-title {
-  text-align: center;
-  font-size: 28px;
-  font-weight: 800;
-  margin-bottom: 8px;
-  color: #fff;
-}
-.section-subtitle {
-  text-align: center;
-  color: #93c5fd;
-  font-size: 15px;
-  margin-bottom: 40px;
-}
-
-/* ── Loading ───────────────────────────────────────────────── */
-.tiers-loading {
-  text-align: center;
-  padding: 40px;
-  color: #93c5fd;
-  font-size: 15px;
-}
-
-/* ── Plan cards ────────────────────────────────────────────── */
-.plans-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 20px;
-  align-items: start;
-}
-.plan-card {
-  background: rgba(255,255,255,0.07);
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 16px;
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.2s;
-}
-.plan-card:hover { transform: translateY(-2px); }
-.plan-card--featured {
-  border-color: #60a5fa;
-  background: rgba(96,165,250,0.1);
-  box-shadow: 0 0 0 1px #60a5fa;
-}
-.plan-badge {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: #60a5fa;
-  margin-bottom: 8px;
-}
-.plan-name {
-  font-size: 22px;
-  font-weight: 800;
-  margin: 0 0 6px;
-  color: #fff;
-}
-.plan-desc {
-  font-size: 14px;
-  color: #bfdbfe;
-  margin-bottom: 20px;
-  flex-shrink: 0;
-}
-.plan-price { margin-bottom: 20px; }
-.plan-price-label { font-size: 12px; color: #93c5fd; display: block; margin-bottom: 2px; }
-.plan-price-amount { font-size: 22px; font-weight: 800; color: #fff; }
-.plan-price-unit { font-size: 13px; font-weight: 400; color: #93c5fd; }
-.plan-features {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 20px;
-  flex: 1;
-}
-.plan-feature {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 14px;
-  color: #dbeafe;
-  padding: 3px 0;
-}
-.feature-check { color: #60a5fa; flex-shrink: 0; font-weight: 700; }
-/* ── Tier table ────────────────────────────────────────────── */
-.tier-table {
-  background: rgba(0,0,0,0.2);
-  border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 20px;
-  border: 1px solid rgba(255,255,255,0.08);
-}
-.tier-table-head {
-  display: flex;
-  justify-content: space-between;
-  padding: 7px 12px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  color: #93c5fd;
-  background: rgba(255,255,255,0.05);
+/* ─── Navbar ─────────────────────────────────────────────── */
+.lp-nav {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(6,11,26,0.85);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(255,255,255,0.06);
 }
-.tier-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 9px 12px;
-  font-size: 13px;
-  border-bottom: 1px solid rgba(255,255,255,0.05);
-  transition: background 0.15s;
+.lp-nav-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 64px;
 }
-.tier-row:last-child { border-bottom: none; }
-.tier-row:hover { background: rgba(255,255,255,0.04); }
-.tier-range { color: #dbeafe; }
-.tier-price { font-weight: 700; color: #fff; text-align: right; }
-.tier-price-unit { font-weight: 400; font-size: 11px; color: #93c5fd; }
-.tier-empty {
-  font-size: 13px;
-  color: #93c5fd;
-  font-style: italic;
-  margin-bottom: 20px;
-  padding: 8px 0;
+.lp-brand { display: flex; align-items: center; gap: 10px; }
+.lp-logo {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg,#6366f1,#06b6d4);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 13px; color: #fff;
+  box-shadow: 0 0 16px rgba(99,102,241,0.5);
 }
-
-.plan-offer {
-  background: rgba(255,255,255,0.06);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 12px;
-  color: #bfdbfe;
-  margin-bottom: 20px;
+.lp-brand-name { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+.lp-nav-links { display: flex; align-items: center; gap: 8px; }
+.lp-nav-link {
+  padding: 8px 14px; font-size: 14px; color: #94a3b8;
+  text-decoration: none; border-radius: 8px; transition: color .2s;
 }
-.plan-offer strong { color: #93c5fd; }
-.btn-plan {
-  width: 100%;
-  padding: 11px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 10px;
-  border: 1px solid rgba(96,165,250,0.4);
-  color: #93c5fd;
-  background: transparent;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
+.lp-nav-link:hover { color: #fff; }
+.lp-btn-ghost {
+  padding: 8px 18px; font-size: 14px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0;
+  background: transparent; text-decoration: none;
+  cursor: pointer; transition: border-color .2s, background .2s;
 }
-.btn-plan:hover { border-color: #60a5fa; background: rgba(96,165,250,0.1); }
-.btn-plan--featured {
-  background: #60a5fa;
-  border-color: #60a5fa;
-  color: #1e3a8a;
+.lp-btn-ghost:hover { border-color: #6366f1; background: rgba(99,102,241,0.08); }
+.lp-btn-cta {
+  padding: 9px 20px; font-size: 14px; font-weight: 700; border: none;
+  border-radius: 10px; cursor: pointer;
+  background: linear-gradient(135deg,#6366f1,#06b6d4);
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(99,102,241,0.4);
+  transition: opacity .2s, transform .1s;
 }
-.btn-plan--featured:hover { background: #93c5fd; border-color: #93c5fd; }
-
-/* ── Offer Banner ──────────────────────────────────────────── */
-.offer-banner {
-  background: linear-gradient(90deg, rgba(96,165,250,0.15), rgba(99,102,241,0.15));
-  border: 1px solid rgba(96,165,250,0.3);
-  border-radius: 16px;
-  padding: 28px 32px;
-  text-align: center;
+.lp-btn-cta:hover { opacity: 0.9; transform: translateY(-1px); }
+.lp-burger {
+  display: none; background: none; border: none; font-size: 22px;
+  color: #fff; cursor: pointer;
 }
-.offer-banner-title { font-size: 22px; font-weight: 800; color: #fff; margin-bottom: 8px; }
-.offer-banner-desc { font-size: 15px; color: #bfdbfe; margin: 0; line-height: 1.6; }
-
-/* ── Footer ────────────────────────────────────────────────── */
-.landing-footer {
-  text-align: center;
-  padding: 28px 16px;
-  font-size: 13px;
-  color: #60a5fa;
+.lp-mobile-menu {
+  padding: 16px 24px; display: flex; flex-direction: column; gap: 10px;
   border-top: 1px solid rgba(255,255,255,0.06);
 }
+.lp-mobile-link {
+  color: #94a3b8; text-decoration: none; font-size: 15px; padding: 6px 0;
+}
+.w-full { width: 100%; }
 
-/* ── Modal ─────────────────────────────────────────────────── */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: rgba(0,0,0,0.65);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 32px 16px;
-  overflow-y: auto;
+/* ─── Hero ───────────────────────────────────────────────── */
+.lp-hero {
+  position: relative; overflow: hidden;
+  padding: 100px 0 200px;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,102,241,0.15) 0%, transparent 70%);
 }
-.modal-box {
-  background: #fff;
-  color: #111;
-  border-radius: 16px;
-  padding: 28px;
-  width: 100%;
-  max-width: 540px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+.lp-hero-glow {
+  position: absolute; border-radius: 50%;
+  filter: blur(80px); pointer-events: none;
 }
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
+.lp-hero-glow--1 {
+  width: 500px; height: 500px; top: -150px; left: -100px;
+  background: rgba(99,102,241,0.18);
 }
-.modal-title { font-size: 18px; font-weight: 700; margin: 0; }
-.modal-close {
-  background: none;
-  border: none;
-  font-size: 26px;
-  line-height: 1;
-  color: #888;
-  cursor: pointer;
-  padding: 0 4px;
+.lp-hero-glow--2 {
+  width: 400px; height: 400px; top: -50px; right: -80px;
+  background: rgba(6,182,212,0.15);
 }
-.modal-close:hover { color: #333; }
-
-/* ── Form ──────────────────────────────────────────────────── */
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.form-group { display: flex; flex-direction: column; gap: 4px; }
-.form-group--full { grid-column: 1 / -1; }
-.form-group label { font-size: 13px; font-weight: 600; color: #374151; }
-.form-group input,
-.form-group select,
-.form-group textarea {
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 14px;
-  outline: none;
-  transition: border-color 0.15s;
-  font-family: inherit;
+.lp-hero-glow--3 {
+  width: 300px; height: 300px; bottom: -80px; left: 40%;
+  background: rgba(168,85,247,0.12);
 }
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
-.form-error {
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
-  border-radius: 8px;
-  padding: 10px 14px;
-  font-size: 13px;
-  color: #dc2626;
-  margin-top: 8px;
+.lp-hero-inner { position: relative; z-index: 2; text-align: center; }
+.lp-hero-badge {
+  display: inline-block; padding: 6px 16px; border-radius: 100px;
+  border: 1px solid rgba(99,102,241,0.4);
+  background: rgba(99,102,241,0.1);
+  font-size: 13px; color: #a5b4fc; font-weight: 600;
+  margin-bottom: 24px; letter-spacing: 0.3px;
 }
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
+.lp-hero-title {
+  font-size: clamp(36px,6vw,66px); font-weight: 900;
+  line-height: 1.1; margin-bottom: 20px;
+  letter-spacing: -2px; color: #f1f5f9;
 }
-.btn-cancel {
-  padding: 9px 20px;
-  font-size: 14px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #fff;
-  color: #374151;
-  cursor: pointer;
+.lp-hero-gradient {
+  background: linear-gradient(90deg,#6366f1,#06b6d4,#a855f7);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
-.btn-cancel:hover { background: #f9fafb; }
-.btn-submit {
-  padding: 9px 24px;
-  font-size: 14px;
-  font-weight: 600;
-  border: none;
-  border-radius: 8px;
-  background: #2563eb;
+.lp-hero-sub {
+  font-size: 18px; color: #94a3b8; max-width: 580px;
+  margin: 0 auto 36px; line-height: 1.7;
+}
+.lp-hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 48px; }
+.lp-btn-hero {
+  padding: 14px 32px; font-size: 16px; font-weight: 700;
+  border: none; border-radius: 14px; cursor: pointer;
+  background: linear-gradient(135deg,#6366f1,#06b6d4);
   color: #fff;
-  cursor: pointer;
-  transition: background 0.2s;
+  box-shadow: 0 8px 32px rgba(99,102,241,0.45);
+  transition: transform .15s, box-shadow .15s;
+  text-decoration: none; display: inline-block;
 }
-.btn-submit:hover { background: #1d4ed8; }
-.btn-submit:disabled { opacity: 0.5; cursor: default; }
+.lp-btn-hero:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(99,102,241,0.55); }
+.lp-btn-hero-ghost {
+  padding: 14px 32px; font-size: 16px; font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 14px;
+  color: #e2e8f0; background: rgba(255,255,255,0.05);
+  text-decoration: none; display: inline-block;
+  transition: border-color .2s, background .2s;
+}
+.lp-btn-hero-ghost:hover { border-color: #6366f1; background: rgba(99,102,241,0.08); }
+.lp-hero-stats {
+  display: flex; align-items: center; justify-content: center; gap: 24px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px; padding: 20px 32px; display: inline-flex;
+}
+.lp-stat { text-align: center; }
+.lp-stat-num { display: block; font-size: 26px; font-weight: 800; color: #f1f5f9; }
+.lp-stat-label { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
+.lp-stat-div { width: 1px; height: 36px; background: rgba(255,255,255,0.08); }
 
-/* ── Success ───────────────────────────────────────────────── */
-.submit-success { text-align: center; padding: 16px 0; }
-.success-icon { font-size: 48px; margin-bottom: 12px; }
-.submit-success h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
-.submit-success p { color: #555; margin-bottom: 8px; }
-.success-ref { font-family: monospace; font-size: 22px; font-weight: 700; color: #2563eb; margin: 12px 0 20px; }
+/* ─── Section shared ─────────────────────────────────────── */
+.lp-section { padding: 80px 0; }
+.lp-section-head { text-align: center; margin-bottom: 56px; }
+.lp-section-tag {
+  display: inline-block; font-size: 11px; font-weight: 800;
+  letter-spacing: 2px; color: #6366f1;
+  text-transform: uppercase; margin-bottom: 12px;
+}
+.lp-section-title { font-size: 36px; font-weight: 800; margin-bottom: 12px; color: #f1f5f9; }
+.lp-section-sub { font-size: 16px; color: #64748b; max-width: 500px; margin: 0 auto; }
 
-@media (max-width: 600px) {
-  .form-row { grid-template-columns: 1fr; }
-  .plans-grid { grid-template-columns: 1fr; }
-  .landing-nav-inner { flex-wrap: wrap; gap: 10px; }
+/* ─── Loading ────────────────────────────────────────────── */
+.lp-loading {
+  text-align: center; padding: 60px; color: #64748b;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.lp-spinner {
+  width: 36px; height: 36px; border: 3px solid rgba(99,102,241,0.2);
+  border-top-color: #6366f1; border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── Plan cards ─────────────────────────────────────────── */
+.lp-plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.lp-plan {
+  border-radius: 24px; overflow: hidden;
+  background: #0f172a;
+  border: 1px solid rgba(255,255,255,0.07);
+  box-shadow: 0 4px 40px rgba(0,0,0,0.4);
+  position: relative;
+  transition: transform .2s, box-shadow .2s;
+}
+.lp-plan:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 60px rgba(0,0,0,0.5);
+}
+.lp-plan--featured {
+  border-color: rgba(99,102,241,0.4);
+  box-shadow: 0 8px 60px rgba(99,102,241,0.25);
+  transform: scale(1.03);
+}
+.lp-plan--featured:hover { transform: scale(1.03) translateY(-6px); }
+
+/* Ribbon */
+.lp-plan-ribbon {
+  position: absolute; top: 18px; right: -28px;
+  background: linear-gradient(90deg,#6366f1,#a855f7);
+  color: #fff; font-size: 10px; font-weight: 800;
+  letter-spacing: 1.5px; padding: 5px 36px;
+  transform: rotate(35deg);
+  box-shadow: 0 2px 10px rgba(99,102,241,0.5);
+  z-index: 10;
+}
+
+/* Headers */
+.lp-plan-header {
+  padding: 32px 24px 0; text-align: center; position: relative;
+}
+.lp-plan-header--basic  { background: linear-gradient(160deg,#0ea5e9,#38bdf8); }
+.lp-plan-header--pro    { background: linear-gradient(160deg,#7c3aed,#a855f7); }
+.lp-plan-header--enterprise { background: linear-gradient(160deg,#db2777,#f43f5e); }
+
+.lp-plan-icon { font-size: 30px; margin-bottom: 6px; }
+.lp-plan-name {
+  font-size: 24px; font-weight: 900; letter-spacing: 2px;
+  text-transform: uppercase; color: #fff; margin-bottom: 4px;
+}
+.lp-plan-cycle { font-size: 13px; color: rgba(255,255,255,0.75); margin-bottom: 24px; }
+
+/* Price bubble */
+.lp-price-bubble-wrap {
+  display: flex; justify-content: center;
+  transform: translateY(50%); position: relative; z-index: 2;
+}
+.lp-price-bubble {
+  width: 130px; height: 130px; border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 2px;
+}
+.lp-price-currency { font-size: 11px; font-weight: 700; color: #64748b; }
+.lp-price-amount   { font-size: 22px; font-weight: 900; color: #0f172a; line-height: 1; }
+.lp-price-contact  { font-size: 13px; font-weight: 700; color: #64748b; text-align: center; padding: 0 12px; }
+
+/* Body */
+.lp-plan-body {
+  padding: 80px 24px 28px;
+}
+
+/* Tier block */
+.lp-tier-block {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px; overflow: hidden; margin-bottom: 20px;
+}
+.lp-tier-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; color: #475569;
+  padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.lp-tier-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 13px;
+}
+.lp-tier-row:last-child { border-bottom: none; }
+.lp-tier-range { color: #94a3b8; }
+.lp-tier-price { font-weight: 700; font-size: 13px; }
+.lp-tier-price--basic      { color: #38bdf8; }
+.lp-tier-price--pro        { color: #a855f7; }
+.lp-tier-price--enterprise { color: #f43f5e; }
+
+/* Features list */
+.lp-features { list-style: none; margin-bottom: 20px; display: flex; flex-direction: column; gap: 1px; }
+.lp-feat {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 13.5px;
+}
+.lp-feat:last-child { border-bottom: none; }
+.lp-feat--yes .lp-feat-text { color: #e2e8f0; }
+.lp-feat--no  .lp-feat-text { color: #334155; text-decoration: line-through; }
+.lp-feat-icon {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; flex-shrink: 0;
+}
+.lp-feat--yes .lp-feat-icon--basic      { background: rgba(14,165,233,0.15); color: #38bdf8; }
+.lp-feat--yes .lp-feat-icon--pro        { background: rgba(168,85,247,0.15); color: #a855f7; }
+.lp-feat--yes .lp-feat-icon--enterprise { background: rgba(244,63,94,0.15);  color: #f43f5e; }
+.lp-feat--no  .lp-feat-icon             { background: rgba(255,255,255,0.04); color: #334155; }
+
+/* Offer note */
+.lp-offer-note {
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 12px; margin-bottom: 20px; line-height: 1.5;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.lp-offer-note--basic      { background: rgba(14,165,233,0.08);  border: 1px solid rgba(14,165,233,0.2);  color: #7dd3fc; }
+.lp-offer-note--pro        { background: rgba(168,85,247,0.08);  border: 1px solid rgba(168,85,247,0.2);  color: #d8b4fe; }
+.lp-offer-note--enterprise { background: rgba(244,63,94,0.08);   border: 1px solid rgba(244,63,94,0.2);   color: #fda4af; }
+.lp-offer-icon { flex-shrink: 0; margin-top: 1px; }
+
+/* Plan buttons */
+.lp-plan-btn {
+  width: 100%; padding: 13px; font-size: 14px; font-weight: 800;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  border: none; border-radius: 12px; cursor: pointer;
+  transition: opacity .2s, transform .1s;
+}
+.lp-plan-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+.lp-plan-btn--basic      { background: linear-gradient(135deg,#0ea5e9,#38bdf8); color: #fff; box-shadow: 0 6px 20px rgba(14,165,233,0.4); }
+.lp-plan-btn--pro        { background: linear-gradient(135deg,#7c3aed,#a855f7); color: #fff; box-shadow: 0 6px 20px rgba(168,85,247,0.4); }
+.lp-plan-btn--enterprise { background: linear-gradient(135deg,#db2777,#f43f5e); color: #fff; box-shadow: 0 6px 20px rgba(244,63,94,0.4); }
+
+/* ─── 30-Day offer ───────────────────────────────────────── */
+.lp-offer-section { padding: 0 0 80px; }
+.lp-offer-card {
+  border-radius: 24px; padding: 56px 48px;
+  background: linear-gradient(135deg,rgba(99,102,241,0.15),rgba(168,85,247,0.1));
+  border: 1px solid rgba(99,102,241,0.25);
+  box-shadow: 0 8px 60px rgba(99,102,241,0.12);
+  display: flex; align-items: center; gap: 48px;
+  flex-wrap: wrap;
+}
+.lp-offer-left { flex: 1; min-width: 260px; }
+.lp-offer-badge {
+  display: inline-block; padding: 4px 12px; border-radius: 100px;
+  background: rgba(99,102,241,0.2); border: 1px solid rgba(99,102,241,0.3);
+  font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+  color: #a5b4fc; text-transform: uppercase; margin-bottom: 16px;
+}
+.lp-offer-title { font-size: 28px; font-weight: 800; margin-bottom: 14px; color: #f1f5f9; line-height: 1.25; }
+.lp-offer-desc  { font-size: 15px; color: #94a3b8; margin-bottom: 28px; line-height: 1.7; }
+.lp-offer-right { display: flex; justify-content: center; flex-shrink: 0; }
+.lp-offer-circle {
+  width: 160px; height: 160px; border-radius: 50%;
+  background: linear-gradient(135deg,#6366f1,#a855f7);
+  box-shadow: 0 0 60px rgba(99,102,241,0.5);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.lp-offer-days { font-size: 56px; font-weight: 900; color: #fff; line-height: 1; }
+.lp-offer-days-label { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); text-align: center; line-height: 1.3; }
+
+/* ─── Feature strip ──────────────────────────────────────── */
+.lp-features-strip {
+  padding: 48px 0;
+  background: rgba(255,255,255,0.02);
+  border-top: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.lp-strip-grid {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+}
+.lp-strip-item {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 100px; padding: 10px 18px;
+  font-size: 13px; color: #94a3b8;
+  transition: border-color .2s, color .2s;
+}
+.lp-strip-item:hover { border-color: rgba(99,102,241,0.4); color: #e2e8f0; }
+.lp-strip-icon { font-size: 16px; }
+
+/* ─── Footer ─────────────────────────────────────────────── */
+.lp-footer {
+  padding: 32px 0;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  background: rgba(0,0,0,0.2);
+}
+.lp-footer-inner {
+  display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 16px;
+}
+.lp-footer-copy { font-size: 13px; color: #475569; }
+.lp-footer-links { display: flex; gap: 20px; }
+.lp-footer-link { font-size: 13px; color: #475569; text-decoration: none; }
+.lp-footer-link:hover { color: #94a3b8; }
+
+/* ─── Modal ──────────────────────────────────────────────── */
+.lp-modal-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 32px 16px; overflow-y: auto;
+}
+.lp-modal {
+  background: #0f172a;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 20px;
+  padding: 36px;
+  width: 100%; max-width: 560px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+  position: relative;
+}
+.lp-modal-close {
+  position: absolute; top: 16px; right: 20px;
+  font-size: 28px; color: #475569; cursor: pointer; line-height: 1;
+}
+.lp-modal-close:hover { color: #e2e8f0; }
+.lp-modal-header { margin-bottom: 24px; }
+.lp-modal-header h2 { font-size: 22px; font-weight: 800; color: #f1f5f9; margin-bottom: 6px; }
+.lp-modal-header p  { font-size: 14px; color: #64748b; line-height: 1.5; }
+
+/* Form */
+.lp-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.lp-field { display: flex; flex-direction: column; gap: 5px; }
+.lp-field--full { grid-column: 1 / -1; }
+.lp-field label { font-size: 12px; font-weight: 600; color: #94a3b8; letter-spacing: 0.3px; }
+.lp-field input,
+.lp-field select,
+.lp-field textarea {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 14px; color: #e2e8f0; font-family: inherit;
+  outline: none; transition: border-color .15s;
+}
+.lp-field input::placeholder,
+.lp-field textarea::placeholder { color: #334155; }
+.lp-field input:focus,
+.lp-field select:focus,
+.lp-field textarea:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+}
+.lp-field select option { background: #1e293b; }
+.lp-form-error {
+  background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.3);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 13px; color: #fda4af; margin-top: 8px;
+}
+
+/* Success */
+.lp-success { text-align: center; padding: 16px 0; }
+.lp-success-icon { font-size: 56px; margin-bottom: 14px; }
+.lp-success h3 { font-size: 22px; font-weight: 800; color: #f1f5f9; margin-bottom: 8px; }
+.lp-success p  { color: #64748b; margin-bottom: 8px; }
+.lp-success-ref {
+  font-family: monospace; font-size: 26px; font-weight: 900;
+  color: #6366f1; margin: 16px 0;
+}
+
+/* ─── School background ──────────────────────────────────── */
+.lp-school-bg {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+}
+.lp-school-building {
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 900px; height: auto; opacity: 0.55;
+}
+/* Floating emoji icons */
+.lp-float {
+  position: absolute; font-size: 22px; opacity: 0.12;
+  animation: float 6s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px rgba(99,102,241,0.3));
+}
+.lp-float--1 { top: 18%; left: 6%;  animation-delay: 0s;   animation-duration: 7s; }
+.lp-float--2 { top: 30%; left: 88%; animation-delay: 1.2s; animation-duration: 8s; }
+.lp-float--3 { top: 55%; left: 4%;  animation-delay: 2.4s; animation-duration: 6s; }
+.lp-float--4 { top: 12%; left: 82%; animation-delay: 0.6s; animation-duration: 9s; }
+.lp-float--5 { top: 65%; left: 92%; animation-delay: 3s;   animation-duration: 7s; }
+.lp-float--6 { top: 40%; left: 2%;  animation-delay: 1.8s; animation-duration: 8s; }
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(-5deg); }
+  50%       { transform: translateY(-18px) rotate(5deg); }
+}
+
+/* ─── Responsive ──────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .lp-plans { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; }
+  .lp-plan--featured { transform: none; }
+  .lp-plan--featured:hover { transform: translateY(-6px); }
+}
+@media (max-width: 640px) {
+  .lp-nav-links { display: none; }
+  .lp-burger { display: block; }
+  .lp-hero { padding: 64px 0 48px; }
+  .lp-hero-stats { flex-direction: column; gap: 12px; }
+  .lp-stat-div { width: 40px; height: 1px; }
+  .lp-offer-card { padding: 36px 24px; }
+  .lp-form-grid { grid-template-columns: 1fr; }
 }
 </style>
