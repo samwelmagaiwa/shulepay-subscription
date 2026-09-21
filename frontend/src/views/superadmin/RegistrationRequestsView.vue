@@ -10,19 +10,16 @@
     </div>
 
     <!-- Filters -->
-    <div class="flex gap-3 mb-4 flex-wrap">
+    <div class="d-flex gap-2 mb-3 flex-wrap">
       <input
         v-model="search"
         type="text"
         :placeholder="t('regRequests.searchPlaceholder')"
-        class="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 dark:text-white flex-1 min-w-[200px]"
+        class="form-control form-control-sm flex-grow-1"
+        style="max-width:320px"
         @input="load"
       />
-      <select
-        v-model="statusFilter"
-        class="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 dark:text-white"
-        @change="load"
-      >
+      <select v-model="statusFilter" class="form-select form-select-sm" style="max-width:160px" @change="load">
         <option value="">{{ t('regRequests.allStatuses') }}</option>
         <option value="pending">{{ t('regRequests.statusPending') }}</option>
         <option value="approved">{{ t('regRequests.statusApproved') }}</option>
@@ -31,132 +28,226 @@
     </div>
 
     <!-- Table -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow overflow-hidden">
-      <div v-if="loading" class="p-8 text-center text-gray-500">{{ t('common.loading') }}</div>
-      <div v-else-if="!requests.length" class="p-8 text-center text-gray-500">{{ t('regRequests.empty') }}</div>
-      <table v-else class="w-full text-sm">
-        <thead class="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs uppercase">
-          <tr>
-            <th class="px-4 py-3 text-left">{{ t('regRequests.colRef') }}</th>
-            <th class="px-4 py-3 text-left">{{ t('regRequests.colSchool') }}</th>
-            <th class="px-4 py-3 text-left">{{ t('regRequests.colContact') }}</th>
-            <th class="px-4 py-3 text-left">{{ t('regRequests.colPlan') }}</th>
-            <th class="px-4 py-3 text-left">{{ t('regRequests.colStudents') }}</th>
-            <th class="px-4 py-3 text-left">{{ t('regRequests.colStatus') }}</th>
-            <th class="px-4 py-3 text-left">{{ t('regRequests.colDate') }}</th>
-            <th class="px-4 py-3 text-left">{{ t('regRequests.colActions') }}</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-          <tr
-            v-for="req in requests"
-            :key="req.id"
-            class="hover:bg-gray-50 dark:hover:bg-gray-750 cursor-pointer"
-            @click="openDetail(req)"
-          >
-            <td class="px-4 py-3 font-mono text-blue-600 dark:text-blue-400 text-xs">{{ req.reference }}</td>
-            <td class="px-4 py-3">
-              <div class="font-medium text-gray-900 dark:text-white">{{ req.school_name }}</div>
-              <div class="text-xs text-gray-500">{{ req.school_level }} · {{ req.region }}</div>
-            </td>
-            <td class="px-4 py-3">
-              <div>{{ req.contact_name }}</div>
-              <div class="text-xs text-gray-500">{{ req.contact_phone }}</div>
-            </td>
-            <td class="px-4 py-3 capitalize">{{ req.preferred_plan }}</td>
-            <td class="px-4 py-3">{{ req.approx_students ?? '–' }}</td>
-            <td class="px-4 py-3">
-              <span :class="statusClass(req.status)" class="px-2 py-0.5 rounded-full text-xs font-medium capitalize">
-                {{ t('regRequests.status_' + req.status) }}
-              </span>
-            </td>
-            <td class="px-4 py-3 text-xs text-gray-500">{{ formatDate(req.created_at) }}</td>
-            <td class="px-4 py-3" @click.stop>
-              <div v-if="req.status === 'pending'" class="flex gap-2">
-                <button
-                  class="px-3 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700"
-                  @click="openAction(req, 'approve')"
-                >{{ t('regRequests.approve') }}</button>
-                <button
-                  class="px-3 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700"
-                  @click="openAction(req, 'reject')"
-                >{{ t('regRequests.reject') }}</button>
-              </div>
-              <span v-else class="text-gray-400 text-xs">–</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <CCard>
+      <CCardBody class="p-0">
+        <div v-if="loading" class="p-4 text-center text-secondary">{{ t('common.loading') }}</div>
+        <div v-else-if="!requests.length" class="p-4 text-center text-secondary">{{ t('regRequests.empty') }}</div>
+        <CTable v-else hover responsive small class="mb-0">
+          <CTableHead color="light">
+            <CTableRow>
+              <CTableHeaderCell>{{ t('regRequests.colRef') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('regRequests.colSchool') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('regRequests.colContact') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('regRequests.colPlan') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('regRequests.colStudents') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('regRequests.colStatus') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('regRequests.colDate') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('regRequests.colActions') }}</CTableHeaderCell>
+            </CTableRow>
+          </CTableHead>
+          <CTableBody>
+            <CTableRow
+              v-for="req in requests"
+              :key="req.id"
+              style="cursor:pointer"
+              @click="openDetail(req)"
+            >
+              <CTableDataCell class="font-monospace text-primary small">{{ req.reference }}</CTableDataCell>
+              <CTableDataCell>
+                <div class="fw-semibold">{{ req.school_name }}</div>
+                <div class="text-secondary small text-capitalize">{{ req.school_level }} · {{ req.region }}</div>
+              </CTableDataCell>
+              <CTableDataCell>
+                <div>{{ req.contact_name }}</div>
+                <div class="text-secondary small">{{ req.contact_phone }}</div>
+              </CTableDataCell>
+              <CTableDataCell class="text-capitalize">{{ req.preferred_plan }}</CTableDataCell>
+              <CTableDataCell>{{ req.approx_students ?? '–' }}</CTableDataCell>
+              <CTableDataCell>
+                <CBadge :color="statusColor(req.status)" class="text-capitalize">
+                  {{ t('regRequests.status_' + req.status) }}
+                </CBadge>
+              </CTableDataCell>
+              <CTableDataCell class="small text-secondary">{{ formatDate(req.created_at) }}</CTableDataCell>
+              <CTableDataCell @click.stop>
+                <div v-if="req.status === 'pending'" class="d-flex gap-1">
+                  <CButton size="sm" color="success" @click="openAction(req, 'approve')">{{ t('regRequests.approve') }}</CButton>
+                  <CButton size="sm" color="danger" @click="openAction(req, 'reject')">{{ t('regRequests.reject') }}</CButton>
+                </div>
+                <div v-else-if="req.status === 'approved' && !req.school" class="d-flex gap-1">
+                  <CButton size="sm" color="primary" @click="openProvision(req)">⚡ {{ t('regRequests.provisionNow') }}</CButton>
+                </div>
+                <div v-else-if="req.school" class="text-success small fw-semibold">✓ {{ req.school.name }}</div>
+                <span v-else class="text-secondary small">–</span>
+              </CTableDataCell>
+            </CTableRow>
+          </CTableBody>
+        </CTable>
+      </CCardBody>
+    </CCard>
 
     <!-- Detail modal -->
     <Teleport to="body">
-      <div v-if="detailReq" class="fixed inset-0 z-50 flex items-start justify-center bg-black/40 pt-10 px-4 overflow-y-auto" @click.self="detailReq = null">
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6 mb-10">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-semibold dark:text-white">{{ detailReq.reference }}</h2>
-            <button class="text-gray-400 hover:text-gray-600 text-2xl leading-none" @click="detailReq = null">&times;</button>
-          </div>
-          <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <dt class="text-gray-500">{{ t('regRequests.fieldSchoolName') }}</dt><dd class="dark:text-white font-medium col-span-1">{{ detailReq.school_name }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldLevel') }}</dt><dd class="dark:text-white capitalize">{{ detailReq.school_level }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldContactName') }}</dt><dd class="dark:text-white">{{ detailReq.contact_name }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldRole') }}</dt><dd class="dark:text-white">{{ detailReq.contact_role || '–' }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldPhone') }}</dt><dd class="dark:text-white">{{ detailReq.contact_phone }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldEmail') }}</dt><dd class="dark:text-white">{{ detailReq.contact_email || '–' }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldRegion') }}</dt><dd class="dark:text-white">{{ detailReq.region || '–' }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldDistrict') }}</dt><dd class="dark:text-white">{{ detailReq.district || '–' }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldAddress') }}</dt><dd class="dark:text-white col-span-1">{{ detailReq.address || '–' }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldStudents') }}</dt><dd class="dark:text-white">{{ detailReq.approx_students ?? '–' }}</dd>
-            <dt class="text-gray-500">{{ t('regRequests.fieldPlan') }}</dt><dd class="dark:text-white capitalize">{{ detailReq.preferred_plan }}</dd>
-            <dt class="text-gray-500 col-span-2">{{ t('regRequests.fieldNotes') }}</dt>
-            <dd class="dark:text-white col-span-2 bg-gray-50 dark:bg-gray-700 rounded p-2 text-xs whitespace-pre-wrap">{{ detailReq.notes || '–' }}</dd>
+      <CModal :visible="!!detailReq" size="lg" @close="detailReq = null">
+        <CModalHeader>
+          <CModalTitle>{{ detailReq?.reference }}</CModalTitle>
+        </CModalHeader>
+        <CModalBody v-if="detailReq">
+          <CRow class="g-2 small">
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldSchoolName') }}:</strong> {{ detailReq.school_name }}</CCol>
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldLevel') }}:</strong> <span class="text-capitalize">{{ detailReq.school_level }}</span></CCol>
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldContactName') }}:</strong> {{ detailReq.contact_name }}</CCol>
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldRole') }}:</strong> {{ detailReq.contact_role || '–' }}</CCol>
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldPhone') }}:</strong> {{ detailReq.contact_phone }}</CCol>
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldEmail') }}:</strong> {{ detailReq.contact_email || '–' }}</CCol>
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldRegion') }}:</strong> {{ detailReq.region || '–' }}</CCol>
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldDistrict') }}:</strong> {{ detailReq.district || '–' }}</CCol>
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldStudents') }}:</strong> {{ detailReq.approx_students ?? '–' }}</CCol>
+            <CCol :sm="6"><strong>{{ t('regRequests.fieldPlan') }}:</strong> <span class="text-capitalize">{{ detailReq.preferred_plan }}</span></CCol>
+            <CCol :sm="12"><strong>{{ t('regRequests.fieldNotes') }}:</strong><br/><span class="text-secondary">{{ detailReq.notes || '–' }}</span></CCol>
             <template v-if="detailReq.reviewer">
-              <dt class="text-gray-500">{{ t('regRequests.fieldReviewer') }}</dt><dd class="dark:text-white">{{ detailReq.reviewer }}</dd>
-              <dt class="text-gray-500 col-span-2">{{ t('regRequests.fieldReviewNotes') }}</dt>
-              <dd class="dark:text-white col-span-2 text-xs">{{ detailReq.review_notes || '–' }}</dd>
+              <CCol :sm="6"><strong>{{ t('regRequests.fieldReviewer') }}:</strong> {{ detailReq.reviewer }}</CCol>
+              <CCol :sm="12"><strong>{{ t('regRequests.fieldReviewNotes') }}:</strong> {{ detailReq.review_notes || '–' }}</CCol>
             </template>
-          </dl>
-          <div class="mt-4 flex justify-end gap-2" v-if="detailReq.status === 'pending'">
-            <button class="px-4 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700" @click="openAction(detailReq, 'approve')">{{ t('regRequests.approve') }}</button>
-            <button class="px-4 py-2 bg-red-600 text-white text-sm rounded hover:bg-red-700" @click="openAction(detailReq, 'reject')">{{ t('regRequests.reject') }}</button>
-          </div>
-        </div>
-      </div>
+            <CCol v-if="detailReq.school" :sm="12">
+              <CAlert color="success" class="mb-0 py-2">
+                ✓ {{ t('regRequests.provisionedAs') }}: <strong>{{ detailReq.school.name }}</strong>
+              </CAlert>
+            </CCol>
+          </CRow>
+        </CModalBody>
+        <CModalFooter>
+          <CButton color="secondary" @click="detailReq = null">{{ t('common.close') }}</CButton>
+          <template v-if="detailReq?.status === 'pending'">
+            <CButton color="danger" @click="openAction(detailReq, 'reject')">{{ t('regRequests.reject') }}</CButton>
+            <CButton color="success" @click="openAction(detailReq, 'approve')">{{ t('regRequests.approve') }}</CButton>
+          </template>
+          <CButton v-else-if="detailReq?.status === 'approved' && !detailReq?.school" color="primary" @click="openProvision(detailReq)">
+            ⚡ {{ t('regRequests.provisionNow') }}
+          </CButton>
+        </CModalFooter>
+      </CModal>
 
-      <!-- Action confirmation modal -->
-      <div v-if="actionModal.show" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4">
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-md p-6">
-          <h3 class="text-lg font-semibold dark:text-white mb-2">
+      <!-- Approve / Reject modal -->
+      <CModal :visible="actionModal.show" @close="actionModal.show = false">
+        <CModalHeader>
+          <CModalTitle>
             {{ actionModal.type === 'approve' ? t('regRequests.approveTitle') : t('regRequests.rejectTitle') }}
-          </h3>
-          <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">
-            {{ actionModal.req?.school_name }}
-          </p>
-          <label class="block text-sm text-gray-600 dark:text-gray-300 mb-1">{{ t('regRequests.reviewNotes') }}</label>
-          <textarea
-            v-model="actionModal.notes"
-            rows="3"
-            class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 dark:text-white"
-            :placeholder="t('regRequests.reviewNotesPlaceholder')"
-          />
-          <div class="flex justify-end gap-2 mt-4">
-            <button class="px-4 py-2 text-sm rounded border border-gray-300 dark:border-gray-600 dark:text-white" @click="actionModal.show = false">{{ t('common.cancel') }}</button>
-            <button
-              :class="actionModal.type === 'approve' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'"
-              class="px-4 py-2 text-sm text-white rounded"
-              :disabled="actionModal.saving"
-              @click="submitAction"
-            >{{ actionModal.saving ? t('common.saving') : (actionModal.type === 'approve' ? t('regRequests.approve') : t('regRequests.reject')) }}</button>
+          </CModalTitle>
+        </CModalHeader>
+        <CModalBody>
+          <p class="text-secondary">{{ actionModal.req?.school_name }}</p>
+          <CFormLabel>{{ t('regRequests.reviewNotes') }}</CFormLabel>
+          <CFormTextarea v-model="actionModal.notes" rows="3" :placeholder="t('regRequests.reviewNotesPlaceholder')" />
+        </CModalBody>
+        <CModalFooter>
+          <CButton color="secondary" @click="actionModal.show = false">{{ t('common.cancel') }}</CButton>
+          <CButton
+            :color="actionModal.type === 'approve' ? 'success' : 'danger'"
+            :disabled="actionModal.saving"
+            @click="submitAction"
+          >
+            {{ actionModal.saving ? t('common.saving') : (actionModal.type === 'approve' ? t('regRequests.approve') : t('regRequests.reject')) }}
+          </CButton>
+        </CModalFooter>
+      </CModal>
+
+      <!-- Provision modal -->
+      <CModal :visible="provisionModal.show" size="lg" @close="provisionModal.show = false">
+        <CModalHeader>
+          <CModalTitle>⚡ {{ t('regRequests.provisionTitle') }}</CModalTitle>
+        </CModalHeader>
+        <CModalBody v-if="provisionModal.show">
+          <!-- Success state -->
+          <div v-if="provisionModal.success" class="text-center py-4">
+            <div style="font-size:48px">🎉</div>
+            <h4 class="mt-2">{{ t('regRequests.provisionSuccess') }}</h4>
+            <p class="text-secondary">{{ provisionModal.schoolName }}</p>
+
+            <CAlert color="warning" class="text-start mt-3">
+              <strong>{{ t('regRequests.credentialsTitle') }}</strong>
+              <hr/>
+              <div><strong>Email:</strong> {{ provisionModal.adminEmail }}</div>
+              <div><strong>{{ t('regRequests.tempPassword') }}:</strong>
+                <code class="ms-1">{{ provisionModal.tempPassword }}</code>
+              </div>
+              <div class="mt-2 text-secondary small">{{ t('regRequests.credentialsNote') }}</div>
+            </CAlert>
           </div>
-        </div>
-      </div>
+
+          <!-- Form -->
+          <template v-else>
+            <CAlert color="info" class="small mb-3">
+              {{ t('regRequests.provisionHint') }}
+            </CAlert>
+            <CRow class="g-3">
+              <CCol :sm="8">
+                <CFormLabel>{{ t('regRequests.fieldSchoolName') }} *</CFormLabel>
+                <CFormInput v-model="provisionForm.name" required />
+              </CCol>
+              <CCol :sm="4">
+                <CFormLabel>{{ t('regRequests.fieldCode') }} * <span class="text-secondary small">({{ t('regRequests.fieldCodeHint') }})</span></CFormLabel>
+                <CFormInput v-model="provisionForm.code" maxlength="10" style="text-transform:uppercase" @input="provisionForm.code = provisionForm.code.toUpperCase()" />
+              </CCol>
+              <CCol :sm="6">
+                <CFormLabel>{{ t('regRequests.fieldLevel') }} *</CFormLabel>
+                <CFormSelect v-model="provisionForm.level">
+                  <option value="primary">{{ t('landing.levelPrimary') }}</option>
+                  <option value="secondary">{{ t('landing.levelSecondary') }}</option>
+                </CFormSelect>
+              </CCol>
+              <CCol :sm="6">
+                <CFormLabel>{{ t('regRequests.fieldRegNo') }}</CFormLabel>
+                <CFormInput v-model="provisionForm.registration_number" />
+              </CCol>
+              <CCol :sm="6">
+                <CFormLabel>{{ t('regRequests.fieldOwnerName') }}</CFormLabel>
+                <CFormInput v-model="provisionForm.owner_name" />
+              </CCol>
+              <CCol :sm="6">
+                <CFormLabel>{{ t('regRequests.fieldPhone') }}</CFormLabel>
+                <CFormInput v-model="provisionForm.phone" />
+              </CCol>
+              <CCol :sm="6">
+                <CFormLabel>{{ t('regRequests.fieldEmail') }}</CFormLabel>
+                <CFormInput v-model="provisionForm.email" type="email" />
+              </CCol>
+              <CCol :sm="6">
+                <CFormLabel>{{ t('regRequests.fieldRegion') }}</CFormLabel>
+                <CFormInput v-model="provisionForm.region" />
+              </CCol>
+              <CCol :sm="6">
+                <CFormLabel>{{ t('regRequests.fieldDistrict') }}</CFormLabel>
+                <CFormInput v-model="provisionForm.district" />
+              </CCol>
+              <CCol :sm="6">
+                <CFormLabel>{{ t('regRequests.trialDays') }}</CFormLabel>
+                <CFormInput v-model.number="provisionForm.trial_days" type="number" min="0" max="90" />
+              </CCol>
+            </CRow>
+
+            <CAlert v-if="provisionModal.error" color="danger" class="mt-3 small">{{ provisionModal.error }}</CAlert>
+          </template>
+        </CModalBody>
+        <CModalFooter>
+          <template v-if="provisionModal.success">
+            <CButton color="primary" @click="provisionModal.show = false; load()">{{ t('common.close') }}</CButton>
+          </template>
+          <template v-else>
+            <CButton color="secondary" @click="provisionModal.show = false">{{ t('common.cancel') }}</CButton>
+            <CButton color="primary" :disabled="provisionModal.saving" @click="submitProvision">
+              <span v-if="provisionModal.saving">⏳ {{ t('regRequests.provisioning') }}</span>
+              <span v-else>⚡ {{ t('regRequests.provisionBtn') }}</span>
+            </CButton>
+          </template>
+        </CModalFooter>
+      </CModal>
     </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 
@@ -167,7 +258,32 @@ const loading = ref(false)
 const search = ref('')
 const statusFilter = ref('pending')
 const detailReq = ref(null)
-const actionModal = ref({ show: false, type: '', req: null, notes: '', saving: false })
+
+const actionModal = reactive({ show: false, type: '', req: null, notes: '', saving: false })
+
+const provisionModal = reactive({
+  show: false,
+  req: null,
+  saving: false,
+  error: '',
+  success: false,
+  schoolName: '',
+  adminEmail: '',
+  tempPassword: '',
+})
+
+const provisionForm = reactive({
+  name: '',
+  code: '',
+  level: 'primary',
+  registration_number: '',
+  owner_name: '',
+  phone: '',
+  email: '',
+  region: '',
+  district: '',
+  trial_days: 14,
+})
 
 const pendingCount = computed(() => requests.value.filter(r => r.status === 'pending').length)
 
@@ -184,34 +300,88 @@ async function load() {
   }
 }
 
-function openDetail(req) {
-  detailReq.value = req
-}
+function openDetail(req) { detailReq.value = req }
 
 function openAction(req, type) {
-  actionModal.value = { show: true, type, req, notes: '', saving: false }
+  Object.assign(actionModal, { show: true, type, req, notes: '', saving: false })
 }
 
 async function submitAction() {
-  actionModal.value.saving = true
+  actionModal.saving = true
   try {
-    const { req, type, notes } = actionModal.value
+    const { req, type, notes } = actionModal
     const { data } = await api.post(`/superadmin/registration-requests/${req.id}/${type}`, { review_notes: notes })
     const idx = requests.value.findIndex(r => r.id === req.id)
     if (idx !== -1) requests.value[idx] = data.data
     if (detailReq.value?.id === req.id) detailReq.value = data.data
-    actionModal.value.show = false
+    actionModal.show = false
   } finally {
-    actionModal.value.saving = false
+    actionModal.saving = false
   }
 }
 
-function statusClass(status) {
-  return {
-    pending: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200',
-    approved: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-    rejected: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
-  }[status] ?? 'bg-gray-100 text-gray-800'
+function openProvision(req) {
+  // Pre-fill from request data
+  Object.assign(provisionForm, {
+    name: req.school_name,
+    code: '',
+    level: req.school_level || 'primary',
+    registration_number: '',
+    owner_name: req.contact_name,
+    phone: req.contact_phone,
+    email: req.contact_email || '',
+    region: req.region || '',
+    district: req.district || '',
+    trial_days: 14,
+  })
+  Object.assign(provisionModal, {
+    show: true,
+    req,
+    saving: false,
+    error: '',
+    success: false,
+    schoolName: '',
+    adminEmail: '',
+    tempPassword: '',
+  })
+}
+
+async function submitProvision() {
+  if (!provisionForm.name || !provisionForm.code) {
+    provisionModal.error = t('regRequests.provisionValidation')
+    return
+  }
+  provisionModal.saving = true
+  provisionModal.error = ''
+  try {
+    const { data } = await api.post(
+      `/superadmin/registration-requests/${provisionModal.req.id}/provision`,
+      provisionForm
+    )
+    provisionModal.success = true
+    provisionModal.schoolName = data.school?.name
+    provisionModal.adminEmail = data.admin?.email || ''
+    provisionModal.tempPassword = data.admin?.temp_password || ''
+    // Update the request in the list
+    const idx = requests.value.findIndex(r => r.id === provisionModal.req.id)
+    if (idx !== -1) {
+      requests.value[idx] = {
+        ...requests.value[idx],
+        school: data.school,
+      }
+    }
+    if (detailReq.value?.id === provisionModal.req.id) {
+      detailReq.value = { ...detailReq.value, school: data.school }
+    }
+  } catch (err) {
+    provisionModal.error = err.response?.data?.message || t('regRequests.provisionError')
+  } finally {
+    provisionModal.saving = false
+  }
+}
+
+function statusColor(status) {
+  return { pending: 'warning', approved: 'success', rejected: 'danger' }[status] ?? 'secondary'
 }
 
 function formatDate(dt) {

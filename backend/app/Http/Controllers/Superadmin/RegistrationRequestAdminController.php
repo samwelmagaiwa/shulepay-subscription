@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers\Superadmin;
 
+use App\Actions\ProvisionSchool;
 use App\Http\Controllers\Controller;
+use App\Models\School;
 use App\Models\SchoolRegistrationRequest;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * Superadmin management of school registration requests.
@@ -69,6 +73,83 @@ final class RegistrationRequestAdminController extends Controller
         ]);
 
         return response()->json(['data' => $this->format($registrationRequest->fresh(['reviewer', 'school']))]);
+    }
+
+    /**
+     * POST /superadmin/registration-requests/{request}/provision
+     *
+     * Creates the school record and provisions its tenant database in one step.
+     * The request must be approved first. Links school_id back to the request.
+     */
+    public function provision(Request $request, SchoolRegistrationRequest $registrationRequest, ProvisionSchool $action): JsonResponse
+    {
+        if ($registrationRequest->status !== 'approved') {
+            return response()->json(['message' => 'Request must be approved before provisioning.'], 422);
+        }
+
+        if ($registrationRequest->school_id) {
+            return response()->json(['message' => 'School already provisioned for this request.'], 409);
+        }
+
+        $data = $request->validate([
+            'name'                => 'required|string|max:150',
+            'code'                => 'required|string|max:10|alpha_num|uppercase|unique:schools,code',
+            'level'               => 'required|in:primary,secondary',
+            'registration_number' => 'nullable|string|max:50',
+            'owner_name'          => 'nullable|string|max:100',
+            'phone'               => 'nullable|string|max:20',
+            'email'               => 'nullable|email|max:100',
+            'region'              => 'nullable|string|max:100',
+            'district'            => 'nullable|string|max:100',
+            'address'             => 'nullable|string|max:255',
+            'trial_days'          => 'integer|min:0|max:90',
+        ]);
+
+        // Auto-generate unique slug
+        $base = Str::slug($data['name']);
+        $slug = $base;
+        $n = 1;
+        while (School::where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$n++;
+        }
+        $data['slug'] = $slug;
+
+        $trialDays = (int) ($data['trial_days'] ?? 14);
+        unset($data['trial_days']);
+
+        $school = School::create(array_merge($data, ['is_active' => true]));
+
+        try {
+            $result = $action->execute($school, $trialDays);
+        } catch (\Throwable $e) {
+            $school->delete();
+
+            return response()->json(['message' => 'Provisioning failed: '.$e->getMessage()], 500);
+        }
+
+        // Link request → school
+        $registrationRequest->update(['school_id' => $school->id]);
+
+        AuditLogger::log('school.provisioned_from_request', $result->school, [
+            'request_id' => $registrationRequest->id,
+            'database'   => $result->database,
+            'trial_days' => $trialDays,
+        ]);
+
+        $response = [
+            'message' => 'School created and provisioned successfully.',
+            'school'  => ['id' => $school->id, 'name' => $school->name, 'slug' => $school->slug],
+        ];
+
+        if ($result->ownerCreated && $result->ownerTempPassword) {
+            $response['admin'] = [
+                'email'         => $result->ownerEmail,
+                'temp_password' => $result->ownerTempPassword,
+                'note'          => 'Share these credentials with the school owner. They must change their password on first login.',
+            ];
+        }
+
+        return response()->json($response, 201);
     }
 
     private function format(SchoolRegistrationRequest $r): array
