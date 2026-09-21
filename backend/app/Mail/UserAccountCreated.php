@@ -24,7 +24,7 @@ class UserAccountCreated extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "ShulePay – Akaunti Yako Imeundwa",
+            subject: 'ShulePay – Akaunti Yako Imeundwa',
         );
     }
 

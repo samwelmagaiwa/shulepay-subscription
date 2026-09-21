@@ -150,22 +150,22 @@ class UserController extends Controller
         // Send login credentials to the user's email
         try {
             $roleLabels = [
-                'accountant'   => 'Accountant',
+                'accountant' => 'Accountant',
                 'head_teacher' => 'Head Teacher',
-                'headmaster'   => 'Headmaster / Headmistress',
+                'headmaster' => 'Headmaster / Headmistress',
                 'academic_pri' => 'Academic Coordinator',
                 'academic_sec' => 'Academic Coordinator',
-                'teacher_pri'  => 'Class Teacher',
-                'teacher_sec'  => 'Class Teacher',
+                'teacher_pri' => 'Class Teacher',
+                'teacher_sec' => 'Class Teacher',
             ];
 
             Mail::to($user->email)->send(new UserAccountCreated(
-                userName:     $user->name,
-                schoolName:   $activeSchool?->name ?? config('app.name'),
-                role:         $roleLabels[$data['role']] ?? ucfirst($data['role']),
-                userEmail:    $user->email,
+                userName: $user->name,
+                schoolName: $activeSchool?->name ?? config('app.name'),
+                role: $roleLabels[$data['role']] ?? ucfirst($data['role']),
+                userEmail: $user->email,
                 tempPassword: $tempPassword,
-                loginUrl:     rtrim(config('app.url'), '/'),
+                loginUrl: rtrim(config('app.url'), '/'),
             ));
         } catch (\Throwable $e) {
             Log::warning("[UserController] Credentials email failed for {$user->email}: {$e->getMessage()}");

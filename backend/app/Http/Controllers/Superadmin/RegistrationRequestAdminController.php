@@ -141,7 +141,7 @@ final class RegistrationRequestAdminController extends Controller
         ]);
 
         // Auto-send credentials via SMS and email after provisioning
-        $smsSent   = false;
+        $smsSent = false;
         $emailSent = false;
 
         if ($result->ownerCreated && $result->ownerTempPassword) {
@@ -170,10 +170,10 @@ final class RegistrationRequestAdminController extends Controller
             if ($contactEmail) {
                 try {
                     Mail::to($contactEmail)->send(new SchoolAdminCredentials(
-                        schoolName:   $school->name,
-                        adminEmail:   $result->ownerEmail,
+                        schoolName: $school->name,
+                        adminEmail: $result->ownerEmail,
                         tempPassword: $result->ownerTempPassword,
-                        loginUrl:     $appUrl,
+                        loginUrl: $appUrl,
                     ));
                     $emailSent = true;
                 } catch (\Throwable $e) {
@@ -189,14 +189,14 @@ final class RegistrationRequestAdminController extends Controller
 
         if ($result->ownerCreated && $result->ownerTempPassword) {
             $delivered = array_filter(['SMS' => $smsSent, 'Email' => $emailSent]);
-            $channels  = implode(' & ', array_keys($delivered));
+            $channels = implode(' & ', array_keys($delivered));
 
             $response['admin'] = [
-                'email'        => $result->ownerEmail,
-                'temp_password'=> $result->ownerTempPassword,
-                'sms_sent'     => $smsSent,
-                'email_sent'   => $emailSent,
-                'note'         => $channels
+                'email' => $result->ownerEmail,
+                'temp_password' => $result->ownerTempPassword,
+                'sms_sent' => $smsSent,
+                'email_sent' => $emailSent,
+                'note' => $channels
                     ? "Credentials sent via {$channels}. Director must change password on first login."
                     : 'No phone/email on file — share these credentials manually. Director must change password on first login.',
             ];
