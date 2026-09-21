@@ -953,7 +953,7 @@ onUnmounted(() => {
   padding: 16px;
 }
 .lp-modal {
-  background: linear-gradient(160deg, #0f172a 60%, rgba(99,102,241,0.12) 100%);
+  background: linear-gradient(160deg, #1a1060 0%, #0d1b4b 40%, #0a2540 100%);
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 20px;
   padding: 24px 28px 28px;
