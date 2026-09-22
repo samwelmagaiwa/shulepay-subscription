@@ -36,6 +36,7 @@
               <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f6ff;border:1.5px solid #bdd0f5;border-radius:10px;margin-bottom:24px;">
                 <tr>
                   <td style="padding:20px 28px;">
+                    @if($tempPassword)
                     <table width="100%" cellpadding="0" cellspacing="0">
                       <tr>
                         <td width="50%" style="padding-right:16px;vertical-align:top;border-right:1px solid #d0dff5;">
@@ -48,6 +49,17 @@
                         </td>
                       </tr>
                     </table>
+                    @else
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="vertical-align:top;">
+                          <div style="font-size:10px;font-weight:700;color:#6b7280;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:6px;">✉️ &nbsp;Login Email</div>
+                          <div style="font-size:13px;font-weight:700;color:#0f2d6b;word-break:break-all;">{{ $adminEmail }}</div>
+                          <div style="font-size:12px;color:#6b7280;margin-top:8px;">Use your existing password. If you forgot it, use the "Forgot password" link on the login page.</div>
+                        </td>
+                      </tr>
+                    </table>
+                    @endif
                   </td>
                 </tr>
               </table>
@@ -63,6 +75,7 @@
                 </tr>
               </table>
 
+              @if($tempPassword)
               <!-- Warning -->
               <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
                 <tr>
@@ -71,6 +84,7 @@
                   </td>
                 </tr>
               </table>
+              @endif
 
               <p style="color:#9ca3af;font-size:12px;margin:0;">
                 Need help? Email us at <a href="mailto:info@nexoryatech.com" style="color:#1565c0;">info@nexoryatech.com</a>

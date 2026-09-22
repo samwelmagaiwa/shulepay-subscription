@@ -15,7 +15,7 @@ class SchoolAdminCredentials extends Mailable
     public function __construct(
         public readonly string $schoolName,
         public readonly string $adminEmail,
-        public readonly string $tempPassword,
+        public readonly ?string $tempPassword,
         public readonly string $loginUrl,
     ) {}
 

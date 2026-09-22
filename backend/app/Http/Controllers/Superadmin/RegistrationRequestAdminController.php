@@ -180,45 +180,45 @@ final class RegistrationRequestAdminController extends Controller
             'trial_plan' => $provisionType === 'trial' ? $trialPlan : null,
         ]);
 
-        // Auto-send credentials via SMS and email after provisioning
+        // Always notify the director — even if the account already existed
         $smsSent = false;
         $emailSent = false;
+        $appUrl = rtrim(config('app.url'), '/');
 
-        if ($result->ownerCreated && $result->ownerTempPassword) {
-            $appUrl = rtrim(config('app.url'), '/');
+        // SMS — include password only for new accounts
+        $phone = $registrationRequest->contact_phone;
+        if ($phone) {
+            $smsText = $result->ownerTempPassword
+                ? "ShulePay: Akaunti ya {$school->name} imeundwa.\n".
+                  "Barua pepe: {$result->ownerEmail}\n".
+                  "Neno la siri: {$result->ownerTempPassword}\n".
+                  "Ingia: {$appUrl}\n".
+                  'Badilisha neno la siri baada ya kuingia.'
+                : "ShulePay: Shule yako '{$school->name}' imewezeshwa.\n".
+                  "Ingia kwa: {$result->ownerEmail}\n".
+                  "Tovuti: {$appUrl}";
 
-            // SMS
-            $phone = $registrationRequest->contact_phone;
-            if ($phone) {
-                $smsText =
-                    "ShulePay: Akaunti ya {$school->name} imeundwa.\n".
-                    "Barua pepe: {$result->ownerEmail}\n".
-                    "Neno la siri: {$result->ownerTempPassword}\n".
-                    "Ingia: {$appUrl}\n".
-                    'Badilisha neno la siri baada ya kuingia.';
-
-                try {
-                    $sms->send($phone, $smsText);
-                    $smsSent = true;
-                } catch (\Throwable $e) {
-                    Log::warning("[Provision] SMS to director failed: {$e->getMessage()}");
-                }
+            try {
+                $sms->send($phone, $smsText);
+                $smsSent = true;
+            } catch (\Throwable $e) {
+                Log::warning("[Provision] SMS to director failed: {$e->getMessage()}");
             }
+        }
 
-            // Email
-            $contactEmail = $registrationRequest->contact_email;
-            if ($contactEmail) {
-                try {
-                    Mail::to($contactEmail)->send(new SchoolAdminCredentials(
-                        schoolName: $school->name,
-                        adminEmail: $result->ownerEmail,
-                        tempPassword: $result->ownerTempPassword,
-                        loginUrl: $appUrl,
-                    ));
-                    $emailSent = true;
-                } catch (\Throwable $e) {
-                    Log::warning("[Provision] Email to director failed: {$e->getMessage()}");
-                }
+        // Email — always send
+        $contactEmail = $registrationRequest->contact_email;
+        if ($contactEmail) {
+            try {
+                Mail::to($contactEmail)->send(new SchoolAdminCredentials(
+                    schoolName: $school->name,
+                    adminEmail: $result->ownerEmail,
+                    tempPassword: $result->ownerTempPassword,
+                    loginUrl: $appUrl,
+                ));
+                $emailSent = true;
+            } catch (\Throwable $e) {
+                Log::warning("[Provision] Email to director failed: {$e->getMessage()}");
             }
         }
 
