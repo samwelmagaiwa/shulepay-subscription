@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LoginHistory;
 use App\Models\School;
 use App\Models\User;
+use App\Services\TenancyManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -69,17 +70,26 @@ class AuthController extends Controller
             'school_id' => 'nullable|integer|exists:schools,id,is_active,1',
         ]);
 
-        // Find user for logging purposes (even on failure)
+        // When a school is selected, staff users live in the tenant DB — switch to it
+        // before Auth::attempt so credentials are checked against the right connection.
+        $tenancy = app(TenancyManager::class);
+        $school = null;
+
+        if ($request->filled('school_id')) {
+            $school = School::where('id', $request->school_id)
+                ->where('is_active', true)
+                ->where('is_provisioned', true)
+                ->first();
+
+            if ($school) {
+                $tenancy->initialize($school);
+            }
+        }
+
         $foundUser = User::where('email', $request->email)->first();
 
         if (! Auth::attempt($request->only('email', 'password'))) {
-            LoginHistory::create([
-                'user_id' => $foundUser?->id,
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'status' => 'failed',
-                'attempted_at' => now(),
-            ]);
+            $this->recordLogin($foundUser?->id, $request, 'failed');
 
             throw ValidationException::withMessages([
                 'email' => ['Barua pepe au neno la siri si sahihi.'],
@@ -89,64 +99,28 @@ class AuthController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        // Block deactivated accounts immediately after credential check
         if (! $user->is_active) {
             Auth::logout();
-            LoginHistory::create([
-                'user_id' => $user->id,
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'status' => 'failed',
-                'attempted_at' => now(),
-            ]);
+            $this->recordLogin($user->id, $request, 'failed');
+
             throw ValidationException::withMessages([
                 'email' => ['Akaunti yako imezuiwa. Wasiliana na msimamizi.'],
             ]);
         }
 
-        // Validate selected school access BEFORE recording success
-        if ($request->filled('school_id')) {
-            $schoolId = (int) $request->school_id;
-            if (! $user->canAccessSchool($schoolId)) {
-                Auth::logout();
-                LoginHistory::create([
-                    'user_id' => $user->id,
-                    'ip_address' => $request->ip(),
-                    'user_agent' => $request->userAgent(),
-                    'status' => 'failed',
-                    'attempted_at' => now(),
-                ]);
-                $schoolName = School::find($schoolId)?->name ?? 'that school';
-                throw ValidationException::withMessages([
-                    'school_id' => ["You do not have access to {$schoolName}. Please contact your administrator."],
-                ]);
-            }
-        }
+        $this->recordLogin($user->id, $request, 'success');
 
-        LoginHistory::create([
-            'user_id' => $user->id,
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-            'status' => 'success',
-            'attempted_at' => now(),
-        ]);
-
-        // If 2FA is enabled, do not issue a token yet --" ask frontend to verify OTP
         if ($user->{'2fa_enabled'}) {
-            Auth::logout(); // un-auth the session guard; Sanctum is stateless but guard may be set
+            Auth::logout();
 
-            return response()->json([
-                'requires_2fa' => true,
-                'user_id' => $user->id,
-            ]);
+            return response()->json(['requires_2fa' => true, 'user_id' => $user->id]);
         }
 
         $token = $user->createToken('shulepay')->plainTextToken;
 
-        // Resolve the active school for this session
         $selectedSchoolId = $request->filled('school_id')
             ? (int) $request->school_id
-            : $user->school_id;
+            : $user->school_id ?? null;
 
         return response()->json([
             'token' => $token,
@@ -160,6 +134,17 @@ class AuthController extends Controller
                 'accessible_school_ids' => $user->hasRole('superadmin') ? null : $user->allAccessibleSchoolIds(),
                 'must_change_password' => (bool) $user->must_change_password,
             ],
+        ]);
+    }
+
+    private function recordLogin(?int $userId, Request $request, string $status): void
+    {
+        LoginHistory::create([
+            'user_id' => $userId,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'status' => $status,
+            'attempted_at' => now(),
         ]);
     }
 
