@@ -17,6 +17,12 @@ const routes = [
     component: () => import('@/views/pages/SubscriptionExpired.vue'),
   },
   {
+    path: '/billing',
+    name: 'BillingHistory',
+    component: () => import('@/views/pages/BillingHistoryView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/change-password',
     name: 'ChangePassword',
     component: () => import('@/views/auth/ChangePasswordView.vue'),

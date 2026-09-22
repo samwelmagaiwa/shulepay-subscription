@@ -67,6 +67,8 @@ use Illuminate\Support\Facades\Route;
 // ── Subscription status (tenant-only, exempt from subscription block) ─────────
 Route::get('/subscription/status', [SubscriptionStatusController::class, 'show'])
     ->middleware('auth:sanctum');
+Route::get('/subscription/billing', [SubscriptionStatusController::class, 'billing'])
+    ->middleware('auth:sanctum');
 
 // ── Public: landing page endpoints (no auth) ─────────────────────────────────
 Route::get('/pricing-tiers/public', [PricingTierController::class, 'public'])->middleware('throttle:60,1');

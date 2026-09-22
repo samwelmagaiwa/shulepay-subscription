@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Subscription;
+use App\Models\SubscriptionPayment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -42,6 +43,57 @@ final class SubscriptionStatusController extends Controller
             'trial_ends_at' => $sub->trial_ends_at?->toDateString(),
             'expires_at' => $sub->expires_at?->toDateString(),
             'grace_ends_at' => $sub->grace_ends_at?->toDateString(),
+        ]);
+    }
+
+    public function billing(Request $request): JsonResponse
+    {
+        $school = $request->attributes->get('tenant_school');
+
+        if (! $school) {
+            return response()->json(['message' => 'Not a tenant request.'], 400);
+        }
+
+        $sub = Subscription::where('school_id', $school->id)->first();
+
+        $payments = SubscriptionPayment::where('school_id', $school->id)
+            ->with('activatedBy:id,name')
+            ->orderByDesc('period_starts_at')
+            ->get()
+            ->map(fn ($p) => [
+                'id' => $p->id,
+                'plan' => $p->plan,
+                'months' => $p->months,
+                'amount_cents' => $p->amount_cents,
+                'currency' => $p->currency ?? 'TZS',
+                'payment_reference' => $p->payment_reference,
+                'period_starts_at' => $p->period_starts_at?->toDateString(),
+                'period_ends_at' => $p->period_ends_at?->toDateString(),
+                'resulting_status' => $p->resulting_status,
+                'activated_by' => $p->activatedBy?->name,
+                'created_at' => $p->created_at->toDateString(),
+            ]);
+
+        return response()->json([
+            'school' => [
+                'name' => $school->name,
+                'code' => $school->code,
+                'level' => $school->level,
+                'region' => $school->region,
+                'created_at' => $school->created_at?->toDateString(),
+            ],
+            'subscription' => $sub ? [
+                'status' => $sub->status,
+                'plan' => $sub->plan,
+                'is_active' => $sub->isActive(),
+                'days_left' => $sub->daysLeft(),
+                'is_expiring_soon' => $sub->isExpiringSoon(14),
+                'trial_ends_at' => $sub->trial_ends_at?->toDateString(),
+                'starts_at' => $sub->starts_at?->toDateString(),
+                'expires_at' => $sub->expires_at?->toDateString(),
+                'grace_ends_at' => $sub->grace_ends_at?->toDateString(),
+            ] : null,
+            'payments' => $payments,
         ]);
     }
 }
