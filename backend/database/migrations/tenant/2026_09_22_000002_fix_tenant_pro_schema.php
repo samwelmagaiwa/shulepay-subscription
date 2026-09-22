@@ -74,6 +74,7 @@ return new class extends Migration
         // Original tenant schema used completely different column names.
         // No real data yet (pro features were 500ing), so drop is safe.
         Schema::dropIfExists('payroll_entries'); // has FK on employees
+        Schema::dropIfExists('assets');          // has FK on employees (custodian_employee_id)
         Schema::dropIfExists('employees');
         Schema::create('employees', function (Blueprint $table) {
             $table->id();
@@ -126,33 +127,39 @@ return new class extends Migration
             }
         });
 
-        // ── 6. assets: rename acquired_at→purchase_date, add missing columns ──
-        Schema::table('assets', function (Blueprint $table) {
-            if (Schema::hasColumn('assets', 'acquired_at') && ! Schema::hasColumn('assets', 'purchase_date')) {
-                $table->renameColumn('acquired_at', 'purchase_date');
-            }
-            if (! Schema::hasColumn('assets', 'current_value_cents')) {
-                $table->unsignedBigInteger('current_value_cents')->default(0);
-            }
-            if (! Schema::hasColumn('assets', 'serial_number')) {
-                $table->string('serial_number')->nullable();
-            }
-            if (! Schema::hasColumn('assets', 'notes')) {
-                $table->text('notes')->nullable();
-            }
-            if (! Schema::hasColumn('assets', 'asset_tag')) {
-                $table->string('asset_tag')->nullable()->unique();
-            }
-            if (! Schema::hasColumn('assets', 'disposed_at')) {
-                $table->timestamp('disposed_at')->nullable();
-            }
-            if (! Schema::hasColumn('assets', 'disposed_by')) {
-                $table->unsignedBigInteger('disposed_by')->nullable();
-                $table->foreign('disposed_by')->references('id')->on('users')->nullOnDelete();
-            }
-            if (! Schema::hasColumn('assets', 'deleted_at')) {
-                $table->softDeletes();
-            }
+        // ── 6. assets: recreate with model-aligned schema (dropped above with employees) ──
+        Schema::create('assets', function (Blueprint $table) {
+            $table->id();
+            $table->string('asset_tag')->nullable()->unique();
+            $table->string('name');
+            $table->string('category')->nullable();
+            $table->string('location')->nullable();
+            $table->date('purchase_date')->nullable();
+            $table->unsignedBigInteger('cost_cents')->default(0);
+            $table->unsignedBigInteger('purchase_cost_cents')->default(0);
+            $table->unsignedBigInteger('current_value_cents')->default(0);
+            $table->string('condition')->default('good');
+            $table->string('status')->default('in_use');
+            $table->boolean('is_active')->default(true);
+            $table->string('serial_number')->nullable();
+            $table->text('notes')->nullable();
+            $table->string('supplier_name')->nullable();
+            $table->string('invoice_no')->nullable();
+            $table->string('funding_source')->nullable();
+            $table->string('depreciation_method')->nullable();
+            $table->unsignedSmallInteger('useful_life_years')->nullable();
+            $table->decimal('depreciation_rate', 5, 2)->nullable();
+            $table->unsignedBigInteger('salvage_value_cents')->default(0);
+            $table->string('custodian')->nullable();
+            $table->foreignId('custodian_employee_id')->nullable()->constrained('employees')->nullOnDelete();
+            $table->unsignedBigInteger('registered_by')->nullable();
+            $table->foreign('registered_by')->references('id')->on('users')->nullOnDelete();
+            $table->timestamp('registered_at')->nullable();
+            $table->timestamp('disposed_at')->nullable();
+            $table->unsignedBigInteger('disposed_by')->nullable();
+            $table->foreign('disposed_by')->references('id')->on('users')->nullOnDelete();
+            $table->softDeletes();
+            $table->timestamps();
         });
     }
 
