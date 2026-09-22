@@ -6,8 +6,8 @@ use App\Actions\ProvisionSchool;
 use App\Models\AcademicYear;
 use App\Models\Employee;
 use App\Models\Enrollment;
-use App\Models\ExpenseCategory;
 use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\School;
@@ -95,14 +95,14 @@ class TenantProvisioningTest extends TestCase
 
     private function provision(string $plan): array
     {
-        $slug = "test-{$plan}-" . substr(md5(uniqid()), 0, 6);
+        $slug = "test-{$plan}-".substr(md5(uniqid()), 0, 6);
 
         $this->ensureRoles();
 
         $school = School::create([
-            'name'  => "Test {$plan} School",
-            'code'  => strtoupper(substr($plan, 0, 3)) . rand(100, 999),
-            'slug'  => $slug,
+            'name' => "Test {$plan} School",
+            'code' => strtoupper(substr($plan, 0, 3)).rand(100, 999),
+            'slug' => $slug,
             'level' => 'primary',
             'email' => "admin.{$slug}@test.local",
         ]);
@@ -111,17 +111,17 @@ class TenantProvisioningTest extends TestCase
 
         // Upgrade to active paid plan so plan-gate tests work correctly
         Subscription::where('school_id', $school->id)->update([
-            'status'     => 'active',
-            'plan'       => $plan,
-            'starts_at'  => now()->subDays(40), // outside intro-offer window
+            'status' => 'active',
+            'plan' => $plan,
+            'starts_at' => now()->subDays(40), // outside intro-offer window
             'expires_at' => now()->addYear(),
         ]);
 
         // Create an accountant user in the central DB for HTTP requests
         $accountant = User::create([
-            'name'      => "Accountant {$plan}",
-            'email'     => "accountant.{$slug}@test.local",
-            'password'  => Hash::make('password'),
+            'name' => "Accountant {$plan}",
+            'email' => "accountant.{$slug}@test.local",
+            'password' => Hash::make('password'),
             'school_id' => $school->id,
             'is_active' => true,
         ]);
@@ -141,12 +141,12 @@ class TenantProvisioningTest extends TestCase
     {
         $school = $info['school']->fresh();
 
-        $this->assertTrue($school->is_provisioned, "School should be marked provisioned");
-        $this->assertNotNull($school->database, "School should have a tenant database name");
+        $this->assertTrue($school->is_provisioned, 'School should be marked provisioned');
+        $this->assertNotNull($school->database, 'School should have a tenant database name');
 
         $tenantDb = $school->database;
         $tables = DB::connection('mysql')
-            ->select("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?", [$tenantDb]);
+            ->select('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?', [$tenantDb]);
         $tableNames = array_column($tables, 'TABLE_NAME');
 
         foreach (['academic_years', 'terms', 'students', 'enrollments', 'invoices', 'payments'] as $table) {
@@ -154,7 +154,7 @@ class TenantProvisioningTest extends TestCase
         }
 
         $sub = Subscription::where('school_id', $school->id)->first();
-        $this->assertNotNull($sub, "Subscription should be created");
+        $this->assertNotNull($sub, 'Subscription should be created');
         $this->assertEquals($info['plan'], $sub->plan);
     }
 
@@ -168,65 +168,65 @@ class TenantProvisioningTest extends TestCase
         $tenancy->initialize($info['school']->fresh());
 
         $year = AcademicYear::create([
-            'name'       => '2026',
+            'name' => '2026',
             'start_date' => '2026-01-01',
-            'end_date'   => '2026-12-31',
+            'end_date' => '2026-12-31',
             'is_current' => true,
         ]);
         $info['academic_year_id'] = $year->id;
 
         $term = Term::create([
             'academic_year_id' => $year->id,
-            'name'             => 'Muhula 1',
-            'number'           => 1,
-            'start_date'       => '2026-01-15',
-            'end_date'         => '2026-04-30',
-            'is_current'       => true,
+            'name' => 'Muhula 1',
+            'number' => 1,
+            'start_date' => '2026-01-15',
+            'end_date' => '2026-04-30',
+            'is_current' => true,
         ]);
         $info['term_id'] = $term->id;
 
         $class = SchoolClass::create([
-            'name'       => 'Darasa la 1',
+            'name' => 'Darasa la 1',
             'sort_order' => 1,
         ]);
         $info['class_id'] = $class->id;
 
         $student = Student::create([
-            'first_name'    => 'Amina',
-            'last_name'     => 'Mbeki',
+            'first_name' => 'Amina',
+            'last_name' => 'Mbeki',
             'date_of_birth' => '2015-05-10',
-            'gender'        => 'female',
-            'status'        => 'active',
+            'gender' => 'female',
+            'status' => 'active',
         ]);
         $info['student_id'] = $student->id;
 
         Enrollment::create([
-            'student_id'       => $student->id,
-            'school_class_id'  => $class->id,
+            'student_id' => $student->id,
+            'school_class_id' => $class->id,
             'academic_year_id' => $year->id,
-            'term_id'          => $term->id,
+            'term_id' => $term->id,
             'admission_number' => 'ADM001',
-            'status'           => 'active',
-            'admitted_at'      => now()->toDateString(),
+            'status' => 'active',
+            'admitted_at' => now()->toDateString(),
         ]);
 
         $invoice = Invoice::create([
-            'student_id'         => $student->id,
-            'term_id'            => $term->id,
-            'academic_year_id'   => $year->id,
-            'invoice_number'     => 'INV-TEST-001',
+            'student_id' => $student->id,
+            'term_id' => $term->id,
+            'academic_year_id' => $year->id,
+            'invoice_number' => 'INV-TEST-001',
             'total_amount_cents' => 150000,
-            'balance_cents'      => 100000,
-            'status'             => 'partial',
+            'balance_cents' => 100000,
+            'status' => 'partial',
         ]);
         $info['invoice_id'] = $invoice->id;
 
         Payment::create([
-            'student_id'   => $student->id,
-            'invoice_id'   => $invoice->id,
+            'student_id' => $student->id,
+            'invoice_id' => $invoice->id,
             'amount_cents' => 50000,
-            'method'       => 'cash',
-            'paid_at'      => now()->toDateTimeString(),
+            'method' => 'cash',
+            'paid_at' => now()->toDateTimeString(),
         ]);
 
         $tenancy->end();
@@ -244,20 +244,20 @@ class TenantProvisioningTest extends TestCase
         $info['expense_category_id'] = $category->id;
 
         Expense::create([
-            'category_id'  => $category->id,
-            'description'  => 'Pens and pencils',
+            'category_id' => $category->id,
+            'description' => 'Pens and pencils',
             'amount_cents' => 20000,
             'expense_date' => now()->toDateString(),
-            'status'       => 'approved',
+            'status' => 'approved',
         ]);
 
         Employee::create([
-            'staff_number'       => 'EMP001',
-            'full_name'          => 'John Mwalimu',
-            'role'               => 'teacher',
+            'staff_number' => 'EMP001',
+            'full_name' => 'John Mwalimu',
+            'role' => 'teacher',
             'basic_salary_cents' => 500000,
-            'hire_date'          => '2024-01-01',
-            'status'             => 'active',
+            'hire_date' => '2024-01-01',
+            'status' => 'active',
         ]);
 
         $tenancy->end();
@@ -270,7 +270,7 @@ class TenantProvisioningTest extends TestCase
     private function assertCoreEndpoints(array $info): void
     {
         $user = $info['accountant'];
-        $h    = ['X-School-Slug' => $info['slug']];
+        $h = ['X-School-Slug' => $info['slug']];
 
         $r = $this->actingAs($user)->withHeaders($h)->getJson('/api/students');
         $r->assertOk()->assertJsonFragment(['first_name' => 'Amina']);
@@ -300,7 +300,7 @@ class TenantProvisioningTest extends TestCase
     private function assertProEndpoints(array $info): void
     {
         $user = $info['accountant'];
-        $h    = ['X-School-Slug' => $info['slug']];
+        $h = ['X-School-Slug' => $info['slug']];
 
         $r = $this->actingAs($user)->withHeaders($h)->getJson('/api/expense-categories');
         $r->assertOk()->assertJsonFragment(['name' => 'Stationery']);
@@ -324,7 +324,7 @@ class TenantProvisioningTest extends TestCase
     private function assertEnterpriseEndpoints(array $info): void
     {
         $user = $info['accountant'];
-        $h    = ['X-School-Slug' => $info['slug']];
+        $h = ['X-School-Slug' => $info['slug']];
 
         $r = $this->actingAs($user)->withHeaders($h)->getJson('/api/inventory/items');
         $r->assertOk();
@@ -345,7 +345,7 @@ class TenantProvisioningTest extends TestCase
     private function assertPlanGates(array $info, string $plan): void
     {
         $user = $info['accountant'];
-        $h    = ['X-School-Slug' => $info['slug']];
+        $h = ['X-School-Slug' => $info['slug']];
 
         $proEndpoints = [
             '/api/expense-categories',
