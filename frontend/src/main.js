@@ -8,6 +8,7 @@ import { iconsSet as icons } from '@/assets/icons'
 import { useAuthStore } from '@/stores/auth'
 import { useBrandingStore } from '@/stores/branding'
 import { useSchoolStore } from '@/stores/school'
+import { useSubscriptionStore } from '@/stores/subscription'
 import { i18n } from '@/i18n'
 import { installModalGuard } from '@/utils/modalGuard'
 
@@ -25,14 +26,19 @@ app.component('CIcon', CIcon)
 const auth = useAuthStore()
 const branding = useBrandingStore()
 const school = useSchoolStore()
+const subscription = useSubscriptionStore()
 
 if (auth.token && !auth.user) {
   auth.fetchMe().catch(() => auth.logout())
 }
-// Load branding and school list if logged in (non-blocking)
+// Load branding, school list and subscription plan if logged in (non-blocking)
 if (auth.token) {
   branding.watchSchool()          // installs watcher; fires immediately for current activeSchoolId
   school.fetchSchools(auth.user?.school_id)
+  // Only fetch subscription for non-superadmin (tenant context)
+  if (auth.user?.role !== 'superadmin') {
+    subscription.fetch()
+  }
 }
 
 // CoreUI's CModal can leave an invisible full-screen backdrop behind and a

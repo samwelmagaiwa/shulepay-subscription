@@ -1,0 +1,42 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import api from '@/services/api'
+
+const PLAN_RANK = { basic: 1, pro: 2, enterprise: 3 }
+
+export const useSubscriptionStore = defineStore('subscription', () => {
+  const status = ref(null)
+  const loaded = ref(false)
+
+  async function fetch() {
+    try {
+      const res = await api.get('/subscription/status')
+      status.value = res.data
+    } catch {
+      // non-tenant context or network error — leave null
+    } finally {
+      loaded.value = true
+    }
+  }
+
+  const plan       = computed(() => status.value?.plan ?? 'basic')
+  const subStatus  = computed(() => status.value?.status ?? 'none')
+  const daysLeft   = computed(() => status.value?.days_left ?? null)
+  const trialEndsAt = computed(() => status.value?.trial_ends_at ?? null)
+  const isActive   = computed(() => status.value?.is_active ?? false)
+  const isTrial    = computed(() => subStatus.value === 'trial')
+  const isGrace    = computed(() => subStatus.value === 'grace')
+  const isExpiring = computed(() => status.value?.is_expiring_soon ?? false)
+
+  // Plan access helpers — use these in the nav/UI
+  const canAccess  = (required) => (PLAN_RANK[plan.value] ?? 1) >= (PLAN_RANK[required] ?? 1)
+  const isPro      = computed(() => canAccess('pro'))
+  const isEnterprise = computed(() => canAccess('enterprise'))
+
+  return {
+    status, loaded,
+    plan, subStatus, daysLeft, trialEndsAt, isActive, isTrial, isGrace, isExpiring,
+    isPro, isEnterprise, canAccess,
+    fetch,
+  }
+})

@@ -1,28 +1,13 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import api from '@/services/api'
+import { computed } from 'vue'
+import { useSubscriptionStore } from '@/stores/subscription'
 
-const status = ref(null)
-
-function isSuperAdmin() {
-  try {
-    const user = JSON.parse(localStorage.getItem('shulepay_user') || 'null')
-    return user?.role === 'superadmin'
-  } catch { return false }
-}
-
-onMounted(async () => {
-  if (isSuperAdmin()) return
-  try {
-    const res = await api.get('/subscription/status')
-    status.value = res.data
-  } catch {
-    // Not a tenant context or network error — no banner needed
-  }
-})
+const sub = useSubscriptionStore()
+const status = computed(() => sub.status)
 
 const show = computed(() => {
   if (!status.value || !status.value.is_active) return false
+  if (!sub.loaded) return false
   // Show for trial always; show for active/grace only when ≤ 7 days left
   if (status.value.status === 'trial') return true
   if (status.value.status === 'grace') return true

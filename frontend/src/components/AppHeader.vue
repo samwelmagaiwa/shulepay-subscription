@@ -10,11 +10,13 @@ import { useNotificationsStore } from '@/stores/notifications'
 import { useBrandingStore } from '@/stores/branding'
 import { useSchoolStore } from '@/stores/school'
 import { useDashboardStore } from '@/stores/dashboard'
+import { useSubscriptionStore } from '@/stores/subscription'
 
 const auth          = useAuthStore()
 const branding      = useBrandingStore()
 const schoolStore   = useSchoolStore()
 const dashboard     = useDashboardStore()
+const sub           = useSubscriptionStore()
 const router        = useRouter()
 const route         = useRoute()
 const notifications = useNotificationsStore()
@@ -117,8 +119,8 @@ function go(path) {
           <RouterLink class="btn btn-ghost-secondary text-start" to="/malipo/rekodi" @click="mobileNavOpen=false">{{ t('nav.paymentRecord') }}</RouterLink>
         </template>
 
-        <!-- Expenses: accountant / owner -->
-        <template v-if="auth.isAccountant || auth.isOwner">
+        <!-- Expenses: accountant / owner — Pro plan required -->
+        <template v-if="(auth.isAccountant || auth.isOwner) && sub.isPro">
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.expenses') }}</div>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/matumizi" @click="mobileNavOpen=false">{{ t('nav.expenses') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/matumizi/petty-cash" @click="mobileNavOpen=false">{{ t('nav.pettyCash') }}</RouterLink>
@@ -131,9 +133,9 @@ function go(path) {
         <!-- School Life: everyone except parent -->
         <template v-if="!auth.isParent">
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.schoolLife') }}</div>
-          <RouterLink class="btn btn-ghost-secondary text-start" to="/mahudhurio" @click="mobileNavOpen=false">📋 {{ t('nav.attendance') }}</RouterLink>
-          <RouterLink v-if="!auth.isTeacher" class="btn btn-ghost-secondary text-start" to="/usafiri" @click="mobileNavOpen=false">🚌 {{ t('nav.transport') }}</RouterLink>
-          <RouterLink v-if="!auth.isTeacher" class="btn btn-ghost-secondary text-start" to="/inventory" @click="mobileNavOpen=false">📦 {{ t('nav.inventory') }}</RouterLink>
+          <RouterLink v-if="sub.isPro" class="btn btn-ghost-secondary text-start" to="/mahudhurio" @click="mobileNavOpen=false">📋 {{ t('nav.attendance') }}</RouterLink>
+          <RouterLink v-if="!auth.isTeacher && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/usafiri" @click="mobileNavOpen=false">🚌 {{ t('nav.transport') }}</RouterLink>
+          <RouterLink v-if="!auth.isTeacher && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/inventory" @click="mobileNavOpen=false">📦 {{ t('nav.inventory') }}</RouterLink>
           <RouterLink v-if="auth.isStaff" class="btn btn-ghost-secondary text-start" to="/stationary/mine" @click="mobileNavOpen=false">{{ t('stationary.navMine') }}</RouterLink>
           <RouterLink v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/stationary/manage" @click="mobileNavOpen=false">{{ t('stationary.navManage') }}</RouterLink>
           <RouterLink v-if="auth.isAccountant || auth.isOwner" class="btn btn-ghost-secondary text-start" to="/ada/msingi" @click="mobileNavOpen=false">💵 {{ t('nav.primaryFees') }}</RouterLink>
@@ -262,8 +264,8 @@ function go(path) {
           </CDropdownMenu>
         </CDropdown>
 
-        <!-- Gharama dropdown -->
-        <CDropdown v-if="auth.isAccountant || auth.isOwner" variant="nav-item" :caret="false">
+        <!-- Gharama dropdown — Pro plan required -->
+        <CDropdown v-if="(auth.isAccountant || auth.isOwner) && sub.isPro" variant="nav-item" :caret="false">
           <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isExpensesActive }" style="font-size:.9rem;">
             {{ t('nav.expenses') }}
           </CDropdownToggle>
@@ -297,13 +299,13 @@ function go(path) {
             {{ t('nav.schoolLife') }}
           </CDropdownToggle>
           <CDropdownMenu style="min-width:220px; border-radius:12px; border:none; box-shadow:0 8px 24px rgba(0,0,0,.12);">
-            <CDropdownItem @click="router.push('/mahudhurio')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/mahudhurio') }">
+            <CDropdownItem v-if="sub.isPro" @click="router.push('/mahudhurio')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/mahudhurio') }">
               📋 {{ t('nav.attendance') }}
             </CDropdownItem>
-            <CDropdownItem v-if="!auth.isTeacher" @click="router.push('/usafiri')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/usafiri') }">
+            <CDropdownItem v-if="!auth.isTeacher && sub.isEnterprise" @click="router.push('/usafiri')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/usafiri') }">
               🚌 {{ t('nav.transport') }}
             </CDropdownItem>
-            <CDropdownItem v-if="!auth.isTeacher" @click="router.push('/inventory')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/inventory') }">
+            <CDropdownItem v-if="!auth.isTeacher && sub.isEnterprise" @click="router.push('/inventory')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/inventory') }">
               📦 {{ t('nav.inventory') }}
             </CDropdownItem>
             <CDropdownItem v-if="auth.isStaff" @click="router.push('/stationary/mine')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/stationary/mine') }">
