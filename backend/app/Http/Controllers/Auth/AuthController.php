@@ -118,9 +118,17 @@ class AuthController extends Controller
 
         $token = $user->createToken('shulepay')->plainTextToken;
 
+        // Tenant users have no school_id column — use the request value directly.
         $selectedSchoolId = $request->filled('school_id')
             ? (int) $request->school_id
-            : $user->school_id ?? null;
+            : ($user->school_id ?? null);
+
+        // allAccessibleSchoolIds() queries user_school_access on the default connection.
+        // In tenant context that stub table is empty, so it would return [] for staff.
+        // Use the request school_id directly instead.
+        $accessibleSchoolIds = $user->hasRole('superadmin')
+            ? null
+            : ($selectedSchoolId ? [$selectedSchoolId] : $user->allAccessibleSchoolIds());
 
         return response()->json([
             'token' => $token,
@@ -131,7 +139,7 @@ class AuthController extends Controller
                 'role' => $this->primaryRole($user),
                 'school_id' => $selectedSchoolId,
                 'permissions' => $user->effectivePermissions(),
-                'accessible_school_ids' => $user->hasRole('superadmin') ? null : $user->allAccessibleSchoolIds(),
+                'accessible_school_ids' => $accessibleSchoolIds,
                 'must_change_password' => (bool) $user->must_change_password,
             ],
         ]);
@@ -139,13 +147,21 @@ class AuthController extends Controller
 
     private function recordLogin(?int $userId, Request $request, string $status): void
     {
-        LoginHistory::create([
-            'user_id' => $userId,
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-            'status' => $status,
-            'attempted_at' => now(),
-        ]);
+        if ($userId === null) {
+            return; // tenant login_history.user_id is NOT NULL — skip unknown-user failures
+        }
+
+        try {
+            LoginHistory::create([
+                'user_id' => $userId,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'status' => $status,
+                'attempted_at' => now(),
+            ]);
+        } catch (\Throwable) {
+            // login_history is non-critical; never let a write failure break the login
+        }
     }
 
     public function logout(Request $request): JsonResponse
@@ -157,17 +173,33 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user()->load('school');
+        $user = $request->user();
+
+        // tenant_school is set by InitializeTenancy when a school context is active.
+        // Tenant users have no school_id column, so we fall back to the active school.
+        $activeSchool = $request->attributes->get('tenant_school');
+        $schoolId = $user->school_id ?? $activeSchool?->id;
+
+        $user->load('school'); // School has $connection='mysql' — always resolves from central DB
+        $school = $user->school ?? $activeSchool;
+
+        $accessibleSchoolIds = $user->hasRole('superadmin')
+            ? null
+            : ($schoolId ? [$schoolId] : $user->allAccessibleSchoolIds());
 
         return response()->json([
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
             'role' => $this->primaryRole($user),
-            'school_id' => $user->school_id,
-            'school' => $user->school?->only(['id', 'name', 'level']),
+            'school_id' => $schoolId,
+            'school' => $school ? [
+                'id' => $school->id,
+                'name' => $school->name,
+                'level' => $school->level instanceof \BackedEnum ? $school->level->value : $school->level,
+            ] : null,
             'permissions' => $user->effectivePermissions(),
-            'accessible_school_ids' => $user->hasRole('superadmin') ? null : $user->allAccessibleSchoolIds(),
+            'accessible_school_ids' => $accessibleSchoolIds,
             'must_change_password' => (bool) $user->must_change_password,
         ]);
     }

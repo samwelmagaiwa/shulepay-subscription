@@ -13,18 +13,19 @@ class InitializeTenancy
 {
     public function __construct(private TenancyManager $tenancy) {}
 
-    // Routes that bypass tenancy entirely — auth (login from any subdomain)
-    // and superadmin (central-DB-only operations that must not switch connections).
+    // Routes that bypass tenancy entirely — only UNAUTHENTICATED public routes and
+    // superadmin (central-DB-only operations). Authenticated routes (me, logout,
+    // settings) must NOT be in this list: staff tokens live in the tenant DB, so
+    // those routes need InitializeTenancy to switch to tenant before auth:sanctum runs.
     private const AUTH_PASSTHROUGH = [
-        'api/auth/*',
+        'api/auth/login',
+        'api/auth/schools',
+        'api/auth/forgot-password',
+        'api/auth/verify-otp',
+        'api/auth/reset-password',
         'api/2fa/*',
         'api/superadmin/*',
-        'api/settings/change-password',
-        'api/settings/profile',
-        'api/settings/toggle-2fa',
-        'api/settings/verify-2fa-enable',
         // School management routes operate on the central DB (schools table).
-        // Keeping them in central context lets AuditLogger write to central audit_logs.
         'api/schools/*/toggle-status',
         'api/schools/*/set-owner',
         'api/schools/*',
