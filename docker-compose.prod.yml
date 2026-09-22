@@ -21,6 +21,13 @@ services:
       SMS_API_KEY: ${SMS_API_KEY}
       SMS_SECRET_KEY: ${SMS_SECRET_KEY}
       SMS_SENDER_ID: ${SMS_SENDER_ID:-ShulePay}
+      MAIL_MAILER: ${MAIL_MAILER:-smtp}
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-ShulePay}
     volumes:
       - backend_storage:/var/www/html/storage
     ports:

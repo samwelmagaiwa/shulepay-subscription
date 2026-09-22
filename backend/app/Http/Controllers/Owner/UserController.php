@@ -176,6 +176,10 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): JsonResponse
     {
+        // Route model binding resolves before InitializeTenancy — re-fetch from the
+        // now-correct (tenant) connection using the ID that came in through the URL.
+        $user = User::findOrFail($user->getKey());
+
         $data = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'email' => 'sometimes|required|email|unique:users,email,'.$user->id,
@@ -186,19 +190,17 @@ class UserController extends Controller
 
         $before = $user->only(['name', 'email']);
 
-        if (isset($data['name'])) {
-            $user->name = $data['name'];
-        }
-        if (isset($data['email'])) {
-            $user->email = $data['email'];
-        }
+        $user->fill(array_filter([
+            'name' => $data['name'] ?? null,
+            'email' => $data['email'] ?? null,
+            'phone' => $data['phone'] ?? null,
+        ], fn ($v) => $v !== null));
+
         if (isset($data['password'])) {
             $user->password = Hash::make($data['password']);
             $user->must_change_password = true;
         }
-        if (isset($data['phone'])) {
-            $user->phone = $data['phone'];
-        }
+
         $user->save();
 
         if (isset($data['role'])) {
@@ -217,7 +219,12 @@ class UserController extends Controller
 
     public function destroy(User $user): JsonResponse
     {
-        if (auth()->id() === $user->id) {
+        // Route model binding resolves before InitializeTenancy — re-fetch from the
+        // now-correct (tenant) connection using the ID that came in through the URL.
+        $user = User::findOrFail($user->getKey());
+
+        $authEmail = auth()->user()?->email;
+        if ($authEmail && $authEmail === $user->email) {
             return response()->json(['message' => 'Cannot delete your own account.'], 422);
         }
 
