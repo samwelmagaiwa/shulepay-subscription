@@ -155,17 +155,22 @@ const accessTarget     = ref(null)   // the User object being managed
 const accessData       = ref(null)   // { primary_school_id, has_multi_school, accessible_schools }
 const accessLoading    = ref(false)
 const accessSaving     = ref(false)
+const accessError      = ref('')
 const grantSchoolId    = ref('')
 
 async function openAccess(user) {
-  accessTarget.value  = user
+  accessTarget.value    = user
   showAccessModal.value = true
-  accessLoading.value = true
-  accessData.value    = null
-  grantSchoolId.value = ''
+  accessLoading.value   = true
+  accessData.value      = null
+  accessError.value     = ''
+  grantSchoolId.value   = ''
   try {
     const { data } = await api.get(`/user-school-access/${user.id}`)
-    accessData.value = data
+    accessData.value  = data
+    // Auto-select the first grantable school so the user doesn't have to
+    // manually touch the dropdown before clicking Grant.
+    grantSchoolId.value = grantableSchools.value[0]?.id ?? ''
   } finally {
     accessLoading.value = false
   }
@@ -173,30 +178,33 @@ async function openAccess(user) {
 
 async function grantAccess() {
   if (!grantSchoolId.value) return
+  accessError.value  = ''
   accessSaving.value = true
   try {
     const { data } = await api.post('/user-school-access', {
-      user_id: accessTarget.value.id,
-      school_id: grantSchoolId.value,
+      user_id:   accessTarget.value.id,
+      school_id: Number(grantSchoolId.value),
     })
-    accessData.value = { ...accessData.value, ...data }
-    grantSchoolId.value = ''
+    accessData.value    = { ...accessData.value, ...data }
+    grantSchoolId.value = grantableSchools.value[0]?.id ?? ''
     await fetchData()
   } catch (e) {
-    alert(e?.response?.data?.message || 'Hitilafu wakati wa kutoa ruhusa')
+    accessError.value = e?.response?.data?.message || 'Hitilafu wakati wa kutoa ruhusa'
   } finally {
     accessSaving.value = false
   }
 }
 
 async function revokeAccess(schoolId) {
+  accessError.value  = ''
   accessSaving.value = true
   try {
     const { data } = await api.delete(`/user-school-access/${accessTarget.value.id}/${schoolId}`)
-    accessData.value = { ...accessData.value, ...data }
+    accessData.value    = { ...accessData.value, ...data }
+    grantSchoolId.value = grantableSchools.value[0]?.id ?? ''
     await fetchData()
   } catch (e) {
-    alert(e?.response?.data?.message || 'Hitilafu wakati wa kuondoa ruhusa')
+    accessError.value = e?.response?.data?.message || 'Hitilafu wakati wa kuondoa ruhusa'
   } finally {
     accessSaving.value = false
   }
@@ -416,6 +424,9 @@ async function deleteUser() {
         <CModalTitle>🏫 {{ t('staff.manageAccess') }} — {{ accessTarget?.name }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
+        <CAlert v-if="accessError" color="danger" dismissible class="mb-3" @close="accessError=''">
+          {{ accessError }}
+        </CAlert>
         <div v-if="accessLoading" class="text-center py-4"><CSpinner /></div>
         <template v-else-if="accessData">
           <!-- Primary school (always, cannot revoke) -->
