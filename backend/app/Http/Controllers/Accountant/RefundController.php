@@ -20,11 +20,16 @@ class RefundController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $schoolId = auth()->user()->school_id;
+        $query = Refund::with(['invoice', 'student', 'refundedBy'])->latest();
 
-        $query = Refund::with(['invoice', 'student', 'refundedBy'])
-            ->whereHas('invoice', fn ($q) => $q->where('school_id', $schoolId))
-            ->latest();
+        // In central-DB mode scope to the active school; in tenant mode every
+        // row already belongs to this school so no filter is needed.
+        if (! $this->isTenantMode()) {
+            $schoolId = $this->schoolIdForQuery($request);
+            if ($schoolId) {
+                $query->whereHas('invoice', fn ($q) => $q->where('school_id', $schoolId));
+            }
+        }
 
         if ($request->filled('student_id')) {
             $query->where('student_id', $request->integer('student_id'));
@@ -42,8 +47,10 @@ class RefundController extends Controller
         $data = $request->validated();
 
         /** @var Invoice $invoice */
-        $invoice = Invoice::where('school_id', auth()->user()->school_id)
-            ->findOrFail($data['invoice_id']);
+        // In tenant mode every invoice already belongs to this school.
+        $invoice = $this->isTenantMode()
+            ? Invoice::findOrFail($data['invoice_id'])
+            : Invoice::where('school_id', auth()->user()->school_id)->findOrFail($data['invoice_id']);
 
         $paidCents = $invoice->paidCents();
 

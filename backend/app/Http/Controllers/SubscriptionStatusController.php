@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\School;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +20,13 @@ final class SubscriptionStatusController extends Controller
     public function show(Request $request): JsonResponse
     {
         $school = $request->attributes->get('tenant_school');
+
+        // Fallback for the race condition where the subscription store fires on
+        // boot before auth.fetchMe() completes and the X-School-Id header isn't
+        // set yet — resolve from the authenticated user's own school association.
+        if (! $school && ($userId = auth('sanctum')->user()?->school_id)) {
+            $school = School::find($userId);
+        }
 
         if (! $school) {
             return response()->json(['message' => 'Not a tenant request.'], 400);
