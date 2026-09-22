@@ -24,12 +24,16 @@ class PrimaryFeeCategoryController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $schoolId = $this->activeSchoolId($request);
+        // In tenant mode the DB is already scoped to this school (no school_id column).
+        // In central mode filter by the active school's ID.
+        $inTenant = app()->bound('tenancy.initialized');
+        $schoolId = $inTenant ? null : $this->activeSchoolId($request);
 
-        $existing = PrimaryFeeCategory::allSchools()
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
-            ->get()
-            ->groupBy('class_tier');
+        $query = $inTenant
+            ? PrimaryFeeCategory::query()
+            : PrimaryFeeCategory::allSchools()->when($schoolId, fn ($q) => $q->where('school_id', $schoolId));
+
+        $existing = $query->get()->groupBy('class_tier');
 
         $tiers = [];
         foreach (self::TIERS as $tier) {
@@ -53,18 +57,29 @@ class PrimaryFeeCategoryController extends Controller
             'tiers.*.*.amount_cents' => 'required|integer|min:0',
         ]);
 
-        $schoolId = $this->activeSchoolId($request);
-        abort_if(! $schoolId, 422, 'No active school selected.');
+        $inTenant = app()->bound('tenancy.initialized');
+        $schoolId = $inTenant ? null : $this->activeSchoolId($request);
+
+        if (! $inTenant) {
+            abort_if(! $schoolId, 422, 'No active school selected.');
+        }
 
         foreach ($data['tiers'] as $tier => $rows) {
             if (! in_array($tier, self::TIERS, true)) {
                 continue;
             }
             foreach ($rows as $row) {
-                PrimaryFeeCategory::allSchools()->updateOrCreate(
-                    ['school_id' => $schoolId, 'class_tier' => $tier, 'category' => $row['category']],
-                    ['amount_cents' => $row['amount_cents']]
-                );
+                if ($inTenant) {
+                    PrimaryFeeCategory::updateOrCreate(
+                        ['class_tier' => $tier, 'category' => $row['category']],
+                        ['amount_cents' => $row['amount_cents']]
+                    );
+                } else {
+                    PrimaryFeeCategory::allSchools()->updateOrCreate(
+                        ['school_id' => $schoolId, 'class_tier' => $tier, 'category' => $row['category']],
+                        ['amount_cents' => $row['amount_cents']]
+                    );
+                }
             }
         }
 
