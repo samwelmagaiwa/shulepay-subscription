@@ -111,12 +111,15 @@ final class ProvisionSchool
 
     /**
      * Create (or locate existing) owner user for the school in the central DB.
-     * Returns ['email', 'password', 'created'] --" password is plaintext for one-time display.
+     * Returns ['email', 'password', 'created'] -- password is plaintext for one-time display.
+     *
+     * Uses the school's own email as the admin login (the director's email from registration).
+     * Falls back to a system-generated address only when no contact email was provided.
      */
     private function ensureOwnerUser(School $school): array
     {
         $slug = preg_replace('/[^a-z0-9]/', '', strtolower($school->slug));
-        $email = "admin.{$slug}@shulepay.app";
+        $email = $school->email ?: "admin.{$slug}@shulepay.app";
 
         // Check by school_id+role first, then fall back to email match (handles
         // orphaned users left from a previously failed provision attempt).
@@ -138,7 +141,7 @@ final class ProvisionSchool
         $password = Str::random(12);
 
         $user = User::create([
-            'name' => $school->name.' Admin',
+            'name' => $school->owner_name ?: $school->name.' Admin',
             'email' => $email,
             'password' => Hash::make($password),
             'school_id' => $school->id,
