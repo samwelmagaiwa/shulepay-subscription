@@ -76,7 +76,9 @@ const roleLabel      = getRoleLabel
 const roleIcon       = getRoleIcon
 const roleBadgeColor = getRoleBadgeColor
 function schoolName(schoolId) {
-  return schools.value.find(s => s.id == schoolId)?.name ?? '—'
+  // Tenant DB users have no school_id column — they belong to the active school.
+  const id = schoolId ?? schoolStore.activeSchoolId
+  return schools.value.find(s => s.id == id)?.name ?? '—'
 }
 
 // ── Data loading ──────────────────────────────────────────────────────────────
@@ -103,7 +105,8 @@ onMounted(fetchData)
 function openCreate() {
   editTarget.value = null
   form.value       = resetForm()
-  form.value.school_id = auth.user?.school_id ?? ''
+  // Tenant users have no school_id column — fall back to the active school
+  form.value.school_id = auth.user?.school_id ?? schoolStore.activeSchoolId ?? ''
   formError.value  = ''
   showForm.value   = true
 }
@@ -115,7 +118,7 @@ function openEdit(user) {
     email:     user.email,
     phone:     user.phone ?? '',
     role:      user.roles?.[0]?.name ?? '',
-    school_id: user.school_id ?? '',
+    school_id: user.school_id ?? schoolStore.activeSchoolId ?? '',
   }
   formError.value = ''
   showForm.value  = true
