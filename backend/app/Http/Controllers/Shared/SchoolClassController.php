@@ -14,10 +14,11 @@ class SchoolClassController extends Controller
     {
         $query = SchoolClass::query();
 
-        if ($request->filled('school_id')) {
-            $query->where('school_id', $request->school_id);
-        } elseif (! $request->boolean('all') && auth()->user()->school_id) {
-            $query->where('school_id', auth()->user()->school_id);
+        if (! $this->isTenantMode()) {
+            $schoolId = $this->schoolIdForQuery($request);
+            if ($schoolId) {
+                $query->where('school_id', $schoolId);
+            }
         }
 
         $classes = $query->orderBy('sort_order')->get();

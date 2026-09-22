@@ -71,6 +71,12 @@ class InitializeTenancy
 
         $this->tenancy->initialize($school);
 
+        // In tenant mode the DB is already scoped to this school.
+        // Remove school_id query param so controllers don't add manual
+        // ->where('school_id', ...) clauses on tables that lack the column.
+        $request->query->remove('school_id');
+        $request->request->remove('school_id');
+
         return $next($request);
     }
 

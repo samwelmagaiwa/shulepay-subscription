@@ -13,7 +13,7 @@ class AcademicYearController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $schoolId = $request->query('school_id') ?? auth()->user()->school_id;
+        $schoolId = $this->schoolIdForQuery($request);
 
         $years = AcademicYear::with('terms')
             ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
@@ -30,14 +30,14 @@ class AcademicYearController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $schoolId = $request->input('school_id') ?? auth()->user()->school_id;
+        $schoolId = $this->schoolIdForQuery($request);
 
         $data = $request->validate([
             'name' => [
                 'required', 'string', 'max:100',
                 Rule::unique('academic_years')->where('school_id', $schoolId),
             ],
-            'school_id' => 'required|integer|exists:schools,id',
+            'school_id' => $this->isTenantMode() ? 'sometimes|integer' : 'required|integer|exists:schools,id',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after:start_date',
             'is_current' => 'boolean',

@@ -214,10 +214,6 @@ class GuardianController extends Controller
 
     private function activeSchoolId(Request $request): ?int
     {
-        if ($request->filled('school_id')) {
-            return $request->integer('school_id');
-        }
-
-        return app()->bound('active_school') ? app('active_school')?->id : null;
+        return $this->schoolIdForQuery($request);
     }
 }

@@ -42,6 +42,10 @@ class ReportController extends Controller
      */
     private function activeSchoolId(Request $request): ?int
     {
+        if ($this->isTenantMode()) {
+            return null;
+        }
+
         if ($request->filled('school_id')) {
             return $request->integer('school_id');
         }

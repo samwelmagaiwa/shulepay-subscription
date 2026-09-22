@@ -51,15 +51,18 @@ class StudentController extends Controller
         $query = Student::query();
 
         $user = auth()->user();
-        // Superadmin, owner, and accountant may switch school via request param or X-School-Id header
-        $requestedSchoolId = $request->filled('school_id')
-            ? $request->integer('school_id')
-            : ((int) $request->header('X-School-Id') ?: null);
+        // In tenant mode the DB is already scoped — skip all school_id filters
+        $schoolId = null;
+        if (! $this->isTenantMode()) {
+            $requestedSchoolId = $request->filled('school_id')
+                ? $request->integer('school_id')
+                : ((int) $request->header('X-School-Id') ?: null);
 
-        if ($user->hasRole('superadmin') || $user->hasRole('admin') || $user->hasRole('accountant')) {
-            $schoolId = $requestedSchoolId ?? $user->school_id;
-        } else {
-            $schoolId = $user->school_id;
+            if ($user->hasRole('superadmin') || $user->hasRole('admin') || $user->hasRole('accountant')) {
+                $schoolId = $requestedSchoolId ?? $user->school_id;
+            } else {
+                $schoolId = $user->school_id;
+            }
         }
 
         if ($schoolId) {
@@ -99,22 +102,20 @@ class StudentController extends Controller
 
         // has_debt=1 â†' unpaid or partial; has_debt=partial â†' partial only; has_debt=0 â†' fully paid
         if ($request->filled('has_debt')) {
-            $schoolIdForDebt = $schoolId ?? auth()->user()->school_id;
+            $schoolIdForDebt = $this->isTenantMode() ? null : ($schoolId ?? auth()->user()->school_id);
             if ($request->has_debt === 'partial') {
-                // has at least one invoice that's been started but not fully paid off
                 $query->whereHas('invoices', function ($q) use ($schoolIdForDebt) {
-                    $q->where('school_id', $schoolIdForDebt)->where('status', 'partial');
+                    $q->when($schoolIdForDebt, fn ($q) => $q->where('school_id', $schoolIdForDebt))
+                        ->where('status', 'partial');
                 });
             } elseif ((int) $request->has_debt === 1) {
-                // has at least one invoice where balance > 0
                 $query->whereHas('invoices', function ($q) use ($schoolIdForDebt) {
-                    $q->where('school_id', $schoolIdForDebt)
+                    $q->when($schoolIdForDebt, fn ($q) => $q->where('school_id', $schoolIdForDebt))
                         ->whereIn('status', ['unpaid', 'partial']);
                 });
             } else {
-                // no unpaid/partial invoices
                 $query->whereDoesntHave('invoices', function ($q) use ($schoolIdForDebt) {
-                    $q->where('school_id', $schoolIdForDebt)
+                    $q->when($schoolIdForDebt, fn ($q) => $q->where('school_id', $schoolIdForDebt))
                         ->whereIn('status', ['unpaid', 'partial']);
                 });
             }
@@ -244,7 +245,7 @@ class StudentController extends Controller
      */
     public function discountedByClass(Request $request): JsonResponse
     {
-        $schoolId = app()->bound('active_school') ? app('active_school')->id : auth()->user()->school_id;
+        $schoolId = $this->schoolIdForQuery($request);
 
         $summary = Discount::query()
             ->join('enrollments', function ($join) {
