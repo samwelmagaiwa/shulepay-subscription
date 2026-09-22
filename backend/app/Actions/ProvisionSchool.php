@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\School;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\AaPanelService;
 use App\Services\TenancyManager;
 use Database\Seeders\TenantRolesPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,10 @@ use Illuminate\Support\Str;
  */
 final class ProvisionSchool
 {
-    public function __construct(private readonly TenancyManager $tenancy) {}
+    public function __construct(
+        private readonly TenancyManager $tenancy,
+        private readonly AaPanelService $panel,
+    ) {}
 
     /**
      * @throws \RuntimeException if the school is already provisioned
@@ -89,6 +93,10 @@ final class ProvisionSchool
         DB::statement(
             "CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
         );
+
+        // Register the new database with AAPanel so it appears in the panel UI
+        // without requiring a manual "Get DB from server / Sync all" click.
+        $this->panel->syncDatabases();
     }
 
     private function runTenantMigrations(School $school): void
