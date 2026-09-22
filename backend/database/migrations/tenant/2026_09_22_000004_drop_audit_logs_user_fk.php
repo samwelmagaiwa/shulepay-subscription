@@ -30,13 +30,13 @@ return new class extends Migration
     private function findForeignKey(string $table, string $column): ?string
     {
         $db = DB::connection()->getDatabaseName();
-        $row = DB::select("
+        $row = DB::select('
             SELECT CONSTRAINT_NAME
             FROM information_schema.KEY_COLUMN_USAGE
             WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?
               AND REFERENCED_TABLE_NAME IS NOT NULL
             LIMIT 1
-        ", [$db, $table, $column]);
+        ', [$db, $table, $column]);
 
         return $row[0]->CONSTRAINT_NAME ?? null;
     }
