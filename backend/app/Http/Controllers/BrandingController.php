@@ -23,11 +23,15 @@ class BrandingController extends Controller
             return response()->json($this->resolve($system, null));
         }
 
-        // Any authenticated user can READ branding for any active school.
-        // Branding (name, tagline, logo) is not sensitive --" it's displayed publicly.
+        // InitializeTenancy removes ?school_id from the request in tenant context so
+        // controllers don't accidentally add WHERE school_id clauses on tenant tables.
+        // For superadmin on base domain (no X-School-Id), school_id is still present.
+        // In tenant context, use the school resolved by InitializeTenancy instead.
+        $tenantSchool = $request->attributes->get('tenant_school');
+
         if ($request->filled('school_id')) {
+            // Superadmin on base domain requesting a specific school's branding.
             $query = School::where('id', (int) $request->school_id);
-            // Superadmin can view branding for inactive schools.
             if (! $user->hasRole('superadmin')) {
                 $query->where('is_active', true);
             }
@@ -45,10 +49,17 @@ class BrandingController extends Controller
             ));
         }
 
-        // A superadmin who sent no school_id is on "System Default", so return the
-        // system values --" not their own school's. update() already routes the same
-        // request to updateSystem(), and the two disagreeing meant the form showed
-        // one school's details while saving somewhere else entirely.
+        // Tenant context: InitializeTenancy already resolved the school.
+        if ($tenantSchool) {
+            $schoolBranding = ($tenantSchool->settings ?? [])['branding'] ?? [];
+
+            return response()->json(array_merge(
+                $this->resolve($schoolBranding, $system, $tenantSchool),
+                ['school_id' => $tenantSchool->id, 'school_name' => $tenantSchool->name]
+            ));
+        }
+
+        // A superadmin who sent no school_id is on "System Default".
         if ($user->hasRole('superadmin')) {
             return response()->json($this->resolve($system, null));
         }

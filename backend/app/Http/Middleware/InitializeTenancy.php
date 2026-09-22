@@ -25,11 +25,10 @@ class InitializeTenancy
         'api/auth/reset-password',
         'api/2fa/*',
         'api/superadmin/*',
-        // School management routes operate on the central DB (schools table).
-        'api/schools/*/toggle-status',
-        'api/schools/*/set-owner',
-        'api/schools/*',
-        'api/schools',
+        // NOTE: school routes are intentionally NOT listed here.
+        // School::$connection = 'mysql' so SchoolController always queries the central DB
+        // regardless of tenant context. Bypassing tenancy would break staff auth because
+        // their tokens live in the tenant DB and auth:sanctum needs the tenant connection.
     ];
 
     // Routes that go through full tenancy init (so tenant_school is resolved)
