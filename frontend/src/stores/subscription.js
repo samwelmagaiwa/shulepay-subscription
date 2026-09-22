@@ -12,6 +12,7 @@ export const useSubscriptionStore = defineStore('subscription', () => {
     try {
       const res = await api.get('/subscription/status')
       status.value = res.data
+      try { localStorage.setItem('shulepay_sub', JSON.stringify(res.data)) } catch {}
     } catch {
       // non-tenant context or network error — leave null
     } finally {

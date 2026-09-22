@@ -131,33 +131,33 @@ const routes = [
         path: 'matumizi',
         name: 'Expenses',
         component: () => import('@/views/matumizi/MatumiziList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'], plan: 'pro' },
       },
       {
         path: 'matumizi/petty-cash',
         name: 'PettyCash',
         component: () => import('@/views/matumizi/PettyCashView.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'], plan: 'pro' },
       },
       // Payroll
       {
         path: 'payroll',
         name: 'Payroll',
         component: () => import('@/views/payroll/PayrollView.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'], plan: 'pro' },
       },
       {
         path: 'payroll/employees',
         name: 'Employees',
         component: () => import('@/views/payroll/EmployeeList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'], plan: 'pro' },
       },
       // Suppliers
       {
         path: 'wasambazaji',
         name: 'Suppliers',
         component: () => import('@/views/wasambazaji/SupplierList.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'admin'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin'], plan: 'pro' },
       },
       // Assets → merged into Inventory
       { path: 'mali', redirect: '/inventory' },
@@ -255,8 +255,8 @@ const routes = [
         meta: { requiresAuth: true, roles: ['admin'] },
       },
       // Shule modules
-      { path: 'usafiri', name: 'Usafiri', component: () => import('@/views/usafiri/UsafiriView.vue'), meta: { requiresAuth: true } },
-      { path: 'inventory', name: 'Inventory', component: () => import('@/views/inventory/InventoryView.vue'), meta: { requiresAuth: true } },
+      { path: 'usafiri', name: 'Usafiri', component: () => import('@/views/usafiri/UsafiriView.vue'), meta: { requiresAuth: true, plan: 'enterprise' } },
+      { path: 'inventory', name: 'Inventory', component: () => import('@/views/inventory/InventoryView.vue'), meta: { requiresAuth: true, plan: 'enterprise' } },
       { path: 'mahudhurio', name: 'Mahudhurio', component: () => import('@/views/mahudhurio/MahudhurioView.vue'), meta: { requiresAuth: true, roles: ['teacher', 'teacher_pri', 'teacher_sec', 'head_teacher', 'academic_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'admin', 'superadmin'] } },
       { path: 'arifa', name: 'Arifa', component: () => import('@/views/arifa/ArifaView.vue'), meta: { requiresAuth: true } },
       // Profile
@@ -301,6 +301,19 @@ router.beforeEach((to, _from, next) => {
       if (user?.role && user.role !== 'superadmin' && !to.meta.roles.includes(user.role)) return next('/dashibodi')
     } catch { }
   }
+
+  if (to.meta.plan) {
+    try {
+      const PLAN_RANK = { basic: 1, pro: 2, enterprise: 3 }
+      const raw = localStorage.getItem('shulepay_sub')
+      const sub = raw ? JSON.parse(raw) : null
+      const inIntroOffer = sub?.in_intro_offer ?? false
+      const currentPlan = sub?.plan ?? 'basic'
+      const hasAccess = inIntroOffer || (PLAN_RANK[currentPlan] ?? 1) >= (PLAN_RANK[to.meta.plan] ?? 1)
+      if (!hasAccess) return next('/dashibodi')
+    } catch { }
+  }
+
   next()
 })
 
