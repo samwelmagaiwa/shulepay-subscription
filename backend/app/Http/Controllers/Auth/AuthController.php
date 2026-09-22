@@ -67,38 +67,51 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
-            'school_id' => 'nullable|integer|exists:schools,id,is_active,1',
         ]);
 
-        // When a school is selected, staff users live in the tenant DB — switch to it
-        // before Auth::attempt so credentials are checked against the right connection.
         $tenancy = app(TenancyManager::class);
-        $school = null;
+        $tenantSchool = null;
 
-        if ($request->filled('school_id')) {
-            $school = School::where('id', $request->school_id)
-                ->where('is_active', true)
-                ->where('is_provisioned', true)
-                ->first();
-
-            if ($school) {
-                $tenancy->initialize($school);
-            }
+        // 1. Try central DB first (superadmin / admin / owner users live here).
+        if (Auth::attempt($request->only('email', 'password'))) {
+            return $this->buildLoginResponse($request, Auth::user(), null);
         }
 
-        $foundUser = User::where('email', $request->email)->first();
+        // 2. Search every provisioned school's tenant DB for this email.
+        //    Users created by a school admin are stored only in that school's DB.
+        $schools = School::where('is_active', true)
+            ->where('is_provisioned', true)
+            ->get(['id', 'database', 'slug']);
 
-        if (! Auth::attempt($request->only('email', 'password'))) {
-            $this->recordLogin($foundUser?->id, $request, 'failed');
+        foreach ($schools as $school) {
+            $tenancy->initialize($school);
+
+            if (Auth::attempt($request->only('email', 'password'))) {
+                $tenantSchool = $school;
+                break;
+            }
+
+            $tenancy->end();
+        }
+
+        if ($tenantSchool === null) {
+            // Record failed attempt — look up user in central DB for audit trail
+            $centralUser = \DB::connection('mysql')
+                ->table('users')
+                ->where('email', $request->email)
+                ->value('id');
+            $this->recordLogin($centralUser, $request, 'failed');
 
             throw ValidationException::withMessages([
                 'email' => ['Barua pepe au neno la siri si sahihi.'],
             ]);
         }
 
-        /** @var User $user */
-        $user = Auth::user();
+        return $this->buildLoginResponse($request, Auth::user(), $tenantSchool);
+    }
 
+    private function buildLoginResponse(Request $request, User $user, ?School $tenantSchool): JsonResponse
+    {
         if (! $user->is_active) {
             Auth::logout();
             $this->recordLogin($user->id, $request, 'failed');
@@ -118,17 +131,14 @@ class AuthController extends Controller
 
         $token = $user->createToken('shulepay')->plainTextToken;
 
-        // Tenant users have no school_id column — use the request value directly.
-        $selectedSchoolId = $request->filled('school_id')
-            ? (int) $request->school_id
-            : ($user->school_id ?? null);
+        // Tenant users have no school_id column — derive it from the resolved school.
+        $schoolId = $tenantSchool ? $tenantSchool->id : ($user->school_id ?? null);
 
         // allAccessibleSchoolIds() queries user_school_access on the default connection.
-        // In tenant context that stub table is empty, so it would return [] for staff.
-        // Use the request school_id directly instead.
+        // In tenant context that stub table is empty, so return the single school directly.
         $accessibleSchoolIds = $user->hasRole('superadmin')
             ? null
-            : ($selectedSchoolId ? [$selectedSchoolId] : $user->allAccessibleSchoolIds());
+            : ($schoolId ? [$schoolId] : $user->allAccessibleSchoolIds());
 
         return response()->json([
             'token' => $token,
@@ -137,7 +147,7 @@ class AuthController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $this->primaryRole($user),
-                'school_id' => $selectedSchoolId,
+                'school_id' => $schoolId,
                 'permissions' => $user->effectivePermissions(),
                 'accessible_school_ids' => $accessibleSchoolIds,
                 'must_change_password' => (bool) $user->must_change_password,

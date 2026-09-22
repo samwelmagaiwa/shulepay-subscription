@@ -13,14 +13,12 @@ const errorMessage = ref('')
 
 const schools      = ref([])
 const schoolsLoaded = ref(false)
-const selectedSchoolId = ref(null)
 
 // ── Dynamic branding for login page ──────────────────────────────────────────
+// Show the school's branding only when there is exactly one school registered.
 const loginBranding = computed(() => {
-  const active = selectedSchoolId.value
-    ? schools.value.find(s => s.id === selectedSchoolId.value)
-    : (schools.value.length === 1 ? schools.value[0] : null)
-  return active?.branding ?? { app_name: 'ShulePay', app_tagline: 'nexoryaTECH', logo_url: null }
+  const only = schools.value.length === 1 ? schools.value[0] : null
+  return only?.branding ?? { app_name: 'ShulePay', app_tagline: 'nexoryaTECH', logo_url: null }
 })
 
 const loginLogoError = ref(false)
@@ -30,8 +28,6 @@ onMounted(async () => {
   try {
     const { data } = await api.get('/auth/schools')
     schools.value = data
-    // Auto-select when only one school is registered
-    if (data.length === 1) selectedSchoolId.value = data[0].id
   } catch {
     schools.value = []
   } finally {
@@ -50,7 +46,7 @@ async function handleLogin() {
   isLoading.value = true
 
   try {
-    await auth.login(email.value, password.value, selectedSchoolId.value || null)
+    await auth.login(email.value, password.value)
     window.location.href = '/dashibodi'
   } catch (e) {
     const errors = e?.response?.data?.errors
@@ -359,20 +355,6 @@ async function handleLogin() {
             {{ errorMessage }}
           </div>
 
-          <div v-if="schools.length > 1" class="form-group mb-4">
-            <label class="form-label">Shule</label>
-            <div class="input-wrapper">
-              <select
-                v-model="selectedSchoolId"
-                class="form-input"
-                :disabled="isLoading"
-              >
-                <option :value="null">— Chagua shule —</option>
-                <option v-for="s in schools" :key="s.id" :value="s.id">{{ s.name }}</option>
-              </select>
-            </div>
-          </div>
-
           <div class="form-group mb-4">
             <label class="form-label">{{ t('auth.emailLabel') }}</label>
             <div class="input-wrapper">
@@ -481,7 +463,6 @@ async function handleLogin() {
   box-shadow: 0 0 0 3px rgba(0,127,62,.25);
 }
 .form-input:disabled { opacity: .6; cursor: not-allowed; }
-.form-input option { background: #0d3d26; color: white; }
 .submit-btn {
   width: 100%; padding: 1rem;
   background: linear-gradient(135deg, #007f3e, #005c3e);
