@@ -26,10 +26,10 @@ class TransportController extends Controller
 
     public function vehicles(Request $request)
     {
-        $schoolId = $this->resolveSchoolId($request);
+        $schoolId = $this->isTenantMode() ? null : $this->resolveSchoolId($request);
 
         $query = Vehicle::query();
-        if ($schoolId) {
+        if (! $this->isTenantMode() && $schoolId) {
             $query->where('school_id', $schoolId);
         }
 

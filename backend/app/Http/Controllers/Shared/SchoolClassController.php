@@ -33,12 +33,18 @@ class SchoolClassController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $tenantMode = $this->isTenantMode();
+
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'school_id' => 'required|integer|exists:schools,id',
+            'school_id' => $tenantMode ? 'sometimes|integer' : 'required|integer|exists:schools,id',
             'capacity' => 'nullable|integer|min:1',
             'sort_order' => 'nullable|integer',
         ]);
+
+        if (! $tenantMode && empty($data['school_id'])) {
+            $data['school_id'] = $this->schoolIdForQuery($request);
+        }
 
         $class = SchoolClass::create($data);
 

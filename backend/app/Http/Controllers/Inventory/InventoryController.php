@@ -32,19 +32,22 @@ class InventoryController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $schoolId = $this->resolveSchoolId($request);
+        $schoolId = $this->isTenantMode() ? null : $this->resolveSchoolId($request);
         $type = $request->input('type'); // 'fixed_asset' | 'consumable' | null
 
         if ($type === 'fixed_asset') {
             return $this->indexFixedAssets($request, $schoolId);
         }
 
-        $items = InventoryItem::where('school_id', $schoolId)
+        $query = InventoryItem::query()
             ->where('type', 'consumable')
             ->where('is_active', true)
             ->with('category:id,name')
-            ->orderBy('name')
-            ->get()
+            ->orderBy('name');
+        if (! $this->isTenantMode() && $schoolId) {
+            $query->where('school_id', $schoolId);
+        }
+        $items = $query->get()
             ->map(function ($item) {
                 $item->is_low_stock = $item->isLowStock();
                 $item->total_value_cents = (int) round((float) $item->quantity * $item->unit_cost_cents->cents());
@@ -55,10 +58,13 @@ class InventoryController extends Controller
         return response()->json($items);
     }
 
-    private function indexFixedAssets(Request $request, int $schoolId): JsonResponse
+    private function indexFixedAssets(Request $request, ?int $schoolId): JsonResponse
     {
-        $query = InventoryItem::where('school_id', $schoolId)
-            ->where('type', 'fixed_asset')
+        $query = InventoryItem::query()->where('type', 'fixed_asset');
+        if (! $this->isTenantMode() && $schoolId) {
+            $query->where('school_id', $schoolId);
+        }
+        $query
             ->with('registeredBy:id,name')
             ->latest('created_at');
 
@@ -449,16 +455,16 @@ class InventoryController extends Controller
 
     public function summary(Request $request): JsonResponse
     {
-        $schoolId = $this->resolveSchoolId($request);
+        $schoolId = $this->isTenantMode() ? null : $this->resolveSchoolId($request);
 
-        $consumables = InventoryItem::where('school_id', $schoolId)
-            ->where('type', 'consumable')
-            ->where('is_active', true)
-            ->get();
-
-        $fixedAssets = InventoryItem::where('school_id', $schoolId)
-            ->where('type', 'fixed_asset')
-            ->get();
+        $consumableQuery = InventoryItem::query()->where('type', 'consumable')->where('is_active', true);
+        $fixedQuery = InventoryItem::query()->where('type', 'fixed_asset');
+        if (! $this->isTenantMode() && $schoolId) {
+            $consumableQuery->where('school_id', $schoolId);
+            $fixedQuery->where('school_id', $schoolId);
+        }
+        $consumables = $consumableQuery->get();
+        $fixedAssets = $fixedQuery->get();
 
         $totalConsumableValue = $consumables->sum(
             fn ($i) => (int) round((float) $i->quantity * $i->unit_cost_cents->cents())

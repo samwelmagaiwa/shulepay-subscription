@@ -522,8 +522,11 @@ return new class extends Migration
         Schema::create('student_transport_subscriptions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('vehicle_route_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('vehicle_id')->constrained()->cascadeOnDelete();
             $table->foreignId('academic_year_id')->constrained()->cascadeOnDelete();
+            $table->string('direction')->nullable();
+            $table->foreignId('route_id')->nullable()->constrained('vehicle_routes')->nullOnDelete();
+            $table->boolean('is_active')->default(true);
             $table->string('status')->default('active');
             $table->timestamps();
         });

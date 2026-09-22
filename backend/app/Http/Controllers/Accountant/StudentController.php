@@ -140,17 +140,25 @@ class StudentController extends Controller
                 'status' => 'active',
             ]);
 
-            $school = School::findOrFail($validated['school_id']);
+            if ($this->isTenantMode()) {
+                $school = app('tenancy.school');
+            } else {
+                $school = School::findOrFail($validated['school_id']);
+            }
             $admissionNo = $school->nextAdmissionNumber();
 
-            $student->enrollments()->create([
-                'school_id' => $validated['school_id'],
+            $enrollmentData = [
                 'school_class_id' => $validated['school_class_id'],
                 'academic_year_id' => $validated['academic_year_id'],
                 'admission_number' => $admissionNo,
                 'status' => 'active',
                 'admitted_at' => $validated['admitted_at'],
-            ]);
+            ];
+            if (! $this->isTenantMode()) {
+                $enrollmentData['school_id'] = $validated['school_id'];
+            }
+
+            $student->enrollments()->create($enrollmentData);
 
             AuditLog::record('student_created', $student, [], $student->toArray());
 
