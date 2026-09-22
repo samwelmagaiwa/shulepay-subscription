@@ -132,4 +132,22 @@ class Subscription extends Model
 
         return $left !== null && $left <= $thresholdDays;
     }
+
+    /**
+     * First 30 days of a paid subscription: all features unlocked regardless of plan.
+     * Applies to basic and pro only (enterprise already has everything).
+     * Trial subscriptions are excluded — no payment has been made yet.
+     */
+    public function inIntroOffer(): bool
+    {
+        if (! $this->starts_at || $this->status === 'trial') {
+            return false;
+        }
+
+        if (($this->plan ?? 'basic') === 'enterprise') {
+            return false;
+        }
+
+        return now()->isBefore($this->starts_at->copy()->addDays(30));
+    }
 }

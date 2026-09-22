@@ -25,8 +25,6 @@ class PlanGate
 {
     private const PLAN_RANK = ['basic' => 1, 'pro' => 2, 'enterprise' => 3];
 
-    private const INTRO_OFFER_DAYS = 30;
-
     public function handle(Request $request, Closure $next, string $requiredPlan = 'basic'): Response
     {
         $school = $request->attributes->get('tenant_school')
@@ -49,7 +47,7 @@ class PlanGate
         }
 
         // Intro offer: first 30 days of paid subscription → full access
-        if ($this->inIntroOffer($sub)) {
+        if ($sub->inIntroOffer()) {
             return $next($request);
         }
 
@@ -58,20 +56,6 @@ class PlanGate
         }
 
         return $next($request);
-    }
-
-    private function inIntroOffer(Subscription $sub): bool
-    {
-        if (! $sub->starts_at) {
-            return false;
-        }
-
-        // Only applies to Basic and Pro (Enterprise already has everything)
-        if (($sub->plan ?? 'basic') === 'enterprise') {
-            return false;
-        }
-
-        return now()->isBefore($sub->starts_at->copy()->addDays(self::INTRO_OFFER_DAYS));
     }
 
     private function planRank(string $plan): int

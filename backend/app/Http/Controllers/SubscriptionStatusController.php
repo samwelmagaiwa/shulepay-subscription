@@ -46,6 +46,7 @@ final class SubscriptionStatusController extends Controller
             'status' => $sub->status,
             'plan' => $sub->plan,
             'is_active' => $sub->isActive(),
+            'in_intro_offer' => $sub->inIntroOffer(),
             'days_left' => $sub->daysLeft(),
             'is_expiring_soon' => $sub->isExpiringSoon(7),
             'trial_ends_at' => $sub->trial_ends_at?->toDateString(),

@@ -19,24 +19,25 @@ export const useSubscriptionStore = defineStore('subscription', () => {
     }
   }
 
-  const plan       = computed(() => status.value?.plan ?? 'basic')
-  const subStatus  = computed(() => status.value?.status ?? 'none')
-  const daysLeft   = computed(() => status.value?.days_left ?? null)
+  const plan        = computed(() => status.value?.plan ?? 'basic')
+  const subStatus   = computed(() => status.value?.status ?? 'none')
+  const daysLeft    = computed(() => status.value?.days_left ?? null)
   const trialEndsAt = computed(() => status.value?.trial_ends_at ?? null)
-  const isActive   = computed(() => status.value?.is_active ?? false)
-  const isTrial    = computed(() => subStatus.value === 'trial')
-  const isGrace    = computed(() => subStatus.value === 'grace')
-  const isExpiring = computed(() => status.value?.is_expiring_soon ?? false)
+  const isActive    = computed(() => status.value?.is_active ?? false)
+  const isTrial     = computed(() => subStatus.value === 'trial')
+  const isGrace     = computed(() => subStatus.value === 'grace')
+  const isExpiring  = computed(() => status.value?.is_expiring_soon ?? false)
+  const inIntroOffer = computed(() => status.value?.in_intro_offer ?? false)
 
-  // Plan access helpers — use these in the nav/UI
-  const canAccess  = (required) => (PLAN_RANK[plan.value] ?? 1) >= (PLAN_RANK[required] ?? 1)
+  // Plan access helpers — intro offer unlocks all features for first 30 days
+  const canAccess  = (required) => inIntroOffer.value || (PLAN_RANK[plan.value] ?? 1) >= (PLAN_RANK[required] ?? 1)
   const isPro      = computed(() => canAccess('pro'))
   const isEnterprise = computed(() => canAccess('enterprise'))
 
   return {
     status, loaded,
     plan, subStatus, daysLeft, trialEndsAt, isActive, isTrial, isGrace, isExpiring,
-    isPro, isEnterprise, canAccess,
+    isPro, isEnterprise, canAccess, inIntroOffer,
     fetch,
   }
 })
