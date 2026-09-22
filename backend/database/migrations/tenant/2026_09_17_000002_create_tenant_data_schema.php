@@ -588,7 +588,8 @@ return new class extends Migration
 
         Schema::create('audit_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            // user_id is the central-DB user — no FK (Sanctum resolves before tenant switch)
+            $table->unsignedBigInteger('user_id')->nullable();
             $table->string('action');
             $table->string('model_type')->nullable();
             $table->unsignedBigInteger('model_id')->nullable();
