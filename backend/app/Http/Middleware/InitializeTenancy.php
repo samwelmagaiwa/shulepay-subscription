@@ -19,8 +19,6 @@ class InitializeTenancy
         'api/auth/*',
         'api/2fa/*',
         'api/superadmin/*',
-        'api/subscription/status',
-        'api/subscription/billing',
         'api/settings/change-password',
         'api/settings/profile',
         'api/settings/toggle-2fa',
@@ -31,6 +29,14 @@ class InitializeTenancy
         'api/schools/*/set-owner',
         'api/schools/*',
         'api/schools',
+    ];
+
+    // Routes that go through full tenancy init (so tenant_school is resolved)
+    // but are exempt from the subscription block — needed so expired/trial schools
+    // can still read their own subscription status to render the correct wall/banner.
+    private const SUBSCRIPTION_EXEMPT = [
+        'api/subscription/status',
+        'api/subscription/billing',
     ];
 
     public function handle(Request $request, Closure $next): mixed
@@ -63,10 +69,13 @@ class InitializeTenancy
         // Make the resolved school available to controllers (e.g. SubscriptionStatusController)
         $request->attributes->set('tenant_school', $school);
 
-        // Subscription guard
-        $access = $this->checkSubscription($school);
-        if ($access !== null) {
-            return $access;
+        // Subscription guard — skipped for routes that always need to return status
+        // (so an expired school can still read its own subscription data).
+        if (! $request->is(self::SUBSCRIPTION_EXEMPT)) {
+            $access = $this->checkSubscription($school);
+            if ($access !== null) {
+                return $access;
+            }
         }
 
         $this->tenancy->initialize($school);

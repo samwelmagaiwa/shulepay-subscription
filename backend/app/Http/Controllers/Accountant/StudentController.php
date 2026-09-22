@@ -284,7 +284,7 @@ class StudentController extends Controller
         // bound), which keeps today's system-wide behavior there --" matching
         // how Invoice/Payment's own BelongsToSchool scope already behaves
         // everywhere else in the app.
-        $schoolId = app()->bound('active_school') ? app('active_school')?->id : null;
+        $schoolId = $this->schoolIdForQuery($request);
 
         $keys = Student::query()
             ->selectRaw('LOWER(TRIM(first_name)) as fn, LOWER(TRIM(last_name)) as ln, date_of_birth, COUNT(*) as n')
