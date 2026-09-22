@@ -20,6 +20,11 @@ class InitializeTenancy
         'api/2fa/*',
         'api/superadmin/*',
         'api/subscription/status',
+        'api/subscription/billing',
+        'api/settings/change-password',
+        'api/settings/profile',
+        'api/settings/toggle-2fa',
+        'api/settings/verify-2fa-enable',
         // School management routes operate on the central DB (schools table).
         // Keeping them in central context lets AuditLogger write to central audit_logs.
         'api/schools/*/toggle-status',

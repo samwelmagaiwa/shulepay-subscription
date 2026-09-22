@@ -7,6 +7,19 @@ export default defineConfig(() => {
   return {
     plugins: [vue()],
     base: '/',
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vendor-vue': ['vue', 'vue-router', 'pinia'],
+            'vendor-coreui': ['@coreui/vue', '@coreui/icons-vue'],
+            'vendor-icons': ['@coreui/icons'],
+            'vendor-i18n': ['vue-i18n'],
+          },
+        },
+      },
+      chunkSizeWarningLimit: 1000,
+    },
     css: {
       postcss: {
         plugins: [

@@ -97,7 +97,7 @@ class UserSettingsController extends Controller
         }
 
         $user->update([
-            'password' => $data['password'],
+            'password' => Hash::make($data['password']),
             'must_change_password' => false,
         ]);
 
