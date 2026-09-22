@@ -111,19 +111,17 @@ class PayrollController extends Controller
 
         $paymentMethod = $data['payment_method'] ?? 'bank';
 
-        // Prefer middleware-bound school, fall back to explicit school_id param, then user's school.
-        $school = app()->bound('active_school') ? app('active_school') : null;
-        $schoolId = $school?->id
-            ?? ($data['school_id'] ?? null)
-            ?? auth()->user()->school_id;
+        $employees = Employee::where('status', 'active');
 
-        if (! $schoolId) {
-            return response()->json(['message' => 'No active school set.'], 422);
+        if (! $this->isTenantMode()) {
+            $schoolId = $this->schoolIdForQuery($request) ?? ($data['school_id'] ?? null);
+            if (! $schoolId) {
+                return response()->json(['message' => 'No active school set.'], 422);
+            }
+            $employees->where('school_id', $schoolId);
         }
 
-        $employees = Employee::where('school_id', $schoolId)
-            ->where('status', 'active')
-            ->get();
+        $employees = $employees->get();
 
         $created = [];
         $skipped = [];

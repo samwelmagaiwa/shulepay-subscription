@@ -12,7 +12,7 @@ class PayrollResource extends JsonResource
         return [
             'id' => $this->id,
             'school_id' => $this->school_id,
-            'school_name' => $this->whenLoaded('school', fn () => $this->school->name),
+            'school_name' => $this->whenLoaded('school', fn () => $this->school?->name),
             'employee_id' => $this->employee_id,
             'employee_name' => $this->whenLoaded('employee', fn () => $this->employee->full_name),
             'staff_number' => $this->whenLoaded('employee', fn () => $this->employee->staff_number),

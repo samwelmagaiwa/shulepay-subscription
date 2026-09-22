@@ -14,14 +14,16 @@ class EmployeeController extends Controller
 {
     public function active(Request $request): JsonResponse
     {
-        $schoolId = $request->integer('school_id') ?: ((int) $request->header('X-School-Id') ?: null);
-
-        $query = Employee::select('id', 'full_name', 'department', 'role', 'staff_number', 'school_id')
+        $columns = ['id', 'full_name', 'department', 'role', 'staff_number'];
+        $query = Employee::select($columns)
             ->where('status', 'active')
             ->orderBy('full_name');
 
-        if ($schoolId) {
-            $query->where('school_id', $schoolId);
+        if (! $this->isTenantMode()) {
+            $schoolId = $this->schoolIdForQuery($request);
+            if ($schoolId) {
+                $query->where('school_id', $schoolId);
+            }
         }
 
         return response()->json($query->get());

@@ -19,15 +19,11 @@ class AssetController extends Controller
     {
         $query = Asset::with(['school', 'registeredBy', 'custodianEmployee'])->latest('created_at');
 
-        $user = auth()->user();
-        $requestedSchoolId = $request->filled('school_id')
-            ? $request->integer('school_id')
-            : ((int) $request->header('X-School-Id') ?: null);
-        $schoolId = ($user->hasRole('superadmin') || $user->hasRole('admin') || $user->hasRole('accountant'))
-            ? ($requestedSchoolId ?? $user->school_id)
-            : $user->school_id;
-        if ($schoolId) {
-            $query->where('school_id', $schoolId);
+        if (! $this->isTenantMode()) {
+            $schoolId = $this->schoolIdForQuery($request);
+            if ($schoolId) {
+                $query->where('school_id', $schoolId);
+            }
         }
         if ($request->filled('category')) {
             $query->where('category', $request->category);

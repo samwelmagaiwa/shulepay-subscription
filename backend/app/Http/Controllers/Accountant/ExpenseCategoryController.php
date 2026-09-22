@@ -14,10 +14,13 @@ class ExpenseCategoryController extends Controller
     {
         $query = ExpenseCategory::query();
 
-        if ($school = app()->bound('active_school') ? app('active_school') : null) {
-            $query->where(function ($q) use ($school) {
-                $q->whereNull('school_id')->orWhere('school_id', $school->id);
-            });
+        if (! $this->isTenantMode()) {
+            $schoolId = $this->schoolIdForQuery($request);
+            if ($schoolId) {
+                $query->where(function ($q) use ($schoolId) {
+                    $q->whereNull('school_id')->orWhere('school_id', $schoolId);
+                });
+            }
         }
 
         if ($request->filled('type')) {
@@ -35,8 +38,11 @@ class ExpenseCategoryController extends Controller
             'description' => 'nullable|string|max:500',
         ]);
 
-        if ($school = app()->bound('active_school') ? app('active_school') : null) {
-            $data['school_id'] = $school->id;
+        if (! $this->isTenantMode()) {
+            $schoolId = $this->schoolIdForQuery($request);
+            if ($schoolId) {
+                $data['school_id'] = $schoolId;
+            }
         }
 
         $category = ExpenseCategory::create($data);
