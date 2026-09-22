@@ -28,6 +28,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('academic_year_id')->constrained()->cascadeOnDelete();
             $table->string('name');
+            $table->unsignedTinyInteger('number')->default(1);
             $table->date('start_date');
             $table->date('end_date');
             $table->boolean('is_current')->default(false);
@@ -77,8 +78,9 @@ return new class extends Migration
 
         Schema::create('students', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('admission_number')->unique();
+            $table->string('first_name');
+            $table->string('middle_name')->nullable();
+            $table->string('last_name');
             $table->date('date_of_birth')->nullable();
             $table->enum('gender', ['male', 'female', 'other'])->nullable();
             $table->enum('status', [
@@ -86,19 +88,24 @@ return new class extends Migration
                 'orphaned', 'sponsored', 'half_sponsored', 'full_paid',
             ])->default('active');
             $table->string('sponsorship_type')->nullable();
+            $table->string('notes')->nullable();
+            $table->string('birth_certificate_no')->nullable();
             $table->string('nationality')->nullable();
             $table->string('religion')->nullable();
-            $table->string('blood_group')->nullable();
-            $table->text('medical_notes')->nullable();
-            $table->string('address')->nullable();
-            $table->string('place_of_birth')->nullable();
-            $table->string('disability')->nullable();
             $table->string('photo')->nullable();
-            $table->string('birth_certificate_number')->nullable();
-            $table->string('nemis_number')->nullable();
-            $table->json('extra')->nullable();
+            $table->string('blood_group')->nullable();
+            $table->string('allergies')->nullable();
+            $table->string('medical_conditions')->nullable();
+            $table->string('address')->nullable();
+            $table->string('region')->nullable();
+            $table->string('district')->nullable();
+            $table->string('ward')->nullable();
+            $table->string('street')->nullable();
+            $table->string('place')->nullable();
             $table->timestamps();
             $table->softDeletes();
+
+            $table->index('status');
         });
 
         Schema::create('student_identifications', function (Blueprint $table) {
@@ -114,6 +121,8 @@ return new class extends Migration
             $table->foreignId('guardian_id')->constrained()->cascadeOnDelete();
             $table->foreignId('student_id')->constrained()->cascadeOnDelete();
             $table->boolean('is_primary')->default(false);
+            $table->boolean('receives_sms')->default(true);
+            $table->string('relation')->nullable();
             $table->timestamps();
 
             $table->unique(['guardian_id', 'student_id']);
@@ -124,9 +133,12 @@ return new class extends Migration
             $table->foreignId('student_id')->constrained()->cascadeOnDelete();
             $table->foreignId('school_class_id')->constrained()->restrictOnDelete();
             $table->foreignId('academic_year_id')->constrained()->restrictOnDelete();
+            $table->unsignedBigInteger('term_id')->nullable();
+            $table->foreign('term_id')->references('id')->on('terms')->nullOnDelete();
             $table->string('admission_number')->nullable();
-            $table->enum('status', ['active', 'inactive', 'transferred', 'completed'])->default('active');
-            $table->date('enrolled_at')->nullable();
+            $table->enum('status', ['active', 'inactive', 'transferred', 'completed', 'dropped'])->default('active');
+            $table->date('admitted_at')->nullable();
+            $table->string('previous_school', 200)->nullable();
             $table->timestamps();
 
             $table->unique(['student_id', 'academic_year_id']);
@@ -145,7 +157,8 @@ return new class extends Migration
 
         Schema::create('primary_fee_categories', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            $table->string('category');
+            $table->unsignedBigInteger('amount_cents')->default(0);
             $table->string('class_tier')->nullable();
             $table->timestamps();
         });
@@ -215,9 +228,11 @@ return new class extends Migration
             $table->foreignId('receipt_id')->nullable()->constrained()->nullOnDelete();
             $table->unsignedBigInteger('amount_cents');
             $table->string('method');
-            $table->string('reference')->nullable();
-            $table->foreignId('received_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('reference_number')->nullable();
+            $table->foreignId('recorded_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->text('notes')->nullable();
             $table->timestamp('paid_at');
+            $table->softDeletes();
             $table->timestamps();
 
             $table->index(['student_id', 'paid_at']);
@@ -236,12 +251,15 @@ return new class extends Migration
 
         Schema::create('refunds', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('payment_id')->constrained()->cascadeOnDelete();
+            $table->unsignedBigInteger('student_id')->nullable();
+            $table->foreign('student_id')->references('id')->on('students')->nullOnDelete();
             $table->foreignId('invoice_id')->nullable()->constrained()->nullOnDelete();
             $table->unsignedBigInteger('amount_cents');
             $table->string('reason')->nullable();
             $table->string('method')->nullable();
-            $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->unsignedBigInteger('refunded_by')->nullable();
+            $table->foreign('refunded_by')->references('id')->on('users')->nullOnDelete();
+            $table->timestamp('refunded_at')->nullable();
             $table->timestamps();
         });
 
@@ -271,20 +289,30 @@ return new class extends Migration
         Schema::create('expense_categories', function (Blueprint $table) {
             $table->id();
             $table->string('name')->unique();
+            $table->string('type')->default('operational');
             $table->string('description')->nullable();
             $table->timestamps();
         });
 
         Schema::create('expenses', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('expense_category_id')->constrained()->restrictOnDelete();
+            $table->foreignId('category_id')->constrained('expense_categories')->restrictOnDelete();
             $table->string('description');
             $table->unsignedBigInteger('amount_cents');
             $table->string('method')->nullable();
-            $table->string('reference')->nullable();
-            $table->date('spent_at');
+            $table->string('receipt_reference')->nullable();
+            $table->string('vendor')->nullable();
+            $table->date('expense_date');
+            $table->string('status')->default('approved');
             $table->foreignId('recorded_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->unsignedBigInteger('approved_by')->nullable();
+            $table->foreign('approved_by')->references('id')->on('users')->nullOnDelete();
+            $table->timestamp('approved_at')->nullable();
+            $table->text('notes')->nullable();
+            $table->softDeletes();
             $table->timestamps();
+
+            $table->index(['status', 'expense_date']);
         });
 
         Schema::create('petty_cash_entries', function (Blueprint $table) {
@@ -301,37 +329,48 @@ return new class extends Migration
         Schema::create('employees', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('name');
-            $table->string('employee_number')->unique();
-            $table->string('designation');
+            $table->string('staff_number')->unique();
+            $table->string('full_name');
+            $table->string('role');
             $table->string('department')->nullable();
-            $table->date('joined_at')->nullable();
-            $table->boolean('is_active')->default(true);
+            $table->unsignedBigInteger('basic_salary_cents')->default(0);
+            $table->date('hire_date')->nullable();
+            $table->string('status')->default('active'); // active | on_leave | terminated
+            $table->softDeletes();
             $table->timestamps();
+
+            $table->index('status');
         });
 
         Schema::create('payroll_entries', function (Blueprint $table) {
             $table->id();
             $table->foreignId('employee_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('academic_year_id')->constrained()->restrictOnDelete();
-            $table->foreignId('term_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('month');
-            $table->unsignedBigInteger('gross_cents');
+            $table->tinyInteger('month');
+            $table->smallInteger('year');
+            $table->unsignedBigInteger('basic_salary_cents')->default(0);
+            $table->unsignedBigInteger('allowances_cents')->default(0);
             $table->unsignedBigInteger('deductions_cents')->default(0);
-            $table->unsignedBigInteger('net_cents');
+            $table->unsignedBigInteger('net_salary_cents')->default(0);
+            $table->string('payment_method')->nullable();
+            $table->date('payment_date')->nullable();
             $table->string('status')->default('pending');
-            $table->date('paid_at')->nullable();
+            $table->unsignedBigInteger('recorded_by')->nullable();
+            $table->foreign('recorded_by')->references('id')->on('users')->nullOnDelete();
             $table->timestamps();
+
+            $table->index(['month', 'year']);
+            $table->index('status');
         });
 
         Schema::create('suppliers', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('contact_name')->nullable();
             $table->string('phone', 20)->nullable();
             $table->string('email')->nullable();
-            $table->string('tin')->nullable();
             $table->string('address')->nullable();
-            $table->boolean('is_active')->default(true);
+            $table->unsignedBigInteger('balance_cents')->default(0);
+            $table->softDeletes();
             $table->timestamps();
         });
 
@@ -349,16 +388,35 @@ return new class extends Migration
 
         Schema::create('assets', function (Blueprint $table) {
             $table->id();
+            $table->string('asset_tag')->nullable()->unique();
             $table->string('name');
-            $table->string('asset_number')->unique();
             $table->string('category')->nullable();
             $table->string('location')->nullable();
-            $table->date('acquired_at')->nullable();
+            $table->date('purchase_date')->nullable();
             $table->unsignedBigInteger('cost_cents')->default(0);
+            $table->unsignedBigInteger('purchase_cost_cents')->default(0);
+            $table->unsignedBigInteger('current_value_cents')->default(0);
             $table->string('condition')->default('good');
+            $table->string('status')->default('in_use');
             $table->boolean('is_active')->default(true);
+            $table->string('serial_number')->nullable();
+            $table->text('notes')->nullable();
+            $table->string('supplier_name')->nullable();
+            $table->string('invoice_no')->nullable();
+            $table->string('funding_source')->nullable();
+            $table->string('depreciation_method')->nullable();
+            $table->unsignedSmallInteger('useful_life_years')->nullable();
+            $table->decimal('depreciation_rate', 5, 2)->nullable();
+            $table->unsignedBigInteger('salvage_value_cents')->default(0);
+            $table->string('custodian')->nullable();
             $table->foreignId('custodian_employee_id')->nullable()->constrained('employees')->nullOnDelete();
-            $table->json('extra')->nullable();
+            $table->unsignedBigInteger('registered_by')->nullable();
+            $table->foreign('registered_by')->references('id')->on('users')->nullOnDelete();
+            $table->timestamp('registered_at')->nullable();
+            $table->timestamp('disposed_at')->nullable();
+            $table->unsignedBigInteger('disposed_by')->nullable();
+            $table->foreign('disposed_by')->references('id')->on('users')->nullOnDelete();
+            $table->softDeletes();
             $table->timestamps();
         });
 
@@ -395,37 +453,50 @@ return new class extends Migration
 
         Schema::create('inventory_items', function (Blueprint $table) {
             $table->id();
+            $table->string('type', 20)->default('consumable'); // consumable | fixed
             $table->string('name');
             $table->string('category')->nullable();
             $table->string('unit')->nullable();
-            $table->integer('quantity')->default(0);
-            $table->integer('reorder_level')->default(0);
-            $table->boolean('is_asset')->default(false);
+            $table->decimal('quantity', 10, 2)->default(0);
+            $table->decimal('reorder_level', 10, 2)->default(0);
+            $table->unsignedBigInteger('unit_cost_cents')->default(0);
+            $table->boolean('is_active')->default(true);
+            $table->softDeletes();
             $table->timestamps();
+
+            $table->index(['type', 'is_active']);
         });
 
         Schema::create('inventory_transactions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('inventory_item_id')->constrained()->cascadeOnDelete();
-            $table->enum('type', ['in', 'out', 'adjustment']);
-            $table->integer('quantity');
+            $table->foreignId('item_id')->constrained('inventory_items')->cascadeOnDelete();
+            $table->string('type', 20)->default('in'); // in | out | adjustment
+            $table->decimal('quantity', 10, 2);
+            $table->text('notes')->nullable();
             $table->string('reference')->nullable();
-            $table->string('note')->nullable();
-            $table->boolean('issued')->default(false);
-            $table->foreignId('issued_to_employee_id')->nullable()->constrained('employees')->nullOnDelete();
+            $table->string('issued_to')->nullable();
+            $table->date('transaction_date');
             $table->foreignId('recorded_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('transacted_at')->useCurrent();
             $table->timestamps();
         });
 
         Schema::create('stationary_requests', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('inventory_item_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('requested_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->integer('quantity');
-            $table->string('status')->default('pending');
-            $table->string('note')->nullable();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('item_id')->nullable()->constrained('inventory_items')->nullOnDelete();
+            $table->string('item_name');
+            $table->decimal('quantity_requested', 8, 2);
+            $table->decimal('quantity_provided', 8, 2)->nullable();
+            $table->string('unit')->default('pcs');
+            $table->text('reason')->nullable();
+            $table->enum('status', ['pending', 'approved', 'provided', 'rejected'])->default('pending');
+            $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('reviewed_at')->nullable();
+            $table->timestamp('provided_at')->nullable();
+            $table->text('rejection_reason')->nullable();
             $table->timestamps();
+
+            $table->index(['user_id', 'status']);
         });
 
         Schema::create('vehicles', function (Blueprint $table) {
