@@ -72,13 +72,11 @@ class AuthController extends Controller
         $tenancy = app(TenancyManager::class);
         $tenantSchool = null;
 
-        // 1. Try central DB first (superadmin / admin / owner users live here).
-        if (Auth::attempt($request->only('email', 'password'))) {
-            return $this->buildLoginResponse($request, Auth::user(), null);
-        }
-
-        // 2. Search every provisioned school's tenant DB for this email.
-        //    Users created by a school admin are stored only in that school's DB.
+        // 1. Search every provisioned school's tenant DB first.
+        //    School staff are only in the tenant DB, so we must check there before
+        //    the central DB. If the same email exists in both (e.g. an admin who is
+        //    also registered as staff in a school), the tenant identity wins —
+        //    keeping the token in the tenant DB where subsequent requests expect it.
         $schools = School::where('is_active', true)
             ->where('is_provisioned', true)
             ->get(['id', 'database', 'slug']);
@@ -94,20 +92,28 @@ class AuthController extends Controller
             $tenancy->end();
         }
 
-        if ($tenantSchool === null) {
-            // Record failed attempt — look up user in central DB for audit trail
-            $centralUser = \DB::connection('mysql')
-                ->table('users')
-                ->where('email', $request->email)
-                ->value('id');
-            $this->recordLogin($centralUser, $request, 'failed');
-
-            throw ValidationException::withMessages([
-                'email' => ['Barua pepe au neno la siri si sahihi.'],
-            ]);
+        if ($tenantSchool !== null) {
+            return $this->buildLoginResponse($request, Auth::user(), $tenantSchool);
         }
 
-        return $this->buildLoginResponse($request, Auth::user(), $tenantSchool);
+        // 2. Fall back to central DB (superadmin / admin / owner users live here).
+        //    Ensure tenancy is ended so we query the central connection.
+        $tenancy->end();
+
+        if (Auth::attempt($request->only('email', 'password'))) {
+            return $this->buildLoginResponse($request, Auth::user(), null);
+        }
+
+        // Record failed attempt — look up user in central DB for audit trail
+        $centralUser = \DB::connection('mysql')
+            ->table('users')
+            ->where('email', $request->email)
+            ->value('id');
+        $this->recordLogin($centralUser, $request, 'failed');
+
+        throw ValidationException::withMessages([
+            'email' => ['Barua pepe au neno la siri si sahihi.'],
+        ]);
     }
 
     private function buildLoginResponse(Request $request, User $user, ?School $tenantSchool): JsonResponse
@@ -132,7 +138,9 @@ class AuthController extends Controller
         $token = $user->createToken('shulepay')->plainTextToken;
 
         // Tenant users have no school_id column — derive it from the resolved school.
-        $schoolId = $tenantSchool ? $tenantSchool->id : ($user->school_id ?? null);
+        // Central DB users always get null so the frontend does NOT set X-School-Id
+        // and all subsequent requests stay on the central DB where their token lives.
+        $schoolId = $tenantSchool ? $tenantSchool->id : null;
 
         // allAccessibleSchoolIds() queries user_school_access on the default connection.
         // In tenant context that stub table is empty, so return the single school directly.
