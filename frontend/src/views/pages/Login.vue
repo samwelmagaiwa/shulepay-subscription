@@ -13,14 +13,14 @@ const errorMessage = ref('')
 
 const schools      = ref([])
 const schoolsLoaded = ref(false)
+const selectedSchoolId = ref(null)
 
 // ── Dynamic branding for login page ──────────────────────────────────────────
-// Branding only — the user no longer picks a school here. With a single school we
-// show its branding; with several there is no way to know which one the visitor
-// belongs to before they authenticate, so fall back to the product default.
 const loginBranding = computed(() => {
-  const only = schools.value.length === 1 ? schools.value[0] : null
-  return only?.branding ?? { app_name: 'ShulePay', app_tagline: 'nexoryaTECH', logo_url: null }
+  const active = selectedSchoolId.value
+    ? schools.value.find(s => s.id === selectedSchoolId.value)
+    : (schools.value.length === 1 ? schools.value[0] : null)
+  return active?.branding ?? { app_name: 'ShulePay', app_tagline: 'nexoryaTECH', logo_url: null }
 })
 
 const loginLogoError = ref(false)
@@ -30,8 +30,8 @@ onMounted(async () => {
   try {
     const { data } = await api.get('/auth/schools')
     schools.value = data
-    // Auto-select if only one school
-    // Fetched for branding only — see loginBranding above.
+    // Auto-select when only one school is registered
+    if (data.length === 1) selectedSchoolId.value = data[0].id
   } catch {
     schools.value = []
   } finally {
@@ -50,8 +50,7 @@ async function handleLogin() {
   isLoading.value = true
 
   try {
-    // No school_id: the backend resolves the user's school from their own record.
-    await auth.login(email.value, password.value)
+    await auth.login(email.value, password.value, selectedSchoolId.value || null)
     window.location.href = '/dashibodi'
   } catch (e) {
     const errors = e?.response?.data?.errors
@@ -360,6 +359,20 @@ async function handleLogin() {
             {{ errorMessage }}
           </div>
 
+          <div v-if="schools.length > 1" class="form-group mb-4">
+            <label class="form-label">Shule</label>
+            <div class="input-wrapper">
+              <select
+                v-model="selectedSchoolId"
+                class="form-input"
+                :disabled="isLoading"
+              >
+                <option :value="null">— Chagua shule —</option>
+                <option v-for="s in schools" :key="s.id" :value="s.id">{{ s.name }}</option>
+              </select>
+            </div>
+          </div>
+
           <div class="form-group mb-4">
             <label class="form-label">{{ t('auth.emailLabel') }}</label>
             <div class="input-wrapper">
@@ -389,16 +402,6 @@ async function handleLogin() {
               />
             </div>
           </div>
-
-          <!-- No school selector here by design.
-               The school a user belongs to is already on their account, and the
-               backend returns school_id / accessible_school_ids on login. Asking
-               at this point was redundant for single-school staff, impossible for
-               parents (whose school_id is null, so canAccessSchool() rejected every
-               option and locked them out), and any "which school is this email in?"
-               hint before authentication would leak account existence and role.
-               Multi-school users pick their school from the header switcher after
-               logging in. -->
 
           <button type="submit" class="submit-btn" :disabled="isLoading">
             <span v-if="!isLoading">{{ t('auth.login') }}</span>
@@ -478,6 +481,7 @@ async function handleLogin() {
   box-shadow: 0 0 0 3px rgba(0,127,62,.25);
 }
 .form-input:disabled { opacity: .6; cursor: not-allowed; }
+.form-input option { background: #0d3d26; color: white; }
 .submit-btn {
   width: 100%; padding: 1rem;
   background: linear-gradient(135deg, #007f3e, #005c3e);
