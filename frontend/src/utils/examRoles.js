@@ -5,7 +5,7 @@
  */
 const HEADS = ['head_teacher', 'headmaster']
 const COORDINATORS = ['academic_pri', 'academic_sec']
-const TEACHERS = ['teacher', 'teacher_pri', 'teacher_sec']
+const TEACHERS = ['teacher_pri', 'teacher_sec']
 
 /** Set exams, subjects and the grading scale up. */
 export const EXAM_MANAGERS = ['admin', 'superadmin', ...HEADS, ...COORDINATORS]

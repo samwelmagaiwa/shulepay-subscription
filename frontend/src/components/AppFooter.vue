@@ -13,14 +13,14 @@ const today = computed(() => {
 </script>
 
 <template>
-  <CFooter class="px-4">
+  <CFooter class="flex-wrap justify-content-center justify-content-md-between gap-1 px-3 px-md-4 text-center text-md-start small">
     <div>
       <a href="#" target="_blank"></a>
       <span class="ms-1"
         >&copy; {{ new Date().getFullYear() }} {{ branding.appName }}. Tarehe ya Leo: {{ today }}</span
       >
     </div>
-    <div class="ms-auto">
+    <div class="ms-md-auto">
       <span class="me-1">Imetengenezwa na</span>
       <a href="https://nexoryatech.com" target="_blank">{{ branding.appTagline }}</a>
     </div>

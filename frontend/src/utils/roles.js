@@ -13,7 +13,6 @@ export const ROLES = [
   { value: 'academic_sec',     label: 'Academic Coordinator (Sec)',   swahili: 'Msimamizi Masomo (Sekondari)',    icon: '🎓',  levels: ['secondary'] },
   { value: 'teacher_pri',      label: 'Class Teacher (Primary)',      swahili: 'Mwalimu wa Darasa (Msingi)',      icon: '📚',  levels: ['primary'] },
   { value: 'teacher_sec',      label: 'Class Teacher (Secondary)',    swahili: 'Mwalimu wa Darasa (Sekondari)',   icon: '📚',  levels: ['secondary'] },
-  { value: 'teacher',          label: 'Class Teacher',                swahili: 'Mwalimu wa Darasa',              icon: '📚',  levels: ['primary', 'secondary'] },
   { value: 'parent',           label: 'Parent / Guardian',            swahili: 'Mzazi / Mlezi',                  icon: '👨‍👩‍👧', levels: ['primary', 'secondary'] },
 ]
 
@@ -46,7 +45,6 @@ export function getRoleBadgeColor(value) {
     academic_sec:     'warning',
     teacher_pri:      'primary',
     teacher_sec:      'primary',
-    teacher:          'primary',
     parent:           'secondary',
   }
   return colors[value] ?? 'secondary'
@@ -54,5 +52,5 @@ export function getRoleBadgeColor(value) {
 
 /** Roles available for a given school level (for Add Staff form) */
 export function getRolesForLevel(level) {
-  return ROLES.filter(r => r.levels.includes(level) && r.value !== 'superadmin' && r.value !== 'parent' && r.value !== 'teacher')
+  return ROLES.filter(r => r.levels.includes(level) && r.value !== 'superadmin' && r.value !== 'parent' && true)
 }

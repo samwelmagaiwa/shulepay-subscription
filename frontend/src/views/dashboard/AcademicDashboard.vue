@@ -3,42 +3,10 @@
 
     <!-- Stat cards -->
     <CRow class="g-3 mb-4">
-      <CCol xs="6" md="3">
-        <CCard class="h-100 text-center" style="border-left:4px solid #16a34a;">
-          <CCardBody class="p-3">
-            <div style="font-size:2rem;">🏫</div>
-            <div class="fw-bold fs-4">{{ totals.classes }}</div>
-            <div class="text-muted small">{{ t('dashboard.activeClasses') }}</div>
-          </CCardBody>
-        </CCard>
-      </CCol>
-      <CCol xs="6" md="3">
-        <CCard class="h-100 text-center" style="border-left:4px solid #2563eb;">
-          <CCardBody class="p-3">
-            <div style="font-size:2rem;">👥</div>
-            <div class="fw-bold fs-4">{{ totals.students }}</div>
-            <div class="text-muted small">{{ t('dashboard.totalStudents') }}</div>
-          </CCardBody>
-        </CCard>
-      </CCol>
-      <CCol xs="6" md="3">
-        <CCard class="h-100 text-center" style="border-left:4px solid #198754;">
-          <CCardBody class="p-3">
-            <div style="font-size:2rem;">✅</div>
-            <div class="fw-bold fs-4">{{ totals.present }}</div>
-            <div class="text-muted small">{{ t('dashboard.presentToday') }}</div>
-          </CCardBody>
-        </CCard>
-      </CCol>
-      <CCol xs="6" md="3">
-        <CCard class="h-100 text-center" style="border-left:4px solid #d97706;">
-          <CCardBody class="p-3">
-            <div style="font-size:2rem;">📊</div>
-            <div class="fw-bold fs-4">{{ totals.rate }}%</div>
-            <div class="text-muted small">{{ t('dashboard.attendanceRate') }}</div>
-          </CCardBody>
-        </CCard>
-      </CCol>
+      <CCol xs="6" md="3"><StatTile icon="🏫" :value="totals.classes" :label="t('dashboard.activeClasses')" tone="#16a34a" /></CCol>
+      <CCol xs="6" md="3"><StatTile icon="👥" :value="totals.students" :label="t('dashboard.totalStudents')" tone="#2563eb" /></CCol>
+      <CCol xs="6" md="3"><StatTile icon="✅" :value="totals.present" :label="t('dashboard.presentToday')" tone="#198754" /></CCol>
+      <CCol xs="6" md="3"><StatTile icon="📊" :value="totals.rate + '%'" :label="t('dashboard.attendanceRate')" tone="#d97706" /></CCol>
     </CRow>
 
     <CRow class="g-3">
@@ -60,7 +28,7 @@
       <!-- School-wide attendance by class -->
       <CCol xs="12" md="8">
         <CCard class="h-100">
-          <CCardHeader class="d-flex justify-content-between align-items-center fw-semibold">
+          <CCardHeader class="d-flex flex-wrap justify-content-between align-items-center gap-1 fw-semibold">
             <span>📊 {{ t('dashboard.classAttendanceOverview') }}</span>
             <span class="text-muted small">{{ todayShort }}</span>
           </CCardHeader>
@@ -69,7 +37,7 @@
             <div v-else-if="!summary.length" class="text-muted text-center py-4">
               {{ t('dashboard.noAttendanceToday') }}
             </div>
-            <CTable v-else hover small class="mb-0">
+            <CTable v-else responsive hover small class="mb-0">
               <CTableHead class="table-light">
                 <CTableRow>
                   <CTableHeaderCell>{{ t('common.class') }}</CTableHeaderCell>
@@ -81,7 +49,7 @@
               </CTableHead>
               <CTableBody>
                 <CTableRow v-for="row in summary" :key="row.class_id">
-                  <CTableDataCell class="fw-semibold">{{ row.class_name }}</CTableDataCell>
+                  <CTableDataCell class="fw-semibold class-cell">{{ row.class_name }}</CTableDataCell>
                   <CTableDataCell class="text-center text-success">{{ row.present }}</CTableDataCell>
                   <CTableDataCell class="text-center text-danger">{{ row.absent }}</CTableDataCell>
                   <CTableDataCell class="text-center">{{ row.present + row.absent }}</CTableDataCell>
@@ -105,6 +73,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/services/api'
+import StatTile from '@/components/dashboard/StatTile.vue'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -142,3 +111,9 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+/* Keep long class names readable; the table scrolls sideways inside its card
+   rather than squeezing this column on a phone. */
+.class-cell { min-width: 9rem; }
+</style>

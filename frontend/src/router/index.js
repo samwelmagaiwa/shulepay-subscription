@@ -248,7 +248,7 @@ const routes = [
       // Shule modules
       { path: 'usafiri', name: 'Usafiri', component: () => import('@/views/usafiri/UsafiriView.vue'), meta: { requiresAuth: true, plan: 'enterprise' } },
       { path: 'inventory', name: 'Inventory', component: () => import('@/views/inventory/InventoryView.vue'), meta: { requiresAuth: true, plan: 'enterprise' } },
-      { path: 'mahudhurio', name: 'Mahudhurio', component: () => import('@/views/mahudhurio/MahudhurioView.vue'), meta: { requiresAuth: true, roles: ['teacher', 'teacher_pri', 'teacher_sec', 'head_teacher', 'academic_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'admin', 'superadmin'] } },
+      { path: 'mahudhurio', name: 'Mahudhurio', component: () => import('@/views/mahudhurio/MahudhurioView.vue'), meta: { requiresAuth: true, roles: ['teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'admin', 'superadmin'] } },
       // Exams (Pro plan): teachers enter marks; heads, coordinators and the owner set exams up.
       { path: 'mitihani', name: 'Exams', component: () => import('@/views/exams/ExamListView.vue'), meta: { requiresAuth: true, roles: EXAM_STAFF, plan: 'pro' } },
       { path: 'mitihani/mipangilio', name: 'ExamSettings', component: () => import('@/views/exams/ExamSettingsView.vue'), meta: { requiresAuth: true, roles: EXAM_MANAGERS, plan: 'pro' } },
@@ -258,7 +258,7 @@ const routes = [
       // Profile
       { path: 'profile', name: 'Profile', component: () => import('@/views/auth/ProfileView.vue'), meta: { requiresAuth: true } },
       // Stationary
-      { path: 'stationary/mine', name: 'MyStationary', component: () => import('@/views/stationary/MyStationaryView.vue'), meta: { requiresAuth: true, roles: ['teacher', 'teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec'] } },
+      { path: 'stationary/mine', name: 'MyStationary', component: () => import('@/views/stationary/MyStationaryView.vue'), meta: { requiresAuth: true, roles: ['teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec'] } },
       { path: 'stationary/manage', name: 'StationaryManage', component: () => import('@/views/stationary/StationaryManageView.vue'), meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin'] } },
     ],
   },

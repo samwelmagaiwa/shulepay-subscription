@@ -276,9 +276,9 @@ async function doDelete() {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function roleBadgeColor(name) {
-  const m = { superadmin:'danger', owner:'success', accountant:'info',
-    teacher:'primary', head_teacher:'primary', headmaster:'dark',
-    academic_teacher:'warning', parent:'secondary' }
+  const m = { superadmin:'danger', admin:'success', accountant:'info',
+    teacher_pri:'primary', teacher_sec:'primary', head_teacher:'primary', headmaster:'dark',
+    academic_pri:'warning', academic_sec:'warning', parent:'secondary' }
   return m[name] ?? 'secondary'
 }
 function schoolName(id) { return schools.value.find(s => s.id == id)?.name ?? '—' }

@@ -37,7 +37,7 @@ function resetForm() {
 // Level-specific roles only appear when the school matches.
 const ALL_ROLES = computed(() => {
   const level = schoolStore.activeSchool?.level ?? null
-  if (!level) return ROLES.filter(r => !['parent', 'superadmin', 'teacher'].includes(r.value))
+  if (!level) return ROLES.filter(r => !['parent', 'superadmin'].includes(r.value))
   return getRolesForLevel(level)
 })
 

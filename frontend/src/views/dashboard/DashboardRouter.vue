@@ -12,8 +12,8 @@ import { CSpinner } from '@coreui/vue'
 
 const auth = useAuthStore()
 
-const TEACHER_ROLES = ['teacher', 'teacher_pri', 'teacher_sec', 'head_teacher']
-const ACADEMIC_ROLES = ['academic_teacher', 'headmaster', 'academic_pri', 'academic_sec']
+const TEACHER_ROLES = ['teacher_pri', 'teacher_sec', 'head_teacher']
+const ACADEMIC_ROLES = ['headmaster', 'academic_pri', 'academic_sec']
 
 const dashboardComponent = computed(() => {
   const role = auth.role

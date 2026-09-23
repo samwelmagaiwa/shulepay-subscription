@@ -1,4 +1,4 @@
-﻿<script setup>
+﻿﻿<script setup>
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useColorModes } from '@coreui/vue'
@@ -101,8 +101,8 @@ function go(path) {
           {{ t('nav.dashboard') }}
         </RouterLink>
 
-        <!-- Students: accountant / owner / headmaster / head_teacher / academic_teacher -->
-        <template v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicTeacher || auth.isSuperAdmin">
+        <!-- Students: accountant / owner / headmaster / head_teacher / academic_pri / academic_sec -->
+        <template v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicPri || auth.isAcademicSec || auth.isSuperAdmin">
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.students') }}</div>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/wanafunzi" @click="mobileNavOpen=false">{{ t('nav.studentList') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/wanafunzi/duplicates" @click="mobileNavOpen=false">{{ t('nav.duplicateStudents') }}</RouterLink>
@@ -177,17 +177,17 @@ function go(path) {
   </COffcanvas>
 
   <CHeader position="sticky" :class="headerClass" style="z-index:1040; flex-direction:column;">
-    <CContainer class="border-bottom px-3" fluid
+    <CContainer class="header-bar border-bottom px-3" fluid
       style="flex-wrap:wrap; gap:4px; min-height:56px; align-items:center;">
 
       <!-- Hamburger (mobile only) -->
-      <CButton class="d-md-none me-2 p-1" variant="ghost" color="secondary" @click="mobileNavOpen=true" style="min-height:44px; min-width:44px;">
+      <CButton class="header-burger d-md-none me-2 p-1" variant="ghost" color="secondary" @click="mobileNavOpen=true" style="min-height:44px; min-width:44px;">
         <CIcon icon="cilMenu" size="lg" />
       </CButton>
 
       <!-- Brand -->
       <RouterLink to="/dashibodi"
-        class="navbar-brand d-flex align-items-center me-4 text-decoration-none">
+        class="header-brand navbar-brand d-flex align-items-center me-4 text-decoration-none">
         <img
           v-if="branding.logoUrl"
           :src="branding.logoUrl"
@@ -203,7 +203,7 @@ function go(path) {
           <circle cx="29" cy="11" r="5" fill="#fcd116"/>
           <text x="29" y="14.5" text-anchor="middle" font-size="6" font-weight="bold" fill="#007f3e">$</text>
         </svg>
-        <div class="d-flex flex-column lh-1">
+        <div class="header-brand-text d-flex flex-column lh-1">
           <span class="fw-bold" style="color:#007f3e; font-size:1.05rem;">{{ branding.appName }}</span>
           <span style="color:#003082; font-size:0.6rem; font-weight:700; letter-spacing:1px; text-transform:uppercase;">{{ branding.appTagline }}</span>
         </div>
@@ -218,7 +218,7 @@ function go(path) {
         </CNavItem>
 
         <!-- Wanafunzi dropdown -->
-        <CDropdown v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicTeacher || auth.isSuperAdmin" variant="nav-item" :caret="false">
+        <CDropdown v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicPri || auth.isAcademicSec || auth.isSuperAdmin" variant="nav-item" :caret="false">
           <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isStudentsActive }" style="font-size:.9rem;">
             {{ t('nav.students') }}
           </CDropdownToggle>
@@ -431,7 +431,7 @@ function go(path) {
       </CDropdown>
 
       <!-- Right controls -->
-      <CHeaderNav class="ms-auto d-flex align-items-center gap-2">
+      <CHeaderNav class="header-controls ms-auto d-flex align-items-center gap-2">
 
         <!-- User greeting -->
         <div v-if="auth.user" class="d-none d-md-flex align-items-center gap-2 me-1">
@@ -573,5 +573,28 @@ function go(path) {
 
 @media (max-width: 767px) {
   .btn { min-height: 40px; }
+}
+
+/* Phones: keep the whole bar on ONE row. The brand shrinks (and truncates) rather
+   than pushing the bell, language, theme and account controls onto a second line. */
+@media (max-width: 575.98px) {
+  .header-bar { flex-wrap: nowrap !important; gap: 0 !important; padding-left: .4rem !important; padding-right: .4rem !important; }
+  .header-burger { margin-right: 0 !important; }
+  .header-brand { margin-right: .25rem !important; min-width: 0; flex: 1 1 auto; }
+  .header-brand-text { min-width: 0; }
+  .header-brand-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .header-controls { gap: 0 !important; flex: 0 0 auto; }
+  .header-controls :deep(.nav-link),
+  .header-controls :deep(.dropdown-toggle) { padding-left: .3rem; padding-right: .3rem; }
+  .header-controls .vr { display: none; }
+}
+
+/* Very small phones (320px): make room so the brand name is not cut off. */
+@media (max-width: 359.98px) {
+  .header-brand img,
+  .header-brand svg { height: 30px !important; width: 30px !important; margin-right: 6px !important; }
+  .header-brand-text span:first-child { font-size: .95rem !important; }
+  .header-brand-text span:nth-child(2) { display: none; }
+  .header-controls :deep(.dropdown-toggle) { font-size: .75rem !important; }
 }
 </style>

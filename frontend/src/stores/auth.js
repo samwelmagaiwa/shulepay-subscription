@@ -33,14 +33,13 @@ export const useAuthStore = defineStore('auth', () => {
   const isAccountant       = computed(() => role.value === 'accountant' || role.value === 'superadmin')
   const isOwner            = computed(() => role.value === 'admin' || role.value === 'superadmin')
   const isParent           = computed(() => role.value === 'parent')
-  const isTeacher          = computed(() => ['teacher', 'teacher_pri', 'teacher_sec'].includes(role.value))
+  const isTeacher          = computed(() => ['teacher_pri', 'teacher_sec'].includes(role.value))
   const isHeadTeacher      = computed(() => role.value === 'head_teacher')
   const isHeadmaster       = computed(() => role.value === 'headmaster')
-  const isAcademicTeacher  = computed(() => role.value === 'academic_teacher')
   const isAcademicPri      = computed(() => role.value === 'academic_pri')
   const isAcademicSec      = computed(() => role.value === 'academic_sec')
-  const isAcademicStaff    = computed(() => ['academic_teacher', 'academic_pri', 'academic_sec', 'headmaster'].includes(role.value))
-  const isStaff            = computed(() => ['teacher', 'teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_teacher', 'academic_pri', 'academic_sec'].includes(role.value))
+  const isAcademicStaff    = computed(() => ['academic_pri', 'academic_sec', 'headmaster'].includes(role.value))
+  const isStaff            = computed(() => ['teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec'].includes(role.value))
   const mustChangePassword = computed(() => !!user.value?.must_change_password)
 
   async function login(email, password, schoolId = null) {
@@ -100,7 +99,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated, role, permissions, hasPermission, isRestricted,
     hasMultiSchool, accessibleSchoolIds,
     isAccountant, isOwner, isParent, isSuperAdmin,
-    isTeacher, isHeadTeacher, isHeadmaster, isAcademicTeacher,
+    isTeacher, isHeadTeacher, isHeadmaster,
     isAcademicPri, isAcademicSec, isAcademicStaff, isStaff,
     mustChangePassword,
     login, logout, fetchMe,

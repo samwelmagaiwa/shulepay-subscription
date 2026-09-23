@@ -11,41 +11,17 @@
     <div v-else>
       <!-- Summary stat cards -->
       <CRow class="g-3 mb-4">
-        <CCol xs="6" md="3">
-          <div class="stat-card stat-purple">
-            <div class="stat-icon">👶</div>
-            <div class="stat-value">{{ children.length }}</div>
-            <div class="stat-label">{{ t('dashboard.myChildren') }}</div>
-          </div>
-        </CCol>
-        <CCol xs="6" md="3">
-          <div class="stat-card stat-red">
-            <div class="stat-icon">💳</div>
-            <div class="stat-value" style="font-size:1.05rem;">{{ fmtCents(totalBalance) }}</div>
-            <div class="stat-label">{{ t('dashboard.totalBalance') }}</div>
-          </div>
-        </CCol>
-        <CCol xs="6" md="3">
-          <div class="stat-card stat-green">
-            <div class="stat-icon">✅</div>
-            <div class="stat-value">{{ clearedCount }}</div>
-            <div class="stat-label">{{ t('dashboard.feesCleared') }}</div>
-          </div>
-        </CCol>
-        <CCol xs="6" md="3">
-          <div class="stat-card stat-amber">
-            <div class="stat-icon">⏳</div>
-            <div class="stat-value">{{ pendingCount }}</div>
-            <div class="stat-label">{{ t('dashboard.feesPending') }}</div>
-          </div>
-        </CCol>
+        <CCol xs="6" md="3"><StatTile icon="👶" :value="children.length" :label="t('dashboard.myChildren')" tone="#7c3aed" /></CCol>
+        <CCol xs="6" md="3"><StatTile icon="💳" :value="fmtCents(totalBalance)" :label="t('dashboard.totalBalance')" tone="#dc2626" compact /></CCol>
+        <CCol xs="6" md="3"><StatTile icon="✅" :value="clearedCount" :label="t('dashboard.feesCleared')" tone="#16a34a" /></CCol>
+        <CCol xs="6" md="3"><StatTile icon="⏳" :value="pendingCount" :label="t('dashboard.feesPending')" tone="#d97706" /></CCol>
       </CRow>
 
       <!-- Per-child cards + Recent Payments -->
       <CRow class="g-3">
-        <CCol xs="12" xl="8">
+        <CCol xs="12" xl="5">
           <CRow class="g-3">
-            <CCol v-for="child in children" :key="child.id" xs="12" md="6" xl="6">
+            <CCol v-for="child in children" :key="child.id" xs="12" md="6" xl="12">
               <div class="child-card">
                 <!-- Card header -->
                 <div class="child-header">
@@ -103,7 +79,7 @@
 
                   <!-- Status badge -->
                   <div class="status-badge" :class="child.balance_cents === 0 ? 'badge-success' : 'badge-danger'">
-                    {{ child.balance_cents === 0 ? '✅ ' + t('dashboard.allClear') : '⚠️ ' + t('dashboard.balanceOwing') }}
+                    {{ child.balance_cents === 0 ? '✅ ' + t('dashboard.allClear') : '⚠️ ' + t('dashboard.balanceOwing') + ': ' + fmtCents(child.balance_cents) }}
                   </div>
                 </div>
                 <div v-else class="child-body text-muted small text-center py-3">{{ t('dashboard.noInvoice') }}</div>
@@ -142,8 +118,62 @@
           </CRow>
         </CCol>
 
+        <!-- At a glance: attendance for every child, and the latest published exam results -->
+        <CCol xs="12" md="6" xl="4">
+          <div class="side-panel mb-3">
+            <div class="side-header">📋 {{ t('attendance.title') }} — {{ t('dashboard.last30Days') }}</div>
+            <div class="side-body">
+              <div v-for="child in children" :key="child.id" class="side-item">
+                <div class="side-item-head">
+                  <span class="side-item-name">{{ child.name }}</span>
+                  <span v-if="child.attendance?.marked_days" class="att-rate"
+                        :class="child.attendance.rate >= 80 ? 'text-success' : 'text-danger'">{{ child.attendance.rate }}%</span>
+                </div>
+                <template v-if="child.attendance?.marked_days">
+                  <div class="rate-track">
+                    <div class="rate-fill" :style="{ width: child.attendance.rate + '%', background: child.attendance.rate >= 80 ? '#16a34a' : '#dc2626' }"></div>
+                  </div>
+                  <div class="att-strip-chips">
+                    <span class="att-chip-sm present">✓ {{ child.attendance.present }} {{ t('attendance.present') }}</span>
+                    <span class="att-chip-sm late">⏱ {{ child.attendance.late }} {{ t('attendance.late') }}</span>
+                    <span class="att-chip-sm absent">✕ {{ child.attendance.absent }} {{ t('attendance.absent') }}</span>
+                  </div>
+                </template>
+                <div v-else class="side-item-sub mt-1">{{ t('dashboard.noAttendance') }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="sub.isPro" class="side-panel exam">
+            <div class="side-header">🎓 {{ t('exams.parent.title') }}</div>
+            <div class="side-body">
+              <div v-for="child in children" :key="child.id" class="side-item">
+                <div class="side-item-head">
+                  <span class="side-item-name">{{ child.name }}</span>
+                  <button v-if="latestResults[child.id]" type="button" class="action-btn success" style="flex:none; min-width:0;"
+                          @click="openResults(child)">{{ t('exams.parent.view') }}</button>
+                </div>
+                <template v-if="latestResults[child.id]">
+                  <div class="side-item-sub">
+                    {{ latestResults[child.id].exam.name }} · {{ latestResults[child.id].exam.term }}
+                  </div>
+                  <div class="result-tiles">
+                    <div class="result-tile"><b>{{ latestResults[child.id].summary.grade ?? '—' }}</b><small>{{ t('exams.parent.grade') }}</small></div>
+                    <div class="result-tile">
+                      <b>{{ latestResults[child.id].summary.position ?? '—' }}</b>
+                      <small>{{ t('exams.parent.position') }}<template v-if="latestResults[child.id].summary.position"> / {{ latestResults[child.id].summary.class_size }}</template></small>
+                    </div>
+                    <div class="result-tile"><b>{{ latestResults[child.id].summary.average ?? '—' }}</b><small>{{ t('exams.parent.average') }}</small></div>
+                  </div>
+                </template>
+                <div v-else class="side-item-sub mt-1">{{ t('exams.parent.none') }}</div>
+              </div>
+            </div>
+          </div>
+        </CCol>
+
         <!-- Recent payments -->
-        <CCol xs="12" xl="4">
+        <CCol xs="12" md="6" xl="3">
           <div v-if="recentPayments.length" class="payments-panel">
             <div class="payments-header">🧾 {{ t('dashboard.recentPayments') }}</div>
             <div class="payments-list">
@@ -259,16 +289,37 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/services/api'
 import { useSubscriptionStore } from '@/stores/subscription'
+import { useExamsStore } from '@/stores/exams'
 import ParentExamResults from '@/components/exams/ParentExamResults.vue'
+import StatTile from '@/components/dashboard/StatTile.vue'
 
 const { t } = useI18n()
 const auth = useAuthStore()
 const sub = useSubscriptionStore()
+const examsStore = useExamsStore()
+
+// childId -> { exam, summary } for the newest published exam that child sat.
+const latestResults = ref({})
+
+async function loadLatestResults() {
+  if (!sub.isPro || !children.value.length) return
+  await Promise.all(children.value.map(async (child) => {
+    try {
+      const [latest] = (await examsStore.parentExams(child.id)).data
+      if (!latest) return
+      const card = (await examsStore.parentReportCard(latest.id, child.id)).data
+      latestResults.value[child.id] = { exam: latest, summary: card.summary }
+    } catch {
+      // A side panel: if results cannot be loaded it simply shows "none yet"
+      // rather than interrupting the parent with an error.
+    }
+  }))
+}
 
 const children       = ref([])
 const recentPayments = ref([])
@@ -431,6 +482,9 @@ function shiftMonth(delta) {
   loadAttendance()
 }
 
+// The plan arrives from a separate request, so reload when either it or the children land.
+watch([() => sub.isPro, children], loadLatestResults)
+
 onMounted(async () => {
   try {
     // One request for the whole page. This previously issued a /parent/children
@@ -448,65 +502,48 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* ── Stat cards ─────────────────────────────────────────────────────────── */
-.stat-card {
+/* All cards share one strong shadow. Colour appears only as a border line and small
+   outlined accents; every surface stays plain white. */
+.child-card,
+.payments-panel,
+.side-panel {
+  --card-shadow: 0 18px 44px rgba(15, 23, 42, .30), 0 5px 12px rgba(15, 23, 42, .18);
+  box-shadow: var(--card-shadow);
   border-radius: 16px;
-  padding: 1.25rem 1rem;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-  color: #fff;
-  box-shadow: 0 4px 20px rgba(0,0,0,.12);
+  background: var(--cui-body-bg, #fff);
+  color: var(--cui-body-color, #1f2937);
 }
-.stat-card::before {
-  content: '';
-  position: absolute;
-  top: -30px; right: -30px;
-  width: 100px; height: 100px;
-  border-radius: 50%;
-  background: rgba(255,255,255,.1);
-}
-.stat-purple { background: linear-gradient(135deg, #7c3aed, #a855f7); }
-.stat-red    { background: linear-gradient(135deg, #dc2626, #f87171); }
-.stat-green  { background: linear-gradient(135deg, #15803d, #22c55e); }
-.stat-amber  { background: linear-gradient(135deg, #b45309, #f59e0b); }
-.stat-icon   { font-size: 1.8rem; margin-bottom: .25rem; }
-.stat-value  { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
-.stat-label  { font-size: .75rem; opacity: .85; margin-top: .2rem; font-weight: 500; }
 
 /* ── Child card ─────────────────────────────────────────────────────────── */
 .child-card {
-  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 2px 16px rgba(0,0,0,.08);
-  background: var(--cui-card-bg, #fff);
-  border: 1px solid var(--cui-border-color, #e5e7eb);
+  border: 2px solid #7c3aed;
   display: flex;
   flex-direction: column;
 }
 
 .child-header {
-  background: linear-gradient(135deg, #5b21b6, #7c3aed, #a855f7);
   padding: 1rem 1rem .85rem;
   display: flex;
   align-items: center;
   gap: .75rem;
+  border-bottom: 1px solid var(--cui-border-color, #e5e7eb);
 }
 .child-avatar {
   width: 42px; height: 42px;
   border-radius: 50%;
-  background: rgba(255,255,255,.25);
-  border: 2px solid rgba(255,255,255,.5);
+  border: 2px solid #7c3aed;
+  color: #7c3aed;
   display: flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: .85rem; color: #fff;
+  font-weight: 800; font-size: .85rem;
   flex-shrink: 0;
 }
-.child-name  { font-weight: 700; font-size: .95rem; color: #fff; }
-.child-meta  { font-size: .72rem; color: rgba(255,255,255,.8); margin-top: 1px; }
+.child-name  { font-weight: 700; font-size: .95rem; }
+.child-meta  { font-size: .72rem; color: var(--cui-secondary-color, #6b7280); margin-top: 1px; }
 .child-school-badge {
   margin-left: auto;
-  background: rgba(255,255,255,.2);
-  color: #fff;
+  border: 1px solid #7c3aed;
+  color: #7c3aed;
   font-size: .65rem;
   font-weight: 600;
   padding: .2rem .5rem;
@@ -526,7 +563,7 @@ onMounted(async () => {
 }
 .fee-col {
   flex: 1;
-  background: var(--cui-tertiary-bg, #f8f9fa);
+  border: 1px solid var(--cui-border-color, #e5e7eb);
   border-radius: 10px;
   padding: .5rem .4rem;
   text-align: center;
@@ -534,8 +571,13 @@ onMounted(async () => {
 .fee-col-label { font-size: .65rem; color: var(--cui-secondary-color, #6c757d); text-transform: uppercase; letter-spacing: .03em; }
 .fee-col-value { font-size: .78rem; font-weight: 700; margin-top: .15rem; }
 
+@media (max-width: 420px) {
+  .fee-summary-row { flex-direction: column; gap: .4rem; }
+  .fee-col { display: flex; justify-content: space-between; align-items: center; text-align: left; padding: .45rem .75rem; }
+  .fee-col-value { margin-top: 0; font-size: .85rem; }
+}
+
 /* Progress bar */
-.progress-wrap { }
 .progress-bar-track {
   height: 8px;
   background: var(--cui-tertiary-bg, #e9ecef);
@@ -572,10 +614,9 @@ onMounted(async () => {
   font-size: .8rem;
 }
 .term-row:last-child { border-bottom: none; }
-.term-name { color: var(--cui-body-color, #212529); }
-.term-status { font-weight: 700; font-size: .75rem; padding: .15rem .45rem; border-radius: 999px; }
-.term-status.paid  { background: #dcfce7; color: #15803d; }
-.term-status.owing { background: #fee2e2; color: #dc2626; }
+.term-status { font-weight: 700; font-size: .75rem; padding: .1rem .5rem; border-radius: 999px; border: 1px solid currentColor; }
+.term-status.paid  { color: #15803d; }
+.term-status.owing { color: #dc2626; }
 
 /* Status badge */
 .status-badge {
@@ -585,13 +626,13 @@ onMounted(async () => {
   padding: .4rem;
   border-radius: 8px;
   margin-top: .6rem;
+  border: 1px solid currentColor;
 }
-.badge-success { background: #dcfce7; color: #15803d; }
-.badge-danger  { background: #fee2e2; color: #dc2626; }
+.badge-success { color: #15803d; }
+.badge-danger  { color: #dc2626; }
 
 /* Attendance strip */
 .att-strip {
-  background: var(--cui-tertiary-bg, #f8f9fa);
   padding: .65rem 1rem;
   border-top: 1px solid var(--cui-border-color, #e5e7eb);
 }
@@ -606,18 +647,19 @@ onMounted(async () => {
 .att-strip-chips { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 .att-chip-sm {
   display: inline-flex; align-items: center;
-  padding: .2rem .5rem;
+  padding: .15rem .5rem;
   border-radius: 999px;
+  border: 1px solid currentColor;
   font-size: .72rem;
   font-weight: 700;
   white-space: nowrap;
 }
-.att-chip-sm.present { background: #dcfce7; color: #15803d; }
-.att-chip-sm.late    { background: #fef3c7; color: #b45309; }
-.att-chip-sm.absent  { background: #fee2e2; color: #dc2626; }
+.att-chip-sm.present { color: #15803d; }
+.att-chip-sm.late    { color: #b45309; }
+.att-chip-sm.absent  { color: #dc2626; }
 .att-rate { font-weight: 800; font-size: .8rem; }
 
-/* Action buttons */
+/* Action buttons: outlined, never filled */
 .child-actions {
   display: flex;
   gap: .5rem;
@@ -632,36 +674,60 @@ onMounted(async () => {
   border-radius: 999px;
   font-size: .75rem;
   font-weight: 600;
-  border: none;
+  background: var(--cui-body-bg, #fff);
+  border: 1.5px solid var(--tone);
+  color: var(--tone);
   cursor: pointer;
-  transition: opacity .15s, transform .1s;
+  transition: transform .1s, box-shadow .15s;
   white-space: nowrap;
 }
-.action-btn:hover   { opacity: .85; transform: translateY(-1px); }
+.action-btn:hover   { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, .15); }
 .action-btn:active  { transform: translateY(0); }
-.action-btn:disabled { opacity: .5; cursor: default; transform: none; }
-.action-btn.primary   { background: #7c3aed; color: #fff; }
-.action-btn.secondary { background: var(--cui-tertiary-bg, #e9ecef); color: var(--cui-body-color, #374151); }
-.action-btn.success   { background: #15803d; color: #fff; }
+.action-btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
+.action-btn.primary   { --tone: #7c3aed; }
+.action-btn.secondary { --tone: var(--cui-body-color, #4b5563); }
+.action-btn.success   { --tone: #15803d; }
 
-/* ── Payments panel ─────────────────────────────────────────────────────── */
+/* ── Side panels (middle + payments columns) ────────────────────────────── */
+.side-panel,
 .payments-panel {
-  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 2px 16px rgba(0,0,0,.08);
-  background: var(--cui-card-bg, #fff);
-  border: 1px solid var(--cui-border-color, #e5e7eb);
-  height: 100%;
   display: flex;
   flex-direction: column;
 }
+.side-panel      { border: 2px solid #16a34a; }
+.side-panel.exam { border-color: #d97706; }
+.payments-panel  { border: 2px solid #0f4c81; height: 100%; }
+
+.side-header,
 .payments-header {
-  background: linear-gradient(135deg, #0f4c81, #1d6fa4);
-  color: #fff;
   font-weight: 700;
   font-size: .9rem;
   padding: .85rem 1rem;
+  border-bottom: 1px solid var(--cui-border-color, #e5e7eb);
 }
+.side-body { padding: .35rem 1rem .75rem; }
+
+.side-item { padding: .7rem 0; border-bottom: 1px dashed var(--cui-border-color, #e5e7eb); }
+.side-item:last-child { border-bottom: none; }
+.side-item-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.side-item-name { font-weight: 600; font-size: .85rem; }
+.side-item-sub  { font-size: .7rem; color: var(--cui-secondary-color, #6c757d); }
+
+.rate-track { height: 8px; border-radius: 999px; background: var(--cui-tertiary-bg, #e9ecef); overflow: hidden; margin: .4rem 0 .35rem; }
+.rate-fill  { height: 100%; border-radius: 999px; }
+
+.result-tiles { display: flex; gap: .5rem; margin-top: .5rem; }
+.result-tile {
+  flex: 1;
+  text-align: center;
+  border: 1px solid var(--cui-border-color, #e5e7eb);
+  border-radius: 10px;
+  padding: .35rem .2rem;
+}
+.result-tile b     { display: block; font-size: 1rem; line-height: 1.2; }
+.result-tile small { font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; color: var(--cui-secondary-color, #6c757d); }
+
 .payments-list { overflow-y: auto; flex: 1; }
 .payment-row {
   display: flex;
@@ -677,6 +743,11 @@ onMounted(async () => {
 .payment-meta    { font-size: .7rem; color: var(--cui-secondary-color, #6c757d); margin-top: 1px; }
 .payment-right   { display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
 .payment-amount  { font-size: .82rem; font-weight: 700; color: #15803d; }
+
+/* Dark mode: a slightly lighter surface than the page so cards still stand apart. */
+:global([data-coreui-theme='dark']) .child-card,
+:global([data-coreui-theme='dark']) .side-panel,
+:global([data-coreui-theme='dark']) .payments-panel { background: #2a3140; }
 
 /* ── Calendar (unchanged from before) ──────────────────────────────────── */
 .att-grid {

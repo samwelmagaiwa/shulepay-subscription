@@ -425,15 +425,16 @@ async function deleteRole() {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const SYSTEM_ROLES = ['superadmin', 'admin', 'accountant', 'parent',
-                      'teacher', 'head_teacher', 'headmaster', 'academic_teacher']
+                      'teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster',
+                      'academic_pri', 'academic_sec']
 
 function isSystem(role) { return SYSTEM_ROLES.includes(role.name) }
 
 function roleBadgeColor(name) {
   const map = {
-    superadmin: 'danger', owner: 'success', accountant: 'info',
-    teacher: 'primary', head_teacher: 'primary', headmaster: 'dark',
-    academic_teacher: 'warning', parent: 'secondary',
+    superadmin: 'danger', admin: 'success', accountant: 'info',
+    teacher_pri: 'primary', teacher_sec: 'primary', head_teacher: 'primary', headmaster: 'dark',
+    academic_pri: 'warning', academic_sec: 'warning', parent: 'secondary',
   }
   return map[name] ?? 'secondary'
 }
