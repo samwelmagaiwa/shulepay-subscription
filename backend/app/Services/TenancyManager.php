@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\School;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class TenancyManager
@@ -36,6 +37,10 @@ class TenancyManager
         // Purge any cached connection for this name, then switch default
         DB::purge('tenant');
         DB::setDefaultConnection('tenant');
+
+        // Reset cached auth guard instances so Sanctum re-resolves the token
+        // against the tenant DB on the next auth check (not the central DB).
+        Auth::forgetGuards();
 
         // Mark tenancy as active in the container
         app()->instance('tenancy.initialized', true);
