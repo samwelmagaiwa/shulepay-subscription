@@ -40,6 +40,14 @@ class SchoolController extends Controller
             } elseif ($user->school_id) {
                 // No explicit multi-school grants — only their primary school
                 $query->where('id', $user->school_id);
+            } else {
+                // Tenant user: school_id lives on the tenancy context, not the user model
+                $tenantSchool = app()->bound('active_school') ? app('active_school') : null;
+                if ($tenantSchool) {
+                    $query->where('id', $tenantSchool->id);
+                } else {
+                    $query->whereRaw('0 = 1');
+                }
             }
         }
 
