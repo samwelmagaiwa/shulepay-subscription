@@ -107,8 +107,6 @@ class AttendanceController extends Controller
         if ($absentRecords->count() > 0) {
             $class = SchoolClass::find($classId);
             $className = $class?->name ?? 'Darasa';
-            $activeSchool = app()->bound('active_school') ? app('active_school') : null;
-            $schoolName = $activeSchool?->name;
 
             $absentStudents = $absentRecords->map(function ($r) {
                 $student = Student::with(['currentEnrollment', 'guardians'])->find($r['student_id']);
@@ -128,8 +126,9 @@ class AttendanceController extends Controller
             $absentNames = $absentStudents->pluck('name')->join(', ');
 
             // In-app notification
+            $activeSchoolId = app()->bound('active_school') ? app('active_school')->id : null;
             SchoolNotification::create([
-                'school_id' => $activeSchool?->id,
+                'school_id' => $activeSchoolId,
                 'type' => 'absence_alert',
                 'title' => "Wanafunzi {$absentRecords->count()} hawakuhudhuria - {$className}",
                 'body' => "Tarehe {$date}: {$absentNames}",
@@ -158,8 +157,7 @@ class AttendanceController extends Controller
                         $student['name'],
                         $className,
                         $date,
-                        $student['admission_number'],
-                        $schoolName
+                        $student['admission_number']
                     );
 
                     // Notify school owners
@@ -167,15 +165,16 @@ class AttendanceController extends Controller
                         $sms->sendBulk($ownerPhones, $message);
                     }
 
-                    // Notify guardians who opted in to SMS
-                    if (! empty($student['guardian_phones'])) {
+                    // Notify guardians who opted in — skip any phone already notified as owner
+                    $guardianOnly = array_values(array_diff($student['guardian_phones'], $ownerPhones));
+                    if (! empty($guardianOnly)) {
                         $guardianMsg = SmsTemplates::absenceAlertGuardian(
                             $student['name'],
                             $className,
                             $date,
                             $student['admission_number']
                         );
-                        $sms->sendBulk($student['guardian_phones'], $guardianMsg);
+                        $sms->sendBulk($guardianOnly, $guardianMsg);
                     }
                 }
             } catch (\Throwable $e) {
