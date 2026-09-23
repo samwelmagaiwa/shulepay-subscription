@@ -25,9 +25,14 @@ use App\Http\Controllers\Accountant\StudentDraftController;
 use App\Http\Controllers\Accountant\SupplierController;
 use App\Http\Controllers\Accountant\SupplierPaymentController;
 use App\Http\Controllers\Api\AttendanceController;
-use App\Http\Controllers\Api\ExamController;
+use App\Http\Controllers\Api\Exam\ClassSubjectController;
+use App\Http\Controllers\Api\Exam\ExamController;
+use App\Http\Controllers\Api\Exam\ExamResultController;
+use App\Http\Controllers\Api\Exam\GradingScaleController;
+use App\Http\Controllers\Api\Exam\MarksController;
+use App\Http\Controllers\Api\Exam\ParentResultController;
+use App\Http\Controllers\Api\Exam\SubjectController;
 use App\Http\Controllers\Api\NotificationController;
-use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\TwoFactorController;
@@ -149,6 +154,52 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('attendance/summary', [AttendanceController::class, 'summary']);
         Route::get('attendance/student-report', [AttendanceController::class, 'studentReport']);
         Route::get('attendance/term-percentage', [AttendanceController::class, 'termPercentage']);
+    });
+
+    // Exams (Pro plan required) — controllers live in App\Http\Controllers\Api\Exam.
+    // These sit outside the finance-staff group below: teachers are the people who
+    // enter marks, so the module cannot be reachable only by accountants.
+    Route::middleware('plan:pro')->group(function () {
+        // Teaching staff read setup data, enter marks and view results.
+        Route::middleware('role:'.UserRole::guard(UserRole::examStaff()))->group(function () {
+            Route::get('subjects', [SubjectController::class, 'index']);
+            Route::get('grading-scale', [GradingScaleController::class, 'show']);
+            Route::get('class-subjects', [ClassSubjectController::class, 'index']);
+
+            Route::get('exams', [ExamController::class, 'index']);
+            Route::get('exams/{exam}', [ExamController::class, 'show']);
+            Route::get('exams/{exam}/marks', [MarksController::class, 'show']);
+            Route::put('exams/{exam}/marks', [MarksController::class, 'update']);
+            Route::get('exams/{exam}/class-results', [ExamResultController::class, 'classResults']);
+            Route::get('exams/{exam}/students/{student}/report-card', [ExamResultController::class, 'reportCard']);
+
+            // PDF rendering is CPU-heavy, throttled to bound abuse cost.
+            Route::middleware('throttle:30,1')->group(function () {
+                Route::get('exams/{exam}/class-results/pdf', [ExamResultController::class, 'classResultsPdf']);
+                Route::get('exams/{exam}/report-cards/pdf', [ExamResultController::class, 'classReportCardsPdf']);
+                Route::get('exams/{exam}/students/{student}/report-card/pdf', [ExamResultController::class, 'reportCardPdf']);
+            });
+        });
+
+        // Heads of school, academic coordinators and the owner set exams up.
+        Route::middleware('role:'.UserRole::guard(UserRole::examManagers()))->group(function () {
+            Route::post('subjects', [SubjectController::class, 'store']);
+            Route::put('subjects/{subject}', [SubjectController::class, 'update']);
+            Route::delete('subjects/{subject}', [SubjectController::class, 'destroy']);
+            Route::put('grading-scale', [GradingScaleController::class, 'update']);
+            Route::put('class-subjects/{class}', [ClassSubjectController::class, 'sync']);
+
+            Route::post('exams', [ExamController::class, 'store']);
+            Route::put('exams/{exam}', [ExamController::class, 'update']);
+            Route::delete('exams/{exam}', [ExamController::class, 'destroy']);
+            Route::post('exams/{exam}/open', [ExamController::class, 'open']);
+        });
+
+        // Only heads of school (and the owner) approve results for parents.
+        Route::middleware('role:'.UserRole::guard(UserRole::examPublishers()))->group(function () {
+            Route::post('exams/{exam}/publish', [ExamController::class, 'publish']);
+            Route::post('exams/{exam}/unpublish', [ExamController::class, 'unpublish']);
+        });
     });
 
     // Notifications — all authenticated staff except parent
@@ -324,14 +375,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('sms/reminder', [SmsController::class, 'reminder'])->middleware('throttle:10,1');
         });
 
-        // ── Phase 5: Academics (pro+) ─────────────────────────────
-        Route::middleware('plan:pro')->group(function () {
-            Route::apiResource('subjects', SubjectController::class);
-            Route::apiResource('exams', ExamController::class);
-        });
-
-        // ── Transport (enterprise only) ───────────────────────────
-        Route::middleware('plan:enterprise')->prefix('transport')->group(function () {
+        // ── Transport (enterprise only, finance staff only) ───────
+        Route::middleware(['plan:enterprise', 'role:'.UserRole::guard(UserRole::financeStaff())])->prefix('transport')->group(function () {
             Route::get('vehicles', [TransportController::class, 'vehicles']);
             Route::post('vehicles', [TransportController::class, 'storeVehicle']);
             Route::put('vehicles/{vehicle}', [TransportController::class, 'updateVehicle']);
@@ -347,8 +392,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('summary', [TransportController::class, 'vehicleSummary']);
         });
 
-        // ── Inventory (enterprise only) ───────────────────────────
-        Route::middleware('plan:enterprise')->prefix('inventory')->group(function () {
+        // ── Inventory (enterprise only, finance staff only) ───────
+        Route::middleware(['plan:enterprise', 'role:'.UserRole::guard(UserRole::financeStaff())])->prefix('inventory')->group(function () {
             Route::get('next-tag', [InventoryController::class, 'nextTag']);
             Route::get('items', [InventoryController::class, 'index']);
             Route::post('items', [InventoryController::class, 'store']);
@@ -475,5 +520,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('statement', [StatementController::class, 'index']);
         // PDF rendering is CPU-heavy, throttled to bound abuse cost.
         Route::get('statement/pdf', [StatementController::class, 'download'])->middleware('throttle:30,1');
+
+        // Published exam results for the parent's own children.
+        Route::middleware('plan:pro')->group(function () {
+            Route::get('exam-results', [ParentResultController::class, 'index']);
+            Route::get('exam-results/{exam}', [ParentResultController::class, 'show']);
+            Route::get('exam-results/{exam}/pdf', [ParentResultController::class, 'pdf'])->middleware('throttle:30,1');
+        });
     });
 });

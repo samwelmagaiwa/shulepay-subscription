@@ -51,6 +51,9 @@ class TenantRolesPermissionsSeeder extends Seeder
             UserRole::Owner->value => $permissions, // all permissions
             UserRole::HeadTeacher->value => $permissions,
             UserRole::Headmaster->value => $permissions,
+            // Parents are gated by role alone (route middleware + own-child checks); they
+            // hold no staff permissions, but the role must exist to be assignable.
+            UserRole::Parent->value => [],
             UserRole::Accountant->value => [
                 'students.view', 'enrollments.view',
                 'invoices.view', 'invoices.create', 'invoices.update',

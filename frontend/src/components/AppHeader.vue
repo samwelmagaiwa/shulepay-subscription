@@ -137,8 +137,8 @@ function go(path) {
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.schoolLife') }}</div>
           <RouterLink v-if="sub.isPro" class="btn btn-ghost-secondary text-start" to="/mahudhurio" @click="mobileNavOpen=false">📋 {{ t('nav.attendance') }}</RouterLink>
           <RouterLink v-if="showExams" class="btn btn-ghost-secondary text-start" to="/mitihani" @click="mobileNavOpen=false">📝 {{ t('nav.exams') }}</RouterLink>
-          <RouterLink v-if="!auth.isTeacher && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/usafiri" @click="mobileNavOpen=false">🚌 {{ t('nav.transport') }}</RouterLink>
-          <RouterLink v-if="!auth.isTeacher && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/inventory" @click="mobileNavOpen=false">📦 {{ t('nav.inventory') }}</RouterLink>
+          <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/usafiri" @click="mobileNavOpen=false">🚌 {{ t('nav.transport') }}</RouterLink>
+          <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/inventory" @click="mobileNavOpen=false">📦 {{ t('nav.inventory') }}</RouterLink>
           <RouterLink v-if="auth.isStaff" class="btn btn-ghost-secondary text-start" to="/stationary/mine" @click="mobileNavOpen=false">{{ t('stationary.navMine') }}</RouterLink>
           <RouterLink v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/stationary/manage" @click="mobileNavOpen=false">{{ t('stationary.navManage') }}</RouterLink>
           <RouterLink v-if="auth.isAccountant || auth.isOwner" class="btn btn-ghost-secondary text-start" to="/ada/msingi" @click="mobileNavOpen=false">💵 {{ t('nav.primaryFees') }}</RouterLink>
@@ -308,10 +308,10 @@ function go(path) {
             <CDropdownItem v-if="showExams" @click="router.push('/mitihani')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/mitihani') }">
               📝 {{ t('nav.exams') }}
             </CDropdownItem>
-            <CDropdownItem v-if="!auth.isTeacher && sub.isEnterprise" @click="router.push('/usafiri')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/usafiri') }">
+            <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="router.push('/usafiri')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/usafiri') }">
               🚌 {{ t('nav.transport') }}
             </CDropdownItem>
-            <CDropdownItem v-if="!auth.isTeacher && sub.isEnterprise" @click="router.push('/inventory')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/inventory') }">
+            <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="router.push('/inventory')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/inventory') }">
               📦 {{ t('nav.inventory') }}
             </CDropdownItem>
             <CDropdownItem v-if="auth.isStaff" @click="router.push('/stationary/mine')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/stationary/mine') }">

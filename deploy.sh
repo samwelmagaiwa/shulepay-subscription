@@ -154,6 +154,14 @@ cmd_deploy() {
     success "No pending migrations — skipped"
   fi
 
+  # 6b. Tenant databases. Every school has its own database, which the central
+  #     migrate above never touches, so new tenant migrations (for example the exam
+  #     schema) would otherwise only ever reach schools provisioned after the release.
+  #     Idempotent: schools already up to date report "Nothing to migrate".
+  log "Migrating tenant databases..."
+  docker exec shulepay_subscription_backend php artisan tenant:migrate \
+    || warn "tenant:migrate reported a failure — run './deploy.sh shell' then 'php artisan tenant:migrate' and check the output"
+
   # 7. Artisan optimisation — single optimize call (config + route + view + event cache)
   log "Optimising Laravel..."
   docker exec shulepay_subscription_backend php artisan optimize \

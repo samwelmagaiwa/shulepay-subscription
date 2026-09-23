@@ -9,188 +9,163 @@
     </div>
 
     <div v-else>
-      <!-- Summary cards across all children -->
+      <!-- Summary stat cards -->
       <CRow class="g-3 mb-4">
         <CCol xs="6" md="3">
-          <CCard class="h-100 text-center" style="border-left:4px solid #7c3aed;">
-            <CCardBody class="p-3">
-              <div style="font-size:2rem;">👶</div>
-              <div class="fw-bold fs-4">{{ children.length }}</div>
-              <div class="text-muted small">{{ t('dashboard.myChildren') }}</div>
-            </CCardBody>
-          </CCard>
+          <div class="stat-card stat-purple">
+            <div class="stat-icon">👶</div>
+            <div class="stat-value">{{ children.length }}</div>
+            <div class="stat-label">{{ t('dashboard.myChildren') }}</div>
+          </div>
         </CCol>
         <CCol xs="6" md="3">
-          <CCard class="h-100 text-center" style="border-left:4px solid #dc3545;">
-            <CCardBody class="p-3">
-              <div style="font-size:2rem;">💰</div>
-              <div class="fw-bold fs-4" style="font-size:1.1rem !important;">{{ fmtCents(totalBalance) }}</div>
-              <div class="text-muted small">{{ t('dashboard.totalBalance') }}</div>
-            </CCardBody>
-          </CCard>
+          <div class="stat-card stat-red">
+            <div class="stat-icon">💳</div>
+            <div class="stat-value" style="font-size:1.05rem;">{{ fmtCents(totalBalance) }}</div>
+            <div class="stat-label">{{ t('dashboard.totalBalance') }}</div>
+          </div>
         </CCol>
         <CCol xs="6" md="3">
-          <CCard class="h-100 text-center" style="border-left:4px solid #198754;">
-            <CCardBody class="p-3">
-              <div style="font-size:2rem;">✅</div>
-              <div class="fw-bold fs-4">{{ clearedCount }}</div>
-              <div class="text-muted small">{{ t('dashboard.feesCleared') }}</div>
-            </CCardBody>
-          </CCard>
+          <div class="stat-card stat-green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value">{{ clearedCount }}</div>
+            <div class="stat-label">{{ t('dashboard.feesCleared') }}</div>
+          </div>
         </CCol>
         <CCol xs="6" md="3">
-          <CCard class="h-100 text-center" style="border-left:4px solid #d97706;">
-            <CCardBody class="p-3">
-              <div style="font-size:2rem;">⏳</div>
-              <div class="fw-bold fs-4">{{ pendingCount }}</div>
-              <div class="text-muted small">{{ t('dashboard.feesPending') }}</div>
-            </CCardBody>
-          </CCard>
+          <div class="stat-card stat-amber">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-value">{{ pendingCount }}</div>
+            <div class="stat-label">{{ t('dashboard.feesPending') }}</div>
+          </div>
         </CCol>
       </CRow>
 
-      <!-- Per-child cards + Recent Payments, side by side on wide screens -->
+      <!-- Per-child cards + Recent Payments -->
       <CRow class="g-3">
-      <CCol xs="12" xl="8">
-      <CRow class="g-3">
-        <CCol v-for="child in children" :key="child.id" xs="12" md="6" xl="6">
-          <CCard class="h-100">
-            <CCardHeader class="d-flex align-items-center gap-2 fw-semibold">
-              <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
-                   style="width:36px;height:36px;font-size:.85rem;background:#7c3aed;flex-shrink:0;">
-                {{ childInitials(child) }}
-              </div>
-              <div class="flex-grow-1 overflow-hidden">
-                <div class="text-truncate">{{ child.name }}</div>
-                <div class="text-muted" style="font-size:.75rem;">
-                  {{ child.school_class }} &bull; {{ child.admission_number }}
-                </div>
-              </div>
-            </CCardHeader>
-            <CCardBody class="p-3">
-              <div v-if="child.invoice_count">
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">{{ t('common.total') }}</span>
-                  <span class="small">{{ fmtCents(child.billed_cents) }}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">{{ t('invoices.amountPaid') }}</span>
-                  <span class="small text-success">{{ fmtCents(child.paid_cents) }}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-3">
-                  <span class="text-muted small fw-semibold">{{ t('payments.balanceDue') }}</span>
-                  <span class="fw-bold" :style="{ color: child.balance_cents === 0 ? '#198754' : '#dc3545' }">
-                    {{ fmtCents(child.balance_cents) }}
-                  </span>
+        <CCol xs="12" xl="8">
+          <CRow class="g-3">
+            <CCol v-for="child in children" :key="child.id" xs="12" md="6" xl="6">
+              <div class="child-card">
+                <!-- Card header -->
+                <div class="child-header">
+                  <div class="child-avatar">{{ childInitials(child) }}</div>
+                  <div class="flex-grow-1 overflow-hidden">
+                    <div class="child-name text-truncate">{{ child.name }}</div>
+                    <div class="child-meta">{{ child.school_class }} &bull; {{ child.admission_number }}</div>
+                  </div>
+                  <div class="child-school-badge">{{ child.school }}</div>
                 </div>
 
-                <!-- Per-term breakdown: which term is actually outstanding -->
-                <div v-if="child.terms.length" class="mb-3">
-                  <div class="text-muted text-uppercase mb-1" style="font-size:.65rem; letter-spacing:.05em;">
-                    {{ t('dashboard.perTerm') }}
+                <div class="child-body" v-if="child.invoice_count">
+                  <!-- Fee summary row -->
+                  <div class="fee-summary-row">
+                    <div class="fee-col">
+                      <div class="fee-col-label">{{ t('common.total') }}</div>
+                      <div class="fee-col-value">{{ fmtCents(child.billed_cents) }}</div>
+                    </div>
+                    <div class="fee-col">
+                      <div class="fee-col-label">{{ t('invoices.amountPaid') }}</div>
+                      <div class="fee-col-value text-success">{{ fmtCents(child.paid_cents) }}</div>
+                    </div>
+                    <div class="fee-col">
+                      <div class="fee-col-label">{{ t('payments.balanceDue') }}</div>
+                      <div class="fee-col-value fw-bold"
+                           :style="{ color: child.balance_cents === 0 ? '#198754' : '#dc3545' }">
+                        {{ fmtCents(child.balance_cents) }}
+                      </div>
+                    </div>
                   </div>
-                  <div v-for="tr in child.terms" :key="tr.invoice_id"
-                       class="d-flex justify-content-between align-items-center py-1"
-                       style="border-bottom:1px dotted var(--cui-border-color, #e0e0e0);">
-                    <span class="small text-truncate" style="max-width:52%;">{{ tr.term || '—' }}</span>
-                    <span class="small fw-semibold"
-                          :class="tr.balance_cents === 0 ? 'text-success' : 'text-danger'">
-                      {{ tr.balance_cents === 0 ? '✓' : fmtCents(tr.balance_cents) }}
+
+                  <!-- Payment progress bar -->
+                  <div class="progress-wrap mb-3">
+                    <div class="progress-bar-track">
+                      <div class="progress-bar-fill"
+                           :style="{ width: Math.min(100, Math.round(child.paid_cents / child.billed_cents * 100)) + '%',
+                                     background: child.balance_cents === 0 ? '#198754' : '#16a34a' }">
+                      </div>
+                    </div>
+                    <div class="progress-label">
+                      {{ Math.round(child.paid_cents / child.billed_cents * 100) }}% {{ t('invoices.amountPaid').toLowerCase() }}
+                    </div>
+                  </div>
+
+                  <!-- Per-term breakdown -->
+                  <div v-if="child.terms.length" class="terms-section mb-3">
+                    <div class="section-label">{{ t('dashboard.perTerm') }}</div>
+                    <div v-for="tr in child.terms" :key="tr.invoice_id" class="term-row">
+                      <span class="term-name">{{ tr.term || '—' }}</span>
+                      <span class="term-status" :class="tr.balance_cents === 0 ? 'paid' : 'owing'">
+                        {{ tr.balance_cents === 0 ? '✓ Paid' : fmtCents(tr.balance_cents) }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Status badge -->
+                  <div class="status-badge" :class="child.balance_cents === 0 ? 'badge-success' : 'badge-danger'">
+                    {{ child.balance_cents === 0 ? '✅ ' + t('dashboard.allClear') : '⚠️ ' + t('dashboard.balanceOwing') }}
+                  </div>
+                </div>
+                <div v-else class="child-body text-muted small text-center py-3">{{ t('dashboard.noInvoice') }}</div>
+
+                <!-- Attendance strip -->
+                <div class="att-strip">
+                  <div class="att-strip-title">📋 {{ t('attendance.title') }} — {{ t('dashboard.last30Days') }}</div>
+                  <div v-if="child.attendance?.marked_days" class="att-strip-chips">
+                    <span class="att-chip-sm present">✓ {{ child.attendance.present }}</span>
+                    <span class="att-chip-sm late">⏱ {{ child.attendance.late }}</span>
+                    <span class="att-chip-sm absent">✕ {{ child.attendance.absent }}</span>
+                    <span class="att-rate ms-auto"
+                          :class="child.attendance.rate >= 80 ? 'text-success' : 'text-danger'">
+                      {{ child.attendance.rate }}%
                     </span>
                   </div>
+                  <div v-else class="text-muted small">{{ t('dashboard.noAttendance') }}</div>
                 </div>
 
-                <CBadge v-if="child.balance_cents === 0" color="success" class="w-100 py-1">
-                  {{ t('dashboard.allClear') }} ✅
-                </CBadge>
-                <CBadge v-else color="danger" class="w-100 py-1">
-                  {{ t('dashboard.balanceOwing') }}
-                </CBadge>
+                <!-- Action buttons -->
+                <div class="child-actions">
+                  <button class="action-btn primary" @click="downloadStatement(child)" :disabled="child._downloading">
+                    <CSpinner v-if="child._downloading" size="sm" />
+                    <span v-else>📄</span>
+                    {{ t('dashboard.downloadStatement') }}
+                  </button>
+                  <button class="action-btn secondary" @click="openAttendance(child)">
+                    📋 {{ t('dashboard.viewAttendance') }}
+                  </button>
+                  <button v-if="sub.isPro" class="action-btn success" @click="openResults(child)">
+                    🎓 {{ t('exams.parent.button') }}
+                  </button>
+                </div>
               </div>
-              <div v-else class="text-muted small text-center py-2">{{ t('dashboard.noInvoice') }}</div>
-
-              <!-- Attendance, last 30 days -->
-              <hr class="my-3" />
-              <div class="text-muted text-uppercase mb-2" style="font-size:.65rem; letter-spacing:.05em;">
-                📋 {{ t('attendance.title') }} — {{ t('dashboard.last30Days') }}
-              </div>
-              <div v-if="child.attendance?.marked_days" class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="att-chip" style="background:rgba(25,135,84,.1);color:#198754;">
-                  {{ child.attendance.present }} {{ t('attendance.present') }}
-                </span>
-                <span class="att-chip" style="background:rgba(253,126,20,.1);color:#fd7e14;">
-                  {{ child.attendance.late }} {{ t('attendance.late') }}
-                </span>
-                <span class="att-chip" style="background:rgba(220,53,69,.1);color:#dc3545;">
-                  {{ child.attendance.absent }} {{ t('attendance.absent') }}
-                </span>
-                <span class="ms-auto fw-bold"
-                      :class="child.attendance.rate >= 80 ? 'text-success' : 'text-danger'">
-                  {{ child.attendance.rate }}%
-                </span>
-              </div>
-              <div v-else class="text-muted small">{{ t('dashboard.noAttendance') }}</div>
-            </CCardBody>
-            <CCardFooter class="p-2 d-flex flex-wrap gap-2">
-              <CButton size="sm" color="outline-primary" class="flex-grow-1" @click="downloadStatement(child)">
-                <CSpinner v-if="child._downloading" size="sm" class="me-1" />
-                📄 {{ t('dashboard.downloadStatement') }}
-              </CButton>
-              <CButton size="sm" color="outline-secondary" class="flex-grow-1" @click="openAttendance(child)">
-                📋 {{ t('dashboard.viewAttendance') }}
-              </CButton>
-              <CButton v-if="sub.isPro" size="sm" color="outline-success" class="flex-grow-1" @click="openResults(child)">
-                🎓 {{ t('exams.parent.button') }}
-              </CButton>
-            </CCardFooter>
-          </CCard>
+            </CCol>
+          </CRow>
         </CCol>
-      </CRow>
-      </CCol>
 
-      <!-- Recent payments across this parent's children only -->
-      <CCol xs="12" xl="4">
-      <CCard v-if="recentPayments.length" class="h-100">
-        <CCardHeader class="fw-semibold">🧾 {{ t('dashboard.recentPayments') }}</CCardHeader>
-        <CCardBody class="p-0">
-          <div class="table-responsive">
-            <CTable hover class="align-middle mb-0">
-              <CTableHead>
-                <CTableRow>
-                  <CTableHeaderCell>{{ t('students.paidDate') }}</CTableHeaderCell>
-                  <CTableHeaderCell>{{ t('common.student') }}</CTableHeaderCell>
-                  <CTableHeaderCell>{{ t('common.term') }}</CTableHeaderCell>
-                  <CTableHeaderCell>{{ t('payments.method') }}</CTableHeaderCell>
-                  <CTableHeaderCell class="text-end">{{ t('students.paidAmount') }}</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">{{ t('payments.receipt') }}</CTableHeaderCell>
-                </CTableRow>
-              </CTableHead>
-              <CTableBody>
-                <CTableRow v-for="p in recentPayments" :key="p.id">
-                  <CTableDataCell class="small">{{ p.paid_at || '—' }}</CTableDataCell>
-                  <CTableDataCell class="small">{{ p.student_name }}</CTableDataCell>
-                  <CTableDataCell class="small text-muted">{{ p.term || '—' }}</CTableDataCell>
-                  <CTableDataCell class="small">{{ p.method_label }}</CTableDataCell>
-                  <CTableDataCell class="text-end fw-semibold text-success">
-                    {{ fmtCents(p.amount_cents) }}
-                  </CTableDataCell>
-                  <CTableDataCell class="text-center">
-                    <CButton v-if="p.receipt_id" size="sm" color="success" variant="outline"
-                             :disabled="printingId === p.receipt_id"
-                             @click="printReceipt(p.student_id, p.receipt_id)"
-                             :title="t('invoices.printAllReceipt')">
-                      <CSpinner v-if="printingId === p.receipt_id" size="sm" />
-                      <span v-else>🖨</span>
-                    </CButton>
-                    <span v-else class="text-muted small">—</span>
-                  </CTableDataCell>
-                </CTableRow>
-              </CTableBody>
-            </CTable>
+        <!-- Recent payments -->
+        <CCol xs="12" xl="4">
+          <div v-if="recentPayments.length" class="payments-panel">
+            <div class="payments-header">🧾 {{ t('dashboard.recentPayments') }}</div>
+            <div class="payments-list">
+              <div v-for="p in recentPayments" :key="p.id" class="payment-row">
+                <div class="payment-left">
+                  <div class="payment-student">{{ p.student_name }}</div>
+                  <div class="payment-meta">{{ p.term || '—' }} &bull; {{ p.method_label }} &bull; {{ p.paid_at || '—' }}</div>
+                </div>
+                <div class="payment-right">
+                  <div class="payment-amount">{{ fmtCents(p.amount_cents) }}</div>
+                  <CButton v-if="p.receipt_id" size="sm" color="success" variant="outline"
+                           :disabled="printingId === p.receipt_id"
+                           @click="printReceipt(p.student_id, p.receipt_id)"
+                           style="font-size:.7rem; padding:2px 8px;">
+                    <CSpinner v-if="printingId === p.receipt_id" size="sm" />
+                    <span v-else>🖨</span>
+                  </CButton>
+                </div>
+              </div>
+            </div>
           </div>
-        </CCardBody>
-      </CCard>
-      </CCol>
+        </CCol>
       </CRow>
 
       <CAlert v-if="actionError" color="danger" dismissible class="mt-3 py-2"
@@ -473,24 +448,242 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.att-chip {
-  display: inline-flex;
+/* ── Stat cards ─────────────────────────────────────────────────────────── */
+.stat-card {
+  border-radius: 16px;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(0,0,0,.12);
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.1);
+}
+.stat-purple { background: linear-gradient(135deg, #7c3aed, #a855f7); }
+.stat-red    { background: linear-gradient(135deg, #dc2626, #f87171); }
+.stat-green  { background: linear-gradient(135deg, #15803d, #22c55e); }
+.stat-amber  { background: linear-gradient(135deg, #b45309, #f59e0b); }
+.stat-icon   { font-size: 1.8rem; margin-bottom: .25rem; }
+.stat-value  { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.stat-label  { font-size: .75rem; opacity: .85; margin-top: .2rem; font-weight: 500; }
+
+/* ── Child card ─────────────────────────────────────────────────────────── */
+.child-card {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 16px rgba(0,0,0,.08);
+  background: var(--cui-card-bg, #fff);
+  border: 1px solid var(--cui-border-color, #e5e7eb);
+  display: flex;
+  flex-direction: column;
+}
+
+.child-header {
+  background: linear-gradient(135deg, #5b21b6, #7c3aed, #a855f7);
+  padding: 1rem 1rem .85rem;
+  display: flex;
   align-items: center;
-  gap: .25rem;
-  padding: .2rem .55rem;
+  gap: .75rem;
+}
+.child-avatar {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.25);
+  border: 2px solid rgba(255,255,255,.5);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: .85rem; color: #fff;
+  flex-shrink: 0;
+}
+.child-name  { font-weight: 700; font-size: .95rem; color: #fff; }
+.child-meta  { font-size: .72rem; color: rgba(255,255,255,.8); margin-top: 1px; }
+.child-school-badge {
+  margin-left: auto;
+  background: rgba(255,255,255,.2);
+  color: #fff;
+  font-size: .65rem;
+  font-weight: 600;
+  padding: .2rem .5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: none; /* hide on small cards */
+}
+
+.child-body  { padding: 1rem; flex: 1; }
+
+/* Fee summary 3-col strip */
+.fee-summary-row {
+  display: flex;
+  gap: .5rem;
+  margin-bottom: .9rem;
+}
+.fee-col {
+  flex: 1;
+  background: var(--cui-tertiary-bg, #f8f9fa);
+  border-radius: 10px;
+  padding: .5rem .4rem;
+  text-align: center;
+}
+.fee-col-label { font-size: .65rem; color: var(--cui-secondary-color, #6c757d); text-transform: uppercase; letter-spacing: .03em; }
+.fee-col-value { font-size: .78rem; font-weight: 700; margin-top: .15rem; }
+
+/* Progress bar */
+.progress-wrap { }
+.progress-bar-track {
+  height: 8px;
+  background: var(--cui-tertiary-bg, #e9ecef);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .4s ease;
+}
+.progress-label {
+  font-size: .68rem;
+  color: var(--cui-secondary-color, #6c757d);
+  margin-top: .25rem;
+  text-align: right;
+}
+
+/* Per-term breakdown */
+.section-label {
+  font-size: .65rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--cui-secondary-color, #6c757d);
+  font-weight: 600;
+  margin-bottom: .4rem;
+}
+.term-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: .3rem 0;
+  border-bottom: 1px dashed var(--cui-border-color, #e5e7eb);
+  font-size: .8rem;
+}
+.term-row:last-child { border-bottom: none; }
+.term-name { color: var(--cui-body-color, #212529); }
+.term-status { font-weight: 700; font-size: .75rem; padding: .15rem .45rem; border-radius: 999px; }
+.term-status.paid  { background: #dcfce7; color: #15803d; }
+.term-status.owing { background: #fee2e2; color: #dc2626; }
+
+/* Status badge */
+.status-badge {
+  text-align: center;
+  font-size: .78rem;
+  font-weight: 600;
+  padding: .4rem;
+  border-radius: 8px;
+  margin-top: .6rem;
+}
+.badge-success { background: #dcfce7; color: #15803d; }
+.badge-danger  { background: #fee2e2; color: #dc2626; }
+
+/* Attendance strip */
+.att-strip {
+  background: var(--cui-tertiary-bg, #f8f9fa);
+  padding: .65rem 1rem;
+  border-top: 1px solid var(--cui-border-color, #e5e7eb);
+}
+.att-strip-title {
+  font-size: .65rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--cui-secondary-color, #6c757d);
+  font-weight: 600;
+  margin-bottom: .4rem;
+}
+.att-strip-chips { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.att-chip-sm {
+  display: inline-flex; align-items: center;
+  padding: .2rem .5rem;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.att-chip-sm.present { background: #dcfce7; color: #15803d; }
+.att-chip-sm.late    { background: #fef3c7; color: #b45309; }
+.att-chip-sm.absent  { background: #fee2e2; color: #dc2626; }
+.att-rate { font-weight: 800; font-size: .8rem; }
+
+/* Action buttons */
+.child-actions {
+  display: flex;
+  gap: .5rem;
+  padding: .75rem;
+  border-top: 1px solid var(--cui-border-color, #e5e7eb);
+  flex-wrap: wrap;
+}
+.action-btn {
+  flex: 1;
+  min-width: 80px;
+  padding: .45rem .6rem;
   border-radius: 999px;
   font-size: .75rem;
   font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: opacity .15s, transform .1s;
   white-space: nowrap;
 }
+.action-btn:hover   { opacity: .85; transform: translateY(-1px); }
+.action-btn:active  { transform: translateY(0); }
+.action-btn:disabled { opacity: .5; cursor: default; transform: none; }
+.action-btn.primary   { background: #7c3aed; color: #fff; }
+.action-btn.secondary { background: var(--cui-tertiary-bg, #e9ecef); color: var(--cui-body-color, #374151); }
+.action-btn.success   { background: #15803d; color: #fff; }
 
-/* Seven equal columns so the day cells line up under the weekday headings. */
+/* ── Payments panel ─────────────────────────────────────────────────────── */
+.payments-panel {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 16px rgba(0,0,0,.08);
+  background: var(--cui-card-bg, #fff);
+  border: 1px solid var(--cui-border-color, #e5e7eb);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.payments-header {
+  background: linear-gradient(135deg, #0f4c81, #1d6fa4);
+  color: #fff;
+  font-weight: 700;
+  font-size: .9rem;
+  padding: .85rem 1rem;
+}
+.payments-list { overflow-y: auto; flex: 1; }
+.payment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .65rem 1rem;
+  border-bottom: 1px solid var(--cui-border-color, #f0f0f0);
+}
+.payment-row:last-child { border-bottom: none; }
+.payment-row:hover { background: var(--cui-tertiary-bg, #f8f9fa); }
+.payment-student { font-size: .82rem; font-weight: 600; }
+.payment-meta    { font-size: .7rem; color: var(--cui-secondary-color, #6c757d); margin-top: 1px; }
+.payment-right   { display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
+.payment-amount  { font-size: .82rem; font-weight: 700; color: #15803d; }
+
+/* ── Calendar (unchanged from before) ──────────────────────────────────── */
 .att-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
 }
-
 .att-head {
   text-align: center;
   font-size: .68rem;
@@ -499,7 +692,6 @@ onMounted(async () => {
   color: var(--cui-secondary-color, #6c757d);
   padding-bottom: 2px;
 }
-
 .att-cell {
   aspect-ratio: 1 / 1;
   display: flex;
@@ -508,13 +700,10 @@ onMounted(async () => {
   border-radius: 6px;
   font-size: .8rem;
 }
-
 .att-blank { background: transparent; }
-
 .dot {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 10px; height: 10px;
   border-radius: 50%;
   margin-right: 4px;
   vertical-align: middle;

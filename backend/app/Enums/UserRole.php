@@ -91,6 +91,28 @@ enum UserRole: string
         ];
     }
 
+    /** Roles that may enter exam marks (and read results). */
+    public static function examStaff(): array
+    {
+        return [...self::teachingStaff(), self::Owner->value];
+    }
+
+    /** Roles that set up exams, subjects and the grading scale. */
+    public static function examManagers(): array
+    {
+        return [
+            ...self::schoolHeads(),
+            ...self::academicCoordinators(),
+            self::Owner->value,
+        ];
+    }
+
+    /** Roles that approve and publish results to parents (heads of school). */
+    public static function examPublishers(): array
+    {
+        return [...self::schoolHeads(), self::Owner->value];
+    }
+
     /** Roles with school-administration privileges. */
     public static function adminStaff(): array
     {
