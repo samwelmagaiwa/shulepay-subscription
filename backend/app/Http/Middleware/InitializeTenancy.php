@@ -80,6 +80,14 @@ class InitializeTenancy
 
         $this->tenancy->initialize($school);
 
+        // Pre-warm: resolve Sanctum's bearer token against the tenant DB now so the
+        // cached user is ready for auth:sanctum downstream. Without this, the guard's
+        // internal user cache may still hold null from the central-DB call above and
+        // re-invoking the callback could race against connection state.
+        if ($request->bearerToken()) {
+            auth('sanctum')->user();
+        }
+
         // In tenant mode the DB is already scoped to this school.
         // Remove school_id query param so controllers don't add manual
         // ->where('school_id', ...) clauses on tables that lack the column.
