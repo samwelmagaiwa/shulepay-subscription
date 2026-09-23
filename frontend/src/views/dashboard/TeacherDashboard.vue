@@ -108,13 +108,6 @@ const stats = ref({ students: null, presentToday: null, absentToday: null, atten
 const attendanceSummary = ref([])
 const loadingAtt = ref(true)
 
-const initials = computed(() => {
-  const name = auth.user?.name || ''
-  return name.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2)
-})
-
-const todayDate = computed(() => new Date().toLocaleDateString('en-TZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
-
 onMounted(async () => {
   try {
     const { data } = await api.get('/attendance/summary', { params: { date: new Date().toISOString().slice(0, 10) } })

@@ -302,15 +302,6 @@ const loading        = ref(true)
 const actionError    = ref('')
 const printingId     = ref(null)
 
-const initials = computed(() => {
-  const name = auth.user?.name || ''
-  return name.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2)
-})
-
-const todayDate = computed(() =>
-  new Date().toLocaleDateString('en-TZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-)
-
 // Totals come from the server, which computes them from the same invoices it
 // scoped to this parent — no client-side re-derivation to drift out of sync.
 const totalBalance = computed(() => summary.value?.total_balance_cents ?? 0)

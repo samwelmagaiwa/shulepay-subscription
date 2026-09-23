@@ -112,21 +112,6 @@ const auth = useAuthStore()
 const summary = ref([])
 const loading = ref(true)
 
-const initials = computed(() => {
-  const name = auth.user?.name || ''
-  return name.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2)
-})
-
-const roleLabel = computed(() => {
-  const map = {
-    academic_teacher: t('dashboard.academicTeacher'),
-    headmaster:       t('dashboard.headmaster'),
-    academic_pri:     t('dashboard.academicPri'),
-    academic_sec:     t('dashboard.academicSec'),
-  }
-  return map[auth.user?.role] || t('dashboard.academicTeacher')
-})
-const todayDate = computed(() => new Date().toLocaleDateString('en-TZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
 const todayShort = computed(() => new Date().toLocaleDateString('en-TZ', { day: 'numeric', month: 'short', year: 'numeric' }))
 
 const totals = computed(() => {
