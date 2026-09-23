@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { clearSession } from '@/utils/sharedSession'
 
 const api = axios.create({
   baseURL: '/api',
@@ -32,11 +33,14 @@ api.interceptors.response.use(
   err => {
     const status = err.response?.status
 
-    // Force-logout on 401 if this was an authenticated request
+    // Force-logout on 401 if this was an authenticated request.
+    // clearSession() removes both localStorage keys AND the shared domain cookie
+    // (sp_token / sp_user) so readSession() cannot restore a stale token on the
+    // next page load and trigger another 401 cascade.
     if (status === 401) {
       const hadToken = !!localStorage.getItem('shulepay_token')
-      localStorage.removeItem('shulepay_token')
-      localStorage.removeItem('shulepay_user')
+      clearSession()
+      localStorage.removeItem('active_school_id')
       if (hadToken && !window.location.pathname.includes('/login')) {
         window.location.href = '/login'
       }
