@@ -32,11 +32,9 @@ class AttendanceController extends Controller
         $date = $request->date ?? now()->toDateString();
 
         $class = SchoolClass::findOrFail($classId);
-        $schoolId = $class->school_id;
 
         // Get active enrollments for this class
         $enrollments = Enrollment::where('school_class_id', $classId)
-            ->where('school_id', $schoolId)
             ->where('status', 'active')
             ->with('student')
             ->get();
@@ -88,15 +86,13 @@ class AttendanceController extends Controller
         $classId = $request->school_class_id;
         $date = $request->date;
         $records = $request->records;
-        $schoolId = SchoolClass::findOrFail($classId)->school_id;
         $saved = [];
 
-        DB::transaction(function () use ($records, $classId, $schoolId, $date, &$saved) {
+        DB::transaction(function () use ($records, $classId, $date, &$saved) {
             foreach ($records as $rec) {
                 $att = Attendance::updateOrCreate(
                     ['date' => $date, 'student_id' => $rec['student_id'], 'school_class_id' => $classId],
                     [
-                        'school_id' => $schoolId,
                         'status' => $rec['status'],
                         'remarks' => $rec['remarks'] ?? null,
                     ]
@@ -123,8 +119,9 @@ class AttendanceController extends Controller
             $absentNames = $absentStudents->pluck('name')->join(', ');
 
             // In-app notification
+            $activeSchoolId = app()->bound('active_school') ? app('active_school')->id : null;
             SchoolNotification::create([
-                'school_id' => $schoolId,
+                'school_id' => $activeSchoolId,
                 'type' => 'absence_alert',
                 'title' => "Wanafunzi {$absentRecords->count()} hawakuhudhuria - {$className}",
                 'body' => "Tarehe {$date}: {$absentNames}",
@@ -138,8 +135,7 @@ class AttendanceController extends Controller
             ]);
 
             // SMS to school owner(s) + fixed alert number
-            $ownerPhones = User::where('school_id', $schoolId)
-                ->whereHas('roles', fn ($q) => $q->where('name', 'admin'))
+            $ownerPhones = User::whereHas('roles', fn ($q) => $q->where('name', 'admin'))
                 ->whereNotNull('phone')
                 ->pluck('phone')
                 ->push('0743519104')
@@ -186,10 +182,7 @@ class AttendanceController extends Controller
         $fromDate = $request->from_date ?? $request->date ?? now()->toDateString();
         $toDate = $request->to_date ?? $request->date ?? now()->toDateString();
 
-        $schoolId = app()->bound('active_school') ? app('active_school')->id : auth()->user()->school_id;
-
-        $summary = Attendance::where('school_id', $schoolId)
-            ->whereBetween('date', [$fromDate, $toDate])
+        $summary = Attendance::whereBetween('date', [$fromDate, $toDate])
             ->select('school_class_id', 'status', DB::raw('count(*) as count'))
             ->groupBy('school_class_id', 'status')
             ->with('schoolClass:id,name')
