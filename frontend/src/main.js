@@ -28,7 +28,8 @@ const branding = useBrandingStore()
 const school = useSchoolStore()
 const subscription = useSubscriptionStore()
 
-if (auth.token && !auth.user) {
+// Always re-sync user from server on startup so stale localStorage roles are corrected
+if (auth.token) {
   auth.fetchMe().catch(() => auth.logout())
 }
 // Load branding, school list and subscription plan if logged in (non-blocking)

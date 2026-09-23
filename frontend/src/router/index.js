@@ -41,6 +41,7 @@ const routes = [
             const raw = localStorage.getItem('shulepay_user')
             const user = raw ? JSON.parse(raw) : null
             const role = user?.role
+            if (role === 'superadmin') return import('@/views/dashboard/Dashboard.vue')
             if (['teacher', 'teacher_pri', 'teacher_sec', 'head_teacher'].includes(role)) return import('@/views/dashboard/TeacherDashboard.vue')
             if (role === 'academic_teacher' || role === 'headmaster' || role === 'academic_pri' || role === 'academic_sec') return import('@/views/dashboard/AcademicDashboard.vue')
             if (role === 'parent') return import('@/views/dashboard/ParentDashboard.vue')
