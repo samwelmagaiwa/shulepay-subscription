@@ -100,7 +100,7 @@ function go(path) {
         </RouterLink>
 
         <!-- Students: accountant / owner / headmaster / head_teacher / academic_teacher -->
-        <template v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicTeacher">
+        <template v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicTeacher || auth.isSuperAdmin">
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.students') }}</div>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/wanafunzi" @click="mobileNavOpen=false">{{ t('nav.studentList') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/wanafunzi/duplicates" @click="mobileNavOpen=false">{{ t('nav.duplicateStudents') }}</RouterLink>
@@ -109,8 +109,8 @@ function go(path) {
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/admin/bulk-import" @click="mobileNavOpen=false">{{ t('nav.bulkImport') }}</RouterLink>
         </template>
 
-        <!-- Finance: accountant / owner -->
-        <template v-if="auth.isAccountant || auth.isOwner">
+        <!-- Finance: accountant / owner / superadmin -->
+        <template v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin">
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.finance') }}</div>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/ada-madeni" @click="mobileNavOpen=false">{{ t('nav.invoices') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/installments" @click="mobileNavOpen=false">{{ t('nav.installments') }}</RouterLink>
@@ -119,8 +119,8 @@ function go(path) {
           <RouterLink class="btn btn-ghost-secondary text-start" to="/malipo/rekodi" @click="mobileNavOpen=false">{{ t('nav.paymentRecord') }}</RouterLink>
         </template>
 
-        <!-- Expenses: accountant / owner — Pro plan required -->
-        <template v-if="(auth.isAccountant || auth.isOwner) && sub.isPro">
+        <!-- Expenses: accountant / owner / superadmin — Pro plan required (superadmin bypasses) -->
+        <template v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && (sub.isPro || auth.isSuperAdmin)">
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.expenses') }}</div>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/matumizi" @click="mobileNavOpen=false">{{ t('nav.expenses') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/matumizi/petty-cash" @click="mobileNavOpen=false">{{ t('nav.pettyCash') }}</RouterLink>
@@ -148,7 +148,7 @@ function go(path) {
         </RouterLink>
 
         <!-- Reports: finance staff only (accountant / owner / superadmin) -->
-        <template v-if="auth.isAccountant || auth.isOwner">
+        <template v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin">
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.other') }}</div>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/ripoti" @click="mobileNavOpen=false">{{ t('nav.reports') }}</RouterLink>
         </template>
@@ -215,7 +215,7 @@ function go(path) {
         </CNavItem>
 
         <!-- Wanafunzi dropdown -->
-        <CDropdown v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicTeacher" variant="nav-item" :caret="false">
+        <CDropdown v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicTeacher || auth.isSuperAdmin" variant="nav-item" :caret="false">
           <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isStudentsActive }" style="font-size:.9rem;">
             {{ t('nav.students') }}
           </CDropdownToggle>
@@ -240,7 +240,7 @@ function go(path) {
         </CDropdown>
 
         <!-- Fedha dropdown -->
-        <CDropdown v-if="auth.isAccountant || auth.isOwner" variant="nav-item" :caret="false">
+        <CDropdown v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" variant="nav-item" :caret="false">
           <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isFinanceActive }" style="font-size:.9rem;">
             {{ t('nav.finance') }}
           </CDropdownToggle>
@@ -264,8 +264,8 @@ function go(path) {
           </CDropdownMenu>
         </CDropdown>
 
-        <!-- Gharama dropdown — Pro plan required -->
-        <CDropdown v-if="(auth.isAccountant || auth.isOwner) && sub.isPro" variant="nav-item" :caret="false">
+        <!-- Gharama dropdown — Pro plan required (superadmin bypasses plan check) -->
+        <CDropdown v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && (sub.isPro || auth.isSuperAdmin)" variant="nav-item" :caret="false">
           <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isExpensesActive }" style="font-size:.9rem;">
             {{ t('nav.expenses') }}
           </CDropdownToggle>
@@ -329,14 +329,14 @@ function go(path) {
         </CNavItem>
 
         <!-- Ripoti -->
-        <CNavItem v-if="auth.isAccountant || auth.isOwner">
+        <CNavItem v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin">
           <RouterLink to="/ripoti" class="nav-link fw-semibold px-2" style="font-size:.9rem;">
             {{ t('nav.reports') }}
           </RouterLink>
         </CNavItem>
 
         <!-- Usimamizi (owner / accountant / superadmin) -->
-        <CDropdown v-if="auth.isOwner || auth.isAccountant" variant="nav-item" :caret="false">
+        <CDropdown v-if="auth.isOwner || auth.isAccountant || auth.isSuperAdmin" variant="nav-item" :caret="false">
           <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isAdminActive }" style="font-size:.9rem;">
             {{ t('nav.admin') }}
           </CDropdownToggle>
