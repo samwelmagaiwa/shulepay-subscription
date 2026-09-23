@@ -72,7 +72,20 @@ class AuthController extends Controller
         $tenancy = app(TenancyManager::class);
         $tenantSchool = null;
 
-        // 1. Search every provisioned school's tenant DB first.
+        // 1. Check central DB first for superadmin/owner accounts.
+        //    Superadmins exist only in the central DB and must never be shadowed by a
+        //    tenant account that happens to share the same email and password.
+        if (Auth::attempt($request->only('email', 'password'))) {
+            $centralUser = Auth::user();
+            if ($centralUser->hasRole('superadmin')) {
+                return $this->buildLoginResponse($request, $centralUser, null);
+            }
+            // Not a superadmin on central DB — log out and continue to tenant search
+            // so the user's tenant identity (school staff account) wins instead.
+            Auth::logout();
+        }
+
+        // 2. Search every provisioned school's tenant DB.
         //    School staff are only in the tenant DB, so we must check there before
         //    the central DB. If the same email exists in both (e.g. an admin who is
         //    also registered as staff in a school), the tenant identity wins —
@@ -96,7 +109,7 @@ class AuthController extends Controller
             return $this->buildLoginResponse($request, Auth::user(), $tenantSchool);
         }
 
-        // 2. Fall back to central DB (superadmin / admin / owner users live here).
+        // 3. Fall back to central DB for non-superadmin central users (owner/admin).
         //    Ensure tenancy is ended so we query the central connection.
         $tenancy->end();
 
