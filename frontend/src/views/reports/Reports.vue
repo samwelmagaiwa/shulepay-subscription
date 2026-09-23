@@ -82,6 +82,13 @@
           {{ t('reports.exportExcel') }}
         </CButton>
 
+        <!-- Export PDF Button -->
+        <CButton color="danger" size="sm" variant="outline" :disabled="isExportingPdf" @click="exportPdf">
+          <CSpinner v-if="isExportingPdf" size="sm" class="me-1" />
+          <CIcon v-else icon="cilDescription" class="me-1" />
+          {{ t('reports.export') }}
+        </CButton>
+
         <!-- Print Button -->
         <CButton color="secondary" size="sm" variant="outline" @click="printReport">
           <CIcon icon="cilPrint" class="me-1" /> {{ t('reports.print') }}
@@ -1018,37 +1025,41 @@ const reportTypeByTab = {
   cashflow: 'cash-flow',
 }
 
-async function exportExcel() {
+function exportParams() {
+  switch (activeTab.value) {
+    case 'collections': return { from: colFilters.value.date_from, to: colFilters.value.date_to }
+    case 'vs': return { year: vsYear.value }
+    case 'income': return { from: incomeFilters.value.from, to: incomeFilters.value.to }
+    case 'balance': return { as_of: balanceAsOf.value }
+    case 'cashflow': return { from: cashflowFilters.value.from, to: cashflowFilters.value.to }
+    default: return {}
+  }
+}
+
+async function downloadReport(format, mime, isBusy) {
   const type = reportTypeByTab[activeTab.value]
   if (!type) return
-  isExportingExcel.value = true
+  isBusy.value = true
   try {
-    const params = activeTab.value === 'collections'
-      ? { from: colFilters.value.date_from, to: colFilters.value.date_to }
-      : activeTab.value === 'vs'
-        ? { year: vsYear.value }
-        : activeTab.value === 'income'
-          ? { from: incomeFilters.value.from, to: incomeFilters.value.to }
-          : activeTab.value === 'balance'
-            ? { as_of: balanceAsOf.value }
-            : activeTab.value === 'cashflow'
-              ? { from: cashflowFilters.value.from, to: cashflowFilters.value.to }
-              : {}
-    const response = await api.get(`/reports/${type}/xlsx`, { params, responseType: 'blob' })
-    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+    const response = await api.get(`/reports/${type}/${format}`, { params: exportParams(), responseType: 'blob' })
+    const url = window.URL.createObjectURL(new Blob([response.data], { type: mime }))
     const link = document.createElement('a')
     link.href = url
-    link.setAttribute('download', `${type}_${new Date().toISOString().slice(0, 10)}.xlsx`)
+    link.setAttribute('download', `${type}_${new Date().toISOString().slice(0, 10)}.${format}`)
     document.body.appendChild(link)
     link.click()
     link.remove()
     window.URL.revokeObjectURL(url)
   } catch (e) {
-    console.error('exportExcel error', e)
+    console.error(`${format} export error`, e)
   } finally {
-    isExportingExcel.value = false
+    isBusy.value = false
   }
 }
+
+const isExportingPdf = ref(false)
+const exportExcel = () => downloadReport('xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', isExportingExcel)
+const exportPdf = () => downloadReport('pdf', 'application/pdf', isExportingPdf)
 
 function printReport() {
   // ensure data is loaded before printing

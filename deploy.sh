@@ -104,7 +104,15 @@ cmd_deploy() {
   require_docker
 
   # 1. Save current image tag for rollback (use IMAGE_TAG from .env written by CI)
-  CURRENT_TAG="${IMAGE_TAG:-none}"
+  CURRENT_TAG="${IMAGE_TAG:-}"
+  if [[ -z "$CURRENT_TAG" ]]; then
+    # CI never writes IMAGE_TAG to .env, so read the running image's commit SHA
+    # instead (CI labels images with it and tags them with its first 8 chars).
+    CURRENT_REV=$(docker inspect shulepay_subscription_backend \
+      --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' 2>/dev/null || true)
+    CURRENT_TAG="${CURRENT_REV:0:8}"
+  fi
+  CURRENT_TAG="${CURRENT_TAG:-none}"
   echo "$CURRENT_TAG" > "$BACKUP_TAG_FILE"
   log "Previous tag saved for rollback: $CURRENT_TAG"
 
