@@ -74,7 +74,6 @@ Route::get('/subscription/billing', [SubscriptionStatusController::class, 'billi
 Route::get('/pricing-tiers/public', [PricingTierController::class, 'public'])->middleware('throttle:60,1');
 Route::post('/register-request', [RegistrationRequestController::class, 'store'])->middleware('throttle:5,1');
 
-
 // ── Public ────────────────────────────────────────────────────
 Route::get('/auth/schools', [AuthController::class, 'schools']);
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
