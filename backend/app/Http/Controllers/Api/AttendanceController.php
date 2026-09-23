@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Models\SchoolClass;
 use App\Models\SchoolNotification;
 use App\Models\Student;
+use App\Models\Term;
 use App\Models\User;
 use App\Services\Sms\SmsService;
 use App\Services\Sms\SmsTemplates;
@@ -108,11 +109,17 @@ class AttendanceController extends Controller
             $className = $class?->name ?? 'Darasa';
 
             $absentStudents = $absentRecords->map(function ($r) {
-                $student = Student::with('currentEnrollment')->find($r['student_id']);
+                $student = Student::with(['currentEnrollment', 'guardians'])->find($r['student_id']);
 
                 return $student ? [
+                    'id' => $student->id,
                     'name' => $student->fullName(),
                     'admission_number' => $student->currentEnrollment?->admission_number,
+                    'guardian_phones' => $student->guardians
+                        ->filter(fn ($g) => $g->pivot->receives_sms && $g->phone)
+                        ->pluck('phone')
+                        ->values()
+                        ->toArray(),
                 ] : null;
             })->filter()->values();
 
@@ -134,17 +141,17 @@ class AttendanceController extends Controller
                 'is_read' => false,
             ]);
 
-            // SMS to school owner(s) + fixed alert number
-            $ownerPhones = User::whereHas('roles', fn ($q) => $q->where('name', 'admin'))
-                ->whereNotNull('phone')
-                ->pluck('phone')
-                ->push('0743519104')
-                ->unique()
-                ->values()
-                ->toArray();
-
             try {
                 $sms = app(SmsService::class);
+
+                // SMS to school owner(s)
+                $ownerPhones = User::whereHas('roles', fn ($q) => $q->where('name', 'admin'))
+                    ->whereNotNull('phone')
+                    ->pluck('phone')
+                    ->unique()
+                    ->values()
+                    ->toArray();
+
                 foreach ($absentStudents as $student) {
                     $message = SmsTemplates::absenceAlert(
                         $student['name'],
@@ -152,7 +159,22 @@ class AttendanceController extends Controller
                         $date,
                         $student['admission_number']
                     );
-                    $sms->sendBulk($ownerPhones, $message);
+
+                    // Notify school owners
+                    if (! empty($ownerPhones)) {
+                        $sms->sendBulk($ownerPhones, $message);
+                    }
+
+                    // Notify guardians who opted in to SMS
+                    if (! empty($student['guardian_phones'])) {
+                        $guardianMsg = SmsTemplates::absenceAlertGuardian(
+                            $student['name'],
+                            $className,
+                            $date,
+                            $student['admission_number']
+                        );
+                        $sms->sendBulk($student['guardian_phones'], $guardianMsg);
+                    }
                 }
             } catch (\Throwable $e) {
                 Log::warning('[AttendanceController] absence SMS failed: '.$e->getMessage());
@@ -231,6 +253,96 @@ class AttendanceController extends Controller
             'absent' => $records->where('status', 'absent')->count(),
             'late' => $records->where('status', 'late')->count(),
             'records' => $records,
+        ]);
+    }
+
+    /**
+     * Attendance percentage per student for a term (or explicit date range).
+     * Used by report cards and the Reports page.
+     *
+     * GET /api/attendance/term-percentage
+     *   ?term_id=1                          — use the term's date range
+     *   ?from_date=YYYY-MM-DD&to_date=...   — explicit range (overrides term_id)
+     *   ?school_class_id=5                  — optional: filter to one class
+     *   ?student_id=12                      — optional: single student
+     */
+    public function termPercentage(Request $request)
+    {
+        $request->validate([
+            'term_id' => 'nullable|exists:terms,id',
+            'from_date' => 'nullable|date',
+            'to_date' => 'nullable|date|after_or_equal:from_date',
+            'school_class_id' => 'nullable|exists:school_classes,id',
+            'student_id' => 'nullable|exists:students,id',
+        ]);
+
+        // Resolve date range: explicit params win over term dates
+        if ($request->filled('from_date') && $request->filled('to_date')) {
+            $from = $request->from_date;
+            $to = $request->to_date;
+            $term = null;
+        } else {
+            $term = $request->term_id
+                ? Term::findOrFail($request->term_id)
+                : Term::where('is_current', true)->first();
+
+            if (! $term) {
+                return response()->json(['message' => 'No term found. Pass term_id or from_date/to_date.'], 422);
+            }
+            $from = $term->start_date->toDateString();
+            $to = $term->end_date->toDateString();
+        }
+
+        // Build attendance query scoped to the date range
+        $query = Attendance::whereBetween('date', [$from, $to]);
+
+        if ($request->filled('school_class_id')) {
+            $query->where('school_class_id', $request->school_class_id);
+        }
+        if ($request->filled('student_id')) {
+            $query->where('student_id', $request->student_id);
+        }
+
+        $rows = $query->select('student_id', 'status', DB::raw('count(*) as cnt'))
+            ->groupBy('student_id', 'status')
+            ->get()
+            ->groupBy('student_id');
+
+        // Count distinct school days marked for any student in this period/class
+        $schoolDaysQuery = Attendance::whereBetween('date', [$from, $to]);
+        if ($request->filled('school_class_id')) {
+            $schoolDaysQuery->where('school_class_id', $request->school_class_id);
+        }
+        $totalSchoolDays = $schoolDaysQuery->distinct('date')->count('date');
+
+        $results = $rows->map(function ($group, $studentId) use ($totalSchoolDays) {
+            $byStatus = $group->keyBy('status');
+            $present = (int) ($byStatus->get('present')?->cnt ?? 0);
+            $late = (int) ($byStatus->get('late')?->cnt ?? 0);
+            $absent = (int) ($byStatus->get('absent')?->cnt ?? 0);
+            $attended = $present + $late; // late counts as attended
+            $days = max($totalSchoolDays, $present + $late + $absent);
+            $pct = $days > 0 ? round(($attended / $days) * 100, 1) : null;
+
+            $student = Student::find($studentId);
+
+            return [
+                'student_id' => $studentId,
+                'student_name' => $student?->fullName(),
+                'present' => $present,
+                'late' => $late,
+                'absent' => $absent,
+                'total_days' => $days,
+                'percentage' => $pct,
+            ];
+        })->values();
+
+        return response()->json([
+            'from_date' => $from,
+            'to_date' => $to,
+            'term' => $term ? ['id' => $term->id, 'name' => $term->name] : null,
+            'total_school_days' => $totalSchoolDays,
+            'students' => $results,
         ]);
     }
 }

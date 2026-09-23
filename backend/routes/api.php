@@ -142,13 +142,13 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('role:'.UserRole::guard(UserRole::financeStaff()));
     });
 
-    // Teaching staff — attendance + notifications
-    // All roles that can mark or view attendance (teaching staff + finance staff)
-    Route::middleware('role:'.UserRole::guard(UserRole::teachingStaff()))->group(function () {
+    // Teaching staff — attendance (Pro plan required)
+    Route::middleware(['plan:pro', 'role:'.UserRole::guard(UserRole::teachingStaff())])->group(function () {
         Route::get('attendance/register', [AttendanceController::class, 'getRegister']);
         Route::post('attendance/bulk-mark', [AttendanceController::class, 'bulkMark']);
         Route::get('attendance/summary', [AttendanceController::class, 'summary']);
         Route::get('attendance/student-report', [AttendanceController::class, 'studentReport']);
+        Route::get('attendance/term-percentage', [AttendanceController::class, 'termPercentage']);
     });
 
     // Notifications — all authenticated staff except parent
@@ -328,7 +328,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::middleware('plan:pro')->group(function () {
             Route::apiResource('subjects', SubjectController::class);
             Route::apiResource('exams', ExamController::class);
-            Route::apiResource('attendances', AttendanceController::class);
         });
 
         // ── Transport (enterprise only) ───────────────────────────
