@@ -1,21 +1,6 @@
 <template>
   <CContainer fluid class="p-2 p-md-3">
 
-    <!-- Welcome banner -->
-    <div class="mb-4 p-3 rounded-3"
-         style="background:linear-gradient(135deg,#14532d 0%,#16a34a 100%); color:#fff;">
-      <div class="d-flex align-items-center gap-3">
-        <div class="rounded-circle bg-white d-flex align-items-center justify-content-center fw-bold"
-             style="width:52px;height:52px;font-size:1.3rem;color:#14532d;flex-shrink:0;">
-          {{ initials }}
-        </div>
-        <div>
-          <div class="fw-bold" style="font-size:1.2rem;">{{ t('dashboard.welcome') }}, {{ auth.user?.name }}</div>
-          <div style="opacity:.85; font-size:.9rem;">{{ todayDate }} &bull; {{ roleLabel }}</div>
-        </div>
-      </div>
-    </div>
-
     <!-- Stat cards -->
     <CRow class="g-3 mb-4">
       <CCol xs="6" md="3">

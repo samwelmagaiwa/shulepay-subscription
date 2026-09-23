@@ -1,21 +1,6 @@
 <template>
   <CContainer fluid class="p-2 p-md-3">
 
-    <!-- Welcome banner -->
-    <div class="mb-4 p-3 rounded-3"
-         style="background:linear-gradient(135deg,#7c3aed 0%,#a855f7 100%); color:#fff;">
-      <div class="d-flex align-items-center gap-3">
-        <div class="rounded-circle bg-white d-flex align-items-center justify-content-center fw-bold"
-             style="width:52px;height:52px;font-size:1.3rem;color:#7c3aed;flex-shrink:0;">
-          {{ initials }}
-        </div>
-        <div>
-          <div class="fw-bold" style="font-size:1.2rem;">{{ t('dashboard.welcome') }}, {{ auth.user?.name }}</div>
-          <div style="opacity:.85; font-size:.9rem;">{{ todayDate }} &bull; {{ t('dashboard.parent') }}</div>
-        </div>
-      </div>
-    </div>
-
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
 
     <div v-else-if="!children.length" class="text-center py-5 text-muted">
@@ -146,13 +131,16 @@
               </div>
               <div v-else class="text-muted small">{{ t('dashboard.noAttendance') }}</div>
             </CCardBody>
-            <CCardFooter class="p-2 d-flex gap-2">
+            <CCardFooter class="p-2 d-flex flex-wrap gap-2">
               <CButton size="sm" color="outline-primary" class="flex-grow-1" @click="downloadStatement(child)">
                 <CSpinner v-if="child._downloading" size="sm" class="me-1" />
                 📄 {{ t('dashboard.downloadStatement') }}
               </CButton>
               <CButton size="sm" color="outline-secondary" class="flex-grow-1" @click="openAttendance(child)">
                 📋 {{ t('dashboard.viewAttendance') }}
+              </CButton>
+              <CButton v-if="sub.isPro" size="sm" color="outline-success" class="flex-grow-1" @click="openResults(child)">
+                🎓 {{ t('exams.parent.button') }}
               </CButton>
             </CCardFooter>
           </CCard>
@@ -290,6 +278,8 @@
         <CButton color="secondary" variant="outline" @click="attOpen = false">{{ t('common.close') }}</CButton>
       </CModalFooter>
     </CModal>
+
+    <ParentExamResults :visible="resultsOpen" :child="resultsChild" @close="resultsOpen = false" />
   </CContainer>
 </template>
 
@@ -298,9 +288,12 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/services/api'
+import { useSubscriptionStore } from '@/stores/subscription'
+import ParentExamResults from '@/components/exams/ParentExamResults.vue'
 
 const { t } = useI18n()
 const auth = useAuthStore()
+const sub = useSubscriptionStore()
 
 const children       = ref([])
 const recentPayments = ref([])
@@ -393,6 +386,15 @@ async function printReceipt(studentId, receiptId) {
 // ── Attendance ──────────────────────────────────────────────────────────────
 const attOpen    = ref(false)
 const attChild   = ref(null)
+
+// ── Exam results ────────────────────────────────────────────────────────────
+const resultsOpen  = ref(false)
+const resultsChild = ref(null)
+
+function openResults(child) {
+  resultsChild.value = child
+  resultsOpen.value = true
+}
 const attData    = ref(null)
 const attLoading = ref(false)
 const attMonth   = ref('')
