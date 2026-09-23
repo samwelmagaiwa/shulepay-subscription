@@ -8,6 +8,7 @@ use App\Services\TenancyManager;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class InitializeTenancy
 {
@@ -46,7 +47,11 @@ class InitializeTenancy
             return $next($request);
         }
 
+        Log::info('[TINIT] start', ['path' => $request->path(), 'x_school' => $request->header('X-School-Id'), 'bearer' => substr($request->bearerToken() ?? '', 0, 10)]);
+
         $school = $this->resolveSchool($request);
+
+        Log::info('[TINIT] school resolved', ['result' => $school === false ? 'false' : ($school ? $school->id : 'null')]);
 
         // No school context (base domain, no header) → superadmin/central access
         if ($school === null) {
@@ -73,12 +78,14 @@ class InitializeTenancy
         // (so an expired school can still read its own subscription data).
         if (! $request->is(self::SUBSCRIPTION_EXEMPT)) {
             $access = $this->checkSubscription($school);
+            Log::info('[TINIT] subscription check result', ['code' => $access ? $access->getStatusCode() : 'null']);
             if ($access !== null) {
                 return $access;
             }
         }
 
         $this->tenancy->initialize($school);
+        Log::info('[TINIT] tenancy initialized, calling next middleware');
 
         // In tenant mode the DB is already scoped to this school.
         // Remove school_id query param so controllers don't add manual
