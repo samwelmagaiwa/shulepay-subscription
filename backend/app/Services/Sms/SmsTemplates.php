@@ -171,11 +171,12 @@ class SmsTemplates
     /**
      * Sent to the school owner when a student is marked absent.
      */
-    public static function absenceAlert(string $studentName, string $className, string $date, ?string $admissionNumber = null): string
+    public static function absenceAlert(string $studentName, string $className, string $date, ?string $admissionNumber = null, ?string $schoolName = null): string
     {
         $adm = $admissionNumber ? " ({$admissionNumber})" : '';
+        $contact = $schoolName ? "Wasiliana na {$schoolName}." : 'Wasiliana na mzazi/mlezi.';
 
-        return "ShulePay: Taarifa ya Kutokuhudhuria - {$studentName}{$adm} wa {$className} HAKUHUDHURIA tarehe {$date}. Wasiliana na mzazi/mlezi.";
+        return "ShulePay: Taarifa ya Kutokuhudhuria - {$studentName}{$adm} wa {$className} HAKUHUDHURIA tarehe {$date}. {$contact}";
     }
 
     /** SMS sent directly to the student's guardian when their child is absent. */

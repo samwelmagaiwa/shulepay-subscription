@@ -107,6 +107,8 @@ class AttendanceController extends Controller
         if ($absentRecords->count() > 0) {
             $class = SchoolClass::find($classId);
             $className = $class?->name ?? 'Darasa';
+            $activeSchool = app()->bound('active_school') ? app('active_school') : null;
+            $schoolName = $activeSchool?->name;
 
             $absentStudents = $absentRecords->map(function ($r) {
                 $student = Student::with(['currentEnrollment', 'guardians'])->find($r['student_id']);
@@ -126,9 +128,8 @@ class AttendanceController extends Controller
             $absentNames = $absentStudents->pluck('name')->join(', ');
 
             // In-app notification
-            $activeSchoolId = app()->bound('active_school') ? app('active_school')->id : null;
             SchoolNotification::create([
-                'school_id' => $activeSchoolId,
+                'school_id' => $activeSchool?->id,
                 'type' => 'absence_alert',
                 'title' => "Wanafunzi {$absentRecords->count()} hawakuhudhuria - {$className}",
                 'body' => "Tarehe {$date}: {$absentNames}",
@@ -157,7 +158,8 @@ class AttendanceController extends Controller
                         $student['name'],
                         $className,
                         $date,
-                        $student['admission_number']
+                        $student['admission_number'],
+                        $schoolName
                     );
 
                     // Notify school owners
