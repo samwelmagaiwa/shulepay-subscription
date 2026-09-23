@@ -124,7 +124,7 @@ const routes = [
         path: 'ripoti',
         name: 'Reports',
         component: () => import('@/views/reports/Reports.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'admin', 'headmaster', 'head_teacher', 'academic_teacher', 'academic_pri', 'academic_sec'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin'] },
       },
       // Expenses & Petty Cash
       {
