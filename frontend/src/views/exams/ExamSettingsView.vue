@@ -166,10 +166,7 @@ onMounted(async () => {
 
 <template>
   <CContainer fluid class="p-2 p-md-3">
-    <div class="mb-3">
-      <CButton color="link" class="p-0 mb-1" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
-      <h4 class="mb-0">⚙️ {{ t('exams.settings.title') }}</h4>
-    </div>
+    <CButton color="link" class="p-0 mb-2" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
 
     <CNav variant="tabs" class="mb-3">
       <CNavItem v-for="key in TABS" :key="key">
