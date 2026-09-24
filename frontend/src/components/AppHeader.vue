@@ -168,8 +168,8 @@ function go(path) {
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/subscriptions" @click="mobileNavOpen=false">💳 Subscriptions</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/registration-requests" @click="mobileNavOpen=false">📋 {{ t('nav.registrationRequests') }}</RouterLink>
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/bajeti" @click="mobileNavOpen=false">{{ t('nav.budgets') }}</RouterLink>
-          <RouterLink v-if="auth.isOwner || auth.isAccountant" class="btn btn-ghost-secondary text-start" to="/admin/academic-years" @click="mobileNavOpen=false">📅 {{ t('nav.academicYears') }}</RouterLink>
-          <RouterLink v-if="auth.isOwner || auth.isAccountant" class="btn btn-ghost-secondary text-start" to="/admin/terms" @click="mobileNavOpen=false">🗓️ {{ t('nav.terms') }}</RouterLink>
+          <RouterLink v-if="auth.isOwner || auth.isAccountant || auth.isAcademicPri || auth.isAcademicSec" class="btn btn-ghost-secondary text-start" to="/admin/academic-years" @click="mobileNavOpen=false">📅 {{ t('nav.academicYears') }}</RouterLink>
+          <RouterLink v-if="auth.isOwner || auth.isAccountant || auth.isAcademicPri || auth.isAcademicSec" class="btn btn-ghost-secondary text-start" to="/admin/terms" @click="mobileNavOpen=false">🗓️ {{ t('nav.terms') }}</RouterLink>
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/admin/rollover" @click="mobileNavOpen=false">{{ t('nav.rollover') }}</RouterLink>
         </template>
       </nav>
@@ -307,6 +307,12 @@ function go(path) {
             </CDropdownItem>
             <CDropdownItem v-if="showExams" @click="router.push('/mitihani')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/mitihani') }">
               📝 {{ t('nav.exams') }}
+            </CDropdownItem>
+            <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="router.push('/admin/academic-years')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/academic-years') }">
+              📅 {{ t('nav.academicYears') }}
+            </CDropdownItem>
+            <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="router.push('/admin/terms')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/terms') }">
+              🗓️ {{ t('nav.terms') }}
             </CDropdownItem>
             <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="router.push('/usafiri')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/usafiri') }">
               🚌 {{ t('nav.transport') }}

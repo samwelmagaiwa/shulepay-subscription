@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Exam;
 
 use App\Models\Exam;
+use App\Services\Exam\ExamScope;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,6 +22,9 @@ class ExamResource extends JsonResource
             'academic_year' => $this->whenLoaded('term', fn () => $this->term?->academicYear?->name),
             'start_date' => $this->start_date?->toDateString(),
             'end_date' => $this->end_date?->toDateString(),
+            'all_classes' => (bool) $this->all_classes,
+            'class_ids' => $this->whenLoaded('classes', fn () => $this->classes->pluck('id')->all()),
+            'classes' => $this->whenLoaded('classes', fn () => $this->classes->map(fn ($c) => ExamScope::classLabel($c))->all()),
             'published_at' => $this->published_at?->toIso8601String(),
             'results_count' => $this->whenCounted('results'),
         ];

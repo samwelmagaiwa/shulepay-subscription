@@ -211,13 +211,13 @@ const routes = [
         path: 'admin/academic-years',
         name: 'AcademicYears',
         component: () => import('@/views/admin/AcademicYearsView.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin', 'academic_pri', 'academic_sec'] },
       },
       {
         path: 'admin/terms',
         name: 'Terms',
         component: () => import('@/views/admin/TermsView.vue'),
-        meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin'] },
+        meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin', 'academic_pri', 'academic_sec'] },
       },
       {
         path: 'admin/rollover',

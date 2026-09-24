@@ -166,6 +166,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('grading-scale', [GradingScaleController::class, 'show']);
             Route::get('class-subjects', [ClassSubjectController::class, 'index']);
 
+            Route::get('exams/readiness', [ExamController::class, 'readiness']);
             Route::get('exams', [ExamController::class, 'index']);
             Route::get('exams/{exam}', [ExamController::class, 'show']);
             Route::get('exams/{exam}/marks', [MarksController::class, 'show']);
@@ -431,8 +432,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('user-school-access/{user}', [UserSchoolAccessController::class, 'show']);
         Route::post('user-school-access', [UserSchoolAccessController::class, 'grant']);
         Route::delete('user-school-access/{user}/{school}', [UserSchoolAccessController::class, 'revoke']);
+    });
 
-        // School class writes
+    // Classes are created by the owner and the academic coordinators.
+    Route::middleware('role:'.UserRole::guard(UserRole::classKeepers()))->group(function () {
         Route::post('school-classes', [SchoolClassController::class, 'store']);
         Route::put('school-classes/{schoolClass}', [SchoolClassController::class, 'update']);
         Route::patch('school-classes/{schoolClass}', [SchoolClassController::class, 'update']);
@@ -444,7 +447,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // be owner/superadmin-only here while the frontend route + nav let
     // accountants open the page anyway, leaving Add/Edit/Delete buttons that
     // would 403. Moved into the same group as terms for consistency.
-    Route::middleware('role:'.UserRole::guard(UserRole::financeStaff()))->group(function () {
+    Route::middleware('role:'.UserRole::guard(UserRole::calendarKeepers()))->group(function () {
         Route::post('academic-years', [AcademicYearController::class, 'store']);
         Route::put('academic-years/{academicYear}', [AcademicYearController::class, 'update']);
         Route::patch('academic-years/{academicYear}', [AcademicYearController::class, 'update']);

@@ -3,6 +3,7 @@
 namespace App\Services\Exam;
 
 use App\Models\Enrollment;
+use App\Models\Exam;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -55,6 +56,26 @@ final class ExamScope
     {
         return SchoolClass::query()
             ->when(self::centralSchoolId(), fn (Builder $q, int $id) => $q->where('school_classes.school_id', $id));
+    }
+
+    /** The classes an exam covers: every class, or only the ones it was limited to. */
+    public static function classesFor(Exam $exam): Builder
+    {
+        return self::classes()->when(! $exam->all_classes, fn (Builder $q) => $q->whereIn(
+            'school_classes.id',
+            $exam->classes()->pluck('school_classes.id'),
+        ));
+    }
+
+    /** @throws ExamException when the class does not sit this exam */
+    public static function assertCovers(Exam $exam, SchoolClass $class): void
+    {
+        if (! $exam->coversClass($class)) {
+            throw ExamException::invalid(
+                '"'.$exam->name.'" is not set for '.self::classLabel($class).'. Add the class to the exam first.',
+                'CLASS_NOT_IN_EXAM',
+            );
+        }
     }
 
     public static function activeEnrollments(): Builder

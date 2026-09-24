@@ -7,10 +7,13 @@ use App\Http\Requests\Exam\ExamRequest;
 use App\Http\Resources\Exam\ExamResource;
 use App\Models\Exam;
 use App\Models\Term;
+use App\Services\Exam\ExamReadinessService;
 use App\Services\Exam\ExamResultsService;
 use App\Services\Exam\ExamWorkflowService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ExamController extends Controller
@@ -19,6 +22,12 @@ class ExamController extends Controller
         private readonly ExamWorkflowService $workflow,
         private readonly ExamResultsService $results,
     ) {}
+
+    /** Which setup steps are done, and which one comes next. */
+    public function readiness(ExamReadinessService $readiness): JsonResponse
+    {
+        return response()->json(['data' => $readiness->check()]);
+    }
 
     public function index(Request $request)
     {
@@ -29,7 +38,7 @@ class ExamController extends Controller
         ]);
 
         $exams = Exam::query()
-            ->with('term.academicYear')
+            ->with(['term.academicYear', 'classes'])
             ->withCount('results')
             ->when($filters['term_id'] ?? null, fn ($q, $termId) => $q->where('term_id', $termId))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
@@ -45,15 +54,20 @@ class ExamController extends Controller
         $data = $request->validated();
         $term = Term::findOrFail($data['term_id']);
 
-        $exam = Exam::create($data + [
-            'academic_year_id' => $term->academic_year_id,
-            'status' => Exam::STATUS_DRAFT,
-            'created_by' => $request->user()->id,
-        ]);
+        $exam = DB::transaction(function () use ($data, $term, $request) {
+            $exam = Exam::create(Arr::except($data, 'class_ids') + [
+                'academic_year_id' => $term->academic_year_id,
+                'status' => Exam::STATUS_DRAFT,
+                'created_by' => $request->user()->id,
+            ]);
+            $exam->classes()->sync($data['all_classes'] ? [] : $data['class_ids']);
+
+            return $exam;
+        });
 
         return response()->json([
             'message' => "Exam \"{$exam->name}\" was created. Open it when you are ready for teachers to enter marks.",
-            'data' => new ExamResource($exam->load('term.academicYear')),
+            'data' => new ExamResource($exam->load(['term.academicYear', 'classes'])),
         ], 201);
     }
 
@@ -63,7 +77,7 @@ class ExamController extends Controller
         $completeness = $this->results->completeness($exam);
 
         return response()->json([
-            'data' => new ExamResource($exam->load('term.academicYear')),
+            'data' => new ExamResource($exam->load(['term.academicYear', 'classes'])),
             'completeness' => $completeness,
             'can_publish' => $exam->isOpen() && $completeness['entered'] > 0 && $completeness['missing'] === 0,
         ]);
@@ -76,11 +90,18 @@ class ExamController extends Controller
 
         $data = $request->validated();
         $term = Term::findOrFail($data['term_id']);
-        $exam->update($data + ['academic_year_id' => $term->academic_year_id]);
+
+        DB::transaction(function () use ($exam, $data, $term) {
+            $classIds = $data['all_classes'] ? [] : $data['class_ids'];
+            $this->workflow->assertClassesCanBeDropped($exam, $data['all_classes'], $classIds);
+
+            $exam->update(Arr::except($data, 'class_ids') + ['academic_year_id' => $term->academic_year_id]);
+            $exam->classes()->sync($classIds);
+        });
 
         return response()->json([
             'message' => "Exam \"{$exam->name}\" was updated.",
-            'data' => new ExamResource($exam->load('term.academicYear')),
+            'data' => new ExamResource($exam->load(['term.academicYear', 'classes'])),
         ]);
     }
 

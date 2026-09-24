@@ -20,6 +20,7 @@ class MarksService
 
     public function grid(Exam $exam, SchoolClass $class, Subject $subject): array
     {
+        ExamScope::assertCovers($exam, $class);
         $this->assertSubjectTaught($class, $subject);
 
         $grader = $this->grading->forExam($exam);
@@ -77,6 +78,7 @@ class MarksService
                 : ExamException::state('Marks can only be entered once the exam has been opened.', 'EXAM_NOT_OPEN');
         }
 
+        ExamScope::assertCovers($exam, $class);
         $this->assertSubjectTaught($class, $subject);
 
         $studentIds = collect($entries)->pluck('student_id')->map(fn ($id) => (int) $id);

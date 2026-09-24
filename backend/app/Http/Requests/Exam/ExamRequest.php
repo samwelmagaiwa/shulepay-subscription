@@ -26,6 +26,12 @@ class ExamRequest extends ExamFormRequest
             ],
             'type' => ['required', Rule::in(Exam::TYPES)],
             'term_id' => ['required', 'integer', 'exists:terms,id'],
+            'all_classes' => ['required', 'boolean'],
+            'class_ids' => ['exclude_if:all_classes,true', 'required', 'array', 'min:1'],
+            'class_ids.*' => [
+                'integer', 'distinct',
+                Rule::exists('school_classes', 'id')->where(fn ($query) => ExamScope::whereSchool($query)),
+            ],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ];
@@ -42,6 +48,11 @@ class ExamRequest extends ExamFormRequest
             'term_id.required' => 'Choose the term this exam belongs to.',
             'term_id.integer' => 'The term is not valid.',
             'term_id.exists' => 'The selected term does not exist.',
+            'all_classes.required' => 'Choose whether the exam is for the whole school or for specific classes.',
+            'class_ids.required' => 'Select at least one class, or switch the exam to the whole school.',
+            'class_ids.min' => 'Select at least one class, or switch the exam to the whole school.',
+            'class_ids.*.exists' => 'One of the selected classes does not exist.',
+            'class_ids.*.distinct' => 'A class was selected twice.',
             'start_date.date' => 'The start date is not a valid date.',
             'end_date.date' => 'The end date is not a valid date.',
             'end_date.after_or_equal' => 'The end date cannot be before the start date.',
@@ -68,6 +79,9 @@ class ExamRequest extends ExamFormRequest
 
     protected function prepareForValidation(): void
     {
+        // Omitted means the classic behaviour: the exam is school-wide.
+        $this->mergeIfMissing(['all_classes' => true]);
+
         if (is_string($this->name)) {
             $this->merge(['name' => trim($this->name)]);
         }

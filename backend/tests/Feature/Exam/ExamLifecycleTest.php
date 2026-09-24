@@ -154,6 +154,7 @@ class ExamLifecycleTest extends ExamTestCase
 
     public function test_opening_a_draft_exam_seeds_the_grading_scale(): void
     {
+        $this->assignSubjects();
         $exam = $this->makeExam(Exam::STATUS_DRAFT);
         $this->assertSame(0, GradingScale::count());
 
@@ -250,16 +251,17 @@ class ExamLifecycleTest extends ExamTestCase
         $this->assertSame('C', $exam->results()->where('marks', 55)->value('grade'));
     }
 
-    public function test_only_heads_of_school_and_the_owner_can_publish(): void
+    public function test_only_school_leadership_can_publish(): void
     {
         $exam = $this->readyExam();
 
-        foreach (['teacher_pri', 'academic_pri', 'accountant'] as $role) {
+        foreach (['teacher_pri', 'teacher_sec', 'accountant', 'parent'] as $role) {
             $this->actingAsRole($role)->postJson("/api/exams/{$exam->id}/publish")->assertForbidden();
         }
         $this->assertSame('open', $exam->fresh()->status);
 
-        $this->actingAsRole('admin')->postJson("/api/exams/{$exam->id}/publish")->assertOk();
+        // Heads, the owner and the academic coordinators may publish.
+        $this->actingAsRole('academic_sec')->postJson("/api/exams/{$exam->id}/publish")->assertOk();
     }
 
     public function test_publishing_twice_is_refused(): void

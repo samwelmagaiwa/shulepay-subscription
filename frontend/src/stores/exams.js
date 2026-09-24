@@ -10,6 +10,7 @@ export const useExamsStore = defineStore('exams', () => {
 
   // ── Exams ────────────────────────────────────────────────────────────────
   const listExams = (params = {}) => api.get('/exams', { params }).then(unwrap)
+  const getReadiness = () => api.get('/exams/readiness').then(unwrap)
   const getExam = (id) => api.get(`/exams/${id}`).then(unwrap)
   const createExam = (payload) => api.post('/exams', payload).then(unwrap)
   const updateExam = (id, payload) => api.put(`/exams/${id}`, payload).then(unwrap)
@@ -17,6 +18,11 @@ export const useExamsStore = defineStore('exams', () => {
   const openExam = (id) => api.post(`/exams/${id}/open`).then(unwrap)
   const publishExam = (id) => api.post(`/exams/${id}/publish`).then(unwrap)
   const unpublishExam = (id) => api.post(`/exams/${id}/unpublish`).then(unwrap)
+
+  // ── Classes ──────────────────────────────────────────────────────────────
+  const createClass = (payload) => api.post('/school-classes', payload).then(unwrap)
+  const updateClass = (id, payload) => api.put(`/school-classes/${id}`, payload).then(unwrap)
+  const deleteClass = (id) => api.delete(`/school-classes/${id}`).then(unwrap)
 
   // ── Setup ────────────────────────────────────────────────────────────────
   const listSubjects = (params = {}) => api.get('/subjects', { params }).then(unwrap)
@@ -64,7 +70,8 @@ export const useExamsStore = defineStore('exams', () => {
   }
 
   return {
-    listExams, getExam, createExam, updateExam, deleteExam, openExam, publishExam, unpublishExam,
+    listExams, getReadiness, getExam, createExam, updateExam, deleteExam, openExam, publishExam, unpublishExam,
+    createClass, updateClass, deleteClass,
     listSubjects, createSubject, updateSubject, deleteSubject,
     listClassSubjects, syncClassSubjects, getGradingScale, saveGradingScale,
     getMarksGrid, saveMarks, getClassResults, getReportCard,

@@ -1,16 +1,20 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import ExamClassesTab from '@/components/exams/ExamClassesTab.vue'
 import { useI18n } from 'vue-i18n'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const store = useExamsStore()
 const notify = useNotify()
 
-const tab = ref('subjects')
+// ?tab= lets the setup guide on the exam list open the step that comes next.
+const TABS = ['classes', 'subjects', 'classSubjects', 'grading']
+const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'classes')
 const loading = ref(true)
 
 // ── Subjects ────────────────────────────────────────────────────────────────
@@ -167,12 +171,15 @@ onMounted(async () => {
     </div>
 
     <CNav variant="tabs" class="mb-3">
-      <CNavItem v-for="key in ['subjects', 'classSubjects', 'grading']" :key="key">
+      <CNavItem v-for="key in TABS" :key="key">
         <CNavLink :active="tab === key" style="cursor:pointer;" @click="tab = key">{{ t(`exams.settings.${key}`) }}</CNavLink>
       </CNavItem>
     </CNav>
 
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
+
+    <!-- Classes -->
+    <ExamClassesTab v-else-if="tab === 'classes'" @changed="loadClassSubjects" />
 
     <!-- Subjects -->
     <CCard v-else-if="tab === 'subjects'">

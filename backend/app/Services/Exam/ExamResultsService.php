@@ -47,6 +47,8 @@ class ExamResultsService
      */
     public function classResults(Exam $exam, SchoolClass $class): array
     {
+        ExamScope::assertCovers($exam, $class);
+
         $grader = $this->grading->forExam($exam);
         $subjects = $this->subjectsFor($class);
         $enrolled = $this->enrolled($class);
@@ -142,7 +144,7 @@ class ExamResultsService
         $expected = $entered = 0;
         $byClass = [];
 
-        foreach (ExamScope::classes()->orderBy('school_classes.name')->get() as $class) {
+        foreach (ExamScope::classesFor($exam)->orderBy('school_classes.name')->get() as $class) {
             $subjectIds = $this->subjectsFor($class)->pluck('id');
             $studentIds = $this->enrolled($class)->pluck('student_id');
 

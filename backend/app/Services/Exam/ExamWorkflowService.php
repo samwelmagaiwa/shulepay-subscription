@@ -29,6 +29,14 @@ class ExamWorkflowService
                 : 'This exam is already open for marks entry.');
         }
 
+        $covered = ExamScope::classesFor($exam)->get();
+        if ($covered->every(fn ($class) => $this->results->subjectsFor($class)->isEmpty())) {
+            throw ExamException::invalid(
+                'None of the classes in this exam has subjects yet. Assign subjects to the classes in Exam setup first.',
+                'EXAM_NO_SUBJECTS',
+            );
+        }
+
         $this->grading->ensureDefaults();
         $exam->update(['status' => Exam::STATUS_OPEN]);
 
@@ -105,6 +113,36 @@ class ExamWorkflowService
         ]);
 
         return $exam->refresh();
+    }
+
+    /**
+     * Narrowing an exam must not silently orphan marks: a class that already has
+     * marks stays in the exam until those marks are cleared.
+     *
+     * @param  array<int, int>  $classIds  the classes the exam will be limited to
+     */
+    public function assertClassesCanBeDropped(Exam $exam, bool $allClasses, array $classIds): void
+    {
+        if ($allClasses) {
+            return;
+        }
+
+        $marked = ExamScope::classes()
+            ->whereNotIn('school_classes.id', $classIds)
+            ->get()
+            ->filter(fn ($class) => ExamResult::query()
+                ->where('exam_id', $exam->id)
+                ->whereIn('student_id', $this->results->enrolled($class)->pluck('student_id'))
+                ->exists());
+
+        if ($marked->isNotEmpty()) {
+            throw ExamException::invalid(
+                'Marks were already entered for '.$marked->map(fn ($c) => ExamScope::classLabel($c))->join(', ', ' and ')
+                    .'. Keep these classes in the exam, or clear their marks first.',
+                'CLASS_HAS_MARKS',
+                ['class_ids' => $marked->pluck('id')->all()],
+            );
+        }
     }
 
     /** Structural edits (name, term, dates, deletion) are locked once published. */

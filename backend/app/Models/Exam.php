@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Exam extends Model
@@ -23,7 +24,7 @@ class Exam extends Model
 
     protected $fillable = [
         'school_id', 'academic_year_id', 'term_id', 'name', 'type',
-        'start_date', 'end_date', 'status', 'published_at', 'published_by', 'created_by', 'grading_snapshot',
+        'start_date', 'end_date', 'status', 'published_at', 'published_by', 'created_by', 'grading_snapshot', 'all_classes',
     ];
 
     protected $casts = [
@@ -31,9 +32,10 @@ class Exam extends Model
         'end_date' => 'date:Y-m-d',
         'published_at' => 'datetime',
         'grading_snapshot' => 'array',
+        'all_classes' => 'boolean',
     ];
 
-    protected $attributes = ['status' => self::STATUS_DRAFT];
+    protected $attributes = ['status' => self::STATUS_DRAFT, 'all_classes' => true];
 
     public function term(): BelongsTo
     {
@@ -43,6 +45,17 @@ class Exam extends Model
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class);
+    }
+
+    /** The classes taking this exam when it is not school-wide. */
+    public function classes(): BelongsToMany
+    {
+        return $this->belongsToMany(SchoolClass::class, 'exam_classes', 'exam_id', 'school_class_id');
+    }
+
+    public function coversClass(SchoolClass $class): bool
+    {
+        return $this->all_classes || $this->classes()->whereKey($class->id)->exists();
     }
 
     public function results(): HasMany

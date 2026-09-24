@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import ExamSetupGuide from '@/components/exams/ExamSetupGuide.vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -22,6 +23,9 @@ const exams = ref([])
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
 const loading = ref(false)
 const terms = ref([])
+const classes = ref([])
+const readiness = ref(null)
+const ready = computed(() => readiness.value?.ready !== false)
 const filters = ref({ search: '', status: '', term_id: '' })
 const page = ref(1)
 
@@ -43,13 +47,28 @@ async function load() {
   }
 }
 
-async function loadTerms() {
+async function loadLookups() {
   try {
-    terms.value = asRows((await api.get('/terms')).data)
+    const [termRes, classRes, readyRes] = await Promise.all([
+      api.get('/terms'), api.get('/school-classes'), store.getReadiness(),
+    ])
+    terms.value = asRows(termRes.data)
+    classes.value = asRows(classRes.data)
+    readiness.value = readyRes.data
   } catch (e) {
     await notify.fromError(e)
   }
 }
+
+const classLabel = (c) => [c.name, c.stream].filter(Boolean).join(' ')
+
+function toggleClass(id) {
+  const ids = form.value.class_ids
+  form.value.class_ids = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
+}
+
+/** "Whole school", or the classes an exam was limited to. */
+const scopeLabel = (exam) => (exam.all_classes ? t('exams.form.wholeSchool') : (exam.classes ?? []).join(', '))
 
 let searchTimer = null
 watch(() => filters.value.search, () => {
@@ -67,13 +86,14 @@ const saving = ref(false)
 const form = ref({})
 const fieldErrors = ref({})
 
-const blankForm = () => ({ name: '', type: 'midterm', term_id: '', start_date: '', end_date: '' })
+const blankForm = () => ({ name: '', type: 'midterm', term_id: '', start_date: '', end_date: '', all_classes: true, class_ids: [] })
 
 function openForm(exam = null) {
   editing.value = exam
   fieldErrors.value = {}
   form.value = exam
-    ? { name: exam.name, type: exam.type, term_id: exam.term_id, start_date: exam.start_date ?? '', end_date: exam.end_date ?? '' }
+    ? { name: exam.name, type: exam.type, term_id: exam.term_id, start_date: exam.start_date ?? '', end_date: exam.end_date ?? '',
+        all_classes: exam.all_classes, class_ids: [...(exam.class_ids ?? [])] }
     : blankForm()
   formOpen.value = true
 }
@@ -133,7 +153,7 @@ const deleteExam = (exam) => run(exam, store.deleteExam, 'delete')
 
 const dates = (exam) => [exam.start_date, exam.end_date].filter(Boolean).join(' → ') || '—'
 
-onMounted(() => { load(); loadTerms() })
+onMounted(() => { load(); loadLookups() })
 </script>
 
 <template>
@@ -147,9 +167,11 @@ onMounted(() => { load(); loadTerms() })
         <CButton v-if="canManage" color="secondary" variant="outline" @click="router.push('/mitihani/mipangilio')">
           ⚙️ {{ t('exams.setup') }}
         </CButton>
-        <CButton v-if="canManage" color="primary" @click="openForm()">＋ {{ t('exams.list.newExam') }}</CButton>
+        <CButton v-if="canManage" color="primary" :disabled="!ready" @click="openForm()">＋ {{ t('exams.list.newExam') }}</CButton>
       </div>
     </div>
+
+    <ExamSetupGuide v-if="canManage" :readiness="readiness" />
 
     <CCard>
       <CCardBody>
@@ -190,7 +212,7 @@ onMounted(() => { load(); loadTerms() })
             <CTableRow v-for="exam in exams" :key="exam.id">
               <CTableDataCell>
                 <div class="fw-semibold">{{ exam.name }}</div>
-                <div class="small text-body-secondary">{{ t(`exams.types.${exam.type}`) }}</div>
+                <div class="small text-body-secondary">{{ t(`exams.types.${exam.type}`) }} · {{ scopeLabel(exam) }}</div>
               </CTableDataCell>
               <CTableDataCell class="d-none d-md-table-cell">
                 {{ exam.term }}<div class="small text-body-secondary">{{ exam.academic_year }}</div>
@@ -262,6 +284,19 @@ onMounted(() => { load(); loadTerms() })
             <div v-if="firstError('term_id')" class="invalid-feedback d-block">{{ firstError('term_id') }}</div>
           </CCol>
         </CRow>
+        <div class="mb-3">
+          <CFormSwitch v-model="form.all_classes" :label="t('exams.form.wholeSchool')" />
+          <div class="small text-body-secondary">{{ t(form.all_classes ? 'exams.form.wholeSchoolHint' : 'exams.form.specificHint') }}</div>
+          <div v-if="!form.all_classes" class="mt-2">
+            <div class="d-flex flex-wrap gap-2">
+              <CFormCheck v-for="c in classes" :key="c.id" :id="`exam-class-${c.id}`" :label="classLabel(c)"
+                          :checked="form.class_ids.includes(c.id)" @change="toggleClass(c.id)" />
+            </div>
+            <div v-if="firstError('class_ids') || firstError('class_ids.0')" class="invalid-feedback d-block">
+              {{ firstError('class_ids') || firstError('class_ids.0') }}
+            </div>
+          </div>
+        </div>
         <CRow class="g-3">
           <CCol sm="6">
             <label class="form-label fw-semibold">{{ t('exams.form.startDate') }}</label>

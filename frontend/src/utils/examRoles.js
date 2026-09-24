@@ -11,7 +11,7 @@ const TEACHERS = ['teacher_pri', 'teacher_sec']
 export const EXAM_MANAGERS = ['admin', 'superadmin', ...HEADS, ...COORDINATORS]
 
 /** Approve and publish results to parents. */
-export const EXAM_PUBLISHERS = ['admin', 'superadmin', ...HEADS]
+export const EXAM_PUBLISHERS = ['admin', 'superadmin', ...HEADS, ...COORDINATORS]
 
 /** Enter marks and read results. */
 export const EXAM_STAFF = [...EXAM_MANAGERS, ...TEACHERS]
