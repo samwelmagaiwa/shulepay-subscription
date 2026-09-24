@@ -55,6 +55,11 @@ async function loadResults() {
 // updates the v-model, so a handler would see the previous (empty) class.
 watch(classId, loadResults)
 
+// Only the classes this exam covers.
+const classOptions = computed(() => classes.value.filter(
+  (c) => !exam.value || exam.value.all_classes || (exam.value.class_ids ?? []).includes(c.id),
+))
+
 const hasAnyMarks = computed(() => results.value?.rows.some((r) => r.total !== null))
 
 // ── PDFs ────────────────────────────────────────────────────────────────────
@@ -116,7 +121,7 @@ onMounted(loadSetup)
             <label class="form-label fw-semibold">{{ t('exams.results.class') }}</label>
             <CFormSelect v-model="classId">
               <option value="">{{ t('exams.results.selectClass') }}</option>
-              <option v-for="c in classes" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
+              <option v-for="c in classOptions" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
             </CFormSelect>
           </CCol>
           <CCol md="6" class="d-flex flex-wrap gap-2 justify-content-md-end">

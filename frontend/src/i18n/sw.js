@@ -1219,9 +1219,15 @@ export default {
       save:            'Hifadhi mtihani',
     },
     classes: {
+      stream: 'Mkondo (si lazima)', streamPlaceholder: 'mf. A', streamHint: 'Tumia mkondo pale darasa lina makundi sambamba, mf. Kidato 1 A na Kidato 1 B.',
       add: 'Ongeza darasa', edit: 'Hariri darasa', name: 'Jina la darasa', namePlaceholder: 'mf. Darasa la 5', capacity: 'Uwezo (si lazima)',
       none: 'Hakuna madarasa bado. Ongeza darasa la kwanza.', students: 'Wanafunzi', save: 'Hifadhi darasa',
       deleteTitle: 'Futa darasa hili?', deleteMessage: '"{name}" litaondolewa. Madarasa yenye wanafunzi hayawezi kufutwa.',
+    },
+    teachers: {
+      hint: 'Chagua masomo anayofundisha kila mwalimu katika kila darasa. Mwalimu wa darasa anaweza kuingiza alama za haya pekee.',
+      none: 'Hakuna walimu wa darasa bado.', assigned: '{count} waliopangiwa', save: 'Hifadhi mgawo',
+      noSubjects: 'Lipe darasa hili masomo kwanza (kichupo cha Masomo ya darasa).',
     },
     guide: {
       title:    'Weka kwa mpangilio huu',
@@ -1257,6 +1263,7 @@ export default {
       leaveAction:    'Acha mabadiliko',
     },
     marks: {
+      noAssignments: 'Bado hujapangiwa darasa wala somo. Mwombe mratibu wa taaluma akupangie.',
       title:          'Ingiza alama',
       class:          'Darasa',
       subject:        'Somo',
@@ -1313,6 +1320,7 @@ export default {
     settings: {
       title:            'Mipangilio ya mitihani',
       classes:          'Madarasa',
+      teachers:         'Walimu',
       subjects:         'Masomo',
       classSubjects:    'Masomo ya darasa',
       grading:          'Mfumo wa madaraja',

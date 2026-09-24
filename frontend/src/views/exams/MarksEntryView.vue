@@ -20,6 +20,7 @@ const classes = ref([])
 const classSubjects = ref([])
 const subjects = ref([])
 const ranges = ref([])
+const mine = ref({ restricted: false, assignments: [] })
 
 const classId = ref('')
 const subjectId = ref('')
@@ -35,27 +36,41 @@ const classLabel = (c) => [c.name, c.stream].filter(Boolean).join(' ')
 // ── Setup data ──────────────────────────────────────────────────────────────
 async function loadSetup() {
   try {
-    const [examRes, classRes, csRes, subjectRes, scaleRes] = await Promise.all([
+    const [examRes, classRes, csRes, subjectRes, scaleRes, mineRes] = await Promise.all([
       store.getExam(examId),
       api.get('/school-classes'),
       store.listClassSubjects(),
       store.listSubjects({ active: 1 }),
       store.getGradingScale(),
+      store.getMyAssignments(),
     ])
     exam.value = examRes.data
     classes.value = asRows(classRes.data)
     classSubjects.value = csRes.data
     subjects.value = subjectRes.data
     ranges.value = scaleRes.data.ranges
+    mine.value = mineRes.data
   } catch (e) {
     await notify.fromError(e)
     router.replace('/mitihani')
   }
 }
 
+// A classroom teacher only sees the classes and subjects they are assigned to.
+const isAssigned = (cId, sId) => mine.value.assignments.some((a) => a.school_class_id === cId && a.subject_id === sId)
+
+// Only the classes this exam covers, and (for a classroom teacher) only their own.
+const classOptions = computed(() => classes.value.filter((c) => {
+  const inExam = !exam.value || exam.value.all_classes || (exam.value.class_ids ?? []).includes(c.id)
+  const mineOnly = !mine.value.restricted || mine.value.assignments.some((a) => a.school_class_id === c.id)
+  return inExam && mineOnly
+}))
+
 const subjectOptions = computed(() => {
-  const cs = classSubjects.value.find((c) => c.id === Number(classId.value))
-  return cs ? subjects.value.filter((s) => cs.subject_ids.includes(s.id)) : []
+  const cId = Number(classId.value)
+  const cs = classSubjects.value.find((c) => c.id === cId)
+  if (!cs) return []
+  return subjects.value.filter((s) => cs.subject_ids.includes(s.id) && (!mine.value.restricted || isAssigned(cId, s.id)))
 })
 
 // ── Dirty tracking ──────────────────────────────────────────────────────────
@@ -225,7 +240,7 @@ onMounted(loadSetup)
             <label class="form-label fw-semibold">{{ t('exams.marks.class') }}</label>
             <CFormSelect v-model="classId" @change="onSelectionChange">
               <option value="">{{ t('exams.marks.selectClass') }}</option>
-              <option v-for="c in classes" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
+              <option v-for="c in classOptions" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
             </CFormSelect>
           </CCol>
           <CCol md="6">
@@ -241,6 +256,8 @@ onMounted(loadSetup)
         </div>
       </CCardBody>
     </CCard>
+
+    <div v-if="mine.restricted && !mine.assignments.length" class="alert alert-warning small">{{ t('exams.marks.noAssignments') }}</div>
 
     <div v-if="!classId || !subjectId" class="text-center text-body-secondary py-5">{{ t('exams.marks.pickPrompt') }}</div>
     <div v-else-if="loadingGrid" class="text-center py-5"><CSpinner color="primary" /></div>

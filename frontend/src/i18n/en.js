@@ -1230,9 +1230,15 @@ export default {
       save:            'Save exam',
     },
     classes: {
+      stream: 'Stream (optional)', streamPlaceholder: 'e.g. A', streamHint: 'Use a stream when a class has parallel groups, e.g. Form 1 A and Form 1 B.',
       add: 'Add class', edit: 'Edit class', name: 'Class name', namePlaceholder: 'e.g. Standard 5', capacity: 'Capacity (optional)',
       none: 'No classes yet. Add the first class.', students: 'Students', save: 'Save class',
       deleteTitle: 'Delete this class?', deleteMessage: '"{name}" will be removed. Classes with enrolled students cannot be deleted.',
+    },
+    teachers: {
+      hint: 'Choose which subjects each teacher teaches in each class. A classroom teacher can only enter marks for these.',
+      none: 'No classroom teachers yet.', assigned: '{count} assigned', save: 'Save assignments',
+      noSubjects: 'Give this class subjects first (Class subjects tab).',
     },
     guide: {
       title:    'Set up in this order',
@@ -1268,6 +1274,7 @@ export default {
       leaveAction:    'Discard changes',
     },
     marks: {
+      noAssignments: 'You are not assigned to any class or subject yet. Ask the academic coordinator to assign you.',
       title:          'Enter marks',
       class:          'Class',
       subject:        'Subject',
@@ -1324,6 +1331,7 @@ export default {
     settings: {
       title:            'Exam setup',
       classes:          'Classes',
+      teachers:         'Teachers',
       subjects:         'Subjects',
       classSubjects:    'Class subjects',
       grading:          'Grading scale',

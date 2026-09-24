@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ExamClassesTab from '@/components/exams/ExamClassesTab.vue'
+import ExamTeachersTab from '@/components/exams/ExamTeachersTab.vue'
 import { useI18n } from 'vue-i18n'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
@@ -13,7 +14,7 @@ const store = useExamsStore()
 const notify = useNotify()
 
 // ?tab= lets the setup guide on the exam list open the step that comes next.
-const TABS = ['classes', 'subjects', 'classSubjects', 'grading']
+const TABS = ['classes', 'subjects', 'classSubjects', 'teachers', 'grading']
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'classes')
 const loading = ref(true)
 
@@ -180,6 +181,9 @@ onMounted(async () => {
 
     <!-- Classes -->
     <ExamClassesTab v-else-if="tab === 'classes'" @changed="loadClassSubjects" />
+
+    <!-- Teachers -->
+    <ExamTeachersTab v-else-if="tab === 'teachers'" :classes="classes" :subjects="activeSubjects" />
 
     <!-- Subjects -->
     <CCard v-else-if="tab === 'subjects'">

@@ -20,7 +20,7 @@ const loading = ref(true)
 const formOpen = ref(false)
 const editing = ref(null)
 const saving = ref(false)
-const form = ref({ name: '', capacity: '' })
+const form = ref({ name: '', stream: '', capacity: '' })
 const errors = ref({})
 const firstError = (field) => errors.value[field]?.[0]
 
@@ -32,7 +32,9 @@ async function load() {
 function openForm(c = null) {
   editing.value = c
   errors.value = {}
-  form.value = c ? { name: c.name, capacity: c.capacity ?? '' } : { name: '', capacity: '' }
+  form.value = c
+    ? { name: c.name, stream: c.stream ?? '', capacity: c.capacity ?? '' }
+    : { name: '', stream: '', capacity: '' }
   formOpen.value = true
 }
 
@@ -41,6 +43,7 @@ async function save() {
   errors.value = {}
   const payload = {
     name: form.value.name.trim(),
+    stream: form.value.stream.trim() || null,
     capacity: form.value.capacity === '' ? null : Number(form.value.capacity),
     // New classes go to the end of the list.
     ...(editing.value ? {} : { sort_order: classes.value.length + 1 }),
@@ -94,6 +97,7 @@ onMounted(async () => {
         <CTableHead>
           <CTableRow>
             <CTableHeaderCell>{{ t('exams.classes.name') }}</CTableHeaderCell>
+            <CTableHeaderCell>{{ t('exams.classes.stream') }}</CTableHeaderCell>
             <CTableHeaderCell class="text-center">{{ t('exams.classes.capacity') }}</CTableHeaderCell>
             <CTableHeaderCell></CTableHeaderCell>
           </CTableRow>
@@ -101,6 +105,7 @@ onMounted(async () => {
         <CTableBody>
           <CTableRow v-for="c in classes" :key="c.id">
             <CTableDataCell class="fw-semibold">{{ c.name }}</CTableDataCell>
+            <CTableDataCell>{{ c.stream || '—' }}</CTableDataCell>
             <CTableDataCell class="text-center">{{ c.capacity ?? '—' }}</CTableDataCell>
             <CTableDataCell class="text-end">
               <CButton size="sm" color="secondary" variant="ghost" @click="openForm(c)">✏️</CButton>
@@ -119,6 +124,11 @@ onMounted(async () => {
         <label class="form-label fw-semibold">{{ t('exams.classes.name') }} <span class="text-danger">*</span></label>
         <CFormInput v-model="form.name" :placeholder="t('exams.classes.namePlaceholder')" :invalid="!!firstError('name')" />
         <div v-if="firstError('name')" class="invalid-feedback d-block">{{ firstError('name') }}</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">{{ t('exams.classes.stream') }}</label>
+        <CFormInput v-model="form.stream" :placeholder="t('exams.classes.streamPlaceholder')" maxlength="50" />
+        <div class="small text-body-secondary">{{ t('exams.classes.streamHint') }}</div>
       </div>
       <div>
         <label class="form-label fw-semibold">{{ t('exams.classes.capacity') }}</label>

@@ -23,10 +23,10 @@ class MarksService
     public function grid(Exam $exam, SchoolClass $class, Subject $subject, ?User $actor = null): array
     {
         ExamScope::assertCovers($exam, $class);
+        $this->assertSubjectTaught($class, $subject);
         if ($actor) {
             $this->assignments->assertMayEnter($actor, $class, $subject);
         }
-        $this->assertSubjectTaught($class, $subject);
 
         $grader = $this->grading->forExam($exam);
         $enrolled = $this->results->enrolled($class);
@@ -85,10 +85,10 @@ class MarksService
         }
 
         ExamScope::assertCovers($exam, $class);
+        $this->assertSubjectTaught($class, $subject);
         if ($actor) {
             $this->assignments->assertMayEnter($actor, $class, $subject);
         }
-        $this->assertSubjectTaught($class, $subject);
 
         $studentIds = collect($entries)->pluck('student_id')->map(fn ($id) => (int) $id);
 

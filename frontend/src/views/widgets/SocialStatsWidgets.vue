@@ -797,7 +797,7 @@ const fetchPendingPatients = () => {}
 }
 
 .red-theme-active {
-  background-color: white !important;
+  background-color: var(--cui-body-bg, #fff) !important;
   border-left: 4px solid #ef4444 !important;
   border-top: 1px solid #fee2e2 !important;
   border-right: 1px solid #fee2e2 !important;
@@ -806,7 +806,7 @@ const fetchPendingPatients = () => {}
 }
 
 .orange-theme-active {
-  background-color: white !important;
+  background-color: var(--cui-body-bg, #fff) !important;
   border-left: 4px solid #f97316 !important;
   border-top: 1px solid #ffedd5 !important;
   border-right: 1px solid #ffedd5 !important;
@@ -1064,7 +1064,7 @@ const fetchPendingPatients = () => {}
 .stat-card {
   height: 100%;
   padding: 0.7rem 0.6rem !important;
-  background: white;
+  background: var(--cui-body-bg, #fff);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -1092,4 +1092,8 @@ const fetchPendingPatients = () => {}
   width: 16px !important;
   height: 16px !important;
 }
+
+:global([data-coreui-theme='dark']) .stat-card,
+:global([data-coreui-theme='dark']) .red-theme-active,
+:global([data-coreui-theme='dark']) .orange-theme-active { background-color: #2a3140 !important; }
 </style>

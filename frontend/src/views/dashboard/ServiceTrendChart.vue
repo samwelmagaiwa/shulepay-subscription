@@ -329,7 +329,7 @@ const cardChartOptions = computed(() => ({
     },
   },
   scales: {
-    x: { grid: { display: false }, ticks: { font: { size: 12, weight: 'bold' }, color: '#334155' } },
+    x: { grid: { display: false }, ticks: { font: { size: 12, weight: 'bold' }, color: '#7c8ba1' } },
     y: {
       position: 'left',
       beginAtZero: true,
@@ -652,7 +652,7 @@ const chartOptions = computed(() => {
             <span class="fw-bold text-amber-700" style="font-size: 11px; letter-spacing: 0.5px">RECONNECTING... (CACHED)</span>
           </div>
           <div
-            class="premium-stat-pill d-flex align-items-center shadow-sm border-primary-subtle bg-white"
+            class="premium-stat-pill d-flex align-items-center shadow-sm border-primary-subtle bg-body"
             style="scale: 0.9; margin: -5px 0"
           >
             <span
@@ -680,10 +680,10 @@ const chartOptions = computed(() => {
 
     <CCardBody class="p-0 border-0">
       <CRow class="m-0 mx-0">
-        <CCol :xl="8" :lg="12" class="p-0 border-end bg-white">
+        <CCol :xl="8" :lg="12" class="p-0 border-end bg-body">
           <div class="px-4 py-2 bg-light-subtle border-bottom">
             <div
-              class="custom-legend d-flex flex-wrap align-items-center gap-3 mb-1 p-2 bg-white rounded-4 shadow-sm border"
+              class="custom-legend d-flex flex-wrap align-items-center gap-3 mb-1 p-2 bg-body rounded-4 shadow-sm border"
             >
               <div
                 v-for="metric in cardMetrics"
@@ -741,7 +741,7 @@ const chartOptions = computed(() => {
 
               <div
                 v-if="referralData.length > 0"
-                class="referral-table-wrapper rounded-3 border shadow-sm bg-white table-responsive"
+                class="referral-table-wrapper rounded-3 border shadow-sm bg-body table-responsive"
               >
                 <table class="table table-hover align-middle mb-0 referral-table">
                   <thead class="table-light">
@@ -763,7 +763,7 @@ const chartOptions = computed(() => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody class="bg-white">
+                  <tbody class="bg-body">
                     <tr v-for="(hosp, index) in referralData" :key="hosp.name" 
                       class="referral-row" 
                       :class="[
@@ -856,7 +856,7 @@ const chartOptions = computed(() => {
 
 .service-trends-card {
   border-radius: 24px;
-  background: white;
+  background: var(--cui-card-bg, #fff);
   position: relative;
   transition:
     transform 0.3s ease,
@@ -872,7 +872,7 @@ const chartOptions = computed(() => {
   top: 15px;
   right: 20px;
   z-index: 5;
-  background: white;
+  background: var(--cui-card-bg, #fff);
   padding: 6px;
   border-radius: 50%;
   display: flex;
@@ -1028,4 +1028,11 @@ const chartOptions = computed(() => {
   background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.8));
   pointer-events: none;
 }
+
+/* Dark mode: rows and pills use fixed light colours, so restate them for the dark theme. */
+:global([data-coreui-theme='dark']) .referral-row.even-row td { background-color: #2a3140 !important; }
+:global([data-coreui-theme='dark']) .referral-row.odd-row td { background-color: transparent !important; }
+:global([data-coreui-theme='dark']) .breakdown-pill-btn { background: #2a3140; border-color: #3b4458; }
+:global([data-coreui-theme='dark']) .breakdown-pill-btn.active { background: #1e3a5f; border-color: #3b82f6; }
+:global([data-coreui-theme='dark']) .chart-scroll-wrapper.has-scroll::after { background: linear-gradient(to right, transparent, rgba(33, 38, 49, 0.9)); }
 </style>

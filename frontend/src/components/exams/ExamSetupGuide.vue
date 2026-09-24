@@ -1,9 +1,9 @@
 <script setup>
 /**
- * The order the exam module must be set up in, shown as one list: academic year,
- * then term, then classes, subjects, class subjects. Only the first unfinished
- * step is actionable, so nobody has to guess where to go next. It disappears once
- * everything is ready.
+ * The order the exam module must be set up in, drawn as one progress row of
+ * round, clickable steps: academic year, term, classes, subjects, class subjects.
+ * A finished step stays clickable so it can be revisited; an unfinished one only
+ * opens once every step before it is done. The row disappears when all are done.
  */
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -19,68 +19,95 @@ const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 
-const OWNER_ROLES = ['accountant', 'admin', 'superadmin', 'academic_pri', 'academic_sec']
-
+const CALENDAR_ROLES = ['accountant', 'admin', 'superadmin', 'academic_pri', 'academic_sec']
 const CLASS_KEEPERS = ['admin', 'superadmin', 'academic_pri', 'academic_sec']
 
-// Where each step is done. `owner` steps live on the calendar pages (owner, accountant, academic coordinators).
+// Where each step is done; `roles` limits who can open the page.
 const TARGETS = {
-  academic_year: { to: '/admin/academic-years', owner: true },
-  term: { to: '/admin/terms', owner: true },
-  classes: { to: '/mitihani/mipangilio?tab=classes', classKeeper: true },
+  academic_year: { to: '/admin/academic-years', roles: CALENDAR_ROLES },
+  term: { to: '/admin/terms', roles: CALENDAR_ROLES },
+  classes: { to: '/mitihani/mipangilio?tab=classes', roles: CLASS_KEEPERS },
   subjects: { to: '/mitihani/mipangilio?tab=subjects' },
   class_subjects: { to: '/mitihani/mipangilio?tab=classSubjects' },
 }
 
 const steps = computed(() => (props.readiness?.steps ?? []).map((step, index) => {
   const target = TARGETS[step.key]
+  const allowed = target && (!target.roles || target.roles.includes(auth.role))
   const isNext = step.key === props.readiness.next
   return {
     ...step,
     index: index + 1,
     isNext,
-    to: target && (!target.owner || OWNER_ROLES.includes(auth.role)) && (!target.classKeeper || CLASS_KEEPERS.includes(auth.role)) ? target.to : null,
+    to: allowed ? target.to : null,
+    // Finished steps and the next step are open; anything further is locked.
+    clickable: allowed && (step.done || isNext),
   }
 }))
 
+const current = computed(() => steps.value.find((s) => s.isNext))
 const visible = computed(() => props.readiness && !props.readiness.ready)
+
+const go = (step) => { if (step.clickable) router.push(step.to) }
 </script>
 
 <template>
   <CCard v-if="visible" class="guide mb-3">
     <CCardBody>
       <h6 class="fw-bold mb-3">🧭 {{ t('exams.guide.title') }}</h6>
-      <ol class="list-unstyled mb-0">
-        <li v-for="step in steps" :key="step.key" class="guide-step" :class="{ next: step.isNext, done: step.done, locked: step.locked }">
-          <span class="guide-dot">{{ step.done ? '✓' : step.index }}</span>
-          <div class="flex-grow-1">
-            <div class="fw-semibold">{{ t(`exams.guide.steps.${step.key}.name`) }}</div>
-            <div class="small text-body-secondary">
-              <template v-if="step.done">{{ t('exams.guide.done') }} · {{ step.count }}</template>
-              <template v-else-if="step.locked">{{ t('exams.guide.locked') }}</template>
-              <template v-else>{{ t(`exams.guide.steps.${step.key}.hint`) }}</template>
-            </div>
-            <div v-if="step.isNext && !step.to" class="small text-warning">{{ t('exams.guide.askAdmin') }}</div>
-          </div>
-          <CButton v-if="step.isNext && step.to" size="sm" color="primary" @click="router.push(step.to)">
-            {{ t('exams.guide.go') }} ›
-          </CButton>
+
+      <ol class="stepper list-unstyled mb-0">
+        <li v-for="step in steps" :key="step.key" class="stepper-item"
+            :class="{ done: step.done, next: step.isNext, locked: !step.done && !step.isNext }">
+          <button type="button" class="stepper-dot" :disabled="!step.clickable"
+                  :aria-current="step.isNext ? 'step' : undefined"
+                  :title="t(`exams.guide.steps.${step.key}.hint`)" @click="go(step)">
+            {{ step.done ? '✓' : step.index }}
+          </button>
+          <span class="stepper-label">{{ t(`exams.guide.steps.${step.key}.name`) }}</span>
         </li>
       </ol>
+
+      <div v-if="current" class="guide-hint mt-3">
+        <span class="text-body-secondary">{{ t(`exams.guide.steps.${current.key}.hint`) }}</span>
+        <CButton v-if="current.to" size="sm" color="primary" class="ms-2" @click="go(current)">
+          {{ t('exams.guide.go') }} ›
+        </CButton>
+        <span v-else class="text-warning ms-2">{{ t('exams.guide.askAdmin') }}</span>
+      </div>
     </CCardBody>
   </CCard>
 </template>
 
 <style scoped>
 .guide { border-left: 6px solid #2563eb; box-shadow: 0 10px 30px rgba(15, 23, 42, .18); }
-.guide-step { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; }
-.guide-step + .guide-step { border-top: 1px solid var(--cui-border-color, #e5e7eb); }
-.guide-dot {
-  flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%;
-  display: grid; place-items: center; font-weight: 700; font-size: .85rem;
-  background: var(--cui-tertiary-bg, #eef0f4); color: var(--cui-secondary-color, #6b7280);
+
+.stepper { display: flex; overflow-x: auto; padding-bottom: .25rem; }
+.stepper-item {
+  position: relative; flex: 1 0 5.5rem; min-width: 5.5rem;
+  display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center;
 }
-.guide-step.done .guide-dot { background: #16a34a; color: #fff; }
-.guide-step.next .guide-dot { background: #2563eb; color: #fff; }
-.guide-step.locked { opacity: .55; }
+/* The connector runs from this dot back to the previous one. */
+.stepper-item + .stepper-item::before {
+  content: ''; position: absolute; top: 1.25rem; right: 50%; width: 100%; height: 3px;
+  transform: translateY(-50%); background: var(--cui-border-color, #d1d5db); z-index: 0;
+}
+.stepper-item.done + .stepper-item::before { background: #16a34a; }
+
+.stepper-dot {
+  position: relative; z-index: 1; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  border: 3px solid var(--cui-border-color, #d1d5db); font-weight: 700;
+  background: var(--cui-body-bg, #fff); color: var(--cui-secondary-color, #6b7280);
+  display: grid; place-items: center; cursor: pointer; transition: transform .12s, box-shadow .12s;
+}
+.stepper-dot:not(:disabled):hover { transform: scale(1.08); box-shadow: 0 4px 12px rgba(15, 23, 42, .25); }
+.stepper-dot:disabled { cursor: not-allowed; }
+.stepper-item.done .stepper-dot { background: #16a34a; border-color: #16a34a; color: #fff; }
+.stepper-item.next .stepper-dot { background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 0 0 5px rgba(37, 99, 235, .2); }
+.stepper-item.locked .stepper-dot { opacity: .55; }
+
+.stepper-label { font-size: .8rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.stepper-item.locked .stepper-label { color: var(--cui-secondary-color, #6b7280); }
+
+.guide-hint { font-size: .9rem; }
 </style>

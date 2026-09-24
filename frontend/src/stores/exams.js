@@ -24,6 +24,12 @@ export const useExamsStore = defineStore('exams', () => {
   const updateClass = (id, payload) => api.put(`/school-classes/${id}`, payload).then(unwrap)
   const deleteClass = (id) => api.delete(`/school-classes/${id}`).then(unwrap)
 
+  // ── Teachers ─────────────────────────────────────────────────────────────
+  const getMyAssignments = () => api.get('/exams/my-assignments').then(unwrap)
+  const listTeachers = () => api.get('/teacher-assignments').then(unwrap)
+  const saveTeacherAssignments = (userId, assignments) =>
+    api.put(`/teacher-assignments/${userId}`, { assignments }).then(unwrap)
+
   // ── Setup ────────────────────────────────────────────────────────────────
   const listSubjects = (params = {}) => api.get('/subjects', { params }).then(unwrap)
   const createSubject = (payload) => api.post('/subjects', payload).then(unwrap)
@@ -72,6 +78,7 @@ export const useExamsStore = defineStore('exams', () => {
   return {
     listExams, getReadiness, getExam, createExam, updateExam, deleteExam, openExam, publishExam, unpublishExam,
     createClass, updateClass, deleteClass,
+    getMyAssignments, listTeachers, saveTeacherAssignments,
     listSubjects, createSubject, updateSubject, deleteSubject,
     listClassSubjects, syncClassSubjects, getGradingScale, saveGradingScale,
     getMarksGrid, saveMarks, getClassResults, getReportCard,

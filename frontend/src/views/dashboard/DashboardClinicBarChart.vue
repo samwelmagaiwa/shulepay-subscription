@@ -1076,7 +1076,7 @@ const exportPendingToExcel = async () => {
   <div class="card border-0 shadow-sm overflow-hidden histogram-container">
     <!-- Card Header -->
     <div
-      class="card-header bg-white border-0 py-0 d-flex justify-content-between align-items-center position-relative"
+      class="card-header bg-body border-0 py-0 d-flex justify-content-between align-items-center position-relative"
       style="height: 54px"
     >
       <h5 class="mb-0 fw-bold text-primary" style="font-size: 18px">
