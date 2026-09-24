@@ -6,7 +6,7 @@ import api from '@/services/api'
 const users       = ref([])
 const schools     = ref([])
 const allRoles    = ref([])
-const allPermGrps = ref({})   // { Module: [perm, ...] }
+const allPermGrps = ref({})
 const loading     = ref(false)
 const error       = ref('')
 
@@ -14,6 +14,14 @@ const error       = ref('')
 const filterSearch = ref('')
 const filterRole   = ref('')
 const filterActive = ref('')
+const filterSchool = ref('')
+const viewMode     = ref('school') // 'school' | 'flat'
+
+// reset password
+const showReset   = ref(false)
+const resetTarget = ref(null)
+const resetPwd    = ref('')
+const resetting   = ref(false)
 
 // create / edit
 const showForm   = ref(false)
@@ -57,11 +65,31 @@ const filtered = computed(() => {
   }
   if (filterRole.value)   list = list.filter(u => u.roles?.some(r => r.name === filterRole.value))
   if (filterActive.value !== '') list = list.filter(u => String(u.is_active) === filterActive.value)
+  if (filterSchool.value) list = list.filter(u => String(u.school_id) === filterSchool.value)
   return list
 })
 
 const totalActive   = computed(() => users.value.filter(u => u.is_active).length)
 const totalFrozen   = computed(() => users.value.filter(u => !u.is_active).length)
+
+// Group filtered users by school for the school view
+const bySchool = computed(() => {
+  const map = new Map()
+  // "No school" bucket for superadmins etc.
+  map.set(null, { school: null, admin: null, staff: [] })
+
+  schools.value.forEach(s => map.set(s.id, { school: s, admin: null, staff: [] }))
+
+  filtered.value.forEach(u => {
+    const bucket = map.get(u.school_id) ?? map.get(null)
+    const role = u.roles?.[0]?.name
+    if (role === 'admin') bucket.admin = u
+    else bucket.staff.push(u)
+  })
+
+  // Remove empty buckets (no admin and no staff), keep null bucket if it has anyone
+  return [...map.values()].filter(b => b.admin || b.staff.length)
+})
 
 // ── Load ──────────────────────────────────────────────────────────────────────
 async function load() {
@@ -69,7 +97,7 @@ async function load() {
   error.value   = ''
   try {
     const [usersRes, schoolsRes, rolesRes] = await Promise.all([
-      api.get('/superadmin/users'),
+      api.get('/superadmin/users', { params: { per_page: 200 } }),
       api.get('/schools'),
       api.get('/superadmin/roles'),
     ])
@@ -261,6 +289,27 @@ function userAllPerms(user) {
   return set
 }
 
+// ── Reset Password ────────────────────────────────────────────────────────────
+function openReset(user) {
+  resetTarget.value = user
+  resetPwd.value    = ''
+  showReset.value   = true
+}
+
+async function doReset() {
+  if (!resetTarget.value || !resetPwd.value) return
+  resetting.value = true
+  try {
+    await api.put(`/superadmin/users/${resetTarget.value.id}`, { password: resetPwd.value })
+    showReset.value = false
+    error.value = ''
+  } catch (e) {
+    error.value = e?.response?.data?.message || 'Failed to reset password'
+  } finally {
+    resetting.value = false
+  }
+}
+
 // ── Delete ────────────────────────────────────────────────────────────────────
 async function doDelete() {
   if (!confirmDelete.value) return
@@ -333,30 +382,157 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
       </CCol>
     </CRow>
 
-    <!-- Filters -->
-    <CRow class="g-2 mb-3">
-      <CCol md="4">
+    <!-- Filters + View toggle -->
+    <CRow class="g-2 mb-3 align-items-center">
+      <CCol md="3">
         <CFormInput v-model="filterSearch" placeholder="Search by name or email..." />
       </CCol>
-      <CCol md="3">
+      <CCol md="2">
+        <CFormSelect v-model="filterSchool">
+          <option value="">All Schools</option>
+          <option v-for="s in schools" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
+        </CFormSelect>
+      </CCol>
+      <CCol md="2">
         <CFormSelect v-model="filterRole">
           <option value="">All Roles</option>
           <option v-for="r in allRoles" :key="r.id" :value="r.name">{{ r.name }}</option>
         </CFormSelect>
       </CCol>
-      <CCol md="3">
+      <CCol md="2">
         <CFormSelect v-model="filterActive">
           <option value="">All Status</option>
           <option value="true">Active</option>
           <option value="false">Frozen</option>
         </CFormSelect>
       </CCol>
+      <CCol md="3" class="d-flex gap-2 justify-content-end">
+        <CButton size="sm" :color="viewMode==='school'?'primary':'light'" @click="viewMode='school'">🏫 By School</CButton>
+        <CButton size="sm" :color="viewMode==='flat'?'primary':'light'" @click="viewMode='flat'">☰ Flat List</CButton>
+      </CCol>
     </CRow>
 
     <CAlert v-if="error" color="danger" dismissible @close="error=''">{{ error }}</CAlert>
     <div v-if="loading" class="text-center py-5"><CSpinner /></div>
 
-    <!-- Table -->
+    <!-- ── BY SCHOOL VIEW ──────────────────────────────────────────────────── -->
+    <div v-else-if="viewMode==='school'">
+      <div v-if="!bySchool.length" class="text-center text-muted py-5">No users found</div>
+
+      <div v-for="bucket in bySchool" :key="bucket.school?.id ?? 'none'" class="mb-4">
+        <!-- School header -->
+        <div class="d-flex align-items-center justify-content-between px-3 py-2 rounded-top"
+          style="background:linear-gradient(135deg,#1a1a2e,#16213e); color:#fff;">
+          <div class="d-flex align-items-center gap-2">
+            <span style="font-size:1.1rem;">🏫</span>
+            <div>
+              <div class="fw-bold">{{ bucket.school?.name ?? 'No School' }}</div>
+              <div style="font-size:.75rem; opacity:.7;">
+                {{ bucket.school?.level ?? '' }}
+                &nbsp;·&nbsp; {{ (bucket.admin ? 1 : 0) + bucket.staff.length }} user(s)
+              </div>
+            </div>
+          </div>
+          <CBadge :color="bucket.admin ? 'success' : 'danger'" style="font-size:.75rem;">
+            {{ bucket.admin ? '✓ Admin set' : '⚠ No Admin' }}
+          </CBadge>
+        </div>
+
+        <CCard class="border-0 shadow-sm rounded-top-0">
+          <CCardBody class="p-0">
+            <CTable hover class="align-middle mb-0">
+              <CTableHead style="background:#f8f9fa;">
+                <CTableRow>
+                  <CTableHeaderCell style="width:30%">User</CTableHeaderCell>
+                  <CTableHeaderCell>Role</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">Status</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">Permissions</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">Actions</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                <!-- Admin/Director row first -->
+                <CTableRow v-if="bucket.admin"
+                  style="background:rgba(25,135,84,.04); border-left:3px solid #198754;">
+                  <CTableDataCell>
+                    <div class="fw-bold">{{ bucket.admin.name }}</div>
+                    <div class="text-muted small">{{ bucket.admin.email }}</div>
+                    <div v-if="bucket.admin.phone" class="text-muted" style="font-size:.72rem;">{{ bucket.admin.phone }}</div>
+                  </CTableDataCell>
+                  <CTableDataCell>
+                    <CBadge color="success">School Admin / Director</CBadge>
+                  </CTableDataCell>
+                  <CTableDataCell class="text-center">
+                    <CBadge :color="bucket.admin.is_active ? 'success' : 'danger'">
+                      {{ bucket.admin.is_active ? '✓ Active' : '🔒 Frozen' }}
+                    </CBadge>
+                  </CTableDataCell>
+                  <CTableDataCell class="text-center">
+                    <CButton size="sm" color="primary" variant="ghost" @click="openPermsEditor(bucket.admin)">
+                      🔑 {{ bucket.admin.permissions?.length ?? 0 }}
+                    </CButton>
+                  </CTableDataCell>
+                  <CTableDataCell class="text-center">
+                    <div class="d-flex gap-1 justify-content-center">
+                      <CButton size="sm" color="warning" variant="ghost" title="Edit" @click="openEdit(bucket.admin)">✏️</CButton>
+                      <CButton size="sm" color="info" variant="ghost" title="Reset password" @click="openReset(bucket.admin)">🔑</CButton>
+                      <CButton v-if="bucket.admin.is_active" size="sm" color="danger" variant="ghost" title="Freeze" @click="openDeactivate(bucket.admin)">🔒</CButton>
+                      <CButton v-else size="sm" color="success" variant="ghost" title="Unfreeze" @click="doReactivate(bucket.admin)">🔓</CButton>
+                    </div>
+                  </CTableDataCell>
+                </CTableRow>
+                <!-- No admin placeholder -->
+                <CTableRow v-else>
+                  <CTableDataCell colspan="5" class="text-center py-2">
+                    <span class="text-danger small">⚠ No School Admin set for this school.</span>
+                    <CButton size="sm" color="success" class="ms-2" @click="() => { form.school_id = bucket.school?.id ?? ''; form.role = 'admin'; showForm = true }">+ Add Admin</CButton>
+                  </CTableDataCell>
+                </CTableRow>
+
+                <!-- Staff rows -->
+                <CTableRow v-for="u in bucket.staff" :key="u.id"
+                  :style="!u.is_active ? 'opacity:.6; background:rgba(220,53,69,.03);' : ''">
+                  <CTableDataCell>
+                    <div class="fw-semibold">{{ u.name }}</div>
+                    <div class="text-muted small">{{ u.email }}</div>
+                    <div v-if="u.phone" class="text-muted" style="font-size:.72rem;">{{ u.phone }}</div>
+                  </CTableDataCell>
+                  <CTableDataCell>
+                    <CBadge v-for="r in u.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ r.name }}</CBadge>
+                    <span v-if="!u.roles?.length" class="text-muted small">—</span>
+                  </CTableDataCell>
+                  <CTableDataCell class="text-center">
+                    <CBadge :color="u.is_active ? 'success' : 'danger'">
+                      {{ u.is_active ? '✓ Active' : '🔒 Frozen' }}
+                    </CBadge>
+                  </CTableDataCell>
+                  <CTableDataCell class="text-center">
+                    <CButton size="sm" color="primary" variant="ghost" @click="openPermsEditor(u)">
+                      🔑 {{ u.permissions?.length ?? 0 }}
+                    </CButton>
+                    <div v-if="u.forbidden_permissions?.length" class="mt-1">
+                      <CBadge color="danger" style="font-size:.65rem;">🚫 {{ u.forbidden_permissions.length }}</CBadge>
+                    </div>
+                  </CTableDataCell>
+                  <CTableDataCell class="text-center">
+                    <div class="d-flex gap-1 justify-content-center flex-wrap">
+                      <CButton size="sm" color="warning" variant="ghost" title="Edit" @click="openEdit(u)">✏️</CButton>
+                      <CButton size="sm" color="info" variant="ghost" title="Reset password" @click="openReset(u)">🔑</CButton>
+                      <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Freeze" @click="openDeactivate(u)">🔒</CButton>
+                      <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" title="Unfreeze" @click="doReactivate(u)">🔓</CButton>
+                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" title="Restrict perms" @click="openRestrict(u)">🚫</CButton>
+                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Delete" @click="confirmDelete = u">🗑️</CButton>
+                    </div>
+                  </CTableDataCell>
+                </CTableRow>
+              </CTableBody>
+            </CTable>
+          </CCardBody>
+        </CCard>
+      </div>
+    </div>
+
+    <!-- ── FLAT LIST VIEW ──────────────────────────────────────────────────── -->
     <CCard v-else class="border-0 shadow-sm">
       <CCardBody class="p-0">
         <div class="table-responsive">
@@ -372,21 +548,15 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              <CTableRow
-                v-for="u in filtered" :key="u.id"
-                :style="!u.is_active ? 'opacity:.65; background:rgba(220,53,69,.04);' : ''"
-              >
+              <CTableRow v-for="u in filtered" :key="u.id"
+                :style="!u.is_active ? 'opacity:.65; background:rgba(220,53,69,.04);' : ''">
                 <CTableDataCell>
                   <div class="fw-semibold">{{ u.name }}</div>
                   <div class="text-muted small">{{ u.email }}</div>
                   <div v-if="u.phone" class="text-muted" style="font-size:.75rem;">{{ u.phone }}</div>
                 </CTableDataCell>
                 <CTableDataCell>
-                  <CBadge
-                    v-for="r in u.roles" :key="r.name"
-                    :color="roleBadgeColor(r.name)"
-                    class="me-1"
-                  >{{ r.name }}</CBadge>
+                  <CBadge v-for="r in u.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ r.name }}</CBadge>
                   <span v-if="!u.roles?.length" class="text-muted">—</span>
                 </CTableDataCell>
                 <CTableDataCell>{{ schoolName(u.school_id) }}</CTableDataCell>
@@ -395,46 +565,22 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                     🔑 {{ u.permissions?.length ?? 0 }}
                   </CButton>
                   <div v-if="u.forbidden_permissions?.length" class="mt-1">
-                    <CBadge color="danger" style="font-size:.68rem;">
-                      🚫 {{ u.forbidden_permissions.length }} restricted
-                    </CBadge>
+                    <CBadge color="danger" style="font-size:.68rem;">🚫 {{ u.forbidden_permissions.length }} restricted</CBadge>
                   </div>
                 </CTableDataCell>
                 <CTableDataCell class="text-center">
                   <CBadge :color="u.is_active ? 'success' : 'danger'" class="px-3 py-1">
                     {{ u.is_active ? '✓ Active' : '🔒 Frozen' }}
                   </CBadge>
-                  <div v-if="!u.is_active && u.deactivation_reason" class="text-muted mt-1" style="font-size:.7rem; max-width:120px; margin:0 auto; white-space:normal;">
-                    {{ u.deactivation_reason }}
-                  </div>
                 </CTableDataCell>
                 <CTableDataCell>
                   <div class="d-flex gap-1 justify-content-center flex-wrap">
                     <CButton size="sm" color="warning" variant="ghost" title="Edit" @click="openEdit(u)">✏️</CButton>
-                    <CButton
-                      v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')"
-                      size="sm" color="danger" variant="ghost"
-                      title="Freeze account"
-                      @click="openDeactivate(u)"
-                    >🔒</CButton>
-                    <CButton
-                      v-if="!u.is_active"
-                      size="sm" color="success" variant="ghost"
-                      title="Unfreeze account"
-                      @click="doReactivate(u)"
-                    >🔓</CButton>
-                    <CButton
-                      v-if="!u.roles?.some(r=>r.name==='superadmin')"
-                      size="sm" color="warning" variant="ghost"
-                      title="Restrict permissions"
-                      @click="openRestrict(u)"
-                    >🚫</CButton>
-                    <CButton
-                      v-if="!u.roles?.some(r=>r.name==='superadmin')"
-                      size="sm" color="danger" variant="ghost"
-                      title="Delete user"
-                      @click="confirmDelete = u"
-                    >🗑️</CButton>
+                    <CButton size="sm" color="info" variant="ghost" title="Reset password" @click="openReset(u)">🔑</CButton>
+                    <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Freeze" @click="openDeactivate(u)">🔒</CButton>
+                    <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" title="Unfreeze" @click="doReactivate(u)">🔓</CButton>
+                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" title="Restrict perms" @click="openRestrict(u)">🚫</CButton>
+                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Delete" @click="confirmDelete = u">🗑️</CButton>
                   </div>
                 </CTableDataCell>
               </CTableRow>
@@ -669,6 +815,25 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CButton color="danger" :disabled="savingRestrict" @click="saveRestrict">
           <CSpinner v-if="savingRestrict" size="sm" class="me-1" />
           Apply Restrictions
+        </CButton>
+      </CModalFooter>
+    </CModal>
+
+    <!-- ── Reset Password Modal ──────────────────────────────────────────────── -->
+    <CModal :visible="showReset" @close="showReset=false" size="sm" backdrop="static">
+      <CModalHeader style="border-bottom:2px solid #0dcaf0;">
+        <CModalTitle>🔑 Reset Password — {{ resetTarget?.name }}</CModalTitle>
+      </CModalHeader>
+      <CModalBody>
+        <p class="text-muted small mb-3">Set a new temporary password for this user. They will be prompted to change it on next login.</p>
+        <CFormLabel class="fw-semibold">New Password <span class="text-danger">*</span></CFormLabel>
+        <CFormInput v-model="resetPwd" placeholder="Min 8 characters" type="text" />
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" variant="ghost" @click="showReset=false">Cancel</CButton>
+        <CButton color="info" :disabled="resetting || resetPwd.length < 8" @click="doReset">
+          <CSpinner v-if="resetting" size="sm" class="me-1" />
+          Reset Password
         </CButton>
       </CModalFooter>
     </CModal>
