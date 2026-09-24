@@ -110,6 +110,7 @@
                        style="position:absolute; bottom:100%; right:0; background:#fff; border:1px solid #dee2e6; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,.12); padding:4px; display:flex; flex-direction:column; gap:2px; z-index:100; min-width:160px;"
                        @click.stop>
                     <CButton size="sm" color="info" variant="ghost" class="text-start" @click="openView(emp); activeRow = null">👁️ {{ t('common.view') }}</CButton>
+                    <CButton size="sm" color="secondary" variant="ghost" class="text-start" @click="downloadAnnual(emp); activeRow = null">📋 Annual Statement</CButton>
                     <CButton size="sm" color="primary" variant="ghost" class="text-start" @click="openEdit(emp); activeRow = null">✏️ {{ t('common.edit') }}</CButton>
                     <CButton size="sm" color="danger" variant="ghost" class="text-start" @click="confirmDelete(emp); activeRow = null">🗑️ {{ t('common.delete') }}</CButton>
                   </div>
@@ -259,6 +260,7 @@ import { CPagination, CPaginationItem } from '@coreui/vue'
 import { useEmployeesStore } from '@/stores/employees'
 import { useSchoolsStore }   from '@/stores/schools'
 import { useSchoolStore }    from '@/stores/school'
+import api from '@/services/api'
 
 const { t } = useI18n()
 
@@ -386,6 +388,21 @@ async function submitEmployee() {
 }
 
 function confirmDelete(emp) { toDelete.value = emp; showDeleteModal.value = true }
+
+async function downloadAnnual(emp) {
+  const year = new Date().getFullYear()
+  try {
+    const res = await api.get(`/payroll/report/annual/${emp.id}`, { params: { year }, responseType: 'blob' })
+    const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `annual_statement_${emp.staff_number}_${year}.pdf`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch {
+    alert('Failed to download annual statement.')
+  }
+}
 
 async function doDelete() {
   deleting.value = true

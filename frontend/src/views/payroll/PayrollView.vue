@@ -5,9 +5,14 @@
         <h4 class="fw-bold mb-0 fs-5">{{ t('payroll.title') }}</h4>
         <p class="text-muted mb-0 small">{{ t('payroll.subtitle') }}</p>
       </CCol>
-      <CCol xs="12" md="auto">
-        <CButton color="success" :disabled="generating" @click="generatePayroll"
-                 style="min-height:44px; width:100%;">
+      <CCol xs="12" md="auto" class="d-flex gap-2 flex-wrap">
+        <CButton color="secondary" variant="outline" @click="openRates" style="min-height:44px;">
+          ⚙ Rates
+        </CButton>
+        <CButton color="info" variant="outline" @click="downloadMonthly" :disabled="dlMonthly" style="min-height:44px;">
+          <CSpinner v-if="dlMonthly" size="sm" class="me-1" />📊 Monthly Report
+        </CButton>
+        <CButton color="success" :disabled="generating" @click="generatePayroll" style="min-height:44px;">
           <CSpinner v-if="generating" size="sm" class="me-1" />
           <CIcon icon="cilPlus" class="me-1" /> {{ t('payroll.generate') }}
         </CButton>
@@ -65,16 +70,20 @@
             <div>
               <div>{{ t('payroll.basic') }}: {{ formatMoney(e.basic_salary_cents) }}</div>
               <div v-if="e.allowances_cents">{{ t('payroll.allowances') }}: +{{ formatMoney(e.allowances_cents) }}</div>
-              <div v-if="e.deductions_cents">{{ t('payroll.deductions') }}: -{{ formatMoney(e.deductions_cents) }}</div>
+              <div v-if="e.paye_cents" class="text-danger">PAYE: -{{ formatMoney(e.paye_cents) }}</div>
+              <div v-if="e.nssf_employee_cents" class="text-danger">NSSF: -{{ formatMoney(e.nssf_employee_cents) }}</div>
             </div>
             <div class="text-end">
               <div class="text-muted small">{{ t('payroll.net') }}:</div>
               <div class="fw-bold fs-5">{{ formatMoney(e.net_salary_cents) }}</div>
             </div>
           </div>
-          <div class="mt-2">
+          <div class="mt-2 d-flex gap-2">
+            <CButton size="sm" color="info" variant="outline" @click="downloadSlip(e)" style="min-height:44px; flex:1;">
+              📄 Payslip
+            </CButton>
             <CButton v-if="e.status !== 'paid'" size="sm" color="primary"
-                     @click="markPaid(e.id)" style="min-height:44px; width:100%;">
+                     @click="markPaid(e.id)" style="min-height:44px; flex:1;">
               {{ t('payroll.pay') }}
             </CButton>
           </div>
@@ -103,8 +112,8 @@
                 <CTableHeaderCell>{{ t('payroll.fullName') }}</CTableHeaderCell>
                 <CTableHeaderCell class="d-none d-lg-table-cell">{{ t('payroll.role') }}</CTableHeaderCell>
                 <CTableHeaderCell>{{ t('payroll.basic') }}</CTableHeaderCell>
-                <CTableHeaderCell class="d-none d-lg-table-cell">{{ t('payroll.allowances') }}</CTableHeaderCell>
-                <CTableHeaderCell class="d-none d-lg-table-cell">{{ t('payroll.deductions') }}</CTableHeaderCell>
+                <CTableHeaderCell class="d-none d-xl-table-cell">PAYE</CTableHeaderCell>
+                <CTableHeaderCell class="d-none d-xl-table-cell">NSSF</CTableHeaderCell>
                 <CTableHeaderCell>{{ t('payroll.net') }}</CTableHeaderCell>
                 <CTableHeaderCell>{{ t('common.status') }}</CTableHeaderCell>
                 <CTableHeaderCell>{{ t('common.actions') }}</CTableHeaderCell>
@@ -119,8 +128,8 @@
                 </CTableDataCell>
                 <CTableDataCell class="d-none d-lg-table-cell small">{{ e.employee?.role }}</CTableDataCell>
                 <CTableDataCell>{{ formatMoney(e.basic_salary_cents) }}</CTableDataCell>
-                <CTableDataCell class="d-none d-lg-table-cell text-success">{{ formatMoney(e.allowances_cents) }}</CTableDataCell>
-                <CTableDataCell class="d-none d-lg-table-cell text-danger">{{ formatMoney(e.deductions_cents) }}</CTableDataCell>
+                <CTableDataCell class="d-none d-xl-table-cell text-danger small">{{ formatMoney(e.paye_cents) }}</CTableDataCell>
+                <CTableDataCell class="d-none d-xl-table-cell text-danger small">{{ formatMoney(e.nssf_employee_cents) }}</CTableDataCell>
                 <CTableDataCell class="fw-bold">{{ formatMoney(e.net_salary_cents) }}</CTableDataCell>
                 <CTableDataCell>
                   <CBadge :color="e.status === 'paid' ? 'success' : 'warning'">
@@ -133,6 +142,7 @@
                        style="position:absolute; bottom:100%; right:0; background:#fff; border:1px solid #dee2e6; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,.12); padding:4px; display:flex; flex-direction:column; gap:2px; z-index:100; min-width:160px;"
                        @click.stop>
                     <CButton size="sm" color="info" variant="ghost" class="text-start" @click="openView(e); activeRow = null">👁️ {{ t('common.view') }}</CButton>
+                    <CButton size="sm" color="secondary" variant="ghost" class="text-start" @click="downloadSlip(e); activeRow = null">📄 Payslip</CButton>
                     <CButton v-if="e.status !== 'paid'" size="sm" color="primary" variant="ghost" class="text-start" @click="markPaid(e.id); activeRow = null">💵 {{ t('payroll.pay') }}</CButton>
                   </div>
                 </CTableDataCell>
@@ -175,27 +185,69 @@
             </CBadge>
           </div>
         </div>
-        <CRow class="g-3">
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('payroll.basic') }}</div>
+
+        <!-- Earnings -->
+        <div class="fw-semibold text-muted small mb-2 border-bottom pb-1">EARNINGS</div>
+        <CRow class="g-2 mb-3">
+          <CCol xs="6">
+            <div class="text-muted small">{{ t('payroll.basic') }}</div>
             <div class="fw-bold">{{ formatMoney(viewTarget.basic_salary_cents) }}</div>
           </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('payroll.allowances') }}</div>
+          <CCol xs="6">
+            <div class="text-muted small">{{ t('payroll.allowances') }}</div>
             <div class="fw-bold text-success">+ {{ formatMoney(viewTarget.allowances_cents) }}</div>
           </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('payroll.deductions') }}</div>
+          <CCol xs="6">
+            <div class="text-muted small">Gross Salary</div>
+            <div class="fw-bold">{{ formatMoney((viewTarget.basic_salary_cents || 0) + (viewTarget.allowances_cents || 0)) }}</div>
+          </CCol>
+        </CRow>
+
+        <!-- Statutory deductions -->
+        <div class="fw-semibold text-muted small mb-2 border-bottom pb-1">STATUTORY DEDUCTIONS (EMPLOYEE)</div>
+        <CRow class="g-2 mb-3">
+          <CCol xs="6">
+            <div class="text-muted small">PAYE (Income Tax)</div>
+            <div class="fw-bold text-danger">- {{ formatMoney(viewTarget.paye_cents) }}</div>
+          </CCol>
+          <CCol xs="6">
+            <div class="text-muted small">NSSF (Employee)</div>
+            <div class="fw-bold text-danger">- {{ formatMoney(viewTarget.nssf_employee_cents) }}</div>
+          </CCol>
+          <CCol xs="6">
+            <div class="text-muted small">Total Deductions</div>
             <div class="fw-bold text-danger">- {{ formatMoney(viewTarget.deductions_cents) }}</div>
           </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('payroll.net') }}</div>
+          <CCol xs="6">
+            <div class="text-muted small">NET PAY</div>
             <div class="fw-bold fs-5 text-primary">{{ formatMoney(viewTarget.net_salary_cents) }}</div>
           </CCol>
         </CRow>
+
+        <!-- Employer contributions (informational) -->
+        <div class="fw-semibold text-muted small mb-2 border-bottom pb-1">EMPLOYER CONTRIBUTIONS (INFORMATIONAL)</div>
+        <CRow class="g-2">
+          <CCol xs="4">
+            <div class="text-muted small">NSSF (Employer)</div>
+            <div class="fw-semibold">{{ formatMoney(viewTarget.nssf_employer_cents) }}</div>
+          </CCol>
+          <CCol xs="4">
+            <div class="text-muted small">WCF</div>
+            <div class="fw-semibold">{{ formatMoney(viewTarget.wcf_cents) }}</div>
+          </CCol>
+          <CCol xs="4">
+            <div class="text-muted small">SDL</div>
+            <div class="fw-semibold">{{ formatMoney(viewTarget.sdl_cents) }}</div>
+          </CCol>
+        </CRow>
+
+        <div v-if="viewTarget.notes" class="mt-3 p-2 bg-light rounded small text-muted">
+          <strong>Notes:</strong> {{ viewTarget.notes }}
+        </div>
       </CModalBody>
       <CModalFooter class="gap-2">
         <CButton color="secondary" @click="showViewModal = false" style="min-height:44px;">{{ t('common.close') }}</CButton>
+        <CButton color="info" variant="outline" @click="downloadSlip(viewTarget)" style="min-height:44px;">📄 Payslip PDF</CButton>
         <CButton v-if="viewTarget?.status !== 'paid'" color="primary" @click="markPaid(viewTarget.id); showViewModal = false" style="min-height:44px;">💵 {{ t('payroll.pay') }}</CButton>
       </CModalFooter>
     </CModal>
@@ -205,15 +257,47 @@
       <CModalHeader><CModalTitle>{{ t('payroll.generateTitle') }}</CModalTitle></CModalHeader>
       <CModalBody>
         <CAlert v-if="generateError" color="danger">{{ generateError }}</CAlert>
-        <p>
-          {{ t('payroll.generateMsg', { month: months[filters.month - 1], year: filters.year }) }}
-        </p>
+        <p>{{ t('payroll.generateMsg', { month: months[filters.month - 1], year: filters.year }) }}</p>
         <p class="text-muted small">{{ t('payroll.generateInfo') }}</p>
+        <CAlert color="info" class="small mb-0">
+          Statutory deductions (PAYE, NSSF, WCF, SDL) will be computed automatically using current rates.
+        </CAlert>
       </CModalBody>
       <CModalFooter class="gap-2">
         <CButton color="secondary" @click="showGenerateModal = false" style="min-height:44px;">{{ t('payroll.close') }}</CButton>
         <CButton color="success" :disabled="generating" @click="confirmGenerate" style="min-height:44px;">
           <CSpinner v-if="generating" size="sm" class="me-1" />{{ t('payroll.confirm') }}
+        </CButton>
+      </CModalFooter>
+    </CModal>
+
+    <!-- Rates Settings Modal -->
+    <CModal :visible="showRatesModal" @close="showRatesModal = false" size="sm" class="modal-fullscreen-sm-down">
+      <CModalHeader><CModalTitle>⚙ Statutory Rates</CModalTitle></CModalHeader>
+      <CModalBody>
+        <CAlert v-if="ratesError" color="danger">{{ ratesError }}</CAlert>
+        <p class="text-muted small mb-3">Configure NSSF, WCF, SDL percentages. PAYE brackets are fixed by TRA law and not configurable.</p>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">NSSF Employee (%)</label>
+          <CFormInput type="number" v-model.number="ratesForm.nssf_employee_pct" min="0" max="100" step="0.5" style="min-height:44px;" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">NSSF Employer (%)</label>
+          <CFormInput type="number" v-model.number="ratesForm.nssf_employer_pct" min="0" max="100" step="0.5" style="min-height:44px;" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">WCF (%)</label>
+          <CFormInput type="number" v-model.number="ratesForm.wcf_pct" min="0" max="100" step="0.1" style="min-height:44px;" />
+        </div>
+        <div class="mb-0">
+          <label class="form-label fw-semibold">SDL (%)</label>
+          <CFormInput type="number" v-model.number="ratesForm.sdl_pct" min="0" max="100" step="0.5" style="min-height:44px;" />
+        </div>
+      </CModalBody>
+      <CModalFooter class="gap-2">
+        <CButton color="secondary" @click="showRatesModal = false" style="min-height:44px;">Cancel</CButton>
+        <CButton color="primary" :disabled="savingRates" @click="saveRates" style="min-height:44px;">
+          <CSpinner v-if="savingRates" size="sm" class="me-1" />Save Rates
         </CButton>
       </CModalFooter>
     </CModal>
@@ -227,6 +311,7 @@ import { CPagination, CPaginationItem } from '@coreui/vue'
 import { usePayrollStore }  from '@/stores/payroll'
 import { useSchoolsStore }  from '@/stores/schools'
 import { useSchoolStore }   from '@/stores/school'
+import api from '@/services/api'
 
 const { t, te, tm } = useI18n()
 
@@ -246,6 +331,12 @@ const generateError     = ref('')
 const schools  = computed(() => schoolStore.schools)
 const page     = ref(1)
 const meta     = ref({ total: 0, last_page: 1, per_page: 20, current_page: 1 })
+const dlMonthly = ref(false)
+
+const showRatesModal = ref(false)
+const savingRates    = ref(false)
+const ratesError     = ref('')
+const ratesForm = ref({ nssf_employee_pct: 10, nssf_employer_pct: 10, wcf_pct: 0.5, sdl_pct: 4.5 })
 
 const visiblePages = computed(() => {
   const total = meta.value.last_page
@@ -330,6 +421,66 @@ async function markPaid(id) {
     await load()
   } catch (e) {
     alert(e?.response?.data?.message || 'Imeshindwa kulipa.')
+  }
+}
+
+async function downloadSlip(entry) {
+  try {
+    const res = await api.get(`/payroll/${entry.id}/slip`, { responseType: 'blob' })
+    const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `payslip_${entry.employee?.staff_number}_${String(entry.month).padStart(2,'0')}_${entry.year}.pdf`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    alert('Failed to download payslip.')
+  }
+}
+
+async function downloadMonthly() {
+  dlMonthly.value = true
+  try {
+    const params = { month: filters.value.month, year: filters.value.year }
+    if (filters.value.school_id) params.school_id = filters.value.school_id
+    const res = await api.get('/payroll/report/monthly', { params, responseType: 'blob' })
+    const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `payroll_summary_${String(filters.value.month).padStart(2,'0')}_${filters.value.year}.pdf`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    alert('Failed to download monthly report.')
+  } finally {
+    dlMonthly.value = false
+  }
+}
+
+async function openRates() {
+  ratesError.value = ''
+  try {
+    const { data } = await api.get('/payroll/rates')
+    ratesForm.value = {
+      nssf_employee_pct: data.nssf_employee_pct ?? 10,
+      nssf_employer_pct: data.nssf_employer_pct ?? 10,
+      wcf_pct:           data.wcf_pct           ?? 0.5,
+      sdl_pct:           data.sdl_pct           ?? 4.5,
+    }
+  } catch {}
+  showRatesModal.value = true
+}
+
+async function saveRates() {
+  savingRates.value = true
+  ratesError.value  = ''
+  try {
+    await api.put('/payroll/rates', ratesForm.value)
+    showRatesModal.value = false
+  } catch (e) {
+    ratesError.value = e?.response?.data?.message || 'Failed to save rates.'
+  } finally {
+    savingRates.value = false
   }
 }
 

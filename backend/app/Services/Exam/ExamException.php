@@ -32,6 +32,11 @@ class ExamException extends RuntimeException implements ShouldntReport
         return new self($message, $code, 422, $details);
     }
 
+    public static function forbidden(string $message, string $code): self
+    {
+        return new self($message, $code, 403);
+    }
+
     public function render(): JsonResponse
     {
         return response()->json(array_filter([

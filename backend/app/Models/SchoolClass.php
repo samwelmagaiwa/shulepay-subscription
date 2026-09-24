@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SchoolClass extends Model
 {
-    protected $fillable = ['school_id', 'name', 'sort_order', 'capacity'];
+    protected $fillable = ['school_id', 'name', 'stream', 'sort_order', 'capacity'];
 
     public function school(): BelongsTo
     {

@@ -12,6 +12,7 @@ use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\TeacherAssignment;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -99,6 +100,14 @@ abstract class ExamTestCase extends TestCase
     {
         $user = User::factory()->create(['school_id' => ($school ?? $this->school)->id]);
         $user->assignRole($role);
+
+        // Classroom teachers may only enter marks for their own assignments; the
+        // default test teacher teaches every subject of the main class.
+        if (in_array($role, TeacherAssignmentService::restrictedRoles(), true) && ($school ?? $this->school)->is($this->school)) {
+            foreach ([$this->math, $this->english] as $subject) {
+                TeacherAssignment::create(['user_id' => $user->id, 'school_class_id' => $this->class->id, 'subject_id' => $subject->id]);
+            }
+        }
 
         return $this->actingAsUser($user);
     }

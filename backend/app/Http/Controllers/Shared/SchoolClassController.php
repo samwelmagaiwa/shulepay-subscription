@@ -38,6 +38,7 @@ class SchoolClassController extends Controller
 
         $data = $request->validate([
             'name' => 'required|string|max:100',
+            'stream' => 'nullable|string|max:50',
             // Central mode defaults to the active school when the client does not name one.
             'school_id' => $tenantMode ? 'sometimes|integer' : 'nullable|integer|exists:schools,id',
             'capacity' => 'nullable|integer|min:1',
@@ -52,7 +53,7 @@ class SchoolClassController extends Controller
             throw ValidationException::withMessages(['school_id' => 'Choose a school first.']);
         }
 
-        $this->assertNameFree($data['name'], $data['school_id'] ?? null);
+        $this->assertNameFree($data['name'], $data['stream'] ?? null, $data['school_id'] ?? null);
 
         $class = SchoolClass::create($data);
 
@@ -63,13 +64,19 @@ class SchoolClassController extends Controller
     {
         $data = $request->validate([
             'name' => 'sometimes|required|string|max:100',
+            'stream' => 'sometimes|nullable|string|max:50',
             'school_id' => 'sometimes|required|integer|exists:schools,id',
             'capacity' => 'sometimes|nullable|integer|min:1',
             'sort_order' => 'sometimes|nullable|integer',
         ]);
 
-        if (isset($data['name'])) {
-            $this->assertNameFree($data['name'], $data['school_id'] ?? $schoolClass->school_id, $schoolClass->id);
+        if (isset($data['name']) || array_key_exists('stream', $data)) {
+            $this->assertNameFree(
+                $data['name'] ?? $schoolClass->name,
+                array_key_exists('stream', $data) ? $data['stream'] : $schoolClass->stream,
+                $data['school_id'] ?? $schoolClass->school_id,
+                $schoolClass->id,
+            );
         }
 
         $schoolClass->update($data);
@@ -77,17 +84,24 @@ class SchoolClassController extends Controller
         return response()->json($schoolClass, 200);
     }
 
-    /** A school cannot have two classes with the same name. */
-    private function assertNameFree(string $name, ?int $schoolId, ?int $ignoreId = null): void
+    /** A school cannot have two classes with the same name and stream. */
+    private function assertNameFree(string $name, ?string $stream, ?int $schoolId, ?int $ignoreId = null): void
     {
+        $stream = filled($stream) ? mb_strtolower(trim($stream)) : null;
+
         $taken = SchoolClass::query()
             ->when($schoolId && ! $this->isTenantMode(), fn ($q) => $q->where('school_id', $schoolId))
             ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
             ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($name))])
+            ->when(
+                $stream,
+                fn ($q) => $q->whereRaw('LOWER(stream) = ?', [$stream]),
+                fn ($q) => $q->where(fn ($w) => $w->whereNull('stream')->orWhere('stream', '')),
+            )
             ->exists();
 
         if ($taken) {
-            throw ValidationException::withMessages(['name' => 'A class with this name already exists.']);
+            throw ValidationException::withMessages(['name' => 'A class with this name and stream already exists.']);
         }
     }
 

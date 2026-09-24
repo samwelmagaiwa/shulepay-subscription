@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\Exam\GradingScaleController;
 use App\Http\Controllers\Api\Exam\MarksController;
 use App\Http\Controllers\Api\Exam\ParentResultController;
 use App\Http\Controllers\Api\Exam\SubjectController;
+use App\Http\Controllers\Api\Exam\TeacherAssignmentController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -167,6 +168,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('class-subjects', [ClassSubjectController::class, 'index']);
 
             Route::get('exams/readiness', [ExamController::class, 'readiness']);
+            Route::get('exams/my-assignments', [TeacherAssignmentController::class, 'mine']);
             Route::get('exams', [ExamController::class, 'index']);
             Route::get('exams/{exam}', [ExamController::class, 'show']);
             Route::get('exams/{exam}/marks', [MarksController::class, 'show']);
@@ -189,6 +191,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('subjects/{subject}', [SubjectController::class, 'destroy']);
             Route::put('grading-scale', [GradingScaleController::class, 'update']);
             Route::put('class-subjects/{class}', [ClassSubjectController::class, 'sync']);
+            Route::get('teacher-assignments', [TeacherAssignmentController::class, 'index']);
+            Route::put('teacher-assignments/{user}', [TeacherAssignmentController::class, 'sync']);
 
             Route::post('exams', [ExamController::class, 'store']);
             Route::put('exams/{exam}', [ExamController::class, 'update']);
@@ -331,8 +335,13 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('employees/active', [EmployeeController::class, 'active']);
             Route::apiResource('employees', EmployeeController::class);
             Route::post('payroll/bulk-generate', [PayrollController::class, 'bulkGenerate']);
+            Route::get('payroll/rates', [PayrollController::class, 'getRates']);
+            Route::put('payroll/rates', [PayrollController::class, 'updateRates']);
+            Route::get('payroll/report/monthly', [PayrollController::class, 'monthlySummary']);
+            Route::get('payroll/report/annual/{employee}', [PayrollController::class, 'annualStatement']);
             Route::apiResource('payroll', PayrollController::class)->only(['index', 'store', 'show']);
             Route::post('payroll/{payroll}/mark-paid', [PayrollController::class, 'markPaid']);
+            Route::get('payroll/{payroll}/slip', [PayrollController::class, 'downloadSlip']);
 
             // Suppliers
             Route::apiResource('suppliers', SupplierController::class);

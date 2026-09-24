@@ -22,6 +22,7 @@ class MarksController extends Controller
             Exam::findOrFail($exam),
             ExamScope::classes()->findOrFail($request->integer('school_class_id')),
             Subject::findOrFail($request->integer('subject_id')),
+            $request->user(),
         )]);
     }
 
@@ -32,7 +33,7 @@ class MarksController extends Controller
         $class = ExamScope::classes()->findOrFail($request->integer('school_class_id'));
         $subject = Subject::findOrFail($request->integer('subject_id'));
 
-        $outcome = $this->marks->save($exam, $class, $subject, $request->validated('entries'), $request->user()->id);
+        $outcome = $this->marks->save($exam, $class, $subject, $request->validated('entries'), $request->user());
 
         return response()->json([
             'message' => $this->summary($outcome, $subject),

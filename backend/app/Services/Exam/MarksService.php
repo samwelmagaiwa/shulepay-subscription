@@ -6,6 +6,7 @@ use App\Models\Exam;
 use App\Models\ExamResult;
 use App\Models\SchoolClass;
 use App\Models\Subject;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,11 +17,15 @@ class MarksService
     public function __construct(
         private readonly GradingService $grading,
         private readonly ExamResultsService $results,
+        private readonly TeacherAssignmentService $assignments,
     ) {}
 
-    public function grid(Exam $exam, SchoolClass $class, Subject $subject): array
+    public function grid(Exam $exam, SchoolClass $class, Subject $subject, ?User $actor = null): array
     {
         ExamScope::assertCovers($exam, $class);
+        if ($actor) {
+            $this->assignments->assertMayEnter($actor, $class, $subject);
+        }
         $this->assertSubjectTaught($class, $subject);
 
         $grader = $this->grading->forExam($exam);
@@ -70,8 +75,9 @@ class MarksService
      * @param  array<int, array{student_id: int, marks?: float|int|string|null, absent?: bool, remarks?: string|null}>  $entries
      * @return array{saved: int, cleared: int}
      */
-    public function save(Exam $exam, SchoolClass $class, Subject $subject, array $entries, ?int $userId): array
+    public function save(Exam $exam, SchoolClass $class, Subject $subject, array $entries, ?User $actor): array
     {
+        $userId = $actor?->id;
         if (! $exam->isOpen()) {
             throw $exam->isPublished()
                 ? ExamException::state('These results are published. Unpublish the exam before changing marks.', 'EXAM_PUBLISHED')
@@ -79,6 +85,9 @@ class MarksService
         }
 
         ExamScope::assertCovers($exam, $class);
+        if ($actor) {
+            $this->assignments->assertMayEnter($actor, $class, $subject);
+        }
         $this->assertSubjectTaught($class, $subject);
 
         $studentIds = collect($entries)->pluck('student_id')->map(fn ($id) => (int) $id);
