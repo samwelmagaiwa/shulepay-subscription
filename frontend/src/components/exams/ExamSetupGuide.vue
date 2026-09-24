@@ -53,8 +53,17 @@ const go = (step) => { if (step.clickable) router.push(step.to) }
 
 <template>
   <CCard v-if="visible" class="guide mb-3">
-    <CCardBody>
-      <h6 class="fw-bold mb-3">🧭 {{ t('exams.guide.title') }}</h6>
+    <CCardBody class="py-2">
+      <div class="guide-head d-flex flex-wrap align-items-center gap-2">
+        <h6 class="fw-bold mb-0">🧭 {{ t('exams.guide.title') }}</h6>
+        <span v-if="current" class="guide-hint ms-md-auto">
+          <span class="text-body-secondary">{{ t(`exams.guide.steps.${current.key}.hint`) }}</span>
+          <CButton v-if="current.to" size="sm" color="primary" class="ms-2 py-0" @click="go(current)">
+            {{ t('exams.guide.go') }} ›
+          </CButton>
+          <span v-else class="text-warning ms-2">{{ t('exams.guide.askAdmin') }}</span>
+        </span>
+      </div>
 
       <ol class="stepper list-unstyled mb-0">
         <li v-for="step in steps" :key="step.key" class="stepper-item"
@@ -67,14 +76,6 @@ const go = (step) => { if (step.clickable) router.push(step.to) }
           <span class="stepper-label">{{ t(`exams.guide.steps.${step.key}.name`) }}</span>
         </li>
       </ol>
-
-      <div v-if="current" class="guide-hint mt-3">
-        <span class="text-body-secondary">{{ t(`exams.guide.steps.${current.key}.hint`) }}</span>
-        <CButton v-if="current.to" size="sm" color="primary" class="ms-2" @click="go(current)">
-          {{ t('exams.guide.go') }} ›
-        </CButton>
-        <span v-else class="text-warning ms-2">{{ t('exams.guide.askAdmin') }}</span>
-      </div>
     </CCardBody>
   </CCard>
 </template>
@@ -82,31 +83,31 @@ const go = (step) => { if (step.clickable) router.push(step.to) }
 <style scoped>
 .guide { border-left: 6px solid #2563eb; box-shadow: 0 10px 30px rgba(15, 23, 42, .18); }
 
-.stepper { display: flex; overflow-x: auto; padding-bottom: .25rem; }
+.stepper { display: flex; overflow-x: auto; margin-top: .5rem; padding-bottom: .1rem; }
 .stepper-item {
   position: relative; flex: 1 0 5.5rem; min-width: 5.5rem;
-  display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: .2rem; text-align: center;
 }
 /* The connector runs from this dot back to the previous one. */
 .stepper-item + .stepper-item::before {
-  content: ''; position: absolute; top: 1.25rem; right: 50%; width: 100%; height: 3px;
+  content: ''; position: absolute; top: .95rem; right: 50%; width: 100%; height: 3px;
   transform: translateY(-50%); background: var(--cui-border-color, #d1d5db); z-index: 0;
 }
 .stepper-item.done + .stepper-item::before { background: #16a34a; }
 
 .stepper-dot {
-  position: relative; z-index: 1; width: 2.5rem; height: 2.5rem; border-radius: 50%;
-  border: 3px solid var(--cui-border-color, #d1d5db); font-weight: 700;
+  position: relative; z-index: 1; width: 1.9rem; height: 1.9rem; border-radius: 50%; font-size: .85rem;
+  border: 2px solid var(--cui-border-color, #d1d5db); font-weight: 700;
   background: var(--cui-body-bg, #fff); color: var(--cui-secondary-color, #6b7280);
   display: grid; place-items: center; cursor: pointer; transition: transform .12s, box-shadow .12s;
 }
 .stepper-dot:not(:disabled):hover { transform: scale(1.08); box-shadow: 0 4px 12px rgba(15, 23, 42, .25); }
 .stepper-dot:disabled { cursor: not-allowed; }
 .stepper-item.done .stepper-dot { background: #16a34a; border-color: #16a34a; color: #fff; }
-.stepper-item.next .stepper-dot { background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 0 0 5px rgba(37, 99, 235, .2); }
+.stepper-item.next .stepper-dot { background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 0 0 4px rgba(37, 99, 235, .2); }
 .stepper-item.locked .stepper-dot { opacity: .55; }
 
-.stepper-label { font-size: .8rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.stepper-label { font-size: .75rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .stepper-item.locked .stepper-label { color: var(--cui-secondary-color, #6b7280); }
 
 .guide-hint { font-size: .9rem; }

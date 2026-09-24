@@ -158,11 +158,7 @@ onMounted(() => { load(); loadLookups() })
 
 <template>
   <CContainer fluid class="p-2 p-md-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-      <div>
-        <h4 class="mb-0">📝 {{ t('exams.title') }}</h4>
-        <div class="text-body-secondary small">{{ t('exams.subtitle') }}</div>
-      </div>
+    <div class="d-flex justify-content-end mb-2">
       <div class="d-flex gap-2">
         <CButton v-if="canManage" color="secondary" variant="outline" @click="router.push('/mitihani/mipangilio')">
           ⚙️ {{ t('exams.setup') }}
