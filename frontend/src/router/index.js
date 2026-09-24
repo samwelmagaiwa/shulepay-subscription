@@ -304,6 +304,8 @@ router.beforeEach((to, _from, next) => {
       const raw = localStorage.getItem('shulepay_sub')
       const sub = raw ? JSON.parse(raw) : null
       const inIntroOffer = sub?.in_intro_offer ?? false
+      const role = JSON.parse(localStorage.getItem('shulepay_user') ?? 'null')?.role
+      if (role === 'superadmin') return next()
       const currentPlan = sub?.plan ?? 'basic'
       const hasAccess = inIntroOffer || (PLAN_RANK[currentPlan] ?? 1) >= (PLAN_RANK[to.meta.plan] ?? 1)
       if (!hasAccess) return next('/dashibodi')

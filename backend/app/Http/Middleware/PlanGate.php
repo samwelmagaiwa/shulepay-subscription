@@ -27,6 +27,11 @@ class PlanGate
 
     public function handle(Request $request, Closure $next, string $requiredPlan = 'basic'): Response
     {
+        // The platform superadmin operates every school and is never plan-gated.
+        if ($request->user()?->hasRole('superadmin')) {
+            return $next($request);
+        }
+
         $school = $request->attributes->get('tenant_school')
             ?? $request->attributes->get('active_school');
 

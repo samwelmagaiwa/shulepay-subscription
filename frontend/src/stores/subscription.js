@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '@/services/api'
+import { useAuthStore } from '@/stores/auth'
 
 const PLAN_RANK = { basic: 1, pro: 2, enterprise: 3 }
 
@@ -31,7 +32,8 @@ export const useSubscriptionStore = defineStore('subscription', () => {
   const inIntroOffer = computed(() => status.value?.in_intro_offer ?? false)
 
   // Plan access helpers — intro offer unlocks all features for first 30 days
-  const canAccess  = (required) => inIntroOffer.value || (PLAN_RANK[plan.value] ?? 1) >= (PLAN_RANK[required] ?? 1)
+  // The platform superadmin operates every school, so no plan gate applies to them.
+  const canAccess  = (required) => useAuthStore().isSuperAdmin || inIntroOffer.value || (PLAN_RANK[plan.value] ?? 1) >= (PLAN_RANK[required] ?? 1)
   const isPro      = computed(() => canAccess('pro'))
   const isEnterprise = computed(() => canAccess('enterprise'))
 

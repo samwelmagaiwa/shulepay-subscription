@@ -2,6 +2,11 @@
 
 namespace Tests\Feature\Exam;
 
+use App\Http\Middleware\PlanGate;
+use App\Models\Subscription;
+use App\Models\User;
+use Illuminate\Http\Request;
+
 class ClassKeepersTest extends ExamTestCase
 {
     public function test_academic_coordinators_and_the_owner_can_create_classes(): void
@@ -44,5 +49,24 @@ class ClassKeepersTest extends ExamTestCase
         $this->getJson('/api/exams/readiness')->assertOk();
         $this->postJson('/api/exams', ['name' => 'Super exam', 'type' => 'test', 'term_id' => $this->term->id])->assertCreated();
         $this->postJson('/api/school-classes', ['name' => 'Darasa la 7'])->assertCreated();
+    }
+
+    public function test_the_superadmin_is_not_plan_gated_but_an_owner_on_a_basic_plan_is(): void
+    {
+        Subscription::create(['school_id' => $this->school->id, 'plan' => 'basic', 'status' => 'active', 'starts_at' => now()->subYear(), 'ends_at' => now()->addMonth()]);
+
+        $run = function (string $role): int {
+            $user = User::factory()->create(['school_id' => $this->school->id]);
+            $user->assignRole($role);
+
+            $request = Request::create('/api/exams');
+            $request->setUserResolver(fn () => $user);
+            $request->attributes->set('active_school', $this->school);
+
+            return (new PlanGate)->handle($request, fn () => response('ok'), 'pro')->getStatusCode();
+        };
+
+        $this->assertSame(403, $run('admin'));
+        $this->assertSame(200, $run('superadmin'));
     }
 }
