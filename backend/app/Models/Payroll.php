@@ -21,16 +21,16 @@ class Payroll extends Model
     ];
 
     protected $casts = [
-        'basic_salary_cents'   => MoneyCast::class,
-        'allowances_cents'     => MoneyCast::class,
-        'deductions_cents'     => MoneyCast::class,
-        'net_salary_cents'     => MoneyCast::class,
-        'paye_cents'           => MoneyCast::class,
-        'nssf_employee_cents'  => MoneyCast::class,
-        'nssf_employer_cents'  => MoneyCast::class,
-        'wcf_cents'            => MoneyCast::class,
-        'sdl_cents'            => MoneyCast::class,
-        'payment_date'         => 'date',
+        'basic_salary_cents' => MoneyCast::class,
+        'allowances_cents' => MoneyCast::class,
+        'deductions_cents' => MoneyCast::class,
+        'net_salary_cents' => MoneyCast::class,
+        'paye_cents' => MoneyCast::class,
+        'nssf_employee_cents' => MoneyCast::class,
+        'nssf_employer_cents' => MoneyCast::class,
+        'wcf_cents' => MoneyCast::class,
+        'sdl_cents' => MoneyCast::class,
+        'payment_date' => 'date',
     ];
 
     public function school(): BelongsTo

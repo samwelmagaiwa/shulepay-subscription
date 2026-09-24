@@ -19,8 +19,8 @@ class TanzaniaTaxService
     public function __construct(
         private float $nssfEmployeePct = 10.0,
         private float $nssfEmployerPct = 10.0,
-        private float $wcfPct         = 0.50,
-        private float $sdlPct         = 4.50,
+        private float $wcfPct = 0.50,
+        private float $sdlPct = 4.50,
     ) {}
 
     public static function fromRates(array $rates): self
@@ -28,8 +28,8 @@ class TanzaniaTaxService
         return new self(
             nssfEmployeePct: (float) ($rates['nssf_employee_pct'] ?? 10.0),
             nssfEmployerPct: (float) ($rates['nssf_employer_pct'] ?? 10.0),
-            wcfPct:          (float) ($rates['wcf_pct'] ?? 0.50),
-            sdlPct:          (float) ($rates['sdl_pct'] ?? 4.50),
+            wcfPct: (float) ($rates['wcf_pct'] ?? 0.50),
+            sdlPct: (float) ($rates['sdl_pct'] ?? 4.50),
         );
     }
 
@@ -49,20 +49,20 @@ class TanzaniaTaxService
      */
     public function compute(int $grossCents): array
     {
-        $paye            = $this->computePaye($grossCents);
-        $nssfEmployee    = (int) round($grossCents * $this->nssfEmployeePct / 100);
-        $nssfEmployer    = (int) round($grossCents * $this->nssfEmployerPct / 100);
-        $wcf             = (int) round($grossCents * $this->wcfPct / 100);
-        $sdl             = (int) round($grossCents * $this->sdlPct / 100);
-        $employeeTotal   = $paye + $nssfEmployee;
-        $employerTotal   = $nssfEmployer + $wcf + $sdl;
+        $paye = $this->computePaye($grossCents);
+        $nssfEmployee = (int) round($grossCents * $this->nssfEmployeePct / 100);
+        $nssfEmployer = (int) round($grossCents * $this->nssfEmployerPct / 100);
+        $wcf = (int) round($grossCents * $this->wcfPct / 100);
+        $sdl = (int) round($grossCents * $this->sdlPct / 100);
+        $employeeTotal = $paye + $nssfEmployee;
+        $employerTotal = $nssfEmployer + $wcf + $sdl;
 
         return [
-            'paye_cents'                     => $paye,
-            'nssf_employee_cents'            => $nssfEmployee,
-            'nssf_employer_cents'            => $nssfEmployer,
-            'wcf_cents'                      => $wcf,
-            'sdl_cents'                      => $sdl,
+            'paye_cents' => $paye,
+            'nssf_employee_cents' => $nssfEmployee,
+            'nssf_employer_cents' => $nssfEmployer,
+            'wcf_cents' => $wcf,
+            'sdl_cents' => $sdl,
             'total_employee_deductions_cents' => $employeeTotal,
             'total_employer_deductions_cents' => $employerTotal,
         ];
