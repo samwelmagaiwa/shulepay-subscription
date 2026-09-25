@@ -25,7 +25,7 @@ class DashboardService
         $studentCount = Enrollment::withoutGlobalScope('school')
             ->where('status', 'active')
             ->whereHas('student')
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+            ->when($schoolId, fn($q) => $q->where('school_id', $schoolId))
             ->distinct('student_id')
             ->count('student_id');
 
@@ -35,8 +35,8 @@ class DashboardService
         // uses to decide whether a student gets an invoice at all).
         $sponsoredFreeCount = Enrollment::withoutGlobalScope('school')
             ->where('status', 'active')
-            ->whereHas('student', fn ($q) => $q->where('sponsorship_type', 'full'))
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+            ->whereHas('student', fn($q) => $q->where('sponsorship_type', 'full'))
+            ->when($schoolId, fn($q) => $q->where('school_id', $schoolId))
             ->distinct('student_id')
             ->count('student_id');
 
@@ -45,10 +45,10 @@ class DashboardService
         $paymentTable = (new Payment)->getTable();
 
         $invoiceQ = Invoice::allSchools()
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId));
+            ->when($schoolId, fn($q) => $q->where('school_id', $schoolId));
 
         $paymentQ = Payment::allSchools()
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId));
+            ->when($schoolId, fn($q) => $q->where('school_id', $schoolId));
 
         // ── Today / yesterday collections (2 queries) ─────────────────────────
         $todayCollections = (clone $paymentQ)->whereDate('paid_at', $today)->sum('amount_cents');
@@ -68,7 +68,7 @@ class DashboardService
         // partial invoice's total_amount_cents overstates what's been collected.
         $paidPartialCount = (int) ($statusCounts['paid'] ?? 0) + (int) ($statusCounts['partial'] ?? 0);
         $paidPartialAmountCents = (clone $paymentQ)
-            ->whereHas('invoice', fn ($q) => $q->whereIn('status', ['paid', 'partial']))
+            ->whereHas('invoice', fn($q) => $q->whereIn('status', ['paid', 'partial']))
             ->sum('amount_cents');
 
         // ── Outstanding balance — DB-level aggregation (1 query) ──────────────
@@ -76,7 +76,9 @@ class DashboardService
             ->whereIn('status', ['unpaid', 'partial'])
             ->leftJoin(
                 DB::raw("(SELECT invoice_id, SUM(amount_cents) as paid_sum FROM {$paymentTable} WHERE deleted_at IS NULL GROUP BY invoice_id) as p"),
-                'p.invoice_id', '=', "{$invoiceTable}.id"
+                'p.invoice_id',
+                '=',
+                "{$invoiceTable}.id"
             )
             ->selectRaw("SUM({$invoiceTable}.total_amount_cents - COALESCE(p.paid_sum, 0)) as outstanding")
             ->value('outstanding') ?? 0;
@@ -105,7 +107,7 @@ class DashboardService
             ->selectRaw('method, count(*) as cnt, sum(amount_cents) as total')
             ->groupBy('method')
             ->get()
-            ->map(fn ($r) => [
+            ->map(fn($r) => [
                 'method' => $r->method,
                 'count' => (int) $r->cnt,
                 'total' => (int) $r->total,
@@ -114,7 +116,7 @@ class DashboardService
         // ── School breakdown — bulk pre-fetch (replaces N+1) ──────────────────
         $enrollmentRows = Enrollment::withoutGlobalScope('school')
             ->where('status', 'active')
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+            ->when($schoolId, fn($q) => $q->where('school_id', $schoolId))
             ->selectRaw('school_id, count(distinct student_id) as cnt')
             ->groupBy('school_id')
             ->with('school:id,name,code,level')
@@ -137,7 +139,7 @@ class DashboardService
             ->groupBy('school_id')
             ->pluck('cnt', 'school_id');
 
-        $schoolBreakdown = $enrollmentRows->map(fn ($r) => [
+        $schoolBreakdown = $enrollmentRows->map(fn($r) => [
             'school' => $r->school->name ?? 'Unknown',
             'code' => $r->school->code ?? '',
             'count' => (int) $r->cnt,
@@ -152,12 +154,12 @@ class DashboardService
         // ── Class breakdown (1 query) ─────────────────────────────────────────
         $classBreakdown = Enrollment::withoutGlobalScope('school')
             ->where('status', 'active')
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+            ->when($schoolId, fn($q) => $q->where('school_id', $schoolId))
             ->selectRaw('school_class_id, count(distinct student_id) as cnt')
             ->groupBy('school_class_id')
             ->with('schoolClass:id,name')
             ->get()
-            ->mapWithKeys(fn ($r) => [
+            ->mapWithKeys(fn($r) => [
                 strtolower(str_replace(' ', '_', $r->schoolClass->name ?? 'unknown')) => (int) $r->cnt,
             ])->toArray();
 
@@ -173,11 +175,11 @@ class DashboardService
                     ->where('enrollments.status', 'active');
             })
             ->join('school_classes', 'school_classes.id', '=', 'enrollments.school_class_id')
-            ->when($schoolId, fn ($q) => $q->where("{$paymentTable}.school_id", $schoolId))
+            ->when($schoolId, fn($q) => $q->where("{$paymentTable}.school_id", $schoolId))
             ->selectRaw("school_classes.name as class_name, sum({$paymentTable}.amount_cents) as total")
             ->groupBy('school_classes.name')
             ->get()
-            ->mapWithKeys(fn ($r) => [
+            ->mapWithKeys(fn($r) => [
                 strtolower(str_replace(' ', '_', $r->class_name ?? 'unknown')) => (int) $r->total,
             ])->toArray();
 
@@ -192,11 +194,13 @@ class DashboardService
         // invoice contributes only its remainder — matching how the reports
         // page computes debt, rather than counting whole invoice totals.
         $classDebtBreakdown = Invoice::allSchools()
-            ->when($schoolId, fn ($q) => $q->where("{$invoiceTable}.school_id", $schoolId))
+            ->when($schoolId, fn($q) => $q->where("{$invoiceTable}.school_id", $schoolId))
             ->whereIn("{$invoiceTable}.status", ['unpaid', 'partial'])
             ->leftJoin(
                 DB::raw("(SELECT invoice_id, SUM(amount_cents) AS paid_sum FROM {$paymentTable} WHERE deleted_at IS NULL GROUP BY invoice_id) AS pd"),
-                'pd.invoice_id', '=', "{$invoiceTable}.id"
+                'pd.invoice_id',
+                '=',
+                "{$invoiceTable}.id"
             )
             ->join('enrollments', function ($join) use ($invoiceTable) {
                 $join->on('enrollments.student_id', '=', "{$invoiceTable}.student_id")
@@ -209,13 +213,13 @@ class DashboardService
             ->groupBy('school_classes.name')
             ->orderByDesc('debt_cents')
             ->get()
-            ->map(fn ($r) => [
+            ->map(fn($r) => [
                 'class_name' => $r->class_name ?? 'Unknown',
                 'debt_cents' => (int) $r->debt_cents,
                 'unpaid_students' => (int) $r->unpaid_students,
             ])
             // A class whose invoices are all settled has no debt to rank.
-            ->filter(fn ($r) => $r['debt_cents'] > 0)
+            ->filter(fn($r) => $r['debt_cents'] > 0)
             ->values()
             ->all();
 
@@ -224,14 +228,16 @@ class DashboardService
             ->whereIn('status', ['unpaid', 'partial'])
             ->leftJoin(
                 DB::raw("(SELECT invoice_id, SUM(amount_cents) as paid_sum FROM {$paymentTable} WHERE deleted_at IS NULL GROUP BY invoice_id) as pd"),
-                'pd.invoice_id', '=', "{$invoiceTable}.id"
+                'pd.invoice_id',
+                '=',
+                "{$invoiceTable}.id"
             )
             ->selectRaw("{$invoiceTable}.*, ({$invoiceTable}.total_amount_cents - COALESCE(pd.paid_sum, 0)) as balance")
             ->orderByDesc('balance')
             ->limit(5)
             ->with('student')
             ->get()
-            ->map(fn ($inv) => [
+            ->map(fn($inv) => [
                 'student' => $inv->student?->fullName(),
                 'invoice' => $inv->invoice_number,
                 'balance_cents' => (int) $inv->balance,
@@ -241,19 +247,20 @@ class DashboardService
         // ── Academic year + total collected (2 queries) ───────────────────────
         $currentYear = AcademicYear::withoutGlobalScopes()
             ->where('is_current', true)
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+            ->when($schoolId, fn($q) => $q->where('school_id', $schoolId))
             ->first();
 
         $totalCollectedCents = (clone $paymentQ)
-            ->when($currentYear, fn ($q) => $q->whereHas(
-                'invoice', fn ($iq) => $iq->where('academic_year_id', $currentYear->id)
+            ->when($currentYear, fn($q) => $q->whereHas(
+                'invoice',
+                fn($iq) => $iq->where('academic_year_id', $currentYear->id)
             ))
             ->sum('amount_cents');
 
         // ── Expenses this month (1 query) ─────────────────────────────────────
         $totalExpensesCents = Expense::withoutGlobalScopes()
             ->where('status', 'approved')
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+            ->when($schoolId, fn($q) => $q->where('school_id', $schoolId))
             ->whereMonth('expense_date', $today->month)
             ->whereYear('expense_date', $today->year)
             ->sum('amount_cents');
@@ -264,10 +271,10 @@ class DashboardService
             ->orderByDesc('paid_at')
             ->limit(5)
             ->get()
-            ->map(fn ($p) => [
+            ->map(fn($p) => [
                 'student' => $p->student?->fullName(),
-                'amount_cents' => (int) $p->amount_cents->cents(),
-                'method' => $p->method instanceof \BackedEnum ? $p->method->value : $p->method,
+                'amount_cents' => (int) ($p->amount_cents?->cents() ?? 0),
+                'method' => $p->method instanceof \BackedEnum ? $p->method->value : (string) ($p->method ?? ''),
                 'paid_at' => $p->paid_at?->toIso8601String(),
             ])->values();
 

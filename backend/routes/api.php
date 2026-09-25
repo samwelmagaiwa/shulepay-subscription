@@ -51,6 +51,7 @@ use App\Http\Controllers\ParentPortal\StatementController;
 use App\Http\Controllers\RegistrationRequestController;
 use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\SessionSettingController;
+use App\Http\Controllers\Staff\MyPayrollController;
 use App\Http\Controllers\Shared\AcademicYearController;
 use App\Http\Controllers\Shared\AuditLogController;
 use App\Http\Controllers\Shared\LocationController;
@@ -67,7 +68,9 @@ use App\Http\Controllers\Superadmin\RolePermissionController;
 use App\Http\Controllers\Superadmin\SchoolProvisionController;
 use App\Http\Controllers\Superadmin\SubscriptionController;
 use App\Http\Controllers\Superadmin\SuperadminUserController;
+use App\Http\Controllers\Transport\FuelLogController;
 use App\Http\Controllers\Transport\TransportController;
+use App\Http\Controllers\Transport\VehicleDocumentController;
 use Illuminate\Support\Facades\Route;
 
 // ── Subscription status (tenant-only, exempt from subscription block) ─────────
@@ -216,6 +219,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead']);
         Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
         Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead']);
+    });
+
+    // Self-service payslips — any staff member views only their own entries
+    Route::middleware('role:'.UserRole::guard([
+        ...UserRole::teachingStaff(),
+        ...UserRole::financeStaff(),
+    ]))->middleware('plan:pro')->prefix('my-payroll')->group(function () {
+        Route::get('/', [MyPayrollController::class, 'index']);
+        Route::get('/annual', [MyPayrollController::class, 'annualStatement']);
+        Route::get('/{payroll}', [MyPayrollController::class, 'show']);
+        Route::get('/{payroll}/slip', [MyPayrollController::class, 'downloadSlip']);
     });
 
     // Finance staff — accountant / owner / superadmin
@@ -400,6 +414,20 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('vehicles/{vehicle}/maintenance', [TransportController::class, 'maintenance']);
             Route::post('vehicles/{vehicle}/maintenance', [TransportController::class, 'storeMaintenance']);
             Route::get('summary', [TransportController::class, 'vehicleSummary']);
+
+            // Vehicle documents (insurance, road licence...) and expiry alerts.
+            Route::get('documents/alerts', [VehicleDocumentController::class, 'alerts']);
+            Route::get('vehicles/{vehicle}/documents', [VehicleDocumentController::class, 'index']);
+            Route::post('vehicles/{vehicle}/documents', [VehicleDocumentController::class, 'store']);
+            Route::put('documents/{document}', [VehicleDocumentController::class, 'update']);
+            Route::delete('documents/{document}', [VehicleDocumentController::class, 'destroy']);
+
+            // Fuel logs.
+            Route::get('fuel/summary', [FuelLogController::class, 'fleet']);
+            Route::get('vehicles/{vehicle}/fuel', [FuelLogController::class, 'index']);
+            Route::post('vehicles/{vehicle}/fuel', [FuelLogController::class, 'store']);
+            Route::put('fuel/{log}', [FuelLogController::class, 'update']);
+            Route::delete('fuel/{log}', [FuelLogController::class, 'destroy']);
         });
 
         // ── Inventory (enterprise only, finance staff only) ───────

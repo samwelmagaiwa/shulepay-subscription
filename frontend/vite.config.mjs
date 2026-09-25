@@ -49,9 +49,9 @@ export default defineConfig(() => {
       port: 3000,
       proxy: {
         '/api': {
-          target: 'https://shulepay.nexoryatech.com',
+          target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8000',
           changeOrigin: true,
-          secure: true,
+          secure: false,
           configure(proxy) {
             proxy.on('proxyReq', (proxyReq, req) => {
               // Extract subdomain from local host (e.g. stmarys.localhost → stmarys)
@@ -64,9 +64,9 @@ export default defineConfig(() => {
           },
         },
         '/storage': {
-          target: 'https://shulepay.nexoryatech.com',
+          target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8000',
           changeOrigin: true,
-          secure: true,
+          secure: false,
         },
       },
     },

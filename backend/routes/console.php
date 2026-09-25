@@ -2,6 +2,7 @@
 
 use App\Console\Commands\SendPromiseReminders;
 use App\Console\Commands\SendSubscriptionReminders;
+use App\Console\Commands\SendVehicleDocumentAlerts;
 use App\Console\Commands\SendWeeklyReport;
 use App\Console\Commands\TransitionExpiredSubscriptions;
 use Illuminate\Foundation\Inspiring;
@@ -37,5 +38,12 @@ Schedule::command(SendWeeklyReport::class)
     ->weekly()
     ->mondays()
     ->at('08:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
+// Vehicle insurance / licence expiry alerts — daily, once a document reaches
+// 30, 14 or 7 days before expiry, or expires.
+Schedule::command(SendVehicleDocumentAlerts::class)
+    ->dailyAt('07:30')
     ->withoutOverlapping()
     ->runInBackground();

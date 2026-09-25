@@ -66,11 +66,16 @@ class TransportController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $validated['school_id'] = $validated['school_id']
-            ?? (app()->bound('active_school') ? app('active_school')->id : auth()->user()->school_id);
+        // A tenant database is one school and has no school_id column.
+        if ($this->isTenantMode()) {
+            unset($validated['school_id']);
+        } else {
+            $validated['school_id'] = $validated['school_id']
+                ?? (app()->bound('active_school') ? app('active_school')->id : auth()->user()->school_id);
 
-        if (! $validated['school_id']) {
-            return response()->json(['message' => 'Please select a school.'], 422);
+            if (! $validated['school_id']) {
+                return response()->json(['message' => 'Please select a school.'], 422);
+            }
         }
 
         $vehicle = Vehicle::create($validated);
@@ -251,7 +256,7 @@ class TransportController extends Controller
 
     public function vehicleSummary(Request $request)
     {
-        $schoolId = $this->resolveSchoolId($request);
+        $schoolId = $this->isTenantMode() ? null : $this->resolveSchoolId($request);
 
         $query = Vehicle::query();
         if ($schoolId) {
@@ -269,8 +274,13 @@ class TransportController extends Controller
         ]);
     }
 
-    private function authorizeSchool(int $schoolId): void
+    private function authorizeSchool(?int $schoolId): void
     {
+        // A tenant database holds one school only, so there is no other school to guard against.
+        if ($this->isTenantMode()) {
+            return;
+        }
+
         $user = auth()->user();
         // Superadmin can access any school's resources
         if ($user->hasRole('superadmin')) {

@@ -14,9 +14,18 @@ class Invoice extends Model
     use BelongsToSchool;
 
     protected $fillable = [
-        'student_id', 'school_id', 'term_id', 'academic_year_id',
-        'invoice_number', 'total_amount_cents', 'discount_cents', 'arrears_cents',
-        'status', 'due_date', 'generated_at', 'generated_by',
+        'student_id',
+        'school_id',
+        'term_id',
+        'academic_year_id',
+        'invoice_number',
+        'total_amount_cents',
+        'discount_cents',
+        'arrears_cents',
+        'status',
+        'due_date',
+        'generated_at',
+        'generated_by',
     ];
 
     protected $casts = [
@@ -25,8 +34,21 @@ class Invoice extends Model
         'arrears_cents' => MoneyCast::class,
         'due_date' => 'date',
         'generated_at' => 'datetime',
-        'status' => InvoiceStatus::class,
     ];
+
+    public function getStatusAttribute($value): InvoiceStatus|string|null
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return InvoiceStatus::tryFrom($value) ?? $value;
+    }
+
+    public function setStatusAttribute($value): void
+    {
+        $this->attributes['status'] = $value instanceof InvoiceStatus ? $value->value : $value;
+    }
 
     public function student(): BelongsTo
     {
@@ -71,8 +93,8 @@ class Invoice extends Model
     public function balanceDueCents(): int
     {
         $total = $this->total_amount_cents->cents()
-               + $this->arrears_cents->cents()
-               - $this->discount_cents->cents();
+            + $this->arrears_cents->cents()
+            - $this->discount_cents->cents();
 
         return max(0, $total - $this->paidCents());
     }
@@ -80,7 +102,7 @@ class Invoice extends Model
     public function paidCents(): int
     {
         if ($this->relationLoaded('payments')) {
-            return (int) $this->payments->sum(fn ($p) => $p->amount_cents->cents());
+            return (int) $this->payments->sum(fn($p) => $p->amount_cents->cents());
         }
 
         return (int) $this->payments()->sum('amount_cents');
@@ -90,8 +112,8 @@ class Invoice extends Model
     {
         $balance = $this->balanceDueCents();
         $total = $this->total_amount_cents->cents()
-                 + $this->arrears_cents->cents()
-                 - $this->discount_cents->cents();
+            + $this->arrears_cents->cents()
+            - $this->discount_cents->cents();
         if ($balance <= 0) {
             return InvoiceStatus::Paid;
         }

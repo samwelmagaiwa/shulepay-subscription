@@ -259,6 +259,8 @@ const routes = [
       { path: 'profile', name: 'Profile', component: () => import('@/views/auth/ProfileView.vue'), meta: { requiresAuth: true } },
       // Stationary
       { path: 'stationary/mine', name: 'MyStationary', component: () => import('@/views/stationary/MyStationaryView.vue'), meta: { requiresAuth: true, roles: ['teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec'] } },
+      // Self-service payslips — any staff member views their own salary history
+      { path: 'my-payslips', name: 'MyPayslips', component: () => import('@/views/payroll/MyPayslipsView.vue'), meta: { requiresAuth: true, roles: ['teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'accountant', 'admin', 'superadmin'], plan: 'pro' } },
       { path: 'stationary/manage', name: 'StationaryManage', component: () => import('@/views/stationary/StationaryManageView.vue'), meta: { requiresAuth: true, roles: ['accountant', 'admin', 'superadmin'] } },
     ],
   },

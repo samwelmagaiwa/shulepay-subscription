@@ -14,16 +14,36 @@ class Payment extends Model
     use BelongsToSchool, SoftDeletes;
 
     protected $fillable = [
-        'invoice_id', 'student_id', 'school_id', 'receipt_id',
-        'amount_cents', 'method', 'reference_number',
-        'paid_at', 'recorded_by', 'notes',
+        'invoice_id',
+        'student_id',
+        'school_id',
+        'receipt_id',
+        'amount_cents',
+        'method',
+        'reference_number',
+        'paid_at',
+        'recorded_by',
+        'notes',
     ];
 
     protected $casts = [
         'amount_cents' => MoneyCast::class,
         'paid_at' => 'datetime',
-        'method' => PaymentMethod::class,
     ];
+
+    public function getMethodAttribute($value): PaymentMethod|string|null
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return PaymentMethod::tryFrom($value) ?? $value;
+    }
+
+    public function setMethodAttribute($value): void
+    {
+        $this->attributes['method'] = $value instanceof PaymentMethod ? $value->value : $value;
+    }
 
     public function invoice(): BelongsTo
     {

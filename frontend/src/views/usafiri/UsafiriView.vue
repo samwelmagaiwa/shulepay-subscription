@@ -4,12 +4,16 @@ import { useI18n } from 'vue-i18n'
 import { useTransportStore } from '@/stores/transport'
 import { useAuthStore }      from '@/stores/auth'
 import { useSchoolsStore }   from '@/stores/schools'
+import ExpiryAlertsBanner from '@/components/transport/ExpiryAlertsBanner.vue'
+import VehicleDocumentsTab from '@/components/transport/VehicleDocumentsTab.vue'
+import FuelLogsTab from '@/components/transport/FuelLogsTab.vue'
 
 const { t }       = useI18n()
 const store       = useTransportStore()
 const auth        = useAuthStore()
 const schoolsStore = useSchoolsStore()
 const activeTab   = ref(0)
+const alertsKey   = ref(0)   // bumped when a document changes, so the banner reloads
 
 const isSuperAdmin = computed(() => auth.isSuperAdmin)
 const schools      = computed(() => schoolsStore.schools)
@@ -277,6 +281,8 @@ onMounted(async () => {
       </CCol>
     </CRow>
 
+    <ExpiryAlertsBanner :refresh-key="alertsKey" @open-documents="activeTab = 4" />
+
     <!-- Tabs -->
     <CCard class="border-0 shadow-sm">
       <CCardBody class="p-0">
@@ -286,6 +292,8 @@ onMounted(async () => {
             <CTab :item-key="1">🗺️ {{ t('transport.tabRoutes') }}</CTab>
             <CTab :item-key="2">👦 {{ t('transport.tabStudents') }}</CTab>
             <CTab :item-key="3">🔧 {{ t('transport.tabMaintenance') }}</CTab>
+            <CTab :item-key="4">📄 {{ t('transport.tabDocuments') }}</CTab>
+            <CTab :item-key="5">⛽ {{ t('transport.tabFuel') }}</CTab>
           </CTabList>
 
           <CTabContent class="p-3">
@@ -450,6 +458,16 @@ onMounted(async () => {
               <div v-else class="text-center text-muted py-5">
                 {{ selectedVehicleId ? t('transport.noRecords') : t('transport.selectVehicleFirst') }}
               </div>
+            </CTabPanel>
+
+            <!-- Tab 5: Vehicle documents -->
+            <CTabPanel :item-key="4">
+              <VehicleDocumentsTab :vehicles="store.vehicles" @changed="alertsKey++" />
+            </CTabPanel>
+
+            <!-- Tab 6: Fuel logs -->
+            <CTabPanel :item-key="5">
+              <FuelLogsTab :vehicles="store.vehicles" />
             </CTabPanel>
           </CTabContent>
         </CTabs>
