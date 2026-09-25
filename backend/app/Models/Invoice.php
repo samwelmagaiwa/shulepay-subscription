@@ -102,7 +102,7 @@ class Invoice extends Model
     public function paidCents(): int
     {
         if ($this->relationLoaded('payments')) {
-            return (int) $this->payments->sum(fn($p) => $p->amount_cents->cents());
+            return (int) $this->payments->sum(fn ($p) => $p->amount_cents->cents());
         }
 
         return (int) $this->payments()->sum('amount_cents');

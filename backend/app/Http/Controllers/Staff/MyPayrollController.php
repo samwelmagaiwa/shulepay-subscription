@@ -59,12 +59,12 @@ class MyPayrollController extends Controller
 
         $payroll->load(['employee', 'recorder']);
         $school = app()->bound('active_school') ? app('active_school') : $payroll->school;
-        $rates  = $this->getRatesArray();
+        $rates = $this->getRatesArray();
 
         $pdf = Pdf::loadView('pdf.payslip', [
             'payroll' => $payroll,
-            'school'  => $school,
-            'rates'   => $rates,
+            'school' => $school,
+            'rates' => $rates,
         ])->setPaper('a4');
 
         $filename = sprintf('payslip_%s_%02d_%04d.pdf',
@@ -80,7 +80,7 @@ class MyPayrollController extends Controller
     public function annualStatement(Request $request)
     {
         $employee = $this->myEmployee();
-        $year     = $request->integer('year', now()->year);
+        $year = $request->integer('year', now()->year);
 
         $entries = Payroll::with('recorder')
             ->where('employee_id', $employee->id)
@@ -91,22 +91,22 @@ class MyPayrollController extends Controller
         $school = app()->bound('active_school') ? app('active_school') : null;
 
         $totals = [
-            'basic'         => $entries->sum(fn ($e) => $e->getRawOriginal('basic_salary_cents')),
-            'allowances'    => $entries->sum(fn ($e) => $e->getRawOriginal('allowances_cents')),
-            'paye'          => $entries->sum(fn ($e) => $e->getRawOriginal('paye_cents') ?? 0),
+            'basic' => $entries->sum(fn ($e) => $e->getRawOriginal('basic_salary_cents')),
+            'allowances' => $entries->sum(fn ($e) => $e->getRawOriginal('allowances_cents')),
+            'paye' => $entries->sum(fn ($e) => $e->getRawOriginal('paye_cents') ?? 0),
             'nssf_employee' => $entries->sum(fn ($e) => $e->getRawOriginal('nssf_employee_cents') ?? 0),
             'nssf_employer' => $entries->sum(fn ($e) => $e->getRawOriginal('nssf_employer_cents') ?? 0),
-            'wcf'           => $entries->sum(fn ($e) => $e->getRawOriginal('wcf_cents') ?? 0),
-            'sdl'           => $entries->sum(fn ($e) => $e->getRawOriginal('sdl_cents') ?? 0),
-            'net'           => $entries->sum(fn ($e) => $e->getRawOriginal('net_salary_cents')),
+            'wcf' => $entries->sum(fn ($e) => $e->getRawOriginal('wcf_cents') ?? 0),
+            'sdl' => $entries->sum(fn ($e) => $e->getRawOriginal('sdl_cents') ?? 0),
+            'net' => $entries->sum(fn ($e) => $e->getRawOriginal('net_salary_cents')),
         ];
 
         $pdf = Pdf::loadView('pdf.payroll_annual', [
             'employee' => $employee,
-            'school'   => $school,
-            'year'     => $year,
-            'entries'  => $entries,
-            'totals'   => $totals,
+            'school' => $school,
+            'year' => $year,
+            'entries' => $entries,
+            'totals' => $totals,
         ])->setPaper('a4');
 
         return $pdf->download("annual_statement_{$employee->staff_number}_{$year}.pdf");
@@ -120,8 +120,8 @@ class MyPayrollController extends Controller
         return $row ? (array) $row : [
             'nssf_employee_pct' => 10.0,
             'nssf_employer_pct' => 10.0,
-            'wcf_pct'           => 0.50,
-            'sdl_pct'           => 4.50,
+            'wcf_pct' => 0.50,
+            'sdl_pct' => 4.50,
         ];
     }
 }

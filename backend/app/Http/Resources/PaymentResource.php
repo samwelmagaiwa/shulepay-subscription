@@ -21,7 +21,7 @@ class PaymentResource extends JsonResource
             'paid_at' => $this->paid_at?->toISOString(),
             'notes' => $this->notes,
             'student' => $this->whenLoaded('invoice', function () {
-                if (!$this->invoice) {
+                if (! $this->invoice) {
                     return null;
                 }
                 $student = $this->invoice->student;
@@ -37,7 +37,7 @@ class PaymentResource extends JsonResource
                     'school' => $enrollment?->school
                         ? ['name' => $enrollment->school->name]
                         : ($this->invoice->school ? ['name' => $this->invoice->school->name] : null),
-                    'guardians' => $student?->guardians?->map(fn($g) => [
+                    'guardians' => $student?->guardians?->map(fn ($g) => [
                         'name' => $g->fullName(),
                         'phone' => $g->phone,
                         'relationship' => $g->pivot?->relation ?? null,
@@ -45,7 +45,7 @@ class PaymentResource extends JsonResource
                 ];
             }),
             'invoice' => $this->whenLoaded('invoice', function () {
-                if (!$this->invoice) {
+                if (! $this->invoice) {
                     return null;
                 }
 
@@ -62,7 +62,7 @@ class PaymentResource extends JsonResource
                 ];
             }),
             'receipt' => $this->whenLoaded('receipt', function () {
-                if (!$this->receipt) {
+                if (! $this->receipt) {
                     return null;
                 }
 
