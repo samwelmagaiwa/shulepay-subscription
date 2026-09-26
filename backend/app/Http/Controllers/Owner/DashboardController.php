@@ -51,6 +51,11 @@ class DashboardController extends Controller
     /** The school in view: explicit parameter, then header, then the user's own. */
     private function schoolId(Request $request): ?int
     {
+        // A tenant database is one school and its tables have no school_id to filter on.
+        if ($this->isTenantMode()) {
+            return null;
+        }
+
         $id = $request->integer('school_id')
             ?: (int) $request->header('X-School-Id')
             ?: ($request->attributes->get('tenant_school')?->id ?? $request->user()->school_id);

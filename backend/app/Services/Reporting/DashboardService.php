@@ -17,6 +17,13 @@ class DashboardService
     {
         $today = Carbon::today();
 
+        // A tenant database is one school: its tables carry no school_id, so there is
+        // nothing to filter on (and filtering would fail with "Unknown column").
+        $tenantMode = app()->bound('tenancy.initialized');
+        if ($tenantMode) {
+            $schoolId = null;
+        }
+
         // ── Student count ──────────────────────────────────────────────────────
         // whereHas('student') excludes enrollments whose student was soft-deleted —
         // deleting a student doesn't touch their enrollments directly (see
@@ -114,30 +121,44 @@ class DashboardService
             ])->values();
 
         // ── School breakdown — bulk pre-fetch (replaces N+1) ──────────────────
-        $enrollmentRows = Enrollment::withoutGlobalScope('school')
-            ->where('status', 'active')
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
-            ->selectRaw('school_id, count(distinct student_id) as cnt')
-            ->groupBy('school_id')
-            ->with('school:id,name,code,level')
-            ->get();
+        // In a tenant database there is exactly one school, so the breakdown is one row
+        // built from the whole database instead of a group-by on a missing column.
+        $enrollmentRows = $tenantMode
+            ? collect([(object) [
+                'school_id' => app('tenancy.school')->id,
+                'school' => app('tenancy.school'),
+                'cnt' => $studentCount,
+            ]])
+            : Enrollment::withoutGlobalScope('school')
+                ->where('status', 'active')
+                ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+                ->selectRaw('school_id, count(distinct student_id) as cnt')
+                ->groupBy('school_id')
+                ->with('school:id,name,code,level')
+                ->get();
 
         $schoolIds = $enrollmentRows->pluck('school_id')->filter()->values();
 
         // Fetch paid/unpaid counts for all schools in 2 queries
-        $paidBySchool = (clone $invoiceQ)
-            ->whereIn('school_id', $schoolIds)
-            ->where('status', 'paid')
-            ->selectRaw('school_id, count(*) as cnt')
-            ->groupBy('school_id')
-            ->pluck('cnt', 'school_id');
+        if ($tenantMode) {
+            $onlySchool = $schoolIds->first();
+            $paidBySchool = collect([$onlySchool => (clone $invoiceQ)->where('status', 'paid')->count()]);
+            $unpaidBySchool = collect([$onlySchool => (clone $invoiceQ)->whereIn('status', ['unpaid', 'partial'])->count()]);
+        } else {
+            $paidBySchool = (clone $invoiceQ)
+                ->whereIn('school_id', $schoolIds)
+                ->where('status', 'paid')
+                ->selectRaw('school_id, count(*) as cnt')
+                ->groupBy('school_id')
+                ->pluck('cnt', 'school_id');
 
-        $unpaidBySchool = (clone $invoiceQ)
-            ->whereIn('school_id', $schoolIds)
-            ->whereIn('status', ['unpaid', 'partial'])
-            ->selectRaw('school_id, count(*) as cnt')
-            ->groupBy('school_id')
-            ->pluck('cnt', 'school_id');
+            $unpaidBySchool = (clone $invoiceQ)
+                ->whereIn('school_id', $schoolIds)
+                ->whereIn('status', ['unpaid', 'partial'])
+                ->selectRaw('school_id, count(*) as cnt')
+                ->groupBy('school_id')
+                ->pluck('cnt', 'school_id');
+        }
 
         $schoolBreakdown = $enrollmentRows->map(fn ($r) => [
             'school' => $r->school->name ?? 'Unknown',
