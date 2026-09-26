@@ -24,11 +24,18 @@ return new class extends Migration
                 });
             }
 
-            // Make old tenant-specific columns nullable to prevent INSERT NOT NULL failures
-            DB::statement('ALTER TABLE `receipts` MODIFY COLUMN `invoice_id` BIGINT UNSIGNED NULL');
-            DB::statement('ALTER TABLE `receipts` MODIFY COLUMN `amount_cents` BIGINT UNSIGNED NULL');
-            DB::statement('ALTER TABLE `receipts` MODIFY COLUMN `payment_method` VARCHAR(255) NULL');
-            DB::statement('ALTER TABLE `receipts` MODIFY COLUMN `received_at` TIMESTAMP NULL');
+            // Make old tenant-specific columns nullable to prevent INSERT NOT NULL failures.
+            // The central table never had these columns, so only touch the ones that exist.
+            foreach ([
+                'invoice_id' => 'BIGINT UNSIGNED NULL',
+                'amount_cents' => 'BIGINT UNSIGNED NULL',
+                'payment_method' => 'VARCHAR(255) NULL',
+                'received_at' => 'TIMESTAMP NULL',
+            ] as $column => $definition) {
+                if (Schema::hasColumn('receipts', $column)) {
+                    DB::statement("ALTER TABLE `receipts` MODIFY COLUMN `{$column}` {$definition}");
+                }
+            }
         }
     }
 
