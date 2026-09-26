@@ -17,6 +17,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       QUEUE_CONNECTION: database
       CACHE_STORE: database
+      SMS_SCHEDULED_ENABLED: ${SMS_SCHEDULED_ENABLED:-false}
       SMS_DRIVER: kilakona
       SMS_API_KEY: ${SMS_API_KEY}
       SMS_SECRET_KEY: ${SMS_SECRET_KEY}
