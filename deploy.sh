@@ -95,13 +95,27 @@ health_check() {
 # Failing here does not abort the deploy (the central schema is already live and
 # other schools are unaffected), but it is reported again at the end so it is not missed.
 TENANT_MIGRATE_FAILED=0
+TENANT_CHECKSUM_FILE="/www/shulepay-subscription/.tenant_migrate_checksum"
 migrate_tenants() {
+  # Compute a checksum of all tenant migration files inside the running container.
+  CURRENT_CHECKSUM=$(docker exec shulepay_subscription_backend \
+    sh -c 'find database/migrations/tenant -name "*.php" | sort | xargs md5sum 2>/dev/null | md5sum' 2>/dev/null | awk '{print $1}')
+
+  LAST_CHECKSUM=""
+  [[ -f "$TENANT_CHECKSUM_FILE" ]] && LAST_CHECKSUM=$(cat "$TENANT_CHECKSUM_FILE")
+
+  if [[ -n "$CURRENT_CHECKSUM" && "$CURRENT_CHECKSUM" == "$LAST_CHECKSUM" ]]; then
+    success "No new tenant migrations — skipped"
+    return
+  fi
+
   log "Migrating tenant databases..."
   if docker exec shulepay_subscription_backend php artisan tenant:migrate; then
+    echo "$CURRENT_CHECKSUM" > "$TENANT_CHECKSUM_FILE"
     success "Tenant databases up to date"
   else
     TENANT_MIGRATE_FAILED=1
-    warn "tenant:migrate reported a failure — run './deploy.sh shell' then 'php artisan tenant:migrate' and read the output. Some schools may be missing new tables."
+    warn "tenant:migrate reported a failure — run './deploy.sh shell' then 'php artisan tenant:migrate' and check the output."
   fi
 }
 
