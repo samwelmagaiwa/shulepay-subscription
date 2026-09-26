@@ -4,6 +4,7 @@ namespace Tests\Feature\Transport;
 
 use App\Actions\ProvisionSchool;
 use App\Models\School;
+use App\Models\Student;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\TenancyManager;
@@ -93,6 +94,26 @@ class TenantTransportTest extends TestCase
         $call()->getJson('/api/transport/vehicles')->assertOk()->assertJsonPath('0.plate_number', 'T500 TNT');
         $call()->getJson('/api/transport/summary')->assertOk()->assertJsonPath('total_vehicles', 1);
 
+        // Routes and subscriptions — the tenant tables used to reject both.
+        $route = $call()->postJson('/api/transport/routes', [
+            'name' => 'Town route', 'start_point' => 'Kariakoo', 'end_point' => 'School', 'distance_km' => 12.5, 'monthly_fare_cents' => 5000000,
+        ])->assertCreated()->json('id');
+        $call()->putJson("/api/transport/routes/{$route}", ['name' => 'Town route 2'])->assertOk();
+        $call()->getJson('/api/transport/routes')->assertOk()->assertJsonPath('0.name', 'Town route 2');
+
+        $tenancy = app(TenancyManager::class);
+        $tenancy->initialize($this->school->fresh());
+        $pupil = Student::create(['first_name' => 'Ali', 'last_name' => 'Juma', 'status' => 'active'])->id;
+        $tenancy->end();
+
+        $sub = $call()->postJson('/api/transport/subscriptions', [
+            'student_id' => $pupil, 'vehicle_id' => $vehicle, 'route_id' => $route, 'start_date' => '2026-09-01',
+        ])->assertCreated()->json('id');
+        $call()->getJson('/api/transport/subscriptions')->assertOk()->assertJsonCount(1);
+        $call()->getJson('/api/transport/summary')->assertOk()->assertJsonPath('students_on_transport', 1);
+        $call()->deleteJson("/api/transport/subscriptions/{$sub}")->assertNoContent();
+        $call()->getJson('/api/transport/subscriptions')->assertOk()->assertJsonCount(0);
+
         // Documents and the alert list.
         $call()->postJson("/api/transport/vehicles/{$vehicle}/documents", [
             'type' => 'insurance', 'provider' => 'Jubilee', 'expiry_date' => now()->addDays(9)->toDateString(),
@@ -140,6 +161,12 @@ class TenantTransportTest extends TestCase
         }
         foreach (['service_date', 'next_service_date', 'odometer_km', 'recorded_by', 'type'] as $column) {
             $this->assertTrue($columns('vehicle_maintenance')->contains($column), "vehicle_maintenance.{$column}");
+        }
+        foreach (['start_point', 'end_point', 'distance_km', 'estimated_minutes', 'monthly_fare_cents'] as $column) {
+            $this->assertTrue($columns('vehicle_routes')->contains($column), "vehicle_routes.{$column}");
+        }
+        foreach (['start_date', 'end_date', 'notes'] as $column) {
+            $this->assertTrue($columns('student_transport_subscriptions')->contains($column), "student_transport_subscriptions.{$column}");
         }
         $this->assertTrue($columns('vehicle_documents')->contains('last_alert_stage'));
         $this->assertTrue($columns('fuel_logs')->contains('odometer_km'));

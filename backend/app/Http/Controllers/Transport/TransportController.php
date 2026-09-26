@@ -116,7 +116,7 @@ class TransportController extends Controller
 
     public function routes(Request $request)
     {
-        $schoolId = $this->resolveSchoolId($request);
+        $schoolId = $this->isTenantMode() ? null : $this->resolveSchoolId($request);
         $query = VehicleRoute::query();
         if ($schoolId) {
             $query->where('school_id', $schoolId);
@@ -139,11 +139,16 @@ class TransportController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        $validated['school_id'] = $validated['school_id']
-            ?? (app()->bound('active_school') ? app('active_school')->id : auth()->user()->school_id);
+        // A tenant database is one school and has no school_id column.
+        if ($this->isTenantMode()) {
+            unset($validated['school_id']);
+        } else {
+            $validated['school_id'] = $validated['school_id']
+                ?? (app()->bound('active_school') ? app('active_school')->id : auth()->user()->school_id);
 
-        if (! $validated['school_id']) {
-            return response()->json(['message' => 'Please select a school.'], 422);
+            if (! $validated['school_id']) {
+                return response()->json(['message' => 'Please select a school.'], 422);
+            }
         }
 
         $route = VehicleRoute::create($validated);
@@ -173,7 +178,7 @@ class TransportController extends Controller
 
     public function subscriptions(Request $request)
     {
-        $schoolId = $this->resolveSchoolId($request);
+        $schoolId = $this->isTenantMode() ? null : $this->resolveSchoolId($request);
 
         $subs = StudentTransportSubscription::when($schoolId, fn ($q) => $q->whereHas('vehicle', fn ($v) => $v->where('school_id', $schoolId)))
             ->where('is_active', true)
@@ -195,6 +200,13 @@ class TransportController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        // The vehicle and route must belong to the active school (both models scope themselves
+        // to it); the plain `exists` rules above would accept another school's ids.
+        Vehicle::findOrFail($validated['vehicle_id']);
+        if (! empty($validated['route_id'])) {
+            VehicleRoute::findOrFail($validated['route_id']);
+        }
+
         // Deactivate any existing active subscription for this student
         StudentTransportSubscription::where('student_id', $validated['student_id'])
             ->where('is_active', true)
@@ -209,6 +221,9 @@ class TransportController extends Controller
 
     public function unsubscribe(StudentTransportSubscription $subscription)
     {
+        // Route binding runs before the active school is set, so confirm the vehicle is ours.
+        Vehicle::findOrFail($subscription->vehicle_id);
+
         $subscription->update(['is_active' => false, 'end_date' => now()->toDateString()]);
 
         return response()->noContent();
