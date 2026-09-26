@@ -7,7 +7,7 @@
 #   ./deploy.sh status      → show running containers & health
 #   ./deploy.sh logs        → tail logs from all services
 #   ./deploy.sh restart     → restart containers without pulling
-#   ./deploy.sh migrate     → run migrations only
+#   ./deploy.sh migrate     → run migrations only (central + every school database)
 #   ./deploy.sh shell       → open shell inside backend container
 # =============================================================================
 
@@ -91,6 +91,46 @@ health_check() {
   return 0
 }
 
+# Every school has its own database, which the central `migrate` never touches.
+# Failing here does not abort the deploy (the central schema is already live and
+# other schools are unaffected), but it is reported again at the end so it is not missed.
+TENANT_MIGRATE_FAILED=0
+migrate_tenants() {
+  log "Migrating tenant databases..."
+  if docker exec shulepay_subscription_backend php artisan tenant:migrate; then
+    success "Tenant databases up to date"
+  else
+    TENANT_MIGRATE_FAILED=1
+    warn "tenant:migrate reported a failure — run './deploy.sh shell' then 'php artisan tenant:migrate' and read the output. Some schools may be missing new tables."
+  fi
+}
+
+# Scheduled commands (subscription reminders, fee reminders, vehicle document
+# alerts...) only run if something calls `schedule:run` every minute. The backend
+# container's supervisor starts php-fpm, nginx and the queue worker; if a
+# `schedule:work` process is not among them, none of those commands ever run.
+check_scheduler() {
+  if docker exec shulepay_subscription_backend sh -c 'ps aux | grep -E "schedule:(work|run)" | grep -v grep' >/dev/null 2>&1; then
+    success "Laravel scheduler is running"
+  else
+    warn "No Laravel scheduler process found — scheduled commands (see: php artisan schedule:list) will NOT run. Add a schedule:work program to supervisord or a cron entry."
+  fi
+}
+
+# The containers can be "Up" and still serve errors; ask the frontend (nginx) for the app.
+smoke_test() {
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:8084/ 2>/dev/null || echo 000)
+  if [[ "$code" == "200" ]]; then
+    success "Frontend answers 200"
+  else
+    warn "Frontend smoke test returned HTTP $code — check './deploy.sh logs'"
+  fi
+  if [[ "$TENANT_MIGRATE_FAILED" -eq 1 ]]; then
+    warn "REMINDER: tenant migrations failed earlier in this deploy."
+  fi
+}
+
 # ── Commands ──────────────────────────────────────────────────────────────────
 
 cmd_deploy() {
@@ -158,9 +198,7 @@ cmd_deploy() {
   #     migrate above never touches, so new tenant migrations (for example the exam
   #     schema) would otherwise only ever reach schools provisioned after the release.
   #     Idempotent: schools already up to date report "Nothing to migrate".
-  log "Migrating tenant databases..."
-  docker exec shulepay_subscription_backend php artisan tenant:migrate \
-    || warn "tenant:migrate reported a failure — run './deploy.sh shell' then 'php artisan tenant:migrate' and check the output"
+  migrate_tenants
 
   # 7. Artisan optimisation — single optimize call (config + route + view + event cache)
   log "Optimising Laravel..."
@@ -174,11 +212,15 @@ cmd_deploy() {
   # 9. Queue restart (picks up new code)
   docker exec shulepay_subscription_backend php artisan queue:restart 2>/dev/null || true
 
-  # 10. Final health check
+  # 10. Warn if nothing is running Laravel's scheduler (see check_scheduler)
+  check_scheduler
+
+  # 11. Final health check
   log "Verifying containers are running..."
   cmd_status
+  smoke_test
 
-  # 11. Remove dangling images to free disk
+  # 12. Remove dangling images to free disk
   log "Cleaning up dangling images..."
   docker image prune -f
   success "Cleanup done"
@@ -255,6 +297,8 @@ cmd_migrate() {
   else
     success "No pending migrations — nothing to do"
   fi
+
+  migrate_tenants
 }
 
 cmd_release() {
@@ -361,7 +405,7 @@ case "$COMMAND" in
     echo "  ./deploy.sh logs        Tail all container logs"
     echo "  ./deploy.sh logs db     Tail logs for a specific service"
     echo "  ./deploy.sh restart     Restart containers (no pull)"
-    echo "  ./deploy.sh migrate     Run artisan migrate only"
+    echo "  ./deploy.sh migrate     Run artisan migrate + tenant:migrate (all schools)"
     echo "  ./deploy.sh shell       Open bash in backend container"
     echo "  ./deploy.sh shell db    Open MySQL shell"
     echo ""
