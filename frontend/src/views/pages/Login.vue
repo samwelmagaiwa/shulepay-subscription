@@ -48,13 +48,7 @@ async function handleLogin() {
   try {
     const result = await auth.login(email.value, password.value)
     if (result?.requires_2fa) return // 2FA flow handles its own redirect
-    const role = result?.user?.role
-    // Superadmin lands on the subscriptions management page directly
-    if (role === 'superadmin') {
-      window.location.href = '/superadmin/subscriptions'
-    } else {
-      window.location.href = '/dashibodi'
-    }
+    window.location.href = '/dashibodi'
   } catch (e) {
     const errors = e?.response?.data?.errors
     errorMessage.value = errors?.email?.[0]

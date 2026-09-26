@@ -589,8 +589,6 @@ function closePayModal() {
 function openDrawer(student) { if (student) drawerStudent.value = student }
 
 function onPaid() {
-  showPayModal.value = false
-  selectedInvoice.value = null
   fetchData()
 }
 function onGenerated() {
