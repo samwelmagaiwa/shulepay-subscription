@@ -18,7 +18,7 @@ class Payment extends Model
     {
         $bust = function (self $payment): void {
             $schoolId = $payment->school_id ?: 'all';
-            Cache::forget('dashboard_stats_' . $schoolId . '_' . now()->format('Ymd'));
+            Cache::forget('dashboard_stats_'.$schoolId.'_'.now()->format('Ymd'));
         };
 
         static::saved($bust);

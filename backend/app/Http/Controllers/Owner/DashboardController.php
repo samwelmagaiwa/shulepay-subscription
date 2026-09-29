@@ -21,7 +21,7 @@ class DashboardController extends Controller
         // from being added to tables that lack the column in the tenant DB.
         $schoolId = $this->schoolId($request);
 
-        $cacheKey = 'dashboard_stats_' . ($schoolId ?: 'all') . '_' . now()->format('Ymd');
+        $cacheKey = 'dashboard_stats_'.($schoolId ?: 'all').'_'.now()->format('Ymd');
         $stats = Cache::remember($cacheKey, 120, fn () => $this->service->stats($schoolId));
 
         // Money figures are withheld here rather than hidden in the browser, so a
