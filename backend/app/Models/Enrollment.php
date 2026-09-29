@@ -4,9 +4,24 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
 
 class Enrollment extends Model
 {
+    protected static function booted(): void
+    {
+        $bust = function (self $enrollment): void {
+            $schoolId = app()->bound('tenancy.school')
+                ? app('tenancy.school')->id
+                : ($enrollment->school_id ?: 'all');
+            Cache::forget('dashboard_stats_'.$schoolId.'_'.now()->format('Ymd'));
+        };
+
+        static::saved($bust);
+        static::deleted($bust);
+        static::restored($bust);
+    }
+
     protected $fillable = [
         'student_id', 'school_id', 'school_class_id', 'academic_year_id',
         'term_id', 'admission_number', 'status', 'admitted_at', 'previous_school',

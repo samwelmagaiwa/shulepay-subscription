@@ -17,7 +17,11 @@ class Payment extends Model
     protected static function booted(): void
     {
         $bust = function (self $payment): void {
-            $schoolId = $payment->school_id ?: 'all';
+            // In tenant mode school_id may not be stored on the row; use the active
+            // tenancy school so the bust hits the right per-school cache bucket.
+            $schoolId = app()->bound('tenancy.school')
+                ? app('tenancy.school')->id
+                : ($payment->school_id ?: 'all');
             Cache::forget('dashboard_stats_'.$schoolId.'_'.now()->format('Ymd'));
         };
 

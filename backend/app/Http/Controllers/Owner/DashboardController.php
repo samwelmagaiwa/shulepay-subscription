@@ -16,13 +16,21 @@ class DashboardController extends Controller
 
     public function stats(Request $request): JsonResponse
     {
-        // Use schoolId() so tenant mode is handled before the closure captures the value.
-        // In tenant mode schoolId() returns null, which prevents any school_id WHERE clause
-        // from being added to tables that lack the column in the tenant DB.
-        $schoolId = $this->schoolId($request);
+        // In tenant mode the school ID is still used for the cache key so each school
+        // gets its own bucket, but the service receives null because tenant tables carry
+        // no school_id column.  Outside tenant mode the resolved ID is used for both.
+        if ($this->isTenantMode()) {
+            $tenantSchool = $request->attributes->get('tenant_school')
+                ?? (app()->bound('tenancy.school') ? app('tenancy.school') : null);
+            $schoolId = $tenantSchool?->id;
+            $serviceSchoolId = null;
+        } else {
+            $schoolId = $this->schoolId($request);
+            $serviceSchoolId = $schoolId;
+        }
 
         $cacheKey = 'dashboard_stats_'.($schoolId ?: 'all').'_'.now()->format('Ymd');
-        $stats = Cache::remember($cacheKey, 120, fn () => $this->service->stats($schoolId));
+        $stats = Cache::remember($cacheKey, 120, fn () => $this->service->stats($serviceSchoolId));
 
         // Money figures are withheld here rather than hidden in the browser, so a
         // locked dashboard has nothing to recover from the network response.

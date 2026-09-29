@@ -8,10 +8,25 @@ use App\Traits\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class Invoice extends Model
 {
     use BelongsToSchool;
+
+    protected static function booted(): void
+    {
+        $bust = function (self $invoice): void {
+            $schoolId = app()->bound('tenancy.school')
+                ? app('tenancy.school')->id
+                : ($invoice->school_id ?: 'all');
+            Cache::forget('dashboard_stats_'.$schoolId.'_'.now()->format('Ymd'));
+        };
+
+        static::saved($bust);
+        static::deleted($bust);
+        static::restored($bust);
+    }
 
     protected $fillable = [
         'student_id',
