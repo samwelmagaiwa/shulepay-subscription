@@ -1,9 +1,11 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'node:path'
 import autoprefixer from 'autoprefixer'
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const apiTarget = env.VITE_API_TARGET || 'http://127.0.0.1:8085'
   return {
     plugins: [vue()],
     base: '/',
@@ -49,7 +51,7 @@ export default defineConfig(() => {
       port: 3000,
       proxy: {
         '/api': {
-          target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8000',
+          target: apiTarget,
           changeOrigin: true,
           secure: false,
           configure(proxy) {
@@ -64,7 +66,7 @@ export default defineConfig(() => {
           },
         },
         '/storage': {
-          target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8000',
+          target: apiTarget,
           changeOrigin: true,
           secure: false,
         },

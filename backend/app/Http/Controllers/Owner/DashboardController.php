@@ -8,6 +8,7 @@ use App\Services\Reporting\DashboardService;
 use App\Support\DashboardPrivacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -15,16 +16,17 @@ class DashboardController extends Controller
 
     public function stats(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $schoolId = $request->integer('school_id')
-            ?: (int) $request->header('X-School-Id')
-            ?: ($request->attributes->get('tenant_school')?->id ?? $user->school_id);
+        // Use schoolId() so tenant mode is handled before the closure captures the value.
+        // In tenant mode schoolId() returns null, which prevents any school_id WHERE clause
+        // from being added to tables that lack the column in the tenant DB.
+        $schoolId = $this->schoolId($request);
 
-        $stats = $this->service->stats($schoolId ?: null);
+        $cacheKey = 'dashboard_stats_' . ($schoolId ?: 'all') . '_' . now()->format('Ymd');
+        $stats = Cache::remember($cacheKey, 120, fn () => $this->service->stats($schoolId));
 
         // Money figures are withheld here rather than hidden in the browser, so a
         // locked dashboard has nothing to recover from the network response.
-        if (DashboardPrivacy::isLocked($user)) {
+        if (DashboardPrivacy::isLocked($request->user())) {
             $stats = DashboardPrivacy::redact($stats);
         }
 

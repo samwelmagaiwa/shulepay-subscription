@@ -119,11 +119,12 @@
           <div class="mb-3">
             <label class="form-label fw-semibold">{{ t('payments.amount') }} (TZS) <span class="text-danger">*</span></label>
             <CFormInput
-              type="number"
-              v-model.number="form.amount"
-              :max="maxAmount"
-              min="1"
-              placeholder="e.g. 50000"
+              type="text"
+              inputmode="numeric"
+              :value="amountDisplay"
+              @input="onAmountInput"
+              @blur="onAmountBlur"
+              placeholder="e.g. 20,000"
               size="lg"
             />
             <div class="text-muted small mt-1">{{ t('payments.maxAmount') }}: {{ formatTZS(invoice?.balance_due_cents) }}</div>
@@ -215,6 +216,27 @@ const form = ref({ amount: '', method: 'cash', reference_number: '', paid_at: to
 const maxAmount = computed(() =>
   props.invoice ? Math.round((props.invoice.balance_due_cents || 0) / 100) : 0
 )
+
+// Comma-formatted display value; the raw number is stored in form.amount
+const amountDisplay = computed(() =>
+  form.value.amount ? Number(form.value.amount).toLocaleString('en-US') : ''
+)
+
+function onAmountInput(e) {
+  const raw = e.target.value.replace(/[^0-9]/g, '')
+  const num = raw === '' ? '' : Number(raw)
+  form.value.amount = num
+  // Reformat the displayed value so commas appear while typing
+  e.target.value = num === '' ? '' : Number(num).toLocaleString('en-US')
+}
+
+function onAmountBlur(e) {
+  // Clamp to max on blur
+  if (form.value.amount && Number(form.value.amount) > maxAmount.value) {
+    form.value.amount = maxAmount.value
+    e.target.value = Number(maxAmount.value).toLocaleString('en-US')
+  }
+}
 
 function formatTZS(cents) {
   if (!cents && cents !== 0) return '—'

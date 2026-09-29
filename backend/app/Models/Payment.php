@@ -8,10 +8,23 @@ use App\Traits\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class Payment extends Model
 {
     use BelongsToSchool, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        $bust = function (self $payment): void {
+            $schoolId = $payment->school_id ?: 'all';
+            Cache::forget('dashboard_stats_' . $schoolId . '_' . now()->format('Ymd'));
+        };
+
+        static::saved($bust);
+        static::deleted($bust);
+        static::restored($bust);
+    }
 
     protected $fillable = [
         'invoice_id',
