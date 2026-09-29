@@ -19,7 +19,9 @@ class Enrollment extends Model
 
         static::saved($bust);
         static::deleted($bust);
-        static::restored($bust);
+        // No static::restored($bust) here: Enrollment does not use SoftDeletes, so that
+        // event registrar does not exist on it and calling it throws a BadMethodCallException
+        // on every single enrollment save or delete, everywhere in the app.
     }
 
     protected $fillable = [
