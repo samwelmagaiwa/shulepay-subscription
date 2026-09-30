@@ -25,7 +25,9 @@ class Invoice extends Model
 
         static::saved($bust);
         static::deleted($bust);
-        static::restored($bust);
+        // No static::restored($bust) here: Invoice does not use SoftDeletes, so that
+        // event registrar does not exist on it and calling it throws a BadMethodCallException
+        // on every single invoice save or delete, everywhere in the app.
     }
 
     protected $fillable = [

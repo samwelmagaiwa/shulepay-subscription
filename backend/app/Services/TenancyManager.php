@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\School;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
 
 class TenancyManager
 {
@@ -43,6 +44,14 @@ class TenancyManager
 
         // Also set as active_school for backward-compat with SetActiveSchool/BelongsToSchool
         app()->instance('active_school', $school);
+
+        // Spatie's permission/role cache is a plain in-memory (or configured-store) cache
+        // keyed by name + guard, not by database connection. Left alone, a role looked up
+        // just before switching into this tenant (or cached from a previous tenant/central
+        // request served by the same worker) can be served here as "not found" or as the
+        // wrong school's role — e.g. RoleDoesNotExist thrown for a role that the tenant
+        // database genuinely has, or (worse) roles/permissions from another school entirely.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     public function end(): void
@@ -61,6 +70,10 @@ class TenancyManager
         if (app()->bound('active_school')) {
             app()->forgetInstance('active_school');
         }
+
+        // See the matching note in initialize(): must not leak this tenant's cached
+        // roles/permissions into whatever request (central or another tenant) runs next.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     public function isInitialized(): bool

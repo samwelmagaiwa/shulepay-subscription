@@ -8,6 +8,7 @@ use App\Http\Requests\Asset\UpdateAssetRequest;
 use App\Http\Resources\AssetResource;
 use App\Models\Asset;
 use App\Services\AuditLogger;
+use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -47,8 +48,9 @@ class AssetController extends Controller
 
     public function nextTag(Request $request): JsonResponse
     {
-        $request->validate(['school_id' => 'required|exists:schools,id']);
-        $tag = Asset::nextAssetTag((int) $request->school_id);
+        $request->validate(['school_id' => Tenant::active() ? 'sometimes|integer' : 'required|exists:mysql.schools,id']);
+        $schoolId = Tenant::active() ? Tenant::school()?->id : (int) $request->school_id;
+        $tag = Asset::nextAssetTag((int) $schoolId);
 
         return response()->json(['asset_tag' => $tag]);
     }
@@ -63,9 +65,11 @@ class AssetController extends Controller
             $photoPath = $request->file('photo')->store('assets', 'public');
         }
 
-        $schoolId = auth()->user()->school_id ?? $data['school_id'];
+        $schoolId = Tenant::active() ? Tenant::school()?->id : (auth()->user()->school_id ?? $data['school_id']);
 
-        $asset = Asset::create([
+        // Tenant assets table carries no school_id column — every row already
+        // belongs to the one school the tenant connection is scoped to.
+        $asset = Asset::create(Tenant::stripSchoolId([
             'school_id' => $schoolId,
             'asset_tag' => $data['asset_tag'],
             'name' => $data['name'],
@@ -91,7 +95,7 @@ class AssetController extends Controller
             'notes' => $data['notes'] ?? null,
             'registered_by' => auth()->id(),
             'registered_at' => now(),
-        ]);
+        ]));
 
         AuditLogger::log('asset.created', $asset, ['after' => $asset->toArray()]);
 

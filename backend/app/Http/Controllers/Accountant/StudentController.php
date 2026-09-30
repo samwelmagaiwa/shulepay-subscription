@@ -16,6 +16,7 @@ use App\Models\Student;
 use App\Services\Students\StudentRegistrationService;
 use App\Services\Students\StudentUpdateService;
 use App\Support\NameSearch;
+use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -40,10 +41,16 @@ class StudentController extends Controller
 
     public function nextAdmissionNumber(Request $request): JsonResponse
     {
-        $request->validate(['school_id' => 'required|exists:schools,id']);
-        $school = School::findOrFail($request->school_id);
+        // InitializeTenancy strips school_id from tenant-mode requests, and the
+        // tenant's own school is used instead of whatever the client would have sent.
+        if ($this->isTenantMode()) {
+            $school = Tenant::school();
+        } else {
+            $request->validate(['school_id' => 'required|exists:schools,id']);
+            $school = School::findOrFail($request->school_id);
+        }
 
-        return response()->json(['admission_number' => $school->nextAdmissionNumber()]);
+        return response()->json(['admission_number' => $school?->nextAdmissionNumber()]);
     }
 
     public function index(Request $request): AnonymousResourceCollection

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Accountant;
 
 use App\Http\Controllers\Controller;
 use App\Models\StudentDraft;
+use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -33,7 +34,7 @@ class StudentDraftController extends Controller
             $query->whereIn('school_id', $allowed);
         }
 
-        if ($request->filled('school_id')) {
+        if (! Tenant::active() && $request->filled('school_id')) {
             $schoolId = (int) $request->query('school_id');
             if ($allowed !== null && ! in_array($schoolId, $allowed, true)) {
                 return response()->json(['error' => 'Unauthorized'], 403);
@@ -81,14 +82,21 @@ class StudentDraftController extends Controller
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        $schoolId = (int) $request->input('school_id');
-        $allowed = $this->userSchoolIds($request);
-        if ($allowed !== null && ! in_array($schoolId, $allowed, true)) {
-            return response()->json(['error' => 'Unauthorized'], 403);
+        // InitializeTenancy strips school_id from tenant-mode requests — the
+        // tenant's own school is used instead, and student_drafts carries no
+        // school_id column there to check ownership against in the first place.
+        if (Tenant::active()) {
+            $schoolId = Tenant::school()?->id;
+        } else {
+            $schoolId = (int) $request->input('school_id');
+            $allowed = $this->userSchoolIds($request);
+            if ($allowed !== null && ! in_array($schoolId, $allowed, true)) {
+                return response()->json(['error' => 'Unauthorized'], 403);
+            }
         }
 
         $rules = [
-            'school_id' => 'required|integer|exists:schools,id',
+            'school_id' => Tenant::active() ? 'sometimes|integer' : 'required|integer|exists:schools,id',
             'current_step' => 'nullable|integer|between:1,6',
             'first_name' => 'nullable|string|max:100',
             'middle_name' => 'nullable|string|max:100',
@@ -133,8 +141,8 @@ class StudentDraftController extends Controller
         $validated['last_accessed_at'] = now();
 
         $draft = StudentDraft::updateOrCreate(
-            ['user_id' => $user->id, 'school_id' => $schoolId],
-            $validated
+            Tenant::stripSchoolId(['user_id' => $user->id, 'school_id' => $schoolId]),
+            Tenant::stripSchoolId($validated)
         );
 
         return response()->json(['data' => $draft], 201);

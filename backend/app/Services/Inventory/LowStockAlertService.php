@@ -7,6 +7,7 @@ use App\Models\SmsLog;
 use App\Models\User;
 use App\Services\Sms\SmsService;
 use App\Services\Sms\SmsTemplates;
+use App\Support\Tenant;
 use Illuminate\Support\Facades\Log;
 
 class LowStockAlertService
@@ -23,7 +24,9 @@ class LowStockAlertService
             return;
         }
 
-        $school = $item->school()->first();
+        // In tenant mode inventory_items has no school_id column, so the relation
+        // resolves to nothing — the tenant's own (and only) school is used instead.
+        $school = Tenant::active() ? Tenant::school() : $item->school()->first();
         if (! $school) {
             return;
         }
@@ -37,7 +40,8 @@ class LowStockAlertService
         );
 
         // Collect all staff with alert roles for this school + superadmins across all schools
-        $schoolStaff = User::where('school_id', $school->id)
+        $schoolStaff = User::query()
+            ->when(! Tenant::active(), fn ($q) => $q->where('school_id', $school->id))
             ->whereHas('roles', fn ($q) => $q->whereIn('name', ['accountant', 'admin']))
             ->whereNotNull('phone')
             ->get();

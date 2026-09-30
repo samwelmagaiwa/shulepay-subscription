@@ -10,6 +10,7 @@ use App\Services\AuditLogger;
 use App\Services\Sms\SmsService;
 use App\Services\Sms\SmsTemplates;
 use App\Support\NameSearch;
+use App\Support\Tenant;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -137,7 +138,7 @@ class InstallmentController extends Controller
 
         // All unpaid/partial invoices for this class + term that don't already have a plan
         $invoices = Invoice::allSchools()
-            ->when(! empty($data['school_id']), fn ($q) => $q->where('school_id', $data['school_id']))
+            ->when(Tenant::scopeId($data['school_id'] ?? null), fn ($q) => $q->where('school_id', $data['school_id']))
             ->where('term_id', $data['term_id'])
             ->whereIn('status', ['unpaid', 'partial'])
             ->whereHas(

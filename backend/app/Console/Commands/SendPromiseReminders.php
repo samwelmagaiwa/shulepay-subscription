@@ -3,9 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Models\PaymentPromise;
+use App\Models\School;
 use App\Models\User;
 use App\Services\Sms\SmsService;
 use App\Services\Sms\SmsTemplates;
+use App\Services\TenancyManager;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -15,17 +17,46 @@ class SendPromiseReminders extends Command
 
     protected $description = 'Send SMS reminders for payment promises: guardian day-before, accountant on the day';
 
-    public function handle(SmsService $sms): void
+    private int $dayBeforeCount = 0;
+
+    private int $onDayCount = 0;
+
+    public function handle(SmsService $sms, TenancyManager $tenancy): void
+    {
+        // Payment promises made by a provisioned school live in that school's own
+        // tenant database, invisible to the central connection — this used to only
+        // ever check the central database, so promise reminders never fired for
+        // any tenant-provisioned school.
+        $this->processConnection($sms); // central schools
+
+        foreach (School::where('is_provisioned', true)->get() as $school) {
+            try {
+                $tenancy->initialize($school);
+                $this->processConnection($sms);
+            } catch (\Throwable $e) {
+                Log::warning('[PromiseReminder] '.$school->name.': '.$e->getMessage());
+                $this->warn("  [{$school->name}] skipped: {$e->getMessage()}");
+            } finally {
+                $tenancy->end();
+            }
+        }
+
+        $this->info("Done. Day-before: {$this->dayBeforeCount}, On-day: {$this->onDayCount}");
+    }
+
+    /** Runs against whichever connection is currently active (central, or one tenant). */
+    private function processConnection(SmsService $sms): void
     {
         $today = now()->toDateString();
         $tomorrow = now()->addDay()->toDateString();
 
-        // â"€â"€ 1. Day-before reminder â†' guardian â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+        // ── 1. Day-before reminder → guardian ──────────────────────────────────
         $dayBefore = PaymentPromise::with(['student', 'guardian', 'invoice'])
             ->where('status', 'pending')
             ->where('promised_date', $tomorrow)
             ->where('reminder_sent_day_before', false)
             ->get();
+        $this->dayBeforeCount += $dayBefore->count();
 
         foreach ($dayBefore as $promise) {
             $guardian = $promise->guardian;
@@ -50,27 +81,31 @@ class SendPromiseReminders extends Command
             Log::info('[PromiseReminder] day-before', ['promise_id' => $promise->id, 'phone' => $phone, 'ok' => $ok]);
         }
 
-        // â"€â"€ 2. On-the-day reminder â†' accountant â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+        // ── 2. On-the-day reminder → accountant ─────────────────────────────────
         $onDay = PaymentPromise::with(['student', 'guardian', 'invoice', 'recordedBy'])
             ->where('status', 'pending')
             ->where('promised_date', $today)
             ->where('reminder_sent_on_day', false)
             ->get();
+        $this->onDayCount += $onDay->count();
 
         foreach ($onDay as $promise) {
             $accountant = $promise->recordedBy;
             $phone = $accountant?->phone;
 
-            // Fallback: any active accountant/owner at the student's school
+            // Fallback: any active accountant/owner at the student's school. In
+            // tenant mode users/enrollments carry no school_id — the whole
+            // connection already is that one school, so the filter is skipped.
             if (! $phone) {
-                $schoolId = $promise->student->currentEnrollment?->school_id;
+                $schoolId = app()->bound('tenancy.initialized') ? null : $promise->student->currentEnrollment?->school_id;
                 $phone = User::whereHas('roles', fn ($r) => $r->whereIn('name', ['accountant', 'admin']))
                     ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
                     ->whereNotNull('phone')
                     ->value('phone');
             }
 
-            $schoolName = $promise->student->currentEnrollment?->school?->name ?? 'Shule';
+            $schoolName = $promise->student->currentEnrollment?->school?->name
+                ?? (app()->bound('tenancy.school') ? app('tenancy.school')->name : 'Shule');
             $message = SmsTemplates::promiseReminderAccountant($promise, $schoolName);
 
             if ($phone) {
@@ -87,7 +122,5 @@ class SendPromiseReminders extends Command
             // Always mark as sent so we don't retry endlessly
             $promise->update(['reminder_sent_on_day' => true]);
         }
-
-        $this->info("Done. Day-before: {$dayBefore->count()}, On-day: {$onDay->count()}");
     }
 }

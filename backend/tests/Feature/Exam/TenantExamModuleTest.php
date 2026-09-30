@@ -157,8 +157,14 @@ class TenantExamModuleTest extends TestCase
         $this->assertFalse($exams->has('school_id'), 'tenant tables carry no school_id');
 
         // Guardian accounts need the parent role; the tenant seeder used to omit it.
+        // Guard is 'web' — matching the central seeder and Laravel's default auth guard,
+        // which is what assignRole()/hasRole()/the `role:` middleware all resolve
+        // against. The seeder used to create every tenant role under 'sanctum' instead,
+        // so assigning a role to any user created while connected to a tenant database
+        // (a new teacher, accountant, or a guardian account created during student
+        // registration) failed outright with "There is no role named `x` for guard `web`."
         $roles = DB::connection('mysql')->table("{$database}.roles")->pluck('guard_name', 'name');
-        $this->assertSame('sanctum', $roles['parent'] ?? null, 'a provisioned tenant must have the parent role');
+        $this->assertSame('web', $roles['parent'] ?? null, 'a provisioned tenant must have the parent role');
 
         $this->assertTrue($columns('subjects')->has('is_active'));
         foreach (['remarks', 'is_absent', 'entered_by'] as $column) {

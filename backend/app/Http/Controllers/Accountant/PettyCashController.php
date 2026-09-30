@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Accountant;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\PettyCash;
+use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,8 +41,9 @@ class PettyCashController extends Controller
         ]);
 
         return DB::transaction(function () use ($data) {
-            $school = app()->bound('active_school') ? app('active_school') : null;
-            $schoolId = $school?->id;
+            // petty_cash_entries carries no school_id in a tenant database — every
+            // row there already belongs to the one school.
+            $schoolId = Tenant::active() ? null : (app()->bound('active_school') ? app('active_school')?->id : null);
 
             // Get current balance from last entry
             $lastEntry = PettyCash::when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
@@ -72,8 +74,7 @@ class PettyCashController extends Controller
 
     public function balance(): JsonResponse
     {
-        $school = app()->bound('active_school') ? app('active_school') : null;
-        $schoolId = $school?->id;
+        $schoolId = Tenant::active() ? null : (app()->bound('active_school') ? app('active_school')?->id : null);
 
         $lastEntry = PettyCash::when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
             ->orderBy('entry_date', 'desc')

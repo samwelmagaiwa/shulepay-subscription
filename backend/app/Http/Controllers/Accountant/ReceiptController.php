@@ -34,10 +34,16 @@ class ReceiptController extends Controller
         // Without this check at all, any finance-staff user — regardless of which
         // school they belong to — could download another school's receipts by
         // guessing the sequential {receipt} id in the URL.
-        $user = $request->user();
-        $schoolId = Payment::allSchools()->where('receipt_id', $receipt->id)->value('school_id');
-        if (! $schoolId || (! $user->isSuperAdmin() && ! $user->canAccessSchool($schoolId))) {
-            abort(403, 'Access denied.');
+        //
+        // Skipped in tenant mode: the tenant connection is already isolated to one
+        // school (and its `payments` table carries no school_id to look up), so
+        // every finance-staff user reachable here already belongs to that school.
+        if (! $this->isTenantMode()) {
+            $user = $request->user();
+            $schoolId = Payment::allSchools()->where('receipt_id', $receipt->id)->value('school_id');
+            if (! $schoolId || (! $user->isSuperAdmin() && ! $user->canAccessSchool($schoolId))) {
+                abort(403, 'Access denied.');
+            }
         }
 
         $receipt->load(['student.currentEnrollment.school', 'payment.invoice.term']);
@@ -62,10 +68,13 @@ class ReceiptController extends Controller
      */
     public function downloadStatement(Request $request, Student $student): Response
     {
-        $user = $request->user();
-        $schoolId = Invoice::allSchools()->where('student_id', $student->id)->value('school_id');
-        if ($schoolId && ! $user->isSuperAdmin() && ! $user->canAccessSchool($schoolId)) {
-            abort(403, 'Access denied.');
+        // Skipped in tenant mode — see the same check in download() above.
+        if (! $this->isTenantMode()) {
+            $user = $request->user();
+            $schoolId = Invoice::allSchools()->where('student_id', $student->id)->value('school_id');
+            if ($schoolId && ! $user->isSuperAdmin() && ! $user->canAccessSchool($schoolId)) {
+                abort(403, 'Access denied.');
+            }
         }
 
         $content = $this->statementPdf->generate($student);

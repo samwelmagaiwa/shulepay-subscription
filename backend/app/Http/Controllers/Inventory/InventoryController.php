@@ -7,6 +7,7 @@ use App\Models\InventoryItem;
 use App\Models\InventoryTransaction;
 use App\Services\AuditLogger;
 use App\Services\Inventory\LowStockAlertService;
+use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -131,7 +132,7 @@ class InventoryController extends Controller
             'asset_tag' => 'required|string|max:30|unique:inventory_items,asset_tag',
             'name' => 'required|string|max:200',
             'category' => 'required|in:furniture,technology,equipment,vehicles,buildings,sports,other',
-            'school_id' => 'required|exists:schools,id',
+            'school_id' => Tenant::active() ? 'sometimes|integer' : 'required|exists:mysql.schools,id',
             'quantity' => 'nullable|integer|min:1',
             'serial_no' => 'nullable|string|max:100',
             'photo' => 'nullable|image|max:2048',
@@ -157,7 +158,13 @@ class InventoryController extends Controller
             $photoPath = $request->file('photo')->store('assets', 'public');
         }
 
-        $item = InventoryItem::create([
+        if (Tenant::active()) {
+            $data['school_id'] = Tenant::school()?->id;
+        }
+
+        // Tenant inventory_items table carries no school_id column — every row
+        // already belongs to the one school the tenant connection is scoped to.
+        $item = InventoryItem::create(Tenant::stripSchoolId([
             'type' => 'fixed_asset',
             'school_id' => $data['school_id'],
             'asset_tag' => $data['asset_tag'],
@@ -184,7 +191,7 @@ class InventoryController extends Controller
             'registered_by' => auth()->id(),
             'registered_at' => now(),
             'is_active' => true,
-        ]);
+        ]));
 
         AuditLogger::log('inventory.asset_created', $item, ['after' => $item->toArray()]);
 
@@ -349,8 +356,9 @@ class InventoryController extends Controller
 
     public function nextTag(Request $request): JsonResponse
     {
-        $request->validate(['school_id' => 'required|exists:schools,id']);
-        $tag = InventoryItem::nextAssetTag($request->integer('school_id'));
+        $request->validate(['school_id' => Tenant::active() ? 'sometimes|integer' : 'required|exists:mysql.schools,id']);
+        $schoolId = Tenant::active() ? Tenant::school()?->id : $request->integer('school_id');
+        $tag = InventoryItem::nextAssetTag((int) $schoolId);
 
         return response()->json(['asset_tag' => $tag]);
     }

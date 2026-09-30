@@ -12,7 +12,15 @@ class TenantRolesPermissionsSeeder extends Seeder
 {
     public function run(): void
     {
-        // Reset cached roles/permissions for this tenant connection
+        // Reset cached roles/permissions for this tenant connection.
+        //
+        // Guard is 'web' throughout, matching the central seeder (RolePermissionSeeder)
+        // and Laravel's default auth guard: assignRole()/hasRole()/the `role:` middleware
+        // all resolve against 'web' unless told otherwise. This seeder used to create
+        // everything under 'sanctum' instead, so any role assigned to a user created
+        // while connected to a tenant database (a new teacher, accountant, or a
+        // guardian account created during student registration) failed outright with
+        // "There is no role named `x` for guard `web`."
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         $permissions = [
@@ -43,7 +51,7 @@ class TenantRolesPermissionsSeeder extends Seeder
         ];
 
         foreach ($permissions as $permission) {
-            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'sanctum']);
+            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
 
         // Create roles with their default permissions
@@ -93,7 +101,7 @@ class TenantRolesPermissionsSeeder extends Seeder
         ];
 
         foreach ($rolePermissions as $roleName => $rolePerms) {
-            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'sanctum']);
+            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
             $role->syncPermissions($rolePerms);
         }
     }
