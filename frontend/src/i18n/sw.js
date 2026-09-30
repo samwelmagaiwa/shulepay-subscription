@@ -963,6 +963,8 @@ export default {
     allInvoices:    'Ankara Zote',
     studentsWithInvoices: 'Wanafunzi Wenye Ankara',
     totalDebt:      'Deni Lote',
+    allPaid:        'Zote zimelipwa',
+    termShort:      'M{n}',
     collected:      'Kilichokusanywa',
     promisedToPay:  'Waliahidi Kulipa',
     promises:       'ahadi',

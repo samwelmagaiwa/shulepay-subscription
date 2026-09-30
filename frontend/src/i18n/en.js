@@ -974,6 +974,8 @@ export default {
     allInvoices:    'All Invoices',
     studentsWithInvoices: 'Students with Invoices',
     totalDebt:      'Total Debt',
+    allPaid:        'All paid',
+    termShort:      'T{n}',
     collected:      'Collected',
     promisedToPay:  'Promised to Pay',
     promises:       'promises',

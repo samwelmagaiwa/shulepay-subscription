@@ -183,7 +183,15 @@
               </CDropdown>
             </div>
             <div class="am-cell">{{ group.primary.student?.school_class?.name || '—' }}</div>
-            <div class="am-cell">{{ group.primary.term?.name || '—' }}</div>
+            <div class="am-cell am-term-cell">
+              <template v-if="group.termBadges.length">
+                <span v-for="tb in group.termBadges" :key="tb.id"
+                      class="am-term-badge" :class="tb.status === 'partial' ? 'am-term-partial' : 'am-term-unpaid'">
+                  {{ t('invoices.termShort', { n: tb.number }) }}
+                </span>
+              </template>
+              <span v-else class="am-term-allpaid">✓ {{ t('invoices.allPaid') }}</span>
+            </div>
             <div class="am-cell">{{ formatMoney(group.primary.total_amount_cents) }}</div>
             <div class="am-cell am-paid">{{ formatMoney(group.primary.paid_cents) }}</div>
             <div class="am-cell" :class="group.totalDebtCents > 0 ? 'am-debt' : 'am-zerodebt'">
@@ -422,7 +430,18 @@ const groupedInvoices = computed(() => {
     // unpaid term and a partially-paid one previously showed only the worse of
     // the two, understating what they actually owe.
     const totalDebtCents = group.reduce((s, inv) => s + (inv.balance_due_cents || 0), 0)
-    return { primary: sorted[0], others: sorted.slice(1), studentId: sorted[0].student.id, totalDebtCents }
+
+    // TERM column: one compact badge per term still owed on (unpaid red, partial
+    // orange), term-number order, so "which terms does this student still owe
+    // on" reads at a glance instead of the single term name a full-table row
+    // used to show — which said nothing about the other 3 tucked behind
+    // "+N more" and, worse, was the same "FOURTH TERM" on every single row.
+    const termBadges = group
+      .filter(inv => inv.status !== 'paid' && inv.term?.number != null)
+      .sort((a, b) => a.term.number - b.term.number)
+      .map(inv => ({ id: inv.id, number: inv.term.number, status: inv.status }))
+
+    return { primary: sorted[0], others: sorted.slice(1), studentId: sorted[0].student.id, totalDebtCents, termBadges }
   })
 })
 
@@ -801,6 +820,16 @@ onBeforeUnmount(() => {
 .am-student-cell { display: flex; align-items: center; gap: 4px; overflow: visible; }
 .am-more-dd { flex-shrink: 0; }
 .am-more-btn { font-size: 11px !important; padding: 1px 5px !important; min-height: 22px !important; }
+
+.am-term-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.am-term-badge {
+  display: inline-block; padding: 2px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; color: #fff; line-height: 1.4;
+}
+.am-term-unpaid  { background: #c62828; }
+.am-term-partial { background: #e08600; }
+.am-term-allpaid { color: #1b7a3e; font-weight: 600; font-size: 12.5px; }
+.am-row--selected .am-term-allpaid { color: #fff !important; }
 
 /* Dots button */
 .am-actions-cell { display: flex; align-items: center; justify-content: center; overflow: visible; }
