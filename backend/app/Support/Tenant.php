@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\School;
+use App\Models\User;
 
 /**
  * Whether the app is currently running inside one school's isolated tenant
@@ -49,5 +50,30 @@ final class Tenant
         }
 
         return $attributes;
+    }
+
+    /**
+     * The signed-in user's id, but only if that id actually exists as a row on
+     * whichever connection is currently active — otherwise null.
+     *
+     * Staff of a provisioned school authenticate against that school's own tenant
+     * database, so their id is always valid there. A superadmin, though, always
+     * authenticates centrally and has no row in any tenant's `users` table — so
+     * `auth()->id()` is a real central id that does not exist on the tenant
+     * connection. Stamping it into a `*_by` column with a foreign key to `users`
+     * (recorded_by, registered_by, generated_by...) then fails with a constraint
+     * violation the moment a superadmin acts inside a tenant school. Every such
+     * column is nullable, so recording "no one in particular" here is correct —
+     * the alternative is the write failing outright.
+     */
+    public static function actorId(): ?int
+    {
+        $id = auth()->id();
+
+        if ($id === null || ! self::active()) {
+            return $id;
+        }
+
+        return User::query()->whereKey($id)->exists() ? $id : null;
     }
 }

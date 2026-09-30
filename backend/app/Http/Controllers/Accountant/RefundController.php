@@ -10,6 +10,7 @@ use App\Models\Refund;
 use App\Services\AuditLogger;
 use App\Services\Sms\SmsService;
 use App\Services\Sms\SmsTemplates;
+use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -68,7 +69,7 @@ class RefundController extends Controller
                 'amount_cents' => $data['amount_cents'],
                 'reason' => $data['reason'],
                 'method' => $data['method'],
-                'refunded_by' => auth()->id(),
+                'refunded_by' => Tenant::actorId(),
                 'refunded_at' => now(),
             ]);
 

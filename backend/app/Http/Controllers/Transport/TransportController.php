@@ -8,6 +8,7 @@ use App\Models\StudentTransportSubscription;
 use App\Models\Vehicle;
 use App\Models\VehicleMaintenance;
 use App\Models\VehicleRoute;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 
 class TransportController extends Controller
@@ -256,7 +257,7 @@ class TransportController extends Controller
         ]);
 
         $validated['vehicle_id'] = $vehicle->id;
-        $validated['recorded_by'] = auth()->id();
+        $validated['recorded_by'] = Tenant::actorId();
         $validated['cost_cents'] = $validated['cost_cents'] ?? 0;
 
         // If type is 'maintenance', update vehicle status

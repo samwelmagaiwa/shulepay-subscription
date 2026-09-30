@@ -188,7 +188,7 @@ class InventoryController extends Controller
             'status' => $data['status'] ?? 'in_use',
             'warranty_expiry' => $data['warranty_expiry'] ?? null,
             'notes' => $data['notes'] ?? null,
-            'registered_by' => auth()->id(),
+            'registered_by' => Tenant::actorId(),
             'registered_at' => now(),
             'is_active' => true,
         ]));
@@ -390,7 +390,7 @@ class InventoryController extends Controller
 
         $validated['item_id'] = $item->id;
         $validated['school_id'] = $item->school_id;
-        $validated['recorded_by'] = auth()->id();
+        $validated['recorded_by'] = Tenant::actorId();
 
         $txn = InventoryTransaction::create($validated);
 

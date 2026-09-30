@@ -63,7 +63,7 @@ class PettyCashController extends Controller
             }
 
             $data['balance_after_cents'] = $balanceAfter;
-            $data['recorded_by'] = auth()->id();
+            $data['recorded_by'] = Tenant::actorId();
 
             $entry = PettyCash::create($data);
             AuditLog::record('petty_cash.created', $entry, [], $data);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +43,7 @@ class SupplierPaymentController extends Controller
         return DB::transaction(function () use ($data) {
             $supplier = Supplier::lockForUpdate()->findOrFail($data['supplier_id']);
 
-            $data['recorded_by'] = auth()->id();
+            $data['recorded_by'] = Tenant::actorId();
             $data['school_id'] = $supplier->school_id;
 
             $payment = SupplierPayment::create($data);

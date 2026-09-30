@@ -41,7 +41,7 @@ class PaymentPromiseController extends Controller
 
         $promise = PaymentPromise::create([
             ...$data,
-            'recorded_by' => auth()->id(),
+            'recorded_by' => Tenant::actorId(),
             'status' => 'pending',
         ]);
 

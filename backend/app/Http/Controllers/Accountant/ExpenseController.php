@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ExpenseResource;
 use App\Models\AuditLog;
 use App\Models\Expense;
+use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -45,7 +46,7 @@ class ExpenseController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $data['recorded_by'] = auth()->id();
+        $data['recorded_by'] = Tenant::actorId();
         $data['status'] = 'pending';
 
         $expense = Expense::create($data);
@@ -110,7 +111,7 @@ class ExpenseController extends Controller
         $before = $expense->toArray();
         $expense->update([
             'status' => 'approved',
-            'approved_by' => auth()->id(),
+            'approved_by' => Tenant::actorId(),
             'approved_at' => now(),
         ]);
         AuditLog::record('expense.approved', $expense, $before, ['status' => 'approved']);

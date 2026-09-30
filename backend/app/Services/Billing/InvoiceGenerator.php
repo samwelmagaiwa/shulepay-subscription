@@ -72,7 +72,7 @@ class InvoiceGenerator
                 'arrears_cents' => $arrearsCents,
                 'status' => 'unpaid',
                 'generated_at' => now(),
-                'generated_by' => auth()->id(),
+                'generated_by' => Tenant::actorId(),
             ]));
 
             foreach ($calc['items'] as $item) {

@@ -93,7 +93,7 @@ class AssetController extends Controller
             'status' => $data['status'] ?? 'in_use',
             'warranty_expiry' => $data['warranty_expiry'] ?? null,
             'notes' => $data['notes'] ?? null,
-            'registered_by' => auth()->id(),
+            'registered_by' => Tenant::actorId(),
             'registered_at' => now(),
         ]));
 

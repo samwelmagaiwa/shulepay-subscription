@@ -134,6 +134,32 @@ class TenantBillingTest extends TestCase
         $this->assertNotNull($invoice->id);
         $tenancy->end();
 
+        // Recording a payment must not crash — this used to violate the tenant
+        // payments table's recorded_by foreign key before the fix.
+        $call()->postJson('/api/payments', [
+            'invoice_id' => $invoice->id, 'amount_cents' => 10000, 'method' => 'cash',
+        ])->assertCreated();
+
+        // A superadmin recording a payment inside this tenant school: their id is real,
+        // but only centrally — it does not exist in this school's own users table, so
+        // recorded_by must come back null instead of violating the foreign key.
+        //
+        // The HTTP call just above left the default connection switched to tenant (the
+        // request's own InitializeTenancy middleware does not switch back on its own,
+        // the way $tenancy->end() below always does) — reset it before creating a
+        // central-only user, or this user would be created in the tenant database instead.
+        $tenancy->end();
+        $superadmin = User::create([
+            'name' => 'Super Admin', 'email' => "super.{$slug}@test.local", 'password' => Hash::make('password'), 'is_active' => true,
+        ]);
+        $superadmin->assignRole('superadmin');
+        $this->actingAs($superadmin)->withHeaders(['X-School-Id' => (string) $this->school->id])
+            ->postJson('/api/payments', ['invoice_id' => $invoice->id, 'amount_cents' => 10000, 'method' => 'cash'])
+            ->assertCreated();
+        $tenancy->initialize($this->school->fresh());
+        $this->assertNull(DB::connection('tenant')->table('payments')->latest('id')->value('recorded_by'));
+        $tenancy->end();
+
         // Receipt authorization must not crash reading a school_id column that doesn't
         // exist in this tenant database — this used to 500 before the fix.
         $this->assertStringStartsWith('%PDF', $call()->get("/api/students/{$studentId}/statement-receipt")->assertOk()->getContent());

@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\Payroll;
 use App\Services\TanzaniaTaxService;
+use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,7 +79,7 @@ class PayrollController extends Controller
             'notes' => $data['notes'] ?? null,
             'payment_method' => $data['payment_method'],
             'status' => 'pending',
-            'recorded_by' => auth()->id(),
+            'recorded_by' => Tenant::actorId(),
         ]);
 
         AuditLog::record('payroll.created', $entry, [], $entry->toArray());
@@ -159,7 +160,7 @@ class PayrollController extends Controller
                     'net_salary_cents' => $basic - $deductions['total_employee_deductions_cents'],
                     'payment_method' => $paymentMethod,
                     'status' => 'pending',
-                    'recorded_by' => auth()->id(),
+                    'recorded_by' => Tenant::actorId(),
                 ]);
 
                 AuditLog::record('payroll.bulk_generated', $entry, [], $entry->toArray());

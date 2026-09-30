@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Services\AuditLogger;
 use App\Services\Sms\SmsService;
 use App\Services\Sms\SmsTemplates;
+use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -93,7 +94,7 @@ class ClearanceController extends Controller
             'after' => [
                 'student_id' => $student->id,
                 'academic_year_id' => $academicYear->id,
-                'issued_by' => auth()->id(),
+                'issued_by' => Tenant::actorId(),
             ],
         ]);
 

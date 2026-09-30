@@ -344,7 +344,7 @@ class StudentRegistrationService
                 'status' => 'unpaid',
                 'due_date' => null,
                 'generated_at' => now(),
-                'generated_by' => auth()->id(),
+                'generated_by' => Tenant::actorId(),
             ]));
 
             $invoice->lines()->create([
@@ -378,7 +378,7 @@ class StudentRegistrationService
                     'method' => $p['method'] ?? 'cash',
                     'reference_number' => null,
                     'paid_at' => $p['paid_at'],
-                    'recorded_by' => auth()->id(),
+                    'recorded_by' => Tenant::actorId(),
                     'notes' => trim($p['notes'] ?? '') ?: 'Imehamishwa kutoka vitabuni',
                 ]));
             }
@@ -449,7 +449,7 @@ class StudentRegistrationService
             'status' => 'unpaid',
             'due_date' => now()->addDays(30)->toDateString(),
             'generated_at' => now(),
-            'generated_by' => auth()->id(),
+            'generated_by' => Tenant::actorId(),
         ]));
 
         // Create invoice lines from fee structure items (if exists)
@@ -479,7 +479,7 @@ class StudentRegistrationService
                 'amount_cents' => $discountCents,
                 'is_percentage' => false,
                 'reason' => $data['discount_type'],
-                'applied_by' => auth()->id(),
+                'applied_by' => Tenant::actorId(),
             ]);
 
             $invoice->discount_cents = $discountCents;
@@ -502,7 +502,7 @@ class StudentRegistrationService
                     'method' => 'sponsor',
                     'reference_number' => null,
                     'paid_at' => now()->toDateString(),
-                    'recorded_by' => auth()->id(),
+                    'recorded_by' => Tenant::actorId(),
                     'notes' => 'Sponsor payment recorded at registration',
                 ]);
             }
@@ -543,7 +543,7 @@ class StudentRegistrationService
             'status' => 'unpaid',
             'due_date' => null,
             'generated_at' => now(),
-            'generated_by' => auth()->id(),
+            'generated_by' => Tenant::actorId(),
         ]);
 
         // Create single invoice line for complete history
@@ -573,7 +573,7 @@ class StudentRegistrationService
                 'method' => 'cash',
                 'reference_number' => null,
                 'paid_at' => $paidAt,
-                'recorded_by' => auth()->id(),
+                'recorded_by' => Tenant::actorId(),
                 'notes' => 'Imehamishwa kutoka vitabuni - Jumla ya malipo ya juu',
             ]);
         }

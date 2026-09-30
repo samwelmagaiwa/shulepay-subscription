@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Accountant;
 use App\Http\Controllers\Controller;
 use App\Models\Discount;
 use App\Models\Invoice;
+use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +44,7 @@ class DiscountController extends Controller
                 'type' => 'general',
                 'amount_cents' => $data['amount_cents'],
                 'reason' => $data['reason'],
-                'applied_by' => auth()->id(),
+                'applied_by' => Tenant::actorId(),
                 'applied_at' => now(),
             ]);
 
