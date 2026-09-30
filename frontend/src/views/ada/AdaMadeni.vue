@@ -186,8 +186,8 @@
             <div class="am-cell">{{ group.primary.term?.name || '—' }}</div>
             <div class="am-cell">{{ formatMoney(group.primary.total_amount_cents) }}</div>
             <div class="am-cell am-paid">{{ formatMoney(group.primary.paid_cents) }}</div>
-            <div class="am-cell" :class="group.primary.balance_due_cents > 0 ? 'am-debt' : 'am-zerodebt'">
-              {{ formatMoney(group.primary.balance_due_cents) }}
+            <div class="am-cell" :class="group.totalDebtCents > 0 ? 'am-debt' : 'am-zerodebt'">
+              {{ formatMoney(group.totalDebtCents) }}
             </div>
             <div class="am-cell"><StatusBadge :status="group.primary.status" /></div>
             <div class="am-cell am-actions-cell">
@@ -417,7 +417,12 @@ const groupedInvoices = computed(() => {
       const r = (statusRank[a.status] ?? 3) - (statusRank[b.status] ?? 3)
       return r !== 0 ? r : (b.balance_due_cents || 0) - (a.balance_due_cents || 0)
     })
-    return { primary: sorted[0], others: sorted.slice(1), studentId: sorted[0].student.id }
+    // The DEBT column must show what the student owes in total, not just the
+    // balance of whichever invoice happens to lead the row — a student with an
+    // unpaid term and a partially-paid one previously showed only the worse of
+    // the two, understating what they actually owe.
+    const totalDebtCents = group.reduce((s, inv) => s + (inv.balance_due_cents || 0), 0)
+    return { primary: sorted[0], others: sorted.slice(1), studentId: sorted[0].student.id, totalDebtCents }
   })
 })
 
