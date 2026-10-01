@@ -153,6 +153,16 @@ class TenantProvisioningTest extends TestCase
             $this->assertContains($table, $tableNames, "Tenant DB missing table: {$table}");
         }
 
+        // terms.number drives the invoices-page TERM badges, arrears carry-over, and
+        // the term filter — a tenant whose schema history ever left it NULLable again
+        // would silently break all three, exactly as it did for schools provisioned
+        // before this column existed on day one.
+        $numberCol = DB::connection('mysql')->selectOne(
+            'SELECT IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+            [$tenantDb, 'terms', 'number']
+        );
+        $this->assertSame('NO', $numberCol->IS_NULLABLE, 'terms.number must be NOT NULL on a freshly provisioned tenant');
+
         $sub = Subscription::where('school_id', $school->id)->first();
         $this->assertNotNull($sub, 'Subscription should be created');
         $this->assertEquals($info['plan'], $sub->plan);
