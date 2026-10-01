@@ -141,7 +141,7 @@ function go(path) {
           <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/inventory" @click="mobileNavOpen=false">📦 {{ t('nav.inventory') }}</RouterLink>
           <RouterLink v-if="auth.isStaff" class="btn btn-ghost-secondary text-start" to="/stationary/mine" @click="mobileNavOpen=false">{{ t('stationary.navMine') }}</RouterLink>
           <RouterLink v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/stationary/manage" @click="mobileNavOpen=false">{{ t('stationary.navManage') }}</RouterLink>
-          <RouterLink v-if="sub.isPro && !auth.isParent" class="btn btn-ghost-secondary text-start" to="/my-payslips" @click="mobileNavOpen=false">💰 My Payslips</RouterLink>
+          <RouterLink v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/my-payslips" @click="mobileNavOpen=false">💰 My Payslips</RouterLink>
           <RouterLink v-if="auth.isAccountant || auth.isOwner" class="btn btn-ghost-secondary text-start" to="/ada/msingi" @click="mobileNavOpen=false">💵 {{ t('nav.primaryFees') }}</RouterLink>
         </template>
 
@@ -327,7 +327,7 @@ function go(path) {
             <CDropdownItem v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" @click="router.push('/stationary/manage')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/stationary/manage') }">
               {{ t('stationary.navManage') }}
             </CDropdownItem>
-            <CDropdownItem v-if="sub.isPro && !auth.isParent" @click="router.push('/my-payslips')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/my-payslips') }">
+            <CDropdownItem v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" @click="router.push('/my-payslips')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/my-payslips') }">
               💰 My Payslips
             </CDropdownItem>
             <CDropdownDivider v-if="auth.isAccountant || auth.isOwner" />
