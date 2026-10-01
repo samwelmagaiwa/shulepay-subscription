@@ -192,8 +192,8 @@
               </template>
               <span v-else class="am-term-allpaid">✓ {{ t('invoices.allPaid') }}</span>
             </div>
-            <div class="am-cell">{{ formatMoney(group.primary.total_amount_cents) }}</div>
-            <div class="am-cell am-paid">{{ formatMoney(group.primary.paid_cents) }}</div>
+            <div class="am-cell">{{ formatMoney(group.totalAmountCents) }}</div>
+            <div class="am-cell am-paid">{{ formatMoney(group.totalPaidCents) }}</div>
             <div class="am-cell" :class="group.totalDebtCents > 0 ? 'am-debt' : 'am-zerodebt'">
               {{ formatMoney(group.totalDebtCents) }}
             </div>
@@ -428,8 +428,12 @@ const groupedInvoices = computed(() => {
     // The DEBT column must show what the student owes in total, not just the
     // balance of whichever invoice happens to lead the row — a student with an
     // unpaid term and a partially-paid one previously showed only the worse of
-    // the two, understating what they actually owe.
+    // the two, understating what they actually owe. TOTAL and AMOUNT PAID have
+    // the same bug: they summed only the primary invoice, so a student billed
+    // across 4 terms showed one term's fee as if it were their whole bill.
     const totalDebtCents = group.reduce((s, inv) => s + (inv.balance_due_cents || 0), 0)
+    const totalAmountCents = group.reduce((s, inv) => s + (inv.total_amount_cents || 0), 0)
+    const totalPaidCents = group.reduce((s, inv) => s + (inv.paid_cents || 0), 0)
 
     // TERM column: one compact badge per term still owed on (unpaid red, partial
     // orange), term-number order, so "which terms does this student still owe
@@ -441,7 +445,7 @@ const groupedInvoices = computed(() => {
       .sort((a, b) => a.term.number - b.term.number)
       .map(inv => ({ id: inv.id, number: inv.term.number, status: inv.status }))
 
-    return { primary: sorted[0], others: sorted.slice(1), studentId: sorted[0].student.id, totalDebtCents, termBadges }
+    return { primary: sorted[0], others: sorted.slice(1), studentId: sorted[0].student.id, totalDebtCents, totalAmountCents, totalPaidCents, termBadges }
   })
 })
 
