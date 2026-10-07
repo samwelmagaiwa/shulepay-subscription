@@ -15,7 +15,7 @@ export default {
     reports:      'Ripoti',
     logout:       'Toka',
     expenses:     'Matumizi',
-    pettyCash:    'Petty Cash',
+    pettyCash:    'Fedha Ndogo',
     payroll:      'Mishahara',
     employees:    'Wafanyakazi',
     suppliers:    'Wasambazaji',
@@ -1551,7 +1551,7 @@ export default {
     errCategory: 'Chagua kategoria',
   },
   pettyCash: {
-    title:      'Petty Cash',
+    title:      'Fedha Ndogo',
     subtitle:   'Simamia fedha ndogo za shule',
     topUp:      'Ongeza Fedha',
     expense:    'Rekodi Gharama',
