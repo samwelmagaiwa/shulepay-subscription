@@ -68,7 +68,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('common.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -110,7 +110,7 @@
                        style="position:absolute; bottom:100%; right:0; background:#fff; border:1px solid #dee2e6; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,.12); padding:4px; display:flex; flex-direction:column; gap:2px; z-index:100; min-width:160px;"
                        @click.stop>
                     <CButton size="sm" color="info" variant="ghost" class="text-start" @click="openView(emp); activeRow = null">👁️ {{ t('common.view') }}</CButton>
-                    <CButton size="sm" color="secondary" variant="ghost" class="text-start" @click="downloadAnnual(emp); activeRow = null">📋 Annual Statement</CButton>
+                    <CButton size="sm" color="secondary" variant="ghost" class="text-start" @click="downloadAnnual(emp); activeRow = null">{{ t('payroll.annualStatement') }}</CButton>
                     <CButton size="sm" color="primary" variant="ghost" class="text-start" @click="openEdit(emp); activeRow = null">✏️ {{ t('common.edit') }}</CButton>
                     <CButton size="sm" color="danger" variant="ghost" class="text-start" @click="confirmDelete(emp); activeRow = null">🗑️ {{ t('common.delete') }}</CButton>
                   </div>
@@ -129,7 +129,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('common.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -254,6 +254,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CPagination, CPaginationItem } from '@coreui/vue'
@@ -312,7 +313,7 @@ const canSubmit = computed(() =>
 )
 
 function formatMoney(cents) {
-  return 'TZS ' + Number((cents || 0) / 100).toLocaleString('sw-TZ', { minimumFractionDigits: 0 })
+  return 'TZS ' + Number((cents || 0) / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 0 })
 }
 
 async function load() {
@@ -381,7 +382,7 @@ async function submitEmployee() {
     showModal.value = false
     await load()
   } catch (e) {
-    formError.value = e?.response?.data?.message || 'Imeshindwa. Jaribu tena.'
+    formError.value = e?.response?.data?.message || t('common.actionFailed')
   } finally {
     saving.value = false
   }
@@ -400,7 +401,7 @@ async function downloadAnnual(emp) {
     a.click()
     URL.revokeObjectURL(url)
   } catch {
-    alert('Failed to download annual statement.')
+    alert(t('payroll.downloadFailedAnnual'))
   }
 }
 
@@ -411,7 +412,7 @@ async function doDelete() {
     showDeleteModal.value = false
     await load()
   } catch (e) {
-    alert(e?.response?.data?.message || 'Imeshindwa.')
+    alert(e?.response?.data?.message || t('common.deleteFailed'))
   } finally {
     deleting.value = false
   }

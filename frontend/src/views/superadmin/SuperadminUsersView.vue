@@ -1,6 +1,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
+import { getRoleLabel } from '@/utils/roles'
+
+const { t } = useI18n()
 
 // ── State ─────────────────────────────────────────────────────────────────────
 const users       = ref([])
@@ -106,7 +110,7 @@ async function load() {
     allRoles.value = rolesRes.data.roles ?? []
     allPermGrps.value = rolesRes.data.all_permissions ?? {}
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Failed to load data'
+    error.value = e?.response?.data?.message || t('common.loadError')
   } finally {
     loading.value = false
   }
@@ -159,7 +163,7 @@ async function saveUser() {
     const errs = e?.response?.data?.errors
     formError.value = errs
       ? Object.values(errs).flat().join(' | ')
-      : (e?.response?.data?.message || 'Failed to save')
+      : (e?.response?.data?.message || t('common.saveError'))
   } finally {
     saving.value = false
   }
@@ -188,7 +192,7 @@ async function doDeactivate() {
     showDeactivate.value = false
     await load()
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Failed to deactivate'
+    error.value = e?.response?.data?.message || t('common.actionFailed')
     showDeactivate.value = false
   } finally {
     deactivating.value = false
@@ -200,7 +204,7 @@ async function doReactivate(user) {
     await api.post(`/superadmin/users/${user.id}/reactivate`)
     await load()
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Failed to reactivate'
+    error.value = e?.response?.data?.message || t('common.actionFailed')
   }
 }
 
@@ -234,7 +238,7 @@ async function saveEditorPerms() {
     showPerms.value = false
     await load()
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Failed to save permissions'
+    error.value = e?.response?.data?.message || t('common.saveError')
   } finally {
     savingPerms.value = false
   }
@@ -270,7 +274,7 @@ async function saveRestrict() {
     showRestrict.value = false
     await load()
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Failed to save restrictions'
+    error.value = e?.response?.data?.message || t('common.saveError')
     showRestrict.value = false
   } finally {
     savingRestrict.value = false
@@ -304,7 +308,7 @@ async function doReset() {
     showReset.value = false
     error.value = ''
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Failed to reset password'
+    error.value = e?.response?.data?.message || t('common.actionFailed')
   } finally {
     resetting.value = false
   }
@@ -318,7 +322,7 @@ async function doDelete() {
     confirmDelete.value = null
     await load()
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Failed to delete'
+    error.value = e?.response?.data?.message || t('common.deleteFailed')
     confirmDelete.value = null
   }
 }
@@ -340,10 +344,10 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- Header -->
     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
       <div>
-        <h4 class="mb-0 fw-bold">👤 User Management</h4>
-        <p class="text-muted small mb-0">Create users, assign roles & permissions, freeze/unfreeze accounts</p>
+        <h4 class="mb-0 fw-bold">👤 {{ t('nav.userManagement') }}</h4>
+        <p class="text-muted small mb-0">{{ t('userMgmt.subtitle') }}</p>
       </div>
-      <CButton color="success" @click="openCreate" style="min-height:44px;">+ Add User</CButton>
+      <CButton color="success" @click="openCreate" style="min-height:44px;">{{ t('userMgmt.addUser') }}</CButton>
     </div>
 
     <!-- Summary cards -->
@@ -352,7 +356,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CCard class="border-0 shadow-sm">
           <CCardBody class="p-3 text-center">
             <div class="fw-bold fs-4">{{ users.length }}</div>
-            <div class="text-muted small">Total Users</div>
+            <div class="text-muted small">{{ t('userMgmt.totalUsers') }}</div>
           </CCardBody>
         </CCard>
       </CCol>
@@ -360,7 +364,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CCard class="border-0 shadow-sm" style="border-left:3px solid #198754 !important;">
           <CCardBody class="p-3 text-center">
             <div class="fw-bold fs-4 text-success">{{ totalActive }}</div>
-            <div class="text-muted small">Active</div>
+            <div class="text-muted small">{{ t('userMgmt.active') }}</div>
           </CCardBody>
         </CCard>
       </CCol>
@@ -368,7 +372,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CCard class="border-0 shadow-sm" style="border-left:3px solid #dc3545 !important;">
           <CCardBody class="p-3 text-center">
             <div class="fw-bold fs-4 text-danger">{{ totalFrozen }}</div>
-            <div class="text-muted small">Frozen</div>
+            <div class="text-muted small">{{ t('userMgmt.frozen') }}</div>
           </CCardBody>
         </CCard>
       </CCol>
@@ -376,7 +380,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CCard class="border-0 shadow-sm">
           <CCardBody class="p-3 text-center">
             <div class="fw-bold fs-4">{{ schools.length }}</div>
-            <div class="text-muted small">Schools</div>
+            <div class="text-muted small">{{ t('nav.schools') }}</div>
           </CCardBody>
         </CCard>
       </CCol>
@@ -385,30 +389,30 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- Filters + View toggle -->
     <CRow class="g-2 mb-3 align-items-center">
       <CCol md="3">
-        <CFormInput v-model="filterSearch" placeholder="Search by name or email..." />
+        <CFormInput v-model="filterSearch" :placeholder="t('userMgmt.searchPlaceholder')" />
       </CCol>
       <CCol md="2">
         <CFormSelect v-model="filterSchool">
-          <option value="">All Schools</option>
+          <option value="">{{ t('common.allSchools') }}</option>
           <option v-for="s in schools" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
         </CFormSelect>
       </CCol>
       <CCol md="2">
         <CFormSelect v-model="filterRole">
-          <option value="">All Roles</option>
-          <option v-for="r in allRoles" :key="r.id" :value="r.name">{{ r.name }}</option>
+          <option value="">{{ t('userMgmt.allRoles') }}</option>
+          <option v-for="r in allRoles" :key="r.id" :value="r.name">{{ getRoleLabel(r.name) }}</option>
         </CFormSelect>
       </CCol>
       <CCol md="2">
         <CFormSelect v-model="filterActive">
-          <option value="">All Status</option>
-          <option value="true">Active</option>
-          <option value="false">Frozen</option>
+          <option value="">{{ t('common.allStatuses') }}</option>
+          <option value="true">{{ t('userMgmt.active') }}</option>
+          <option value="false">{{ t('userMgmt.frozen') }}</option>
         </CFormSelect>
       </CCol>
       <CCol md="3" class="d-flex gap-2 justify-content-end">
-        <CButton size="sm" :color="viewMode==='school'?'primary':'light'" @click="viewMode='school'">🏫 By School</CButton>
-        <CButton size="sm" :color="viewMode==='flat'?'primary':'light'" @click="viewMode='flat'">☰ Flat List</CButton>
+        <CButton size="sm" :color="viewMode==='school'?'primary':'light'" @click="viewMode='school'">{{ t('userMgmt.bySchool') }}</CButton>
+        <CButton size="sm" :color="viewMode==='flat'?'primary':'light'" @click="viewMode='flat'">{{ t('userMgmt.flatList') }}</CButton>
       </CCol>
     </CRow>
 
@@ -417,7 +421,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
 
     <!-- ── BY SCHOOL VIEW ──────────────────────────────────────────────────── -->
     <div v-else-if="viewMode==='school'">
-      <div v-if="!bySchool.length" class="text-center text-muted py-5">No users found</div>
+      <div v-if="!bySchool.length" class="text-center text-muted py-5">{{ t('userMgmt.noUsers') }}</div>
 
       <div v-for="bucket in bySchool" :key="bucket.school?.id ?? 'none'" class="mb-4">
         <!-- School header -->
@@ -426,15 +430,15 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
           <div class="d-flex align-items-center gap-2">
             <span style="font-size:1.1rem;">🏫</span>
             <div>
-              <div class="fw-bold">{{ bucket.school?.name ?? 'No School' }}</div>
+              <div class="fw-bold">{{ bucket.school?.name ?? t('userMgmt.noSchool') }}</div>
               <div style="font-size:.75rem; opacity:.7;">
                 {{ bucket.school?.level ?? '' }}
-                &nbsp;·&nbsp; {{ (bucket.admin ? 1 : 0) + bucket.staff.length }} user(s)
+                &nbsp;·&nbsp; {{ t('userMgmt.usersCount', { n: (bucket.admin ? 1 : 0) + bucket.staff.length }) }}
               </div>
             </div>
           </div>
           <CBadge :color="bucket.admin ? 'success' : 'danger'" style="font-size:.75rem;">
-            {{ bucket.admin ? '✓ Admin set' : '⚠ No Admin' }}
+            {{ bucket.admin ? t('userMgmt.adminSet') : t('userMgmt.noAdmin') }}
           </CBadge>
         </div>
 
@@ -443,11 +447,11 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
             <CTable hover class="align-middle mb-0">
               <CTableHead style="background:#f8f9fa;">
                 <CTableRow>
-                  <CTableHeaderCell style="width:30%">User</CTableHeaderCell>
-                  <CTableHeaderCell>Role</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">Status</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">Permissions</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">Actions</CTableHeaderCell>
+                  <CTableHeaderCell style="width:30%">{{ t('userMgmt.colUser') }}</CTableHeaderCell>
+                  <CTableHeaderCell>{{ t('userMgmt.colRole') }}</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">{{ t('common.status') }}</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">{{ t('userMgmt.colPermissions') }}</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">{{ t('common.actions') }}</CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
               <CTableBody>
@@ -460,11 +464,11 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                     <div v-if="bucket.admin.phone" class="text-muted" style="font-size:.72rem;">{{ bucket.admin.phone }}</div>
                   </CTableDataCell>
                   <CTableDataCell>
-                    <CBadge color="success">School Admin / Director</CBadge>
+                    <CBadge color="success">{{ getRoleLabel('admin') }}</CBadge>
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
                     <CBadge :color="bucket.admin.is_active ? 'success' : 'danger'">
-                      {{ bucket.admin.is_active ? '✓ Active' : '🔒 Frozen' }}
+                      {{ bucket.admin.is_active ? t('userMgmt.statusActive') : t('userMgmt.statusFrozen') }}
                     </CBadge>
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
@@ -474,18 +478,18 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
                     <div class="d-flex gap-1 justify-content-center">
-                      <CButton size="sm" color="warning" variant="ghost" title="Edit" @click="openEdit(bucket.admin)">✏️</CButton>
-                      <CButton size="sm" color="info" variant="ghost" title="Reset password" @click="openReset(bucket.admin)">🔑</CButton>
-                      <CButton v-if="bucket.admin.is_active" size="sm" color="danger" variant="ghost" title="Freeze" @click="openDeactivate(bucket.admin)">🔒</CButton>
-                      <CButton v-else size="sm" color="success" variant="ghost" title="Unfreeze" @click="doReactivate(bucket.admin)">🔓</CButton>
+                      <CButton size="sm" color="warning" variant="ghost" :title="t('common.edit')" @click="openEdit(bucket.admin)">✏️</CButton>
+                      <CButton size="sm" color="info" variant="ghost" :title="t('userMgmt.resetPassword')" @click="openReset(bucket.admin)">🔑</CButton>
+                      <CButton v-if="bucket.admin.is_active" size="sm" color="danger" variant="ghost" :title="t('userMgmt.freeze')" @click="openDeactivate(bucket.admin)">🔒</CButton>
+                      <CButton v-else size="sm" color="success" variant="ghost" :title="t('userMgmt.unfreeze')" @click="doReactivate(bucket.admin)">🔓</CButton>
                     </div>
                   </CTableDataCell>
                 </CTableRow>
                 <!-- No admin placeholder -->
                 <CTableRow v-else>
                   <CTableDataCell colspan="5" class="text-center py-2">
-                    <span class="text-danger small">⚠ No School Admin set for this school.</span>
-                    <CButton size="sm" color="success" class="ms-2" @click="() => { form.school_id = bucket.school?.id ?? ''; form.role = 'admin'; showForm = true }">+ Add Admin</CButton>
+                    <span class="text-danger small">{{ t('userMgmt.noAdminForSchool') }}</span>
+                    <CButton size="sm" color="success" class="ms-2" @click="() => { form.school_id = bucket.school?.id ?? ''; form.role = 'admin'; showForm = true }">{{ t('userMgmt.addAdmin') }}</CButton>
                   </CTableDataCell>
                 </CTableRow>
 
@@ -498,12 +502,12 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                     <div v-if="u.phone" class="text-muted" style="font-size:.72rem;">{{ u.phone }}</div>
                   </CTableDataCell>
                   <CTableDataCell>
-                    <CBadge v-for="r in u.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ r.name }}</CBadge>
+                    <CBadge v-for="r in u.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ getRoleLabel(r.name) }}</CBadge>
                     <span v-if="!u.roles?.length" class="text-muted small">—</span>
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
                     <CBadge :color="u.is_active ? 'success' : 'danger'">
-                      {{ u.is_active ? '✓ Active' : '🔒 Frozen' }}
+                      {{ u.is_active ? t('userMgmt.statusActive') : t('userMgmt.statusFrozen') }}
                     </CBadge>
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
@@ -516,12 +520,12 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
                     <div class="d-flex gap-1 justify-content-center flex-wrap">
-                      <CButton size="sm" color="warning" variant="ghost" title="Edit" @click="openEdit(u)">✏️</CButton>
-                      <CButton size="sm" color="info" variant="ghost" title="Reset password" @click="openReset(u)">🔑</CButton>
-                      <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Freeze" @click="openDeactivate(u)">🔒</CButton>
-                      <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" title="Unfreeze" @click="doReactivate(u)">🔓</CButton>
-                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" title="Restrict perms" @click="openRestrict(u)">🚫</CButton>
-                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Delete" @click="confirmDelete = u">🗑️</CButton>
+                      <CButton size="sm" color="warning" variant="ghost" :title="t('common.edit')" @click="openEdit(u)">✏️</CButton>
+                      <CButton size="sm" color="info" variant="ghost" :title="t('userMgmt.resetPassword')" @click="openReset(u)">🔑</CButton>
+                      <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="t('userMgmt.freeze')" @click="openDeactivate(u)">🔒</CButton>
+                      <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" :title="t('userMgmt.unfreeze')" @click="doReactivate(u)">🔓</CButton>
+                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" :title="t('userMgmt.restrictPerms')" @click="openRestrict(u)">🚫</CButton>
+                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="t('common.delete')" @click="confirmDelete = u">🗑️</CButton>
                     </div>
                   </CTableDataCell>
                 </CTableRow>
@@ -539,12 +543,12 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
           <CTable hover class="align-middle mb-0">
             <CTableHead class="table-dark">
               <CTableRow>
-                <CTableHeaderCell>User</CTableHeaderCell>
-                <CTableHeaderCell>Role</CTableHeaderCell>
-                <CTableHeaderCell>School</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">Permissions</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">Status</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">Actions</CTableHeaderCell>
+                <CTableHeaderCell>{{ t('userMgmt.colUser') }}</CTableHeaderCell>
+                <CTableHeaderCell>{{ t('userMgmt.colRole') }}</CTableHeaderCell>
+                <CTableHeaderCell>{{ t('common.school') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-center">{{ t('userMgmt.colPermissions') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-center">{{ t('common.status') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-center">{{ t('common.actions') }}</CTableHeaderCell>
               </CTableRow>
             </CTableHead>
             <CTableBody>
@@ -556,7 +560,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                   <div v-if="u.phone" class="text-muted" style="font-size:.75rem;">{{ u.phone }}</div>
                 </CTableDataCell>
                 <CTableDataCell>
-                  <CBadge v-for="r in u.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ r.name }}</CBadge>
+                  <CBadge v-for="r in u.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ getRoleLabel(r.name) }}</CBadge>
                   <span v-if="!u.roles?.length" class="text-muted">—</span>
                 </CTableDataCell>
                 <CTableDataCell>{{ schoolName(u.school_id) }}</CTableDataCell>
@@ -565,27 +569,27 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                     🔑 {{ u.permissions?.length ?? 0 }}
                   </CButton>
                   <div v-if="u.forbidden_permissions?.length" class="mt-1">
-                    <CBadge color="danger" style="font-size:.68rem;">🚫 {{ u.forbidden_permissions.length }} restricted</CBadge>
+                    <CBadge color="danger" style="font-size:.68rem;">🚫 {{ t('userMgmt.restrictedCount', { n: u.forbidden_permissions.length }) }}</CBadge>
                   </div>
                 </CTableDataCell>
                 <CTableDataCell class="text-center">
                   <CBadge :color="u.is_active ? 'success' : 'danger'" class="px-3 py-1">
-                    {{ u.is_active ? '✓ Active' : '🔒 Frozen' }}
+                    {{ u.is_active ? t('userMgmt.statusActive') : t('userMgmt.statusFrozen') }}
                   </CBadge>
                 </CTableDataCell>
                 <CTableDataCell>
                   <div class="d-flex gap-1 justify-content-center flex-wrap">
-                    <CButton size="sm" color="warning" variant="ghost" title="Edit" @click="openEdit(u)">✏️</CButton>
-                    <CButton size="sm" color="info" variant="ghost" title="Reset password" @click="openReset(u)">🔑</CButton>
-                    <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Freeze" @click="openDeactivate(u)">🔒</CButton>
-                    <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" title="Unfreeze" @click="doReactivate(u)">🔓</CButton>
-                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" title="Restrict perms" @click="openRestrict(u)">🚫</CButton>
-                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Delete" @click="confirmDelete = u">🗑️</CButton>
+                    <CButton size="sm" color="warning" variant="ghost" :title="t('common.edit')" @click="openEdit(u)">✏️</CButton>
+                    <CButton size="sm" color="info" variant="ghost" :title="t('userMgmt.resetPassword')" @click="openReset(u)">🔑</CButton>
+                    <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="t('userMgmt.freeze')" @click="openDeactivate(u)">🔒</CButton>
+                    <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" :title="t('userMgmt.unfreeze')" @click="doReactivate(u)">🔓</CButton>
+                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" :title="t('userMgmt.restrictPerms')" @click="openRestrict(u)">🚫</CButton>
+                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="t('common.delete')" @click="confirmDelete = u">🗑️</CButton>
                   </div>
                 </CTableDataCell>
               </CTableRow>
               <CTableRow v-if="!filtered.length">
-                <CTableDataCell colspan="6" class="text-center text-muted py-4">No users found</CTableDataCell>
+                <CTableDataCell colspan="6" class="text-center text-muted py-4">{{ t('userMgmt.noUsers') }}</CTableDataCell>
               </CTableRow>
             </CTableBody>
           </CTable>
@@ -596,48 +600,48 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- ── Create / Edit User Modal ─────────────────────────────────────────── -->
     <CModal :visible="showForm" @close="showForm=false" size="xl" backdrop="static" scrollable>
       <CModalHeader>
-        <CModalTitle>{{ editTarget ? `Edit: ${editTarget.name}` : 'Add New User' }}</CModalTitle>
+        <CModalTitle>{{ editTarget ? t('userMgmt.modalEdit', { name: editTarget.name }) : t('userMgmt.modalAdd') }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
         <CAlert v-if="formError" color="danger" class="small py-2">{{ formError }}</CAlert>
 
         <CRow class="g-3 mb-3">
           <CCol md="6">
-            <CFormLabel class="fw-semibold">Full Name <span class="text-danger">*</span></CFormLabel>
-            <CFormInput v-model="form.name" placeholder="Full name" />
+            <CFormLabel class="fw-semibold">{{ t('userMgmt.fullName') }} <span class="text-danger">*</span></CFormLabel>
+            <CFormInput v-model="form.name" :placeholder="t('landing.fullNamePlaceholder')" />
           </CCol>
           <CCol md="6">
-            <CFormLabel class="fw-semibold">Phone</CFormLabel>
+            <CFormLabel class="fw-semibold">{{ t('common.phone') }}</CFormLabel>
             <CFormInput v-model="form.phone" placeholder="+255 7xx xxx xxx" />
           </CCol>
           <CCol md="6">
-            <CFormLabel class="fw-semibold">Email <span class="text-danger">*</span></CFormLabel>
+            <CFormLabel class="fw-semibold">{{ t('common.email') }} <span class="text-danger">*</span></CFormLabel>
             <CFormInput v-model="form.email" type="email" />
           </CCol>
           <CCol v-if="!editTarget" md="6">
-            <CFormLabel class="fw-semibold">Password</CFormLabel>
+            <CFormLabel class="fw-semibold">{{ t('userMgmt.password') }}</CFormLabel>
             <CFormInput value="SCHOOL" type="text" readonly class="bg-light text-muted fw-bold" />
-            <div class="text-muted small mt-1">User will be prompted to change this on first login</div>
+            <div class="text-muted small mt-1">{{ t('userMgmt.passwordHint') }}</div>
           </CCol>
           <CCol md="6">
-            <CFormLabel class="fw-semibold">School</CFormLabel>
+            <CFormLabel class="fw-semibold">{{ t('common.school') }}</CFormLabel>
             <CFormSelect v-model="form.school_id">
-              <option value="">— No school —</option>
+              <option value="">{{ t('userMgmt.noSchoolOption') }}</option>
               <option v-for="s in schools" :key="s.id" :value="s.id">{{ s.name }}</option>
             </CFormSelect>
           </CCol>
           <CCol md="6">
-            <CFormLabel class="fw-semibold">Role <span class="text-danger">*</span></CFormLabel>
+            <CFormLabel class="fw-semibold">{{ t('userMgmt.colRole') }} <span class="text-danger">*</span></CFormLabel>
             <CFormSelect v-model="form.role">
-              <option value="">— Select role —</option>
-              <option v-for="r in allRoles" :key="r.id" :value="r.name">{{ r.name }}</option>
+              <option value="">{{ t('userMgmt.selectRole') }}</option>
+              <option v-for="r in allRoles" :key="r.id" :value="r.name">{{ getRoleLabel(r.name) }}</option>
             </CFormSelect>
           </CCol>
         </CRow>
 
         <!-- Direct permissions (optional overrides) -->
-        <div class="fw-semibold mb-2">Direct Permissions
-          <span class="text-muted fw-normal small ms-1">(optional — overrides role defaults)</span>
+        <div class="fw-semibold mb-2">{{ t('userMgmt.directPerms') }}
+          <span class="text-muted fw-normal small ms-1">{{ t('userMgmt.directPermsHint') }}</span>
         </div>
         <CRow class="g-2">
           <CCol v-for="(perms, module) in allPermGrps" :key="module" xs="12" sm="6" lg="4">
@@ -673,10 +677,10 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         </CRow>
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showForm=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showForm=false">{{ t('common.cancel') }}</CButton>
         <CButton color="success" :disabled="saving || !form.name || !form.email || !form.role" @click="saveUser">
           <CSpinner v-if="saving" size="sm" class="me-1" />
-          {{ editTarget ? 'Save Changes' : 'Create User' }}
+          {{ editTarget ? t('employees.saveChanges') : t('userMgmt.createUser') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -684,21 +688,21 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- ── Freeze / Deactivate Modal ─────────────────────────────────────────── -->
     <CModal :visible="showDeactivate" @close="showDeactivate=false" size="sm" backdrop="static">
       <CModalHeader style="border-bottom:2px solid #dc3545;">
-        <CModalTitle class="text-danger">🔒 Freeze Account</CModalTitle>
+        <CModalTitle class="text-danger">{{ t('userMgmt.freezeTitle') }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <p>You are about to <strong>freeze</strong> the account of <strong>{{ deactivateTarget?.name }}</strong>.</p>
+        <p>{{ t('userMgmt.freezeIntro', { name: deactivateTarget?.name }) }}</p>
         <p class="text-danger small mb-3">
-          ⚠ All active sessions and tokens will be revoked immediately. The user will not be able to log in until reactivated.
+          {{ t('userMgmt.freezeWarn') }}
         </p>
-        <CFormLabel class="fw-semibold">Reason <span class="text-muted fw-normal">(optional)</span></CFormLabel>
-        <CFormTextarea v-model="deactivateReason" rows="3" placeholder="e.g. Suspended pending investigation" />
+        <CFormLabel class="fw-semibold">{{ t('userMgmt.reason') }} <span class="text-muted fw-normal">({{ t('common.optional') }})</span></CFormLabel>
+        <CFormTextarea v-model="deactivateReason" rows="3" :placeholder="t('common.eg', { value: 'Suspended pending investigation' })" />
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showDeactivate=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showDeactivate=false">{{ t('common.cancel') }}</CButton>
         <CButton color="danger" :disabled="deactivating" @click="doDeactivate">
           <CSpinner v-if="deactivating" size="sm" class="me-1" />
-          Freeze Account
+          {{ t('userMgmt.freezeBtn') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -706,12 +710,11 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- ── Permissions Editor Modal ───────────────────────────────────────────── -->
     <CModal :visible="showPerms" @close="showPerms=false" size="xl" scrollable>
       <CModalHeader>
-        <CModalTitle>🔑 Permissions — {{ permsTarget?.name }}</CModalTitle>
+        <CModalTitle>{{ t('userMgmt.permsTitle', { name: permsTarget?.name }) }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
         <p class="text-muted small mb-3">
-          Direct permissions are <em>added on top of</em> the user's role permissions.
-          Currently <strong>{{ editorPerms.size }}</strong> direct permission(s) assigned.
+          {{ t('userMgmt.permsNote', { n: editorPerms.size }) }}
         </p>
         <CRow class="g-2">
           <CCol v-for="(perms, module) in allPermGrps" :key="module" xs="12" sm="6" lg="4">
@@ -751,10 +754,10 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         </CRow>
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showPerms=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showPerms=false">{{ t('common.cancel') }}</CButton>
         <CButton color="success" :disabled="savingPerms" @click="saveEditorPerms">
           <CSpinner v-if="savingPerms" size="sm" class="me-1" />
-          Save Permissions
+          {{ t('userMgmt.savePerms') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -762,13 +765,11 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- ── Restrict Permissions Modal ──────────────────────────────────────────── -->
     <CModal :visible="showRestrict" @close="showRestrict=false" size="xl" scrollable backdrop="static">
       <CModalHeader style="border-bottom:2px solid #dc3545;">
-        <CModalTitle>🚫 Restrict Permissions — {{ restrictTarget?.name }}</CModalTitle>
+        <CModalTitle>{{ t('userMgmt.restrictTitle', { name: restrictTarget?.name }) }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
         <CAlert color="warning" class="small py-2 mb-3">
-          <strong>Warning:</strong> Toggling a permission here <em>blocks</em> the user from using it,
-          even if their role normally grants it. Superadmin accounts cannot be restricted.
-          Currently <strong>{{ restrictedPerms.size }}</strong> permission(s) blocked.
+          <strong>{{ t('userMgmt.warning') }}</strong> {{ t('userMgmt.restrictWarn', { n: restrictedPerms.size }) }}
         </CAlert>
         <CRow class="g-2">
           <CCol v-for="(perms, module) in allPermGrps" :key="module" xs="12" sm="6" lg="4">
@@ -785,7 +786,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
               >
                 {{ module }}
                 <span style="font-size:.72rem;">
-                  {{ perms.filter(p => restrictedPerms.has(p)).length }}/{{ perms.length }} blocked
+                  {{ t('userMgmt.blockedCount', { done: perms.filter(p => restrictedPerms.has(p)).length, total: perms.length }) }}
                 </span>
               </div>
               <div class="p-2">
@@ -803,7 +804,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                   <span :class="restrictedPerms.has(perm) ? 'fw-semibold text-danger' : 'text-muted'">
                     {{ perm.split('.')[1]?.replace(/_/g,' ') ?? perm }}
                   </span>
-                  <CBadge v-if="restrictedPerms.has(perm)" color="danger" class="ms-auto" style="font-size:.65rem;">blocked</CBadge>
+                  <CBadge v-if="restrictedPerms.has(perm)" color="danger" class="ms-auto" style="font-size:.65rem;">{{ t('userMgmt.blocked') }}</CBadge>
                 </div>
               </div>
             </div>
@@ -811,10 +812,10 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         </CRow>
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showRestrict=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showRestrict=false">{{ t('common.cancel') }}</CButton>
         <CButton color="danger" :disabled="savingRestrict" @click="saveRestrict">
           <CSpinner v-if="savingRestrict" size="sm" class="me-1" />
-          Apply Restrictions
+          {{ t('userMgmt.applyRestrictions') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -822,32 +823,31 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- ── Reset Password Modal ──────────────────────────────────────────────── -->
     <CModal :visible="showReset" @close="showReset=false" size="sm" backdrop="static">
       <CModalHeader style="border-bottom:2px solid #0dcaf0;">
-        <CModalTitle>🔑 Reset Password — {{ resetTarget?.name }}</CModalTitle>
+        <CModalTitle>{{ t('userMgmt.resetTitle', { name: resetTarget?.name }) }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <p class="text-muted small mb-3">Set a new temporary password for this user. They will be prompted to change it on next login.</p>
-        <CFormLabel class="fw-semibold">New Password <span class="text-danger">*</span></CFormLabel>
-        <CFormInput v-model="resetPwd" placeholder="Min 8 characters" type="text" />
+        <p class="text-muted small mb-3">{{ t('userMgmt.resetNote') }}</p>
+        <CFormLabel class="fw-semibold">{{ t('userMgmt.newPassword') }} <span class="text-danger">*</span></CFormLabel>
+        <CFormInput v-model="resetPwd" :placeholder="t('common.passwordMin8')" type="text" />
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showReset=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showReset=false">{{ t('common.cancel') }}</CButton>
         <CButton color="info" :disabled="resetting || resetPwd.length < 8" @click="doReset">
           <CSpinner v-if="resetting" size="sm" class="me-1" />
-          Reset Password
+          {{ t('userMgmt.resetBtn') }}
         </CButton>
       </CModalFooter>
     </CModal>
 
     <!-- ── Delete Confirm Modal ───────────────────────────────────────────────── -->
     <CModal :visible="!!confirmDelete" @close="confirmDelete=null" size="sm">
-      <CModalHeader><CModalTitle>Delete User</CModalTitle></CModalHeader>
+      <CModalHeader><CModalTitle>{{ t('userMgmt.deleteTitle') }}</CModalTitle></CModalHeader>
       <CModalBody>
-        Permanently delete <strong>{{ confirmDelete?.name }}</strong>?
-        All their tokens and data associations will be removed. This cannot be undone.
+        {{ t('userMgmt.deleteBody', { name: confirmDelete?.name }) }}
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="confirmDelete=null">Cancel</CButton>
-        <CButton color="danger" @click="doDelete">Delete Permanently</CButton>
+        <CButton color="secondary" variant="ghost" @click="confirmDelete=null">{{ t('common.cancel') }}</CButton>
+        <CButton color="danger" @click="doDelete">{{ t('schools.deletePermanently') }}</CButton>
       </CModalFooter>
     </CModal>
 

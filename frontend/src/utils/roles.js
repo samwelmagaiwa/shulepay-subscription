@@ -3,6 +3,8 @@
  * Import getRoleLabel / getRoleIcon / ROLES anywhere that needs role display.
  */
 
+import { i18n } from '@/i18n'
+
 export const ROLES = [
   { value: 'superadmin',       label: 'Super Admin',                  swahili: 'Super Admin',                    icon: '⚙️',  levels: ['primary', 'secondary'] },
   { value: 'admin',            label: 'School Admin / Director',      swahili: 'Msimamizi wa Shule',              icon: '👑',  levels: ['primary', 'secondary'] },
@@ -22,8 +24,10 @@ export function getRole(value) {
   return _byValue[value] ?? { value, label: value, swahili: value, icon: '👤', levels: [] }
 }
 
+/** Display name in the active language (EN / SW switch). */
 export function getRoleLabel(value) {
-  return getRole(value).label
+  const role = getRole(value)
+  return i18n.global.locale.value === 'sw' ? role.swahili : role.label
 }
 
 export function getRoleSwahili(value) {

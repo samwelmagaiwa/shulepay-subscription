@@ -62,7 +62,7 @@
               <CButton color="outline-success" size="sm" :disabled="issuing" @click="loadPreview" style="min-height:38px;">
                 <CSpinner v-if="issuing && !pdfUrl" size="sm" class="me-1" />
                 <CIcon v-else icon="cilMagnifyingGlass" class="me-1" />
-                Preview
+                {{ t('common.preview') }}
               </CButton>
               <CButton color="success" size="sm" :disabled="issuing" @click="downloadCert" style="min-height:38px;">
                 <CSpinner v-if="issuing && pdfUrl" size="sm" class="me-1" />
@@ -161,6 +161,7 @@
 </style>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
@@ -180,7 +181,7 @@ const checkError = ref('')
 let srDebouncer = null
 
 function formatTZS(cents) {
-  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })
+  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
 }
 
 function debouncedSearch() {
@@ -218,7 +219,7 @@ async function checkClearance() {
     const { data } = await api.get('/clearance/check', { params })
     result.value = data.data || data
   } catch (e) {
-    checkError.value = e?.response?.data?.message || 'Hitilafu wakati wa kuangalia hali'
+    checkError.value = e?.response?.data?.message || t('clearance.checkFailed')
   } finally {
     checking.value = false
   }
@@ -238,7 +239,7 @@ async function loadPreview() {
   try {
     pdfUrl.value = await fetchPdf()
   } catch (e) {
-    checkError.value = e?.response?.data?.message || 'Hitilafu wakati wa kupakua hati'
+    checkError.value = e?.response?.data?.message || t('clearance.downloadFailed')
   } finally {
     issuing.value = false
   }
@@ -254,7 +255,7 @@ async function downloadCert() {
     a.download = `clearance-${selectedStudent.value?.full_name?.replace(/\s+/g, '-')}.pdf`
     a.click()
   } catch (e) {
-    checkError.value = e?.response?.data?.message || 'Hitilafu wakati wa kupakua hati'
+    checkError.value = e?.response?.data?.message || t('clearance.downloadFailed')
   } finally {
     issuing.value = false
   }

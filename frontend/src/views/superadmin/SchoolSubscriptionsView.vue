@@ -1,4 +1,5 @@
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -125,12 +126,12 @@ function expiryDate(school) {
 
 function fmtDate(d) {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString('sw-TZ', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(d).toLocaleDateString(intlLocale(), { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function fmtAmount(cents) {
   if (!cents) return '—'
-  return 'TZS ' + (cents / 100).toLocaleString('en-TZ')
+  return 'TZS ' + (cents / 100).toLocaleString(intlLocale())
 }
 
 // ── Pricing tiers ──────────────────────────────────────────────────────────────
@@ -168,7 +169,7 @@ function closePricingModal() {
 
 async function savePlanPrice(plan) {
   const price = parseFloat(editPrices.value[plan])
-  if (!price || price <= 0) { tierError.value = 'Enter a valid price.'; return }
+  if (!price || price <= 0) { tierError.value = t('subscriptions.errValidPrice'); return }
   savingPlan.value = plan
   tierError.value = ''
   try {
@@ -245,9 +246,9 @@ async function recalculate() {
 const pricingBreakdown = computed(() => {
   const p = calculatedPrice.value
   if (!p?.amount_cents) return ''
-  const rate = (p.price_per_student / 100).toLocaleString('en-TZ')
-  const total = (p.amount_cents / 100).toLocaleString('en-TZ')
-  const students = p.student_count.toLocaleString('en-TZ')
+  const rate = (p.price_per_student / 100).toLocaleString(intlLocale())
+  const total = (p.amount_cents / 100).toLocaleString(intlLocale())
+  const students = p.student_count.toLocaleString(intlLocale())
   return t('subscriptions.pricing.breakdownFormula', {
     students,
     currency: p.currency,
@@ -259,7 +260,7 @@ const pricingBreakdown = computed(() => {
 
 const activateSummary = computed(() => {
   const amt = parseFloat(activateForm.value.amount) || 0
-  return amt > 0 ? `TZS ${amt.toLocaleString('en-TZ')}` : '—'
+  return amt > 0 ? `TZS ${amt.toLocaleString(intlLocale())}` : '—'
 })
 
 async function confirmActivate() {
@@ -311,8 +312,8 @@ function planColor(plan) {
   return { basic: '#2563eb', pro: '#7c3aed', enterprise: '#b45309' }[plan] ?? '#6b7280'
 }
 function tierRange(tier) {
-  if (!tier.max_students) return `${tier.min_students.toLocaleString()}+`
-  return `${tier.min_students.toLocaleString()} – ${tier.max_students.toLocaleString()}`
+  if (!tier.max_students) return `${tier.min_students.toLocaleString(intlLocale())}+`
+  return `${tier.min_students.toLocaleString(intlLocale())} – ${tier.max_students.toLocaleString(intlLocale())}`
 }
 </script>
 
@@ -387,7 +388,7 @@ function tierRange(tier) {
         </thead>
         <tbody>
           <tr v-if="loading">
-            <td colspan="7" class="empty-row"><span class="spinner"/>Inapakia…</td>
+            <td colspan="7" class="empty-row"><span class="spinner"/>{{ t('common.loading') }}</td>
           </tr>
           <tr v-else-if="filtered.length === 0">
             <td colspan="7" class="empty-row">{{ t('subscriptions.empty') }}</td>
@@ -434,7 +435,7 @@ function tierRange(tier) {
             </button>
             <button class="menu-item" @click.stop="router.push({ name: 'SchoolHistory', params: { id: school.id } }); closeMenu()">
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>
-              View History
+              {{ t('subscriptions.viewHistory') }}
             </button>
           </template>
         </template>
@@ -454,7 +455,7 @@ function tierRange(tier) {
             <span class="student-count-badge">
               <svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13"><path d="M13 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm5 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 8-4 8 3 8 4z"/></svg>
               <span v-if="loadingStudentCount">…</span>
-              <span v-else-if="activateStudentCount !== null">{{ activateStudentCount.toLocaleString() }} wanafunzi</span>
+              <span v-else-if="activateStudentCount !== null">{{ t('subscriptions.studentsCount', { n: activateStudentCount.toLocaleString(intlLocale()) }) }}</span>
             </span>
           </div>
 
@@ -482,7 +483,7 @@ function tierRange(tier) {
           <div v-else-if="calculatedPrice?.amount_cents" class="price-calc-box">
             <div class="price-calc-tier">
               <span class="tier-badge" :style="{ '--tc': planColor(activateForm.plan) }">{{ calculatedPrice.tier_label }}</span>
-              <span class="tier-rate">{{ calculatedPrice.currency }} {{ (calculatedPrice.price_per_student / 100).toLocaleString() }}/{{ t('subscriptions.pricing.perStudentMonth') }}</span>
+              <span class="tier-rate">{{ calculatedPrice.currency }} {{ (calculatedPrice.price_per_student / 100).toLocaleString(intlLocale()) }}/{{ t('subscriptions.pricing.perStudentMonth') }}</span>
             </div>
             <div class="price-calc-formula">{{ pricingBreakdown }}</div>
           </div>
@@ -493,13 +494,13 @@ function tierRange(tier) {
 
           <div class="form-group">
             <label>{{ t('subscriptions.activate.amount') }}</label>
-            <input v-model="activateForm.amount" type="number" min="0" placeholder="e.g. 196000" />
+            <input v-model="activateForm.amount" type="number" min="0" :placeholder="t('common.eg', { value: '196000' })" />
             <span v-if="activateForm.amount" class="amount-preview">{{ activateSummary }}</span>
           </div>
 
           <div class="form-group">
             <label>{{ t('subscriptions.activate.reference') }}</label>
-            <input v-model="activateForm.reference" placeholder="e.g. M-Pesa: QWE1234ABC" />
+            <input v-model="activateForm.reference" :placeholder="t('common.eg', { value: 'M-Pesa: QWE1234ABC' })" />
           </div>
 
           <p v-if="activateError" class="error-msg">{{ activateError }}</p>
@@ -544,13 +545,13 @@ function tierRange(tier) {
                   <th style="width:34%">{{ t('subscriptions.pricing.columns.price') }}</th>
                   <th style="width:16%">{{ t('subscriptions.pricing.columns.currency') }}</th>
                   <th style="width:26%">{{ t('subscriptions.pricing.columns.label') }}</th>
-                  <th style="width:24%">ACTION</th>
+                  <th style="width:24%">{{ t('subscriptions.columns.actions').toUpperCase() }}</th>
                 </tr>
               </thead>
               <tbody>
                 <!-- No price yet: show inline create row -->
                 <tr v-if="!planPrices[activePricingPlan]?.price_per_student" class="tier-edit-row">
-                  <td><input v-model="editPrices[activePricingPlan]" type="number" min="1" step="1" class="tier-input" placeholder="e.g. 150" /></td>
+                  <td><input v-model="editPrices[activePricingPlan]" type="number" min="1" step="1" class="tier-input" :placeholder="t('common.eg', { value: '150' })" /></td>
                   <td><span class="currency-badge">TZS</span></td>
                   <td><span class="tier-label-cell">{{ activePricingPlan.charAt(0).toUpperCase() + activePricingPlan.slice(1) }}</span></td>
                   <td class="tier-actions tier-actions--edit">
@@ -571,18 +572,18 @@ function tierRange(tier) {
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                         {{ savingPlan === activePricingPlan ? t('subscriptions.pricing.saving') : t('subscriptions.pricing.save') }}
                       </button>
-                      <button class="btn-tier-cancel" @click="editingPlan = null">✕ Cancel</button>
+                      <button class="btn-tier-cancel" @click="editingPlan = null">✕ {{ t('common.cancel') }}</button>
                     </td>
                   </tr>
                   <!-- Display row -->
                   <tr v-else class="tier-row">
-                    <td class="tier-price">{{ planPrices[activePricingPlan].currency }} {{ planPrices[activePricingPlan].price_per_student.toLocaleString('en-TZ', { minimumFractionDigits: 2 }) }}</td>
+                    <td class="tier-price">{{ planPrices[activePricingPlan].currency }} {{ planPrices[activePricingPlan].price_per_student.toLocaleString(intlLocale(), { minimumFractionDigits: 2 }) }}</td>
                     <td><span class="currency-badge">{{ planPrices[activePricingPlan].currency }}</span></td>
                     <td class="tier-label-cell">{{ planPrices[activePricingPlan].label ?? '—' }}</td>
                     <td class="tier-actions">
                       <button class="btn-tier-edit" @click="editingPlan = activePricingPlan; editPrices[activePricingPlan] = planPrices[activePricingPlan].price_per_student">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                        Edit
+                        {{ t('common.edit') }}
                       </button>
                     </td>
                   </tr>

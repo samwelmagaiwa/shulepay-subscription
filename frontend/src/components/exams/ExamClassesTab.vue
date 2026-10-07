@@ -51,7 +51,7 @@ async function save() {
   try {
     editing.value ? await store.updateClass(editing.value.id, payload) : await store.createClass(payload)
     formOpen.value = false
-    notify.success(t('common.saved', 'Saved'))
+    notify.success(t('common.saved'))
     await load()
     emit('changed')
   } catch (e) {

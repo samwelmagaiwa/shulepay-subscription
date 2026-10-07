@@ -10,6 +10,7 @@ import { useBrandingStore } from '@/stores/branding'
 import { useSchoolStore } from '@/stores/school'
 import { useSubscriptionStore } from '@/stores/subscription'
 import { i18n } from '@/i18n'
+import { localiseCoreUi } from '@/i18n/coreui'
 import { installModalGuard } from '@/utils/modalGuard'
 
 const app = createApp(App)
@@ -19,6 +20,7 @@ app.use(pinia)
 app.use(router)
 app.use(CoreuiVue)
 app.use(i18n)
+localiseCoreUi()
 app.provide('icons', icons)
 app.component('CIcon', CIcon)
 

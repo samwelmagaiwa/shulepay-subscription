@@ -1,5 +1,6 @@
 <script setup>
 /** Fuel logs of one vehicle, with the consumption worked out from full-tank fills. */
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
@@ -26,8 +27,8 @@ const form = ref({})
 const errors = ref({})
 const firstError = (field) => errors.value[field]?.[0]
 
-const money = (cents) => 'TZS ' + ((cents || 0) / 100).toLocaleString()
-const num = (n, digits = 2) => (n === null || n === undefined ? '—' : Number(Number(n).toFixed(digits)).toLocaleString())
+const money = (cents) => 'TZS ' + ((cents || 0) / 100).toLocaleString(intlLocale())
+const num = (n, digits = 2) => (n === null || n === undefined ? '—' : Number(Number(n).toFixed(digits)).toLocaleString(intlLocale()))
 const selected = computed(() => props.vehicles.find((v) => String(v.id) === String(vehicleId.value)))
 const today = () => new Date().toISOString().slice(0, 10)
 

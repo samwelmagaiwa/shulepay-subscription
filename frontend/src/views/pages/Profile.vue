@@ -80,14 +80,14 @@ const updateProfile = async () => {
     })
 
     if (res.data.status === 'success') {
-      message.value = 'Profile updated successfully!'
+      message.value = t('profile.saved')
       user.value = res.data.data.user
       // Update store
       dashboard.user = res.data.data.user
       localStorage.setItem('mnh_user', JSON.stringify(res.data.data.user))
     }
   } catch (e) {
-    error.value = e.response?.data?.message || 'Failed to update profile'
+    error.value = e.response?.data?.message || t('common.saveError')
     console.error(e)
   } finally {
     isLoading.value = false
@@ -117,7 +117,7 @@ const getAvatarUrl = (path) => {
           <div class="mb-3">
             <img
               :src="getAvatarUrl(user.avatar)"
-              alt="Avatar"
+              :alt="t('profile.title')"
               class="rounded-circle img-thumbnail"
               style="width: 150px; height: 150px; object-fit: cover"
             />

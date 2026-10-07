@@ -1,4 +1,5 @@
 ﻿<script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTransportStore } from '@/stores/transport'
@@ -223,7 +224,7 @@ function statusBadge(status) {
   return { active: 'success', maintenance: 'warning', retired: 'danger' }[status] || 'secondary'
 }
 function formatMoney(cents) {
-  return 'TZS ' + ((cents || 0) / 100).toLocaleString()
+  return 'TZS ' + ((cents || 0) / 100).toLocaleString(intlLocale())
 }
 
 onMounted(async () => {

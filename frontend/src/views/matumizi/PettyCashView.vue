@@ -56,7 +56,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('common.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; loadData()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem
             v-for="p in visiblePages"
@@ -152,6 +152,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CPagination, CPaginationItem } from '@coreui/vue'
@@ -194,7 +195,7 @@ const totalOut = computed(() =>
 )
 
 function formatTZS(cents) {
-  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })
+  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
 }
 
 function openModal(type) {

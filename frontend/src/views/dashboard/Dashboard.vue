@@ -1,4 +1,5 @@
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { defineAsyncComponent, computed, ref, onMounted, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDashboardStore } from '@/stores/dashboard'
@@ -157,7 +158,7 @@ const patientCategories = computed(() => {
     const amount = Math.round((row.collected_cents || 0) / 100)
     return {
       title: row.class_name,
-      value: locked ? MASK : 'TZS ' + amount.toLocaleString(),
+      value: locked ? MASK : 'TZS ' + amount.toLocaleString(intlLocale()),
       color: CLASS_COLOURS[i % CLASS_COLOURS.length],
       numericValue: locked ? 0 : amount,
       students: row.students || 0,
@@ -170,7 +171,7 @@ const patientCategories = computed(() => {
   const extra = unassigned > 0
     ? [{
         title: t('dashboard.unassignedFees'),
-        value: locked ? MASK : 'TZS ' + unassigned.toLocaleString(),
+        value: locked ? MASK : 'TZS ' + unassigned.toLocaleString(intlLocale()),
         color: '#6c757d',
         numericValue: locked ? 0 : unassigned,
         unassigned: true,
@@ -180,7 +181,7 @@ const patientCategories = computed(() => {
   return [
     ...cats,
     ...extra,
-    { title: 'Total', value: locked ? MASK : 'TZS ' + total.toLocaleString(), color: 'grey' },
+    { title: 'Total', value: locked ? MASK : 'TZS ' + total.toLocaleString(intlLocale()), color: 'grey' },
   ]
 })
 // Full shilling figures (23,948,000) overlap on a bar and crowd an axis; these
@@ -260,7 +261,7 @@ const categoryChartOptions = computed(() => {
         callbacks: {
           label: (context) => {
             const value = context.raw || 0
-            return `${context.dataset.label}: TZS ${value.toLocaleString()}`
+            return `${context.dataset.label}: TZS ${value.toLocaleString(intlLocale())}`
           },
         },
       },
@@ -380,7 +381,7 @@ const categoryPieChartOptions = {
           const value = context.raw || 0
           const total = context.dataset.data.reduce((a, b) => a + b, 0)
           const percentage = total > 0 ? Math.round((value / total) * 100) : 0
-          return `${label}: ${value.toLocaleString()} (${percentage}%)`
+          return `${label}: ${value.toLocaleString(intlLocale())} (${percentage}%)`
         },
       },
     },
@@ -452,7 +453,7 @@ const categoryPieLabelsPlugin = {
 }
 
 const formatDate = (dateStr) => {
-  if (!dateStr) return 'Date is empty'
+  if (!dateStr) return '—'
   if (typeof dateStr === 'string' && dateStr.includes('T')) {
     return dateStr.split('T')[0]
   }
@@ -471,7 +472,7 @@ const formatDate = (dateStr) => {
         :style="{ transform: `translateX(-${activeOutageSlide * 100}%)` }"
       >
         <div v-for="slide in outageSlides" :key="slide" class="outage-slide">
-          <img :src="slide" alt="Hospital view" class="outage-slide-image" />
+          <img :src="slide" :alt="t('dashboard.slideAlt')" class="outage-slide-image" />
         </div>
       </div>
     </div>
@@ -560,7 +561,7 @@ const formatDate = (dateStr) => {
             <div class="col">
               <div class="p-3 border border-primary rounded h-100 d-flex flex-column align-items-center justify-content-between text-center bg-primary-subtle shadow-sm">
                 <span class="text-uppercase fw-bold text-dark mb-1" style="font-size: 0.85rem"
-                  >TOTAL</span
+                  >{{ t('common.total') }}</span
                 >
                 <h3 class="mb-1 fw-extrabold text-primary fs-4">
                   {{ patientCategories.find((c) => c.title === 'Total')?.value || '0' }}

@@ -19,7 +19,7 @@
         <div class="am-stat-label">{{ t('invoices.promisedToPay') }}</div>
         <div class="am-stat-value am-stat-value--amber">
           <span v-if="promisesLoading" class="spinner-border spinner-border-sm"></span>
-          <span v-else>{{ promisedCount.toLocaleString() }} {{ t('invoices.promises') }}</span>
+          <span v-else>{{ promisedCount.toLocaleString(intlLocale()) }} {{ t('invoices.promises') }}</span>
         </div>
       </div>
     </div>
@@ -54,7 +54,7 @@
           </select>
           <span class="am-count">{{ t('common.perPage') }}</span>
           <button class="am-filter-btn" :class="{ active: showFilters || hasActiveFilters }" @click="showFilters = !showFilters">
-            ☰ Filter<span v-if="hasActiveFilters" class="am-filter-dot"></span>
+            ☰ {{ t('common.filter') }}<span v-if="hasActiveFilters" class="am-filter-dot"></span>
           </button>
         </div>
         <div class="am-topbar-right">
@@ -123,7 +123,7 @@
           <button class="am-tb-btn am-tb-pay"  :disabled="!selectedRow || selectedRow.status === 'paid'" @click="selectedRow && selectedRow.status !== 'paid' && openPayment(selectedRow)">💳 {{ t('invoices.payNow') }}</button>
           <button class="am-tb-btn am-tb-print" :disabled="!selectedRow" @click="selectedRow && printStatement(selectedRow.student?.id)">🖨 {{ t('invoices.printAllReceipt') }}</button>
         </div>
-        <span class="am-toolbar-hint">Click a row to select · double-click to open · right-click for actions</span>
+        <span class="am-toolbar-hint">{{ t('invoices.gridHint') }}</span>
       </div>
 
     </div><!-- /am-sticky-header -->
@@ -199,7 +199,7 @@
             </div>
             <div class="am-cell"><StatusBadge :status="group.primary.status" /></div>
             <div class="am-cell am-actions-cell">
-              <button class="am-dots-btn" @click.stop="openActionMenu(group.primary, group.studentId, $event)" title="Actions">⋮</button>
+              <button class="am-dots-btn" @click.stop="openActionMenu(group.primary, group.studentId, $event)" :title="t('common.actions')">⋮</button>
             </div>
           </div>
           <div v-if="groupedInvoices.length === 0" class="am-empty">{{ t('invoices.noInvoices') }}</div>
@@ -258,6 +258,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useInvoicesStore } from '@/stores/invoices'
@@ -395,7 +396,7 @@ const pageNumbers = computed(() => {
 })
 
 function formatMoney(cents) {
-  return 'TZS ' + Number((cents || 0) / 100).toLocaleString('sw-TZ', { minimumFractionDigits: 0 })
+  return 'TZS ' + Number((cents || 0) / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 0 })
 }
 
 function rowBgClass(inv) {

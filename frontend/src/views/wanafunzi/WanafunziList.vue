@@ -17,7 +17,7 @@
         </select>
         <span class="sg-count">{{ t('common.perPage') }}</span>
         <button class="sg-filter-btn" :class="{ active: showFilters || hasActiveFilters }" @click="showFilters = !showFilters">
-          ☰ Filter<span v-if="hasActiveFilters" class="sg-filter-dot"></span>
+          ☰ {{ t('common.filter') }}<span v-if="hasActiveFilters" class="sg-filter-dot"></span>
         </button>
       </div>
       <div class="sg-topbar-right">
@@ -73,7 +73,7 @@
         <button class="sg-tb-btn sg-tb-promise" :disabled="!selectedStudent2" @click="selectedStudent2 && router.push({ name: 'MwanafunziDetail', params: { id: selectedStudent2.id }, query: { tab: 'ahadi' } })">🤝 {{ t('students.summary.recordPromise') }}</button>
         <button class="sg-tb-btn sg-tb-delete"  :disabled="!selectedStudent2" @click="selectedStudent2 && confirmDelete(selectedStudent2)">🗑️ {{ t('common.delete') }}</button>
       </div>
-      <span class="sg-toolbar-hint">Double-click a row to open &middot; right-click for actions</span>
+      <span class="sg-toolbar-hint">{{ t('students.gridHint') }}</span>
     </div>
 
     </div><!-- /sg-sticky-header -->
@@ -103,11 +103,11 @@
               {{ t('common.class') }}
               <span class="sg-arrow">{{ sortKey==='school_class' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
             </div>
-            <div class="sg-cell">{{ t('common.school') || 'School' }}</div>
+            <div class="sg-cell">{{ t('common.school') }}</div>
             <div class="sg-cell">{{ t('students.gender') }}</div>
-            <div class="sg-cell">Sponsorship</div>
+            <div class="sg-cell">{{ t('students.sponsorshipLevel') }}</div>
             <div class="sg-cell sg-sort" @click="toggleSort('admitted_at')">
-              Admitted
+              {{ t('students.admitDate') }}
               <span class="sg-arrow">{{ sortKey==='admitted_at' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
             </div>
             <div class="sg-cell sg-sort" @click="toggleSort('outstanding_balance_cents')">
@@ -137,7 +137,7 @@
             <div class="sg-cell">{{ fmtSponsorship(s.sponsorship_type) }}</div>
             <div class="sg-cell">{{ fmtDate(s.admitted_at) }}</div>
             <div class="sg-cell">
-              <span v-if="!s.outstanding_balance_cents || s.outstanding_balance_cents <= 0" class="sg-paid">Paid up</span>
+              <span v-if="!s.outstanding_balance_cents || s.outstanding_balance_cents <= 0" class="sg-paid">{{ t('students.paidUp') }}</span>
               <span v-else class="sg-debt">{{ formatMoney(s.outstanding_balance_cents) }}</span>
             </div>
             <div class="sg-cell"><StatusBadge :status="s.status" /></div>
@@ -238,6 +238,7 @@
 </template>
 
 <script setup>
+import { intlLocale, monthName } from '@/utils/locale'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -305,16 +306,15 @@ function selectRow(student) {
   selectedStudent2.value = student
 }
 
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 function fmtDate(d) {
   if (!d) return '—'
   const [y, m, day] = d.split('-')
-  return `${parseInt(day)}-${MONTHS[parseInt(m) - 1]}-${y}`
+  return `${parseInt(day)}-${monthName(parseInt(m))}-${y}`
 }
 
 function fmtSponsorship(type) {
-  const map = { none: 'Not Sponsored', half: 'Half Sponsored', full_paid: 'Sponsored (Paid)', full: 'Sponsored (Free)' }
-  return map[type] || type || '—'
+  const map = { none: 'students.notSponsored', half: 'students.halfSponsored', full_paid: 'students.fullySponsoredPaid', full: 'students.fullySponsoredFree' }
+  return map[type] ? t(map[type]) : (type || '—')
 }
 
 function toggleMenu(id, event) {
@@ -362,7 +362,7 @@ watch(() => schoolStore.activeSchoolId, (id) => {
 })
 
 function formatMoney(cents) {
-  return 'TZS ' + Number(cents / 100).toLocaleString('sw-TZ', { minimumFractionDigits: 0 })
+  return 'TZS ' + Number(cents / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 0 })
 }
 
 async function fetchData() {
@@ -408,7 +408,7 @@ const showOrphanModal = ref(false)
 const preview = ref(null)
 const previewLoading = ref(false)
 
-const fmtCents = (c) => 'TZS ' + Math.round((c || 0) / 100).toLocaleString()
+const fmtCents = (c) => 'TZS ' + Math.round((c || 0) / 100).toLocaleString(intlLocale())
 
 async function confirmDelete(student) {
   deleteTarget.value = student
@@ -444,7 +444,7 @@ async function doDelete() {
     // find the screen later and remember why they wanted it.
     if (hadInvoices) showOrphanModal.value = true
   } catch (e) {
-    alert(e?.response?.data?.message || 'Imeshindwa kufuta.')
+    alert(e?.response?.data?.message || t('common.deleteFailed'))
   } finally {
     deleting.value = false
   }

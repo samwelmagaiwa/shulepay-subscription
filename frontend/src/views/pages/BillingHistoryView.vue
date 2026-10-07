@@ -4,7 +4,7 @@
     <!-- Loading -->
     <div v-if="loading" class="text-center py-5">
       <CSpinner color="primary" />
-      <p class="mt-3 text-medium-emphasis">Loading billing information…</p>
+      <p class="mt-3 text-medium-emphasis">{{ t('billing.loading') }}</p>
     </div>
 
     <!-- Error -->
@@ -21,22 +21,22 @@
             <span class="meta-chip">{{ data.school.region }}</span>
             <span v-if="data.school.code" class="meta-chip code">{{ data.school.code }}</span>
           </div>
-          <p class="client-since">Client since {{ formatDate(data.school.created_at) }}</p>
+          <p class="client-since">{{ t('billing.clientSince', { date: formatDate(data.school.created_at) }) }}</p>
         </div>
       </div>
 
       <!-- Subscription status card -->
       <div class="status-grid">
         <div class="status-card" :class="statusCardClass">
-          <div class="status-card-label">Subscription Status</div>
+          <div class="status-card-label">{{ t('billing.subscriptionStatus') }}</div>
           <div class="status-card-value">{{ statusLabel }}</div>
           <div v-if="data.subscription?.status === 'trial'" class="trial-badge">
-            <span class="trial-icon">⏳</span> On Trial
+            <span class="trial-icon">⏳</span> {{ t('billing.onTrial') }}
           </div>
         </div>
 
         <div class="status-card plan-card">
-          <div class="status-card-label">Current Plan</div>
+          <div class="status-card-label">{{ t('billing.currentPlan') }}</div>
           <div class="status-card-value plan-name">{{ planLabel(data.subscription?.plan) }}</div>
           <div class="plan-features">{{ planFeatures }}</div>
         </div>
@@ -52,11 +52,11 @@
       <div v-if="data.subscription?.status === 'trial'" class="trial-banner">
         <div class="trial-banner-icon">🎓</div>
         <div class="trial-banner-content">
-          <strong>You are on a free trial</strong>
-          <p>Your trial ends on <strong>{{ formatDate(data.subscription.trial_ends_at) }}</strong>. Contact your ShulePay representative to activate a paid subscription before the trial expires.</p>
+          <strong>{{ t('billing.trialTitle') }}</strong>
+          <p>{{ t('billing.trialText', { date: formatDate(data.subscription.trial_ends_at) }) }}</p>
         </div>
         <div class="trial-days-left" :class="daysCardClass">
-          {{ data.subscription.days_left }} days left
+          {{ t('billing.daysLeft', { n: data.subscription.days_left }) }}
         </div>
       </div>
 
@@ -64,8 +64,8 @@
       <div v-if="data.subscription?.status === 'grace'" class="grace-banner">
         <div class="grace-icon">⚠️</div>
         <div>
-          <strong>Grace Period Active</strong>
-          <p>Your subscription has expired. You are in a grace period until <strong>{{ formatDate(data.subscription.grace_ends_at) }}</strong>. Please renew to avoid service interruption.</p>
+          <strong>{{ t('billing.graceTitle') }}</strong>
+          <p>{{ t('billing.graceText', { date: formatDate(data.subscription.grace_ends_at) }) }}</p>
         </div>
       </div>
 
@@ -74,28 +74,28 @@
         <div class="section-header">
           <div class="section-title">
             <span class="section-icon">💳</span>
-            Billing History
+            {{ t('billing.history') }}
           </div>
-          <div class="section-count">{{ data.payments.length }} record{{ data.payments.length !== 1 ? 's' : '' }}</div>
+          <div class="section-count">{{ t(data.payments.length !== 1 ? 'billing.records' : 'billing.record', { n: data.payments.length }) }}</div>
         </div>
 
         <div v-if="data.payments.length === 0" class="empty-billing">
           <div class="empty-icon">📋</div>
-          <p>No billing records yet.</p>
-          <span>Payment records will appear here once your subscription is activated.</span>
+          <p>{{ t('billing.noRecords') }}</p>
+          <span>{{ t('billing.noRecordsHint') }}</span>
         </div>
 
         <div v-else class="billing-table-wrap">
           <table class="billing-table">
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Plan</th>
-                <th>Period</th>
-                <th>Duration</th>
-                <th>Amount</th>
-                <th>Reference</th>
-                <th>Processed By</th>
+                <th>{{ t('common.date') }}</th>
+                <th>{{ t('billing.colPlan') }}</th>
+                <th>{{ t('billing.colPeriod') }}</th>
+                <th>{{ t('billing.colDuration') }}</th>
+                <th>{{ t('common.amount') }}</th>
+                <th>{{ t('billing.colReference') }}</th>
+                <th>{{ t('billing.colProcessedBy') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -109,7 +109,7 @@
                   <span class="period-arrow">→</span>
                   <span>{{ formatDate(p.period_ends_at) }}</span>
                 </td>
-                <td class="months-cell">{{ p.months ? p.months + ' mo' : '—' }}</td>
+                <td class="months-cell">{{ p.months ? t('billing.monthsShort', { n: p.months }) : '—' }}</td>
                 <td class="amount-cell">{{ formatMoney(p.amount_cents, p.currency) }}</td>
                 <td class="ref-cell">
                   <span v-if="p.payment_reference" class="ref-badge">{{ p.payment_reference }}</span>
@@ -125,15 +125,15 @@
       <!-- Summary footer -->
       <div v-if="data.payments.length > 0" class="billing-summary">
         <div class="summary-item">
-          <span class="summary-label">Total Paid</span>
+          <span class="summary-label">{{ t('billing.totalPaid') }}</span>
           <span class="summary-value">{{ totalPaid }}</span>
         </div>
         <div class="summary-item">
-          <span class="summary-label">Total Months</span>
+          <span class="summary-label">{{ t('billing.totalMonths') }}</span>
           <span class="summary-value">{{ totalMonths }}</span>
         </div>
         <div class="summary-item">
-          <span class="summary-label">Payments</span>
+          <span class="summary-label">{{ t('billing.payments') }}</span>
           <span class="summary-value">{{ data.payments.length }}</span>
         </div>
       </div>
@@ -143,10 +143,13 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { CSpinner, CAlert } from '@coreui/vue'
 import api from '@/services/api'
 
+const { t, te } = useI18n()
 const loading = ref(true)
 const error = ref(null)
 const data = ref({ school: {}, subscription: null, payments: [] })
@@ -156,7 +159,7 @@ onMounted(async () => {
     const res = await api.get('/subscription/billing')
     data.value = res.data
   } catch (e) {
-    error.value = e.response?.data?.message ?? 'Failed to load billing history.'
+    error.value = e.response?.data?.message ?? t('common.loadError')
   } finally {
     loading.value = false
   }
@@ -165,13 +168,14 @@ onMounted(async () => {
 const schoolInitial = computed(() => (data.value.school?.name ?? 'S').charAt(0).toUpperCase())
 
 const levelLabel = computed(() => {
-  const map = { primary: 'Primary School', secondary: 'Secondary School' }
-  return map[data.value.school?.level] ?? data.value.school?.level ?? ''
+  const map = { primary: 'billing.levelPrimary', secondary: 'billing.levelSecondary' }
+  const level = data.value.school?.level
+  return map[level] ? t(map[level]) : (level ?? '')
 })
 
 const statusLabel = computed(() => {
-  const map = { trial: 'Free Trial', active: 'Active', grace: 'Grace Period', expired: 'Expired', cancelled: 'Cancelled', none: 'No Subscription' }
-  return map[data.value.subscription?.status] ?? 'Unknown'
+  const status = data.value.subscription?.status
+  return status && te(`billing.status.${status}`) ? t(`billing.status.${status}`) : t('common.unknown')
 })
 
 const statusCardClass = computed(() => {
@@ -180,24 +184,24 @@ const statusCardClass = computed(() => {
 })
 
 const planFeatures = computed(() => {
-  const map = { basic: 'Core features', pro: 'Advanced features', enterprise: 'All features + support' }
-  return map[data.value.subscription?.plan] ?? ''
+  const plan = data.value.subscription?.plan
+  return plan && te(`billing.features.${plan}`) ? t(`billing.features.${plan}`) : ''
 })
 
 const daysLabel = computed(() => {
   const s = data.value.subscription?.status
-  if (s === 'trial') return 'Trial Days Left'
-  if (s === 'grace') return 'Grace Days Left'
-  if (s === 'active') return 'Days Until Renewal'
-  return 'Days'
+  if (s === 'trial') return t('billing.daysTrial')
+  if (s === 'grace') return t('billing.daysGrace')
+  if (s === 'active') return t('billing.daysRenewal')
+  return t('billing.daysGeneric')
 })
 
 const daysSubText = computed(() => {
   const s = data.value.subscription
   if (!s) return ''
-  if (s.status === 'trial') return `Ends ${formatDate(s.trial_ends_at)}`
-  if (s.status === 'active') return `Expires ${formatDate(s.expires_at)}`
-  if (s.status === 'grace') return `Grace ends ${formatDate(s.grace_ends_at)}`
+  if (s.status === 'trial') return t('billing.endsOn', { date: formatDate(s.trial_ends_at) })
+  if (s.status === 'active') return t('billing.expiresOn', { date: formatDate(s.expires_at) })
+  if (s.status === 'grace') return t('billing.graceEndsOn', { date: formatDate(s.grace_ends_at) })
   return ''
 })
 
@@ -217,7 +221,7 @@ const totalPaid = computed(() => {
 
 const totalMonths = computed(() => {
   const m = data.value.payments.reduce((s, p) => s + (p.months ?? 0), 0)
-  return m ? `${m} months` : '—'
+  return m ? t('billing.monthsLong', { n: m }) : '—'
 })
 
 function planLabel(plan) {
@@ -232,13 +236,13 @@ function planPill(plan) {
 
 function formatDate(d) {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(d).toLocaleDateString(intlLocale(), { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function formatMoney(cents, currency = 'TZS') {
   if (!cents) return '—'
   const amount = cents / 100
-  return new Intl.NumberFormat('sw-TZ', { style: 'currency', currency: currency, maximumFractionDigits: 0 }).format(amount)
+  return new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: currency, maximumFractionDigits: 0 }).format(amount)
 }
 </script>
 

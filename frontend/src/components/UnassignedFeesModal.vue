@@ -7,6 +7,7 @@
  * shows the years billed beside the years the student is actually enrolled in,
  * because that mismatch is almost always the thing to fix.
  */
+import { intlLocale } from '@/utils/locale'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
@@ -22,7 +23,7 @@ const loading = ref(false)
 const error = ref('')
 const open = ref(null)
 
-const fmt = (c) => 'TZS ' + Math.round((c || 0) / 100).toLocaleString()
+const fmt = (c) => 'TZS ' + Math.round((c || 0) / 100).toLocaleString(intlLocale())
 
 async function load() {
   loading.value = true

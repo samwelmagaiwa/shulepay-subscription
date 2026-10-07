@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import api from '@/services/api'
 import { saveSession, readSession, clearSession } from '@/utils/sharedSession'
+import { i18n } from '@/i18n'
 
 export const useAuthStore = defineStore('auth', () => {
   const { token: _initToken, user: _initUser } = readSession()
@@ -56,7 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     const { token: t, user: u } = res.data
 
-    if (!t) throw new Error('Seva haikutoa tokeni sahihi.')
+    if (!t) throw new Error(i18n.global.t('common.invalidToken'))
 
     // Persist to localStorage + shared domain cookie
     saveSession(t, u)

@@ -1,5 +1,6 @@
 <script setup>
 /** Compliance documents of one vehicle at a time: insurance, road licence, inspection... */
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
@@ -28,7 +29,7 @@ const form = ref({})
 const errors = ref({})
 const firstError = (field) => errors.value[field]?.[0]
 
-const money = (cents) => 'TZS ' + ((cents || 0) / 100).toLocaleString()
+const money = (cents) => 'TZS ' + ((cents || 0) / 100).toLocaleString(intlLocale())
 const typeLabel = (type) => t(`transport.docs.types.${type}`)
 const daysText = (d) => (d.days_left < 0
   ? t('transport.docs.expiredAgo', { days: Math.abs(d.days_left) })

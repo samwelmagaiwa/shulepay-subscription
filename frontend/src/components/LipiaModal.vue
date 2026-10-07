@@ -188,6 +188,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
@@ -219,7 +220,7 @@ const maxAmount = computed(() =>
 
 // Comma-formatted display value; the raw number is stored in form.amount
 const amountDisplay = computed(() =>
-  form.value.amount ? Number(form.value.amount).toLocaleString('en-US') : ''
+  form.value.amount ? Number(form.value.amount).toLocaleString(intlLocale()) : ''
 )
 
 function onAmountInput(e) {
@@ -227,20 +228,20 @@ function onAmountInput(e) {
   const num = raw === '' ? '' : Number(raw)
   form.value.amount = num
   // Reformat the displayed value so commas appear while typing
-  e.target.value = num === '' ? '' : Number(num).toLocaleString('en-US')
+  e.target.value = num === '' ? '' : Number(num).toLocaleString(intlLocale())
 }
 
 function onAmountBlur(e) {
   // Clamp to max on blur
   if (form.value.amount && Number(form.value.amount) > maxAmount.value) {
     form.value.amount = maxAmount.value
-    e.target.value = Number(maxAmount.value).toLocaleString('en-US')
+    e.target.value = Number(maxAmount.value).toLocaleString(intlLocale())
   }
 }
 
 function formatTZS(cents) {
   if (!cents && cents !== 0) return '—'
-  return 'TZS ' + Math.round(cents / 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })
+  return 'TZS ' + Math.round(cents / 100).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
 }
 
 const previewData = computed(() => {

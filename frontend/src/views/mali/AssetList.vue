@@ -78,19 +78,19 @@
             </div>
             <div class="d-flex gap-1">
               <CButton size="sm" color="info" variant="outline" @click="openDetail(a)"
-                       style="min-height:44px; min-width:44px;" title="Maelezo">
+                       style="min-height:44px; min-width:44px;" :title="t('assets.detail.title')">
                 <CIcon icon="cilEyedropper" />
               </CButton>
               <CButton size="sm" color="primary" variant="outline" @click="openEdit(a)"
-                       style="min-height:44px; min-width:44px;" title="Hariri">
+                       style="min-height:44px; min-width:44px;" :title="t('common.edit')">
                 <CIcon icon="cilPencil" />
               </CButton>
               <CButton v-if="canDispose(a)" size="sm" color="warning" variant="outline"
-                       @click="openDispose(a)" style="min-height:44px; min-width:44px;" title="Tupa">
+                       @click="openDispose(a)" style="min-height:44px; min-width:44px;" :title="t('assets.disposeModal.dispose')">
                 <CIcon icon="cilXCircle" />
               </CButton>
               <CButton v-if="canDelete(a)" size="sm" color="danger" variant="ghost"
-                       @click="confirmDelete(a)" style="min-height:44px; min-width:44px;" title="Futa">
+                       @click="confirmDelete(a)" style="min-height:44px; min-width:44px;" :title="t('common.delete')">
                 <CIcon icon="cilTrash" />
               </CButton>
             </div>
@@ -138,7 +138,7 @@
                 </CTableDataCell>
                 <CTableDataCell>
                   <CDropdown variant="btn-group" placement="bottom-end">
-                    <CDropdownToggle color="primary" variant="outline" size="sm" class="py-1 px-2" :caret="false" title="Actions">
+                    <CDropdownToggle color="primary" variant="outline" size="sm" class="py-1 px-2" :caret="false" :title="t('common.actions')">
                       <CIcon icon="cilLowVision" />
                     </CDropdownToggle>
                     <CDropdownMenu>
@@ -149,7 +149,7 @@
                         <CIcon icon="cilPencil" class="text-primary" /> {{ t('common.edit') }}
                       </CDropdownItem>
                       <CDropdownItem v-if="canDispose(a)" @click="openDispose(a)" style="cursor:pointer;" class="d-flex align-items-center gap-2">
-                        <CIcon icon="cilXCircle" class="text-warning" /> {{ t('assets.disposeModal.title') }}
+                        <CIcon icon="cilXCircle" class="text-warning" /> {{ t('assets.disposeModal.dispose') }}
                       </CDropdownItem>
                       <CDropdownDivider v-if="canDelete(a)" />
                       <CDropdownItem v-if="canDelete(a)" @click="confirmDelete(a)" style="cursor:pointer;" class="d-flex align-items-center gap-2 text-danger">
@@ -198,7 +198,7 @@
       <CModalBody v-if="detailAsset">
         <!-- Photo -->
         <div v-if="detailAsset.photo_url" class="mb-3 text-center">
-          <img :src="detailAsset.photo_url" class="img-fluid rounded" style="max-height:200px;" alt="Picha ya mali" />
+          <img :src="detailAsset.photo_url" class="img-fluid rounded" style="max-height:200px;" :alt="t('assets.photoAlt')" />
         </div>
 
         <!-- 1. Identity -->
@@ -237,10 +237,10 @@
         </CRow>
 
         <!-- 4. Custody -->
-        <h6 class="text-primary fw-bold border-bottom pb-1 mb-2">{{ t('assets.detail.custody') }}</h6>
+        <h6 class="text-primary fw-bold border-bottom pb-1 mb-2">{{ t('assets.detail.condition') }}</h6>
         <CRow class="g-2 mb-3">
           <CCol xs="6" md="3"><small class="text-muted">{{ t('assets.custodian') }}</small><div>{{ detailAsset.custodian || '—' }}</div></CCol>
-          <CCol xs="6" md="3"><small class="text-muted">{{ t('assets.location') }}</small><div>{{ detailAsset.location || '—' }}</div></CCol>
+          <CCol xs="6" md="3"><small class="text-muted">{{ t('assets.detail.location') }}</small><div>{{ detailAsset.location || '—' }}</div></CCol>
           <CCol xs="6" md="3"><small class="text-muted">{{ t('assets.condition') }}</small><div><CBadge :color="conditionBadgeColor(detailAsset.condition)">{{ conditionLabel(detailAsset.condition) }}</CBadge></div></CCol>
           <CCol xs="6" md="3"><small class="text-muted">{{ t('common.status') }}</small><div><CBadge :color="statusBadgeColor(detailAsset.status)">{{ statusLabel(detailAsset.status) }}</CBadge></div></CCol>
           <CCol xs="6" md="3"><small class="text-muted">{{ t('assets.warranty') }}</small><div>{{ detailAsset.warranty_expiry || '—' }}</div></CCol>
@@ -305,7 +305,7 @@
             <CCol xs="12" md="6">
               <label class="form-label fw-semibold">{{ t('assets.assetTag') }} *</label>
               <div class="input-group">
-                <CFormInput v-model="form.asset_tag" placeholder="mfano: MSG-AST-001" style="min-height:44px;" />
+                <CFormInput v-model="form.asset_tag" :placeholder="t('common.eg', { value: 'MSG-AST-001' })" style="min-height:44px;" />
                 <CButton color="outline-secondary" @click="autoFillTag" :disabled="loadingTag" style="min-height:44px;">
                   <CSpinner v-if="loadingTag" size="sm" />
                   <span v-else>{{ t('students.autoFill') }}</span>
@@ -339,7 +339,7 @@
               <CFormInput v-model="form.serial_no" style="min-height:44px;" />
             </CCol>
             <CCol xs="12" md="6">
-              <label class="form-label fw-semibold">{{ t('assets.location') }} *</label>
+              <label class="form-label fw-semibold">{{ t('assets.detail.location') }} *</label>
               <CFormInput v-model="form.location" :placeholder="t('assets.locationPlaceholder')" style="min-height:44px;" />
             </CCol>
             <CCol xs="12" md="6">
@@ -347,7 +347,7 @@
               <input type="file" accept="image/*" class="form-control" style="min-height:44px;"
                      @change="handlePhotoChange" />
               <div v-if="photoPreview" class="mt-2">
-                <img :src="photoPreview" class="img-thumbnail" style="max-height:120px;" alt="Preview" />
+                <img :src="photoPreview" class="img-thumbnail" style="max-height:120px;" :alt="t('common.preview')" />
               </div>
               <div v-else-if="editAsset?.photo_url" class="mt-2">
                 <img :src="editAsset.photo_url" class="img-thumbnail" style="max-height:120px;" :alt="t('assets.currentPhoto')" />
@@ -534,6 +534,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssetsStore }  from '@/stores/assets'
@@ -619,7 +620,7 @@ const summaryCards = computed(() => {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatTZS(cents) {
-  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })
+  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
 }
 
 function valueColor(asset) {
@@ -714,11 +715,11 @@ function updateDepPreview() {
 
 // ── Auto-fill tag ─────────────────────────────────────────────────────────────
 async function autoFillTag() {
-  if (!form.value.school_id) { alert('Chagua shule kwanza.'); return }
+  if (!form.value.school_id) { alert(t('assets.selectSchoolFirst')); return }
   loadingTag.value = true
   try {
     form.value.asset_tag = await assetsStore.nextTag(form.value.school_id)
-  } catch { alert('Imeshindwa kupata nambari.') } finally { loadingTag.value = false }
+  } catch { alert(t('assets.tagFailed')) } finally { loadingTag.value = false }
 }
 
 // ── Open modals ───────────────────────────────────────────────────────────────
@@ -809,7 +810,7 @@ async function submitAsset() {
     if (errors) {
       formError.value = Object.values(errors).flat().join(' ')
     } else {
-      formError.value = e?.response?.data?.message || 'Imeshindwa. Jaribu tena.'
+      formError.value = e?.response?.data?.message || t('common.actionFailed')
     }
   } finally {
     saving.value = false
@@ -829,7 +830,7 @@ async function doDispose() {
     showDisposeModal.value = false
     await load()
   } catch (e) {
-    disposeError.value = e?.response?.data?.message || 'Imeshindwa. Jaribu tena.'
+    disposeError.value = e?.response?.data?.message || t('common.actionFailed')
   } finally {
     disposing.value = false
   }
@@ -843,7 +844,7 @@ async function doDelete() {
     showDeleteModal.value = false
     await load()
   } catch (e) {
-    alert(e?.response?.data?.message || 'Imeshindwa kufuta.')
+    alert(e?.response?.data?.message || t('common.deleteFailed'))
   } finally {
     deleting.value = false
   }

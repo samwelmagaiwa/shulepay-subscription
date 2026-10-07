@@ -1,7 +1,9 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useSubscriptionStore } from '@/stores/subscription'
 
+const { t } = useI18n()
 const sub = useSubscriptionStore()
 const status = computed(() => sub.status)
 
@@ -31,21 +33,21 @@ const message = computed(() => {
 
   if (s.status === 'grace') {
     const d = daysLeft.value
-    if (d <= 0) return 'Muda wa neema unaisha leo — lipa sasa!'
-    if (d === 1) return 'Muda wa neema unaisha kesho — siku 1 imebaki!'
-    return `Muda wa neema unaisha baada ya siku ${d} (${s.grace_ends_at ?? ''}). Lipa haraka!`
+    if (d <= 0) return t('trial.graceToday')
+    if (d === 1) return t('trial.graceTomorrow')
+    return t('trial.graceDays', { n: d, date: s.grace_ends_at ?? '' })
   }
 
   if (s.status === 'trial') {
-    if (daysLeft.value <= 0) return 'Trial yako inaisha leo!'
-    if (daysLeft.value === 1) return 'Trial inaisha kesho — siku 1 imebaki!'
-    return `Trial inaisha baada ya siku ${daysLeft.value} (${s.trial_ends_at ?? ''}).`
+    if (daysLeft.value <= 0) return t('trial.trialToday')
+    if (daysLeft.value === 1) return t('trial.trialTomorrow')
+    return t('trial.trialDays', { n: daysLeft.value, date: s.trial_ends_at ?? '' })
   }
 
   // active, expiring soon
-  if (daysLeft.value <= 0) return 'Subscription yako inaisha leo!'
-  if (daysLeft.value === 1) return 'Subscription inaisha kesho — siku 1 imebaki!'
-  return `Subscription inaisha baada ya siku ${daysLeft.value} (${s.expires_at ?? ''}).`
+  if (daysLeft.value <= 0) return t('trial.subToday')
+  if (daysLeft.value === 1) return t('trial.subTomorrow')
+  return t('trial.subDays', { n: daysLeft.value, date: s.expires_at ?? '' })
 })
 
 const icon = computed(() => {
@@ -59,7 +61,7 @@ const icon = computed(() => {
   <div v-if="show" :class="['trial-banner', `trial-banner--${urgency}`]" role="alert">
     <span class="trial-icon">{{ icon }}</span>
     <span class="trial-message">{{ message }}</span>
-    <span class="trial-cta">Wasiliana nasi: <strong>0700-000-000</strong></span>
+    <span class="trial-cta">{{ t('subExpired.contactUs') }}: <strong>0700-000-000</strong></span>
   </div>
 </template>
 

@@ -1,4 +1,5 @@
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CChart, CChartPie } from '@coreui/vue-chartjs'
@@ -42,7 +43,7 @@ const chartOptions = {
           const value = context.raw || 0
           const total = context.dataset.data.reduce((a, b) => a + b, 0)
           const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0
-          return ` ${label}: ${value.toLocaleString()} (${percentage}%)`
+          return ` ${label}: ${value.toLocaleString(intlLocale())} (${percentage}%)`
         },
       },
     },
@@ -84,7 +85,7 @@ const genericPieLabelsPlugin = {
       ctx.shadowColor = 'rgba(0,0,0,0.5)'
       ctx.shadowBlur = 4
 
-      ctx.fillText(value.toLocaleString(), x, y - 10)
+      ctx.fillText(value.toLocaleString(intlLocale()), x, y - 10)
       ctx.font = "normal 16px 'Outfit', sans-serif"
       ctx.fillText(percentage, x, y + 12)
       ctx.font = "bold 22px 'Outfit', sans-serif"
@@ -243,7 +244,7 @@ const revenueChartOptions = computed(() => ({
     ...(chartOptions.plugins || {}),
     tooltip: {
       callbacks: {
-        label: (c) => `${c.label}: TZS ${Number(c.raw || 0).toLocaleString()}`,
+        label: (c) => `${c.label}: TZS ${Number(c.raw || 0).toLocaleString(intlLocale())}`,
       },
     },
   },
@@ -311,7 +312,7 @@ const polarPlugins = [
         // the slice being drawn whatever classes the school has.
         const cleanLabel = chart.data.labels[index] || ''
         const val = chart.data.datasets[0].data[index] ?? 0
-        const valueText = `(${val.toLocaleString()})`
+        const valueText = `(${val.toLocaleString(intlLocale())})`
 
         // ── 2. Set font early so we can measure text width for clamping ───────
         ctx.font = "800 18px 'Outfit', sans-serif"
@@ -401,13 +402,13 @@ const polarPlugins = [
           </h6>
         </div>
         <div class="card-body p-0" style="min-height: 450px; height: 450px">
-          <div v-if="dashboard.isSyncing" class="sync-indicator-mini" title="Background syncing in progress...">
+          <div v-if="dashboard.isSyncing" class="sync-indicator-mini" :title="t('dashboard.syncing')">
             <div class="spinner-border spinner-border-sm text-primary" style="width: 0.8rem; height: 0.8rem;"></div>
           </div>
 
           <div v-if="ageGroupChartData.labels[0] === 'No Data' && !dashboard.isLoading"
                class="d-flex align-items-center justify-content-center h-100 text-center text-muted">
-            <p class="mb-0">Hakuna Data</p>
+            <p class="mb-0">{{ t('common.noData') }}</p>
           </div>
           <div v-else style="height: 100%; width: 100%">
             <CChart
@@ -447,7 +448,7 @@ const polarPlugins = [
               />
             </div>
             <div class="text-center text-muted small pt-1">
-              {{ t('dashboard.genderTotal', { count: genderBreakdown.total.toLocaleString() }) }}
+              {{ t('dashboard.genderTotal', { count: genderBreakdown.total.toLocaleString(intlLocale()) }) }}
             </div>
           </template>
         </div>
@@ -491,7 +492,7 @@ const polarPlugins = [
               <div class="text-muted small">{{ t('dashboard.netLabel') }}</div>
               <div class="fw-bold fs-5"
                    :class="revenueExpenses.net_cents >= 0 ? 'text-success' : 'text-danger'">
-                TZS {{ Math.round(revenueExpenses.net_cents / 100).toLocaleString() }}
+                TZS {{ Math.round(revenueExpenses.net_cents / 100).toLocaleString(intlLocale()) }}
               </div>
             </div>
           </template>

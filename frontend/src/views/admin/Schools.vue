@@ -217,10 +217,10 @@
                   <div class="d-flex flex-wrap gap-2">
                     <CBadge color="secondary" shape="rounded-pill" class="fw-bold">{{ selected.code }}</CBadge>
                     <CBadge :color="selected.level === 'primary' ? 'info' : 'warning'" shape="rounded-pill">
-                      {{ selected.level === 'primary' ? 'Msingi' : 'Sekondari' }}
+                      {{ selected.level === 'primary' ? t('schools.primary') : t('schools.secondary') }}
                     </CBadge>
                     <CBadge :color="selected.is_active ? 'success' : 'danger'" shape="rounded-pill">
-                      {{ selected.is_active ? 'Inafanya kazi' : 'Imezimwa' }}
+                      {{ selected.is_active ? t('schools.statusActive') : t('schools.statusInactive') }}
                     </CBadge>
                   </div>
                   <div v-if="selected.motto" class="text-muted fst-italic small mt-1">"{{ selected.motto }}"</div>
@@ -425,7 +425,7 @@
           <CRow class="g-3">
             <CCol xs="12" md="8">
               <FieldLabel required>{{ t('schools.schoolName') }}</FieldLabel>
-              <CFormInput v-model="form.name" placeholder="e.g. St. Margaret Primary School" :invalid="!!errors.name" />
+              <CFormInput v-model="form.name" :placeholder="t('common.eg', { value: 'St. Margaret Primary School' })" :invalid="!!errors.name" />
               <ErrMsg :errors="errors.name" />
             </CCol>
             <CCol xs="12" md="4">
@@ -464,7 +464,7 @@
             </CCol>
             <CCol xs="12">
               <FieldLabel>{{ t('schools.motto') }}</FieldLabel>
-              <CFormInput v-model="form.motto" placeholder="e.g. Elimu ni Ufunguo" maxlength="200" />
+              <CFormInput v-model="form.motto" :placeholder="t('common.eg', { value: 'Elimu ni Ufunguo' })" maxlength="200" />
             </CCol>
             <CCol xs="12">
               <FieldLabel>{{ t('schools.ownerName') }}</FieldLabel>
@@ -478,7 +478,7 @@
                 </div>
                 <div>
                   <CFormInput type="file" accept="image/jpeg,image/png,image/webp" @change="onLogoChange" :invalid="!!errors.logo" />
-                  <div class="form-text">JPEG / PNG / WebP, max 2 MB</div>
+                  <div class="form-text">{{ t('schools.imageHint') }}</div>
                   <ErrMsg :errors="errors.logo" />
                 </div>
               </div>
@@ -544,7 +544,7 @@
       <CModalBody class="p-3">
         <div class="mb-3">
           <FieldLabel required>{{ t('schools.className') }}</FieldLabel>
-          <CFormInput v-model="classForm.name" placeholder="e.g. STANDARD ONE" :invalid="!!classErrors.name" />
+          <CFormInput v-model="classForm.name" :placeholder="t('common.eg', { value: 'STANDARD ONE' })" :invalid="!!classErrors.name" />
           <ErrMsg :errors="classErrors.name" />
         </div>
         <div class="mb-3">
@@ -610,7 +610,7 @@
           <CCol xs="12" md="6">
             <FieldLabel required>{{ t('schools.role') }}</FieldLabel>
             <CFormSelect v-model="userForm.role" :invalid="!!userErrors.role" :disabled="loadingRoles">
-              <option value="">{{ loadingRoles ? 'Loading…' : t('common.select') }}</option>
+              <option value="">{{ loadingRoles ? t('common.loading') : t('common.select') }}</option>
               <option v-for="r in availableRoles" :key="r.value" :value="r.value">{{ r.label }}</option>
             </CFormSelect>
             <ErrMsg :errors="userErrors.role" />
@@ -641,8 +641,8 @@
           <div class="sp-modal-delete-header">
             <span class="sp-modal-delete-icon">⚠️</span>
             <div>
-              <div class="sp-modal-delete-title">Hatua Hii Haiwezi Kurudishwa</div>
-              <div class="sp-modal-delete-subtitle">Permanent Deletion Warning</div>
+              <div class="sp-modal-delete-title">{{ t('schools.purgeTitle') }}</div>
+              <div class="sp-modal-delete-subtitle">{{ t('schools.purgeSubtitle') }}</div>
             </div>
           </div>
 
@@ -653,27 +653,27 @@
             <div class="sp-modal-delete-checklist">
               <div class="sp-modal-delete-check-item">
                 <span class="sp-check-icon sp-check-red">✕</span>
-                <span>School record & slug <code>{{ toDelete?.slug }}</code> — permanently removed</span>
+                <span>{{ t('schools.purgeRecord') }} <code>{{ toDelete?.slug }}</code> — {{ t('schools.purgeRemoved') }}</span>
               </div>
               <div class="sp-modal-delete-check-item">
                 <span class="sp-check-icon sp-check-red">✕</span>
-                <span>Tenant database <code>tenant_{{ toDelete?.slug?.replace(/-/g, '_') }}</code> — <strong>DROPPED</strong></span>
+                <span>{{ t('schools.purgeTenantDb') }} <code>tenant_{{ toDelete?.slug?.replace(/-/g, '_') }}</code> — <strong>{{ t('schools.purgeDropped') }}</strong></span>
               </div>
               <div class="sp-modal-delete-check-item">
                 <span class="sp-check-icon sp-check-red">✕</span>
-                <span>All school admin users tied to this school — deleted</span>
+                <span>{{ t('schools.purgeAdmins') }}</span>
               </div>
               <div class="sp-modal-delete-check-item">
                 <span class="sp-check-icon sp-check-red">✕</span>
-                <span>Subscription records — removed</span>
+                <span>{{ t('schools.purgeSubs') }}</span>
               </div>
               <div v-if="toDelete?.enrollments_count > 0" class="sp-modal-delete-has-students">
-                ℹ️ This school has <strong>{{ toDelete.enrollments_count }} students</strong> — it will be <strong>deactivated only</strong>, not fully purged.
+                {{ t('schools.purgeHasStudents', { count: toDelete.enrollments_count }) }}
               </div>
             </div>
 
             <div class="sp-modal-delete-confirm-label">
-              Type <strong>{{ toDelete?.name }}</strong> to confirm:
+              {{ t('schools.purgeTypeToConfirm', { name: toDelete?.name }) }}
             </div>
             <input
               v-model="deleteConfirmName"
@@ -687,14 +687,14 @@
 
           <!-- Footer -->
           <div class="sp-modal-delete-footer">
-            <button class="sp-btn-cancel" @click="closeDeleteModal">Cancel</button>
+            <button class="sp-btn-cancel" @click="closeDeleteModal">{{ t('common.cancel') }}</button>
             <button
               class="sp-btn-purge"
               :disabled="!deleteNameMatches || saving"
               @click="doDelete"
             >
-              <span v-if="saving">Deleting…</span>
-              <span v-else>Delete Permanently</span>
+              <span v-if="saving">{{ t('schools.deleting') }}</span>
+              <span v-else>{{ t('schools.deletePermanently') }}</span>
             </button>
           </div>
         </div>
@@ -711,20 +711,19 @@
             {{ toggleTarget?.is_active ? '🔴' : '🟢' }}
           </div>
           <div style="font-size:1.05rem; font-weight:700; text-align:center; margin-bottom:8px; color:#111;">
-            {{ toggleTarget?.is_active ? 'Deactivate School?' : 'Activate School?' }}
+            {{ toggleTarget?.is_active ? t('schools.deactivateQ') : t('schools.activateQ') }}
           </div>
           <div style="font-size:.9rem; color:#6b7280; text-align:center; margin-bottom:20px;">
-            <strong>{{ toggleTarget?.name }}</strong> will be
-            {{ toggleTarget?.is_active ? 'deactivated — staff will lose access immediately.' : 'reactivated — staff will regain access.' }}
+            {{ toggleTarget?.is_active ? t('schools.willBeDeactivated', { name: toggleTarget?.name }) : t('schools.willBeReactivated', { name: toggleTarget?.name }) }}
           </div>
           <div style="display:flex; justify-content:flex-end; gap:10px;">
-            <button class="sp-btn-cancel" @click="showToggleConfirm = false">Cancel</button>
+            <button class="sp-btn-cancel" @click="showToggleConfirm = false">{{ t('common.cancel') }}</button>
             <button
               :class="toggleTarget?.is_active ? 'sp-btn-deactivate' : 'sp-btn-activate'"
               :disabled="toggling"
               @click="confirmToggle"
             >
-              {{ toggling ? 'Updating…' : (toggleTarget?.is_active ? 'Deactivate' : 'Activate') }}
+              {{ toggling ? t('schools.updating') : (toggleTarget?.is_active ? t('schools.deactivate') : t('schools.activate')) }}
             </button>
           </div>
         </div>
@@ -737,6 +736,7 @@
 <script setup>
 import { ref, computed, onMounted, watch, defineComponent, h } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getRoleLabel } from '@/utils/roles'
 import api from '@/services/api'
 import { useSchoolsStore } from '@/stores/schools'
 import { useSchoolStore } from '@/stores/school'
@@ -872,7 +872,7 @@ async function loadRoles(schoolId) {
     const { data } = await api.get('/users/roles', { params: { school_id: schoolId } })
     availableRoles.value = data
   } catch {
-    availableRoles.value = [{ value: 'accountant', label: 'Accountant' }]
+    availableRoles.value = [{ value: 'accountant', label: getRoleLabel('accountant') }]
   } finally {
     loadingRoles.value = false
   }
@@ -902,14 +902,7 @@ function roleColor(role) {
   return map[role] || 'secondary'
 }
 function roleLabel(role) {
-  const map = {
-    superadmin: 'Super Admin', admin: 'School Admin / Director', accountant: 'Accountant',
-    head_teacher: 'Head Teacher', headmaster: 'Headmaster',
-    academic_pri: 'Academic Coord. (Pri)', academic_sec: 'Academic Coord. (Sec)',
-    teacher_pri: 'Class Teacher (Pri)', teacher_sec: 'Class Teacher (Sec)',
-    parent: 'Parent / Guardian',
-  }
-  return map[role] || (role || '—')
+  return role ? getRoleLabel(role) : '—'
 }
 
 // ── School CRUD ───────────────────────────────────────────────────────────────
@@ -1017,7 +1010,7 @@ async function confirmToggle() {
     await store.toggleStatus(toggleTarget.value.id)
     showToggleConfirm.value = false
   } catch (e) {
-    alert(e?.response?.data?.message || 'Hitilafu')
+    alert(e?.response?.data?.message || t('common.error'))
   } finally {
     toggling.value = false
   }
@@ -1053,7 +1046,7 @@ async function doDelete() {
     }
     schoolStore.redirectToBase('/admin/schools')
   } catch (e) {
-    deleteError.value = e?.response?.data?.message || 'Hitilafu ya kufuta'
+    deleteError.value = e?.response?.data?.message || t('common.deleteFailed')
   } finally { saving.value = false }
 }
 
@@ -1112,16 +1105,16 @@ async function submitClass() {
     await loadClasses(selected.value.id)
   } catch (e) {
     if (e?.response?.status === 422) classErrors.value = e.response.data.errors || {}
-    classFormError.value = e?.response?.data?.message || 'Hitilafu'
+    classFormError.value = e?.response?.data?.message || t('common.error')
   } finally { classSaving.value = false }
 }
 
 async function deleteClass(cls) {
-  if (!confirm(`Futa darasa "${cls.name}"?`)) return
+  if (!confirm(t('schools.confirmDeleteClass', { name: cls.name }))) return
   try {
     await api.delete(`/school-classes/${cls.id}`)
     await loadClasses(selected.value.id)
-  } catch (e) { alert(e?.response?.data?.message || 'Hitilafu ya kufuta') }
+  } catch (e) { alert(e?.response?.data?.message || t('common.deleteFailed')) }
 }
 
 // ── Academic Years ────────────────────────────────────────────────────────────
@@ -1164,7 +1157,7 @@ async function submitYear() {
     await loadYears(selected.value.id)
   } catch (e) {
     if (e?.response?.status === 422) yearErrors.value = e.response.data.errors || {}
-    yearFormError.value = e?.response?.data?.message || 'Hitilafu'
+    yearFormError.value = e?.response?.data?.message || t('common.error')
   } finally { yearSaving.value = false }
 }
 
@@ -1172,7 +1165,7 @@ async function setCurrentYear(yr) {
   try {
     await api.patch(`/academic-years/${yr.id}`, { is_current: true, school_id: selected.value.id })
     await loadYears(selected.value.id)
-  } catch (e) { alert(e?.response?.data?.message || 'Hitilafu') }
+  } catch (e) { alert(e?.response?.data?.message || t('common.error')) }
 }
 
 // ── Users ─────────────────────────────────────────────────────────────────────
@@ -1209,7 +1202,7 @@ async function submitUser() {
   try {
     const payload = { ...userForm.value, school_id: selected.value.id }
     if (!editingUser.value && !payload.password) {
-      userErrors.value = { password: ['Neno la siri linahitajika'] }
+      userErrors.value = { password: [t('common.passwordRequired')] }
       userSaving.value = false
       return
     }
@@ -1224,16 +1217,16 @@ async function submitUser() {
     await loadUsers(selected.value.id)
   } catch (e) {
     if (e?.response?.status === 422) userErrors.value = e.response.data.errors || {}
-    userFormError.value = e?.response?.data?.message || 'Hitilafu'
+    userFormError.value = e?.response?.data?.message || t('common.error')
   } finally { userSaving.value = false }
 }
 
 async function confirmDeleteUser(u) {
-  if (!confirm(`Futa mtumiaji "${u.name}"?`)) return
+  if (!confirm(t('schools.confirmDeleteUser', { name: u.name }))) return
   try {
     await api.delete(`/users/${u.id}`)
     await loadUsers(selected.value.id)
-  } catch (e) { alert(e?.response?.data?.message || 'Hitilafu ya kufuta') }
+  } catch (e) { alert(e?.response?.data?.message || t('common.deleteFailed')) }
 }
 
 // Auto-fill registration number for new schools only

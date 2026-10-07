@@ -91,7 +91,7 @@
                     <CTableDataCell>{{ p.student_name || p.student || '—' }}</CTableDataCell>
                     <CTableDataCell>{{ fmtCents(p.amount_cents ?? p.amount) }}</CTableDataCell>
                     <CTableDataCell>{{ methodLabel(p.method) }}</CTableDataCell>
-                    <CTableDataCell>{{ p.paid_at ? new Date(p.paid_at).toLocaleDateString('sw-TZ') : '—' }}</CTableDataCell>
+                    <CTableDataCell>{{ p.paid_at ? new Date(p.paid_at).toLocaleDateString(intlLocale()) : '—' }}</CTableDataCell>
                   </CTableRow>
                 </CTableBody>
               </CTable>
@@ -119,6 +119,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDashboardStore } from '@/stores/dashboard'
@@ -136,7 +137,7 @@ function methodLabel(m) {
 
 function fmtCents(cents) {
   if (cents == null) return '—'
-  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })
+  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
 }
 
 const recentPayments = computed(() => (store.stats?.recent_payments || []).slice(0, 5))

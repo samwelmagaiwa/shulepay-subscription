@@ -69,6 +69,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -81,7 +82,7 @@ const auth = useAuthStore()
 const summary = ref([])
 const loading = ref(true)
 
-const todayShort = computed(() => new Date().toLocaleDateString('en-TZ', { day: 'numeric', month: 'short', year: 'numeric' }))
+const todayShort = computed(() => new Date().toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }))
 
 const totals = computed(() => {
   const present = summary.value.reduce((a, r) => a + r.present, 0)

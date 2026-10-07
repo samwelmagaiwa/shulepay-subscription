@@ -1,4 +1,5 @@
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { computed, ref, watch, nextTick, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CChartBar } from '@coreui/vue-chartjs'
@@ -92,14 +93,14 @@ const formatTrendDayLabel = (date) => {
   yesterday.setDate(today.getDate() - 1)
 
   if (date.getTime() === today.getTime()) {
-    return 'Today'
+    return t('common.today')
   }
 
   if (date.getTime() === yesterday.getTime()) {
-    return 'Yesterday'
+    return t('dashboard.yesterday')
   }
 
-  const weekday = date.toLocaleDateString('en-US', { weekday: 'short' })
+  const weekday = date.toLocaleDateString(intlLocale(), { weekday: 'short' })
   const day = String(date.getDate()).padStart(2, '0')
   return `${day} ${weekday}`
 }
@@ -137,7 +138,7 @@ const normalizedTrendData = computed(() => {
     const freshLabels = rawData.dates.map((dateStr) => {
       // Support both Week keys (W1) and ISO dates (YYYY-MM-DD)
       if (dateStr.startsWith('W')) {
-        return `Week ${dateStr.replace('W', '')}`
+        return t('dashboard.weekN', { n: dateStr.replace('W', '') })
       }
       const [y, m, d] = dateStr.split('-')
       const date = new Date(parseInt(y), parseInt(m) - 1, parseInt(d))
@@ -214,7 +215,7 @@ const normalizedTrendData = computed(() => {
         let rawIndex = labelIndexMap.get(dateKey)
         
         if (rawIndex === undefined) {
-           const weekday = date.toLocaleDateString('en-US', { weekday: 'short' })
+           const weekday = date.toLocaleDateString(intlLocale(), { weekday: 'short' })
            rawIndex = labelIndexMap.get(`${d} ${weekday}`)
         }
         
@@ -279,7 +280,7 @@ const compactNumber = (v) => {
   const n = Number(v) || 0
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M'
   if (n >= 1_000) return (n / 1_000).toFixed(1).replace(/\.0$/, '') + 'K'
-  return n.toLocaleString()
+  return n.toLocaleString(intlLocale())
 }
 
 const cardChartData = computed(() => {
@@ -322,8 +323,8 @@ const cardChartOptions = computed(() => ({
         label: (c) => {
           const metric = cardMetrics.value[c.dataIndex]
           return metric.kind === 'money'
-            ? `TZS ${Number(c.raw).toLocaleString()}`
-            : Number(c.raw).toLocaleString()
+            ? `TZS ${Number(c.raw).toLocaleString(intlLocale())}`
+            : Number(c.raw).toLocaleString(intlLocale())
         },
       },
     },
@@ -356,7 +357,7 @@ const cardValueLabels = {
         const v = ds.data[i]
         if (v === null || v === undefined) return
         const metric = cardMetrics.value[i]
-        const text = metric.kind === 'money' ? compactNumber(v) : Number(v).toLocaleString()
+        const text = metric.kind === 'money' ? compactNumber(v) : Number(v).toLocaleString(intlLocale())
         ctx.font = "bold 16px 'Outfit', sans-serif"
         ctx.fillStyle = metric.color
         ctx.textAlign = 'center'
@@ -452,7 +453,7 @@ const chartData = computed(() => {
   const labels = rawData.labels || []
   const highlightIndexes = new Set()
   labels.forEach((label, index) => {
-    if (label === 'Today' || label === 'Yesterday') {
+    if (label === t('common.today') || label === t('dashboard.yesterday')) {
       highlightIndexes.add(index)
     }
   })
@@ -569,14 +570,15 @@ const chartOptions = computed(() => {
             // Special handling for not_consulted dataset (index 4)
             if (context.datasetIndex === 4) {
               const xLabel = context.label || ''
-              if (xLabel !== 'Today' && !xLabel.toLowerCase().includes('today')) {
+              const todayLabel = t('common.today')
+              if (xLabel !== todayLabel && !xLabel.toLowerCase().includes(todayLabel.toLowerCase())) {
                 label = t('dashboard.cardUnpaid')
               } else {
                 label = t('dashboard.cardNotPaidToday')
               }
             }
             
-            return `${label}: ${dashboard.isLocked ? MASK : value.toLocaleString()}`
+            return `${label}: ${dashboard.isLocked ? MASK : value.toLocaleString(intlLocale())}`
           },
         },
       },
@@ -594,7 +596,7 @@ const chartOptions = computed(() => {
           padding: 12,
           callback: function (value) {
             const label = this.getLabelForValue(value)
-            return label === 'Today' || label === 'Yesterday' ? [label, ' '] : label
+            return label === t('common.today') || label === t('dashboard.yesterday') ? [label, ' '] : label
           },
         },
       },
@@ -604,7 +606,7 @@ const chartOptions = computed(() => {
         title: isBreakdownMode
           ? {
               display: true,
-              text: 'Patients',
+              text: t('nav.students'),
               font: { size: 12, weight: '600' },
               color: '#64748b',
             }
@@ -620,7 +622,7 @@ const chartOptions = computed(() => {
           // While locked the scale is a 0-100 ratio, not money — showing the
           // numbers would be meaningless and hint at the real magnitudes.
           display: !dashboard.isLocked,
-          callback: (value) => value.toLocaleString(),
+          callback: (value) => value.toLocaleString(intlLocale()),
         },
       },
     },
@@ -649,7 +651,7 @@ const chartOptions = computed(() => {
           </div>
           <div v-if="dashboard.remoteApiAvailable === false && dashboard.isOfflineUIReported" class="d-flex align-items-center gap-2 px-3 py-1 bg-amber-50 border border-amber-200 rounded-pill shadow-sm">
             <div class="spinner-grow spinner-grow-sm text-amber-500" role="status" style="width: 8px; height: 8px;"></div>
-            <span class="fw-bold text-amber-700" style="font-size: 11px; letter-spacing: 0.5px">RECONNECTING... (CACHED)</span>
+            <span class="fw-bold text-amber-700" style="font-size: 11px; letter-spacing: 0.5px">{{ t('dashboard.reconnecting') }}</span>
           </div>
           <div
             class="premium-stat-pill d-flex align-items-center shadow-sm border-primary-subtle bg-body"
@@ -662,7 +664,7 @@ const chartOptions = computed(() => {
             >
             <span v-if="referralLoading" class="pill-value text-muted fs-6 px-3">...</span>
             <span v-else class="pill-value text-danger fs-6 px-3">{{
-              dashboard.isLocked ? MASK : 'TZS ' + totalReferrals.toLocaleString()
+              dashboard.isLocked ? MASK : 'TZS ' + totalReferrals.toLocaleString(intlLocale())
             }}</span>
           </div>
           <CBadge
@@ -672,7 +674,7 @@ const chartOptions = computed(() => {
             class="facilities-badge shadow-sm"
             style="font-size: 11px; padding: 4px 12px"
           >
-            {{ referralData.length }} Shule
+            {{ referralData.length }} {{ t('nav.schools') }}
           </CBadge>
         </div>
       </div>
@@ -704,7 +706,7 @@ const chartOptions = computed(() => {
             </div>
           </div>
 
-          <div v-if="dashboard.isSyncing" class="sync-indicator-mini" title="Background syncing in progress...">
+          <div v-if="dashboard.isSyncing" class="sync-indicator-mini" :title="t('dashboard.syncing')">
             <div class="spinner-border spinner-border-sm text-primary" style="width: 0.8rem; height: 0.8rem;"></div>
           </div>
 
@@ -772,7 +774,7 @@ const chartOptions = computed(() => {
                       ]"
                     >
                       <td class="py-2 position-relative">
-                        <div v-if="index === 0" class="top-badge" style="top: -2px; left: 10px;">TOP #1</div>
+                        <div v-if="index === 0" class="top-badge" style="top: -2px; left: 10px;">{{ t('dashboard.topOne') }}</div>
                         <div class="d-flex align-items-center gap-2">
                           <span
                             v-if="hosp.name && hosp.name.trim()"
@@ -786,9 +788,9 @@ const chartOptions = computed(() => {
                             v-else
                             class="facility-code-name fw-semibold text-muted"
                             style="font-size: 12px"
-                            :title="'Facility ' + hosp.code"
+                            :title="t('dashboard.schoolWithCode', { code: hosp.code })"
                           >
-                            Facility {{ hosp.code }}
+                            {{ t('dashboard.schoolWithCode', { code: hosp.code }) }}
                           </span>
                         </div>
                       </td>
@@ -812,7 +814,7 @@ const chartOptions = computed(() => {
                       <td class="text-end pe-3 py-2" style="width: 1%; white-space: nowrap">
                         <div class="d-flex flex-column align-items-end gap-1">
                           <span class="fw-bold text-danger" style="font-size: 15px">{{
-                            dashboard.isLocked ? MASK : 'TZS ' + (hosp.count || 0).toLocaleString()
+                            dashboard.isLocked ? MASK : 'TZS ' + (hosp.count || 0).toLocaleString(intlLocale())
                           }}</span>
                           <span class="text-muted" style="font-size: 11px; white-space: nowrap">
                             {{ t('dashboard.unpaidStudentsCount', { count: hosp.unpaidStudents || 0 }) }}
@@ -841,7 +843,7 @@ const chartOptions = computed(() => {
                 class="d-flex flex-column align-items-center justify-content-center py-5 opacity-50"
               >
                 <CIcon :icon="cilHospital" size="xl" class="mb-2" />
-                <p class="small">Hakuna data ya ankara iliyopatikana</p>
+                <p class="small">{{ t('dashboard.noInvoiceData') }}</p>
               </div>
             </div>
           </div>

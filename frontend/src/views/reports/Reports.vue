@@ -119,7 +119,7 @@
         <div class="text-muted small mt-1" v-if="activeTab === 'cashflow'">
           {{ t('reports.startDate') }}: {{ cashflowFilters.from }} &nbsp;|&nbsp; {{ t('reports.endDate') }}: {{ cashflowFilters.to }}
         </div>
-        <div class="text-muted small mt-1">{{ t('common.printedAt') }}: {{ new Date().toLocaleString() }}</div>
+        <div class="text-muted small mt-1">{{ t('common.printedAt') }}: {{ new Date().toLocaleString(intlLocale()) }}</div>
       </div>
 
       <!-- Tab: Makusanyo (Collections) -->
@@ -227,10 +227,10 @@
             </div>
             <div class="d-flex gap-1">
               <CButton size="sm" color="secondary" variant="outline" :disabled="colPage === 1" @click="colPage--">
-                {{ t('common.previous', 'Previous') }}
+                {{ t('common.prev') }}
               </CButton>
               <CButton size="sm" color="secondary" variant="outline" :disabled="colPage === colTotalPages" @click="colPage++">
-                {{ t('common.next', 'Next') }}
+                {{ t('common.next') }}
               </CButton>
             </div>
           </div>
@@ -303,11 +303,11 @@
               <div class="d-flex gap-1">
                 <CButton size="sm" color="secondary" variant="outline"
                          :disabled="debtorPage === 1" @click="debtorPage--">
-                  {{ t('common.previous', 'Previous') }}
+                  {{ t('common.prev') }}
                 </CButton>
                 <CButton size="sm" color="secondary" variant="outline"
                          :disabled="debtorPage === debtorTotalPages" @click="debtorPage++">
-                  {{ t('common.next', 'Next') }}
+                  {{ t('common.next') }}
                 </CButton>
               </div>
             </div>
@@ -681,6 +681,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSchoolStore } from '@/stores/school'
@@ -887,7 +888,7 @@ function monthName(m) {
 }
 
 function formatTZS(cents) {
-  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })
+  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
 }
 function collectionPct(c) {
   if (!c.total_billed_cents) return 0

@@ -1,4 +1,5 @@
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { CChart } from '@coreui/vue-chartjs'
 import { CIcon } from '@coreui/icons-vue'
 import {
@@ -43,12 +44,12 @@ const isLocked = computed(() => dashboard.isLocked)
 
 const getValue = (key) => {
   if (isLocked.value && LOCKED_KEYS.has(key)) return MASK
-  return (dashboard.realStats?.[key] || 0).toLocaleString()
+  return (dashboard.realStats?.[key] || 0).toLocaleString(intlLocale())
 }
 
 const getPrevValue = (key) => {
   if (isLocked.value && LOCKED_KEYS.has(key)) return MASK
-  return (dashboard.previousStats?.[key] || 0).toLocaleString()
+  return (dashboard.previousStats?.[key] || 0).toLocaleString(intlLocale())
 }
 
 /** The 'TZS' prefix is dropped while masked — a currency label on dots reads as broken. */
@@ -73,7 +74,7 @@ const invoiceCounts = computed(() => {
 const expensesDisplay = computed(() => {
   if (dashboard.isLocked) return MASK
   const tzs = Math.round((Number(dashboard.stats?.revenue_vs_expenses?.expenses_cents) || 0) / 100)
-  return 'TZS ' + tzs.toLocaleString()
+  return 'TZS ' + tzs.toLocaleString(intlLocale())
 })
 
 // ── Students with discount card (formerly "Absent Today") ─────────────────
@@ -261,7 +262,7 @@ const fetchPendingPatients = () => {}
               <button
                 type="button"
                 class="stat-print-btn"
-                :title="t('dashboard.printOutstandingDebts', 'Print outstanding debts to Excel')"
+                :title="t('dashboard.printOutstandingDebts')"
                 :disabled="isExportingDebts || isLocked"
                 @click.stop="exportOutstandingDebts"
               >
@@ -278,10 +279,10 @@ const fetchPendingPatients = () => {}
               <div class="card-expenses">
                 <span class="card-expenses-label">{{ t('dashboard.invoicesOwing') }}</span>
                 <span class="inv-total-row">
-                  <span class="card-expenses-value" style="color: #f43f5e">{{ owingInvoiceCount.toLocaleString() }}</span>
+                  <span class="card-expenses-value" style="color: #f43f5e">{{ owingInvoiceCount.toLocaleString(intlLocale()) }}</span>
                   <span class="inv-split">
-                    <span class="inv-chip inv-chip--unpaid">{{ t('dashboard.invUnpaid') }} <b>{{ invoiceCounts.unpaid.toLocaleString() }}</b></span>
-                    <span class="inv-chip inv-chip--partial">{{ t('dashboard.invPartial') }} <b>{{ invoiceCounts.partial.toLocaleString() }}</b></span>
+                    <span class="inv-chip inv-chip--unpaid">{{ t('dashboard.invUnpaid') }} <b>{{ invoiceCounts.unpaid.toLocaleString(intlLocale()) }}</b></span>
+                    <span class="inv-chip inv-chip--partial">{{ t('dashboard.invPartial') }} <b>{{ invoiceCounts.partial.toLocaleString(intlLocale()) }}</b></span>
                   </span>
                 </span>
               </div>
@@ -313,8 +314,8 @@ const fetchPendingPatients = () => {}
                     {{ getValue('paid_partial_count') }} {{ t('dashboard.invoicesWord') }}
                   </span>
                   <span class="inv-split">
-                    <span class="inv-chip inv-chip--full">{{ t('dashboard.invFull') }} <b>{{ invoiceCounts.paid.toLocaleString() }}</b></span>
-                    <span class="inv-chip inv-chip--partial">{{ t('dashboard.invPartial') }} <b>{{ invoiceCounts.partial.toLocaleString() }}</b></span>
+                    <span class="inv-chip inv-chip--full">{{ t('dashboard.invFull') }} <b>{{ invoiceCounts.paid.toLocaleString(intlLocale()) }}</b></span>
+                    <span class="inv-chip inv-chip--partial">{{ t('dashboard.invPartial') }} <b>{{ invoiceCounts.partial.toLocaleString(intlLocale()) }}</b></span>
                   </span>
                 </span>
                 <h3
@@ -350,7 +351,7 @@ const fetchPendingPatients = () => {}
                 <span v-else>{{ totalDiscounted }}</span>
                 <CIcon :icon="showDiscountList ? cilChevronTop : cilChevronBottom" size="sm" class="ms-1 dropdown-arrow" />
               </h3>
-              <span class="stat-label">{{ t('dashboard.cardDiscounted', 'STUDENTS WITH DISCOUNT') }}</span>
+              <span class="stat-label">{{ t('dashboard.cardDiscounted') }}</span>
             </div>
           </div>
 
@@ -360,12 +361,12 @@ const fetchPendingPatients = () => {}
               <div class="spinner-border spinner-border-sm text-danger" role="status"></div>
             </div>
             <div v-else-if="discountedByClass.length === 0" class="no-data-text">
-              {{ t('dashboard.noDiscountedStudents', 'No students with a discount') }}
+              {{ t('dashboard.noDiscountedStudents') }}
             </div>
             <div v-else class="patient-list">
               <!-- Total row -->
               <div class="patient-item absent-total-row">
-                <span class="mr-number fw-bold">Jumla</span>
+                <span class="mr-number fw-bold">{{ t('common.total') }}</span>
                 <span class="absent-count-badge absent-count-total">{{ totalDiscounted }}</span>
               </div>
               <!-- Per class rows -->

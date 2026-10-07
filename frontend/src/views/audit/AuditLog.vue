@@ -14,12 +14,7 @@
             <CCol xs="12" sm="4" md="3">
               <CFormSelect v-model="filters.action" @update:modelValue="load" style="min-height:44px;">
                 <option value="">{{ t('audit.filters.allActions') }}</option>
-                <option value="create">Kuunda</option>
-                <option value="update">Kubadilisha</option>
-                <option value="delete">Kufuta</option>
-                <option value="login">Kuingia</option>
-                <option value="logout">Kutoka</option>
-                <option value="payment">Malipo</option>
+                <option v-for="a in ['create', 'update', 'delete', 'login', 'logout', 'payment']" :key="a" :value="a">{{ actionLabel(a) }}</option>
               </CFormSelect>
             </CCol>
             <CCol xs="12" sm="6" md="3">
@@ -51,10 +46,10 @@
               <div class="fw-semibold">{{ log.user?.name || log.user_email }}</div>
               <div class="small text-muted">{{ formatDate(log.created_at) }}</div>
             </div>
-            <CBadge :color="actionColor(log.action)">{{ log.action }}</CBadge>
+            <CBadge :color="actionColor(log.action)">{{ actionLabel(log.action) }}</CBadge>
           </div>
           <div class="mt-1 small">
-            <span class="text-muted">Kitu: </span>{{ shortType(log.subject_type) }} #{{ log.subject_id }}
+            <span class="text-muted">{{ t('audit.model') }}: </span>{{ shortType(log.subject_type) }} #{{ log.subject_id }}
           </div>
           <div v-if="log.ip" class="small text-muted">IP: {{ log.ip }}</div>
         </div>
@@ -82,7 +77,7 @@
                   <div class="small text-muted">{{ log.user?.role }}</div>
                 </CTableDataCell>
                 <CTableDataCell>
-                  <CBadge :color="actionColor(log.action)">{{ log.action }}</CBadge>
+                  <CBadge :color="actionColor(log.action)">{{ actionLabel(log.action) }}</CBadge>
                 </CTableDataCell>
                 <CTableDataCell class="small">
                   {{ shortType(log.subject_type) }}
@@ -127,11 +122,12 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 const logs       = ref([])
 const loading    = ref(false)
@@ -149,10 +145,14 @@ const pageNumbers = computed(() => {
 
 function formatDate(dt) {
   if (!dt) return '—'
-  return new Date(dt).toLocaleString('sw-TZ', {
+  return new Date(dt).toLocaleString(intlLocale(), {
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit',
   })
+}
+
+function actionLabel(action) {
+  return te(`audit.actions.${action}`) ? t(`audit.actions.${action}`) : action
 }
 
 function shortType(type) {

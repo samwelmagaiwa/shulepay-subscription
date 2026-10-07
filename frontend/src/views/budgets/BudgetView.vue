@@ -221,6 +221,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBudgetsStore } from '@/stores/budgets'
@@ -258,7 +259,7 @@ function statusLabel(s) {
 }
 function fmtCents(cents) {
   if (cents == null) return '—'
-  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })
+  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
 }
 
 function openCreate() {

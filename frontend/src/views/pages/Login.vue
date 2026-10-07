@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/services/api'
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 
 const { t } = useI18n()
 const auth         = useAuthStore()
@@ -39,7 +40,7 @@ async function handleLogin() {
   errorMessage.value = ''
 
   if (!email.value || !password.value) {
-    errorMessage.value = 'Tafadhali jaza barua pepe na neno la siri.'
+    errorMessage.value = t('auth.errorEmpty')
     return
   }
 
@@ -62,6 +63,7 @@ async function handleLogin() {
 
 <template>
   <div class="login-container">
+    <LanguageSwitcher floating />
     <div class="login-background">
       <!-- School scene illustration -->
       <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
@@ -327,7 +329,7 @@ async function handleLogin() {
               style="border-radius:50%; object-fit:contain; background:rgba(255,255,255,.12);"
               @error="loginLogoError = true"
             />
-            <svg v-else viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="brand-logo" aria-label="ShulePay logo">
+            <svg v-else viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="brand-logo" :aria-label="`${loginBranding.app_name} logo`">
               <circle cx="50" cy="50" r="48" fill="#007f3e"/>
               <rect x="22" y="35" width="26" height="34" rx="3" fill="white" opacity="0.95"/>
               <rect x="25" y="38" width="20" height="2" rx="1" fill="#007f3e"/>

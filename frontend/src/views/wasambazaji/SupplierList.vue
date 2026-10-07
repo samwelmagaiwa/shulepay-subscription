@@ -45,7 +45,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('common.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -104,7 +104,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('common.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -187,7 +187,7 @@
             <CFormInput
               type="email"
               v-model="form.email"
-              placeholder="email@example.com"
+              :placeholder="t('students.emailPlaceholder')"
               :class="{ 'is-invalid': fieldErrors.email }"
               @blur="validateField('email')"
               style="min-height:44px;" />
@@ -230,17 +230,17 @@
           <div v-if="payErrors.amount_tzs" class="invalid-feedback">{{ payErrors.amount_tzs }}</div>
         </div>
         <div class="mb-3">
-          <label class="form-label fw-semibold">{{ t('common.paymentMethod') }} <span class="text-danger">*</span></label>
+          <label class="form-label fw-semibold">{{ t('payments.method') }} <span class="text-danger">*</span></label>
           <CFormSelect v-model="payForm.method" style="min-height:44px;">
             <option value="cash">{{ t('common.cash') }}</option>
-            <option value="mpesa">M-Pesa</option>
+            <option value="mpesa">{{ t('payments.methods.mpesa') }}</option>
             <option value="bank">{{ t('common.bank') }}</option>
             <option value="cheque">{{ t('common.cheque') }}</option>
           </CFormSelect>
         </div>
         <div class="mb-3">
           <label class="form-label fw-semibold">{{ t('suppliers.reference') }}</label>
-          <CFormInput v-model="payForm.reference" placeholder="LPO-001, CHQ-045..." style="min-height:44px;" />
+          <CFormInput v-model="payForm.reference" :placeholder="t('common.eg', { value: 'LPO-001, CHQ-045' })" style="min-height:44px;" />
         </div>
         <div class="mb-3">
           <label class="form-label fw-semibold">{{ t('common.date') }} <span class="text-danger">*</span></label>
@@ -269,6 +269,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CPagination, CPaginationItem } from '@coreui/vue'
@@ -355,7 +356,7 @@ function validatePayForm() {
 }
 
 function formatMoney(cents) {
-  return 'TZS ' + Number((cents || 0) / 100).toLocaleString('sw-TZ', { minimumFractionDigits: 0 })
+  return 'TZS ' + Number((cents || 0) / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 0 })
 }
 
 async function load() {

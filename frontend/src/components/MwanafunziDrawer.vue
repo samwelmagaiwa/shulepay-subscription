@@ -233,6 +233,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
@@ -335,12 +336,12 @@ const tabs = computed(() => [
 ])
 
 function formatMoney(cents) {
-  return 'TZS ' + Number((cents || 0) / 100).toLocaleString('sw-TZ', { minimumFractionDigits: 0 })
+  return 'TZS ' + Number((cents || 0) / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 0 })
 }
 
 function formatDate(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('sw-TZ')
+  return new Date(iso).toLocaleDateString(intlLocale())
 }
 
 function methodLabel(method) {

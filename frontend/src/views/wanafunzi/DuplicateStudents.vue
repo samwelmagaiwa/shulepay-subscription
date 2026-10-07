@@ -7,6 +7,7 @@
  * twice, is a judgement about the school's books; this page presents the
  * evidence for that judgement rather than pre-empting it.
  */
+import { intlLocale } from '@/utils/locale'
 import { ref, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
@@ -20,7 +21,7 @@ const summary = ref({ group_count: 0, student_count: 0, duplicated_paid_cents: 0
 const loading = ref(false)
 const error = ref('')
 
-const fmt = (c) => 'TZS ' + Math.round((c || 0) / 100).toLocaleString()
+const fmt = (c) => 'TZS ' + Math.round((c || 0) / 100).toLocaleString(intlLocale())
 
 async function load() {
   loading.value = true

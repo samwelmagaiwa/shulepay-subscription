@@ -3,7 +3,7 @@
     <CModalHeader style="border-bottom:2px solid #007f3e;">
       <CModalTitle class="fw-bold">{{ isEditMode ? t('students.edit') : t('students.register') }}</CModalTitle>
       <div v-if="draftSaved" class="text-end text-success" style="font-size:.75rem;">
-        ✓ {{ t('students.draftSaved') || 'Draft saved' }}
+        ✓ {{ t('students.draftSaved') }}
       </div>
     </CModalHeader>
 
@@ -43,18 +43,18 @@
         <div class="bg-white rounded-3 shadow-lg p-4" style="max-width:500px;width:90%;">
           <div class="text-center mb-4">
             <div style="font-size:3rem;margin-bottom:1rem;">📋</div>
-            <h5 class="fw-bold mb-2">{{ t('students.resumeRegistration') || 'Resume Registration?' }}</h5>
-            <p class="text-muted small mb-0">{{ t('students.resumeHint') || 'You have an incomplete registration in progress. Would you like to continue where you left off, or start fresh?' }}</p>
+            <h5 class="fw-bold mb-2">{{ t('students.resumeRegistration') }}</h5>
+            <p class="text-muted small mb-0">{{ t('students.resumeHint') }}</p>
           </div>
 
           <div class="d-grid gap-2">
             <CButton color="success" size="lg" @click="onResume()" class="fw-semibold">
-              ↩️ {{ t('students.goWhereYouEnded') || 'Go Where You Ended' }}
-              <div class="small text-muted mt-1">Continue from step {{ hasDraft ? '...' : '1' }}</div>
+              ↩️ {{ t('students.goWhereYouEnded') }}
+              <div class="small text-muted mt-1">{{ t('students.resumeContinueFrom', { step: hasDraft ? '...' : '1' }) }}</div>
             </CButton>
             <CButton color="secondary" size="lg" @click="onStartFresh()" class="fw-semibold">
-              🆕 {{ t('students.startFresh') || 'Start Fresh' }}
-              <div class="small text-muted mt-1">Begin new registration</div>
+              🆕 {{ t('students.startFresh') }}
+              <div class="small text-muted mt-1">{{ t('students.resumeBeginNew') }}</div>
             </CButton>
           </div>
         </div>
@@ -72,11 +72,11 @@
             <div class="fw-bold" :style="form.is_existing_student ? 'color:#007f3e;font-size:1rem;' : 'font-size:.9rem;'">
               {{ form.is_existing_student ? '📚 ' + t('students.isExistingStudent') : '🆕 ' + t('students.isNewStudent') }}
             </div>
-            <CBadge v-if="form.is_existing_student" color="success" style="font-size:.7rem;">DEFAULT</CBadge>
+            <CBadge v-if="form.is_existing_student" color="success" style="font-size:.7rem;">{{ t('students.defaultBadge') }}</CBadge>
           </div>
           <div class="text-muted" style="font-size:.72rem;">
             {{ form.is_existing_student
-              ? 'Record previous terms\' fees and payments as written in the books. The system will automatically calculate the current balance.'
+              ? t('students.existingHint')
               : t('students.isNewStudentHint') }}
           </div>
         </div>
@@ -84,7 +84,7 @@
           <CFormSwitch v-model="form.is_existing_student" id="existingStudentToggle"
                        @update:modelValue="onExistingToggleWithWarning" />
           <div class="small" :style="form.is_existing_student ? 'color:#007f3e;font-weight:600;' : 'color:#999;'">
-            {{ form.is_existing_student ? '✓ ACTIVE' : 'Inactive' }}
+            {{ form.is_existing_student ? t('students.toggleActive') : t('students.toggleInactive') }}
           </div>
         </div>
       </div>
@@ -116,7 +116,7 @@
       <!-- Step indicator — mobile -->
       <div class="d-md-none mb-3 text-center">
         <CBadge color="primary" class="px-3 py-2">
-          Hatua {{ step }}/{{ steps.length }}: {{ steps[step-1] }}
+          {{ t('students.stepProgress', { n: step, total: steps.length, name: steps[step-1] }) }}
         </CBadge>
       </div>
 
@@ -132,7 +132,7 @@
                 :src="photoPreview"
                 class="rounded-circle border shadow-sm"
                 style="width:120px;height:120px;object-fit:cover;"
-                alt="Picha"
+                :alt="t('common.photo')"
               />
               <div v-else class="rounded-circle border d-flex align-items-center justify-content-center bg-light shadow-sm"
                    style="width:120px;height:120px;font-size:3rem;color:#adb5bd;">👤</div>
@@ -140,7 +140,7 @@
               <button v-if="photoPreview" type="button"
                       class="btn btn-sm btn-danger rounded-circle position-absolute p-0 d-flex align-items-center justify-content-center"
                       style="width:24px;height:24px;top:4px;right:4px;font-size:.7rem;"
-                      @click="removePhoto" title="Ondoa picha">✕</button>
+                      @click="removePhoto" :title="t('students.removePhoto')">✕</button>
             </div>
             <label class="btn btn-outline-primary btn-sm w-100" style="cursor:pointer;">
               📷 {{ t('students.uploadPhoto') }}
@@ -154,16 +154,16 @@
             <CRow class="g-3">
               <CCol xs="12" sm="4">
                 <label class="form-label fw-semibold">{{ t('students.firstName') }} <span class="text-danger">*</span></label>
-                <CFormInput v-model="form.first_name" :class="{'is-invalid': errors.first_name}" placeholder="Jina la kwanza" />
+                <CFormInput v-model="form.first_name" :class="{'is-invalid': errors.first_name}" :placeholder="t('students.firstNamePlaceholder')" />
                 <div class="invalid-feedback">{{ errors.first_name }}</div>
               </CCol>
               <CCol xs="12" sm="4">
                 <label class="form-label">{{ t('students.middleName') }}</label>
-                <CFormInput v-model="form.middle_name" placeholder="Jina la kati" />
+                <CFormInput v-model="form.middle_name" :placeholder="t('students.middleNamePlaceholder')" />
               </CCol>
               <CCol xs="12" sm="4">
                 <label class="form-label fw-semibold">{{ t('students.lastName') }} <span class="text-danger">*</span></label>
-                <CFormInput v-model="form.last_name" :class="{'is-invalid': errors.last_name}" placeholder="Jina la familia" />
+                <CFormInput v-model="form.last_name" :class="{'is-invalid': errors.last_name}" :placeholder="t('students.lastNamePlaceholder')" />
                 <div class="invalid-feedback">{{ errors.last_name }}</div>
               </CCol>
 
@@ -198,7 +198,7 @@
               </CCol>
               <CCol xs="6" sm="3">
                 <label class="form-label">{{ t('students.nationality') }}</label>
-                <CFormInput v-model="form.nationality" placeholder="Tanzanian" />
+                <CFormInput v-model="form.nationality" :placeholder="t('students.nationalityPlaceholder')" />
               </CCol>
             </CRow>
           </CCol>
@@ -211,7 +211,7 @@
         <CRow class="g-3">
           <CCol xs="12" sm="4">
             <label class="form-label">{{ t('students.birthCertNo') }}</label>
-            <CFormInput v-model="form.birth_certificate_no" placeholder="Nambari ya cheti cha kuzaliwa"
+            <CFormInput v-model="form.birth_certificate_no" :placeholder="t('students.birthCertPlaceholder')"
                         :class="{'is-invalid': errors.birth_certificate_no}" />
             <div class="invalid-feedback">{{ errors.birth_certificate_no }}</div>
           </CCol>
@@ -245,14 +245,10 @@
             <label class="form-label fw-semibold mb-1">{{ t('students.bloodGroup') }}</label>
             <CFormSelect v-model="form.blood_group">
               <option value="">— {{ t('students.unknown') }} —</option>
-              <option value="A+">A+ (A Positive)</option>
-              <option value="A-">A− (A Negative)</option>
-              <option value="B+">B+ (B Positive)</option>
-              <option value="B-">B− (B Negative)</option>
-              <option value="AB+">AB+ (AB Positive)</option>
-              <option value="AB-">AB− (AB Negative)</option>
-              <option value="O+">O+ (O Positive)</option>
-              <option value="O-">O− (O Negative)</option>
+              <template v-for="bg in ['A', 'B', 'AB', 'O']" :key="bg">
+                <option :value="bg + '+'">{{ bg }}+ ({{ bg }} {{ t('students.bloodPositive') }})</option>
+                <option :value="bg + '-'">{{ bg }}− ({{ bg }} {{ t('students.bloodNegative') }})</option>
+              </template>
             </CFormSelect>
           </CCol>
           <CCol xs="12" sm="4">
@@ -330,7 +326,7 @@
               @input="form.place = ''; places = []"
             />
             <div v-if="form.ward && !loadingStreets && streets.length === 0" class="text-muted mt-1" style="font-size:.72rem;">
-              Hakuna data — andika mwenyewe
+              {{ t('students.noStreetData') }}
             </div>
           </CCol>
           <CCol xs="12" sm="4">
@@ -416,7 +412,7 @@
           <div class="d-flex justify-content-between align-items-center mb-2">
             <strong>
               {{ t('guardians.guardian') }} {{ gi+1 }}
-              <CBadge v-if="g.is_primary_contact" color="success" class="ms-2" style="font-size:.7rem;">Mkuu</CBadge>
+              <CBadge v-if="g.is_primary_contact" color="success" class="ms-2" style="font-size:.7rem;">{{ t('students.primaryBadge') }}</CBadge>
             </strong>
             <CButton v-if="gi > 0" size="sm" color="danger" variant="ghost" @click="removeGuardian(gi)">
               <CIcon icon="cilTrash" />
@@ -447,7 +443,7 @@
                           :class="{'is-invalid': errors[`guardians.${gi}.phone`]}"
                           @blur="checkGuardianExists(gi)" />
               <div class="invalid-feedback">{{ errors[`guardians.${gi}.phone`] }}</div>
-              <div v-if="g._exists" class="text-warning small mt-1">⚠ Nambari hii tayari ipo kwenye mfumo</div>
+              <div v-if="g._exists" class="text-warning small mt-1">{{ t('students.phoneExists') }}</div>
             </div>
             <!-- Alt Phone -->
             <div>
@@ -457,7 +453,7 @@
             <!-- Email -->
             <div>
               <label class="form-label mb-1">{{ t('common.email') }}</label>
-              <CFormInput v-model="g.email" type="email" placeholder="barua@mfano.com" />
+              <CFormInput v-model="g.email" type="email" :placeholder="t('students.emailPlaceholder')" />
             </div>
             <!-- ID Type -->
             <div>
@@ -495,7 +491,7 @@
         <!-- ── Sponsorship level ──────────────────────────────────────── -->
         <div class="p-3 rounded-3 border mb-3" style="background:#faf5ff;border-color:#8b5cf6!important;">
           <label class="form-label fw-bold small mb-2 d-flex align-items-center gap-2">
-            🎗️ {{ t('students.sponsorshipLevel') || 'Sponsorship' }}
+            🎗️ {{ t('students.sponsorshipLevel') }}
           </label>
           <div class="btn-group w-100" role="group">
             <input type="radio" class="btn-check" id="sponsorNone" value="none" v-model="form.sponsorship_type" autocomplete="off">
@@ -622,12 +618,12 @@
           <CCol md="6">
             <div class="p-3 rounded-3 border" style="background:#f0f8ff;border-color:#4A9FD4!important;">
               <label class="form-label fw-bold small mb-2 d-flex align-items-center gap-2">
-                💵 {{ t('students.totalTuitionFee') || 'Total Tuition Fee' }} <span class="text-danger">*</span>
+                💵 {{ t('students.totalTuitionFee') }} <span class="text-danger">*</span>
               </label>
               <div class="text-muted small mb-2" style="font-size:.7rem;">
                 {{ isDefinedPrimaryClass
                   ? t('primaryFees.totalTuitionFeeLockedHint')
-                  : (t('students.totalTuitionFeeHint') || 'Define the total tuition fee if no fee structure exists') }}
+                  : (t('students.totalTuitionFeeHint')) }}
               </div>
               <CFormInput
                 type="text"
@@ -647,9 +643,9 @@
           </CCol>
           <CCol md="6" class="d-flex align-items-center">
             <div class="w-100 p-3 rounded-3 border" style="background:#f8fff8;border-color:#007f3e!important;">
-              <div class="fw-semibold text-success mb-2" style="font-size:.9rem;">📊 {{ t('students.invoiceCalculation') || 'Calculated Invoice' }}</div>
+              <div class="fw-semibold text-success mb-2" style="font-size:.9rem;">📊 {{ t('students.invoiceCalculation') }}</div>
               <div class="d-flex justify-content-between mb-1">
-                <span class="small text-muted">{{ t('students.baseFee') || 'Base Fee' }}:</span>
+                <span class="small text-muted">{{ t('students.baseFee') }}:</span>
                 <span class="fw-semibold">{{ formatMoney(feePreview?.total_cents || form.total_tuition_fee * 100 || 0) }}</span>
               </div>
               <div v-if="hasOpeningBalance && form.opening_balance > 0" class="d-flex justify-content-between mb-1">
@@ -744,7 +740,7 @@
 
         </template>
         <CAlert v-else color="success" class="mb-3">
-          🎗️ {{ t('students.fullySponsoredConfirm') || 'This student is fully sponsored — no tuition fee or payment history is needed. They will be saved with no invoices.' }}
+          🎗️ {{ t('students.fullySponsoredConfirm') }}
         </CAlert>
 
         <!-- Summary card — full review before submit -->
@@ -861,8 +857,8 @@
                     {{ form.generate_first_invoice ? t('common.yes') : t('common.no') }}
                   </CBadge>
                 </CCol>
-                <CCol xs="6" sm="4" v-if="form.opening_balance > 0"><span class="text-muted">{{ t('students.openingBalance') }}:</span><br><strong>TZS {{ (form.opening_balance || 0).toLocaleString() }}</strong></CCol>
-                <CCol xs="6" sm="4" v-if="form.discount_type"><span class="text-muted">{{ t('students.discount') }}:</span><br><strong>{{ form.discount_type }} — TZS {{ (form.discount_amount || 0).toLocaleString() }}</strong></CCol>
+                <CCol xs="6" sm="4" v-if="form.opening_balance > 0"><span class="text-muted">{{ t('students.openingBalance') }}:</span><br><strong>TZS {{ (form.opening_balance || 0).toLocaleString(intlLocale()) }}</strong></CCol>
+                <CCol xs="6" sm="4" v-if="form.discount_type"><span class="text-muted">{{ t('students.discount') }}:</span><br><strong>{{ form.discount_type }} — TZS {{ (form.discount_amount || 0).toLocaleString(intlLocale()) }}</strong></CCol>
               </CRow>
             </div>
 
@@ -1033,7 +1029,7 @@
               </div>
               <div style="flex:1.5;min-width:120px;">
                 <label class="form-label mb-1 small">{{ t('students.migrationNote') }}</label>
-                <CFormInput v-model="pmt.notes" placeholder="e.g. Receipt #123" />
+                <CFormInput v-model="pmt.notes" :placeholder="t('students.receiptNotePlaceholder')" />
               </div>
               <div class="pb-1">
                 <CButton size="sm" color="danger" variant="ghost" @click="entry.payments.splice(pi, 1)">✕</CButton>
@@ -1067,11 +1063,11 @@
           <div class="btn-group w-100" role="group">
             <input type="radio" class="btn-check" name="migrationMode" id="modeDetailed" v-model="migrationMode" value="detailed" />
             <label class="btn btn-outline-primary" for="modeDetailed" style="cursor:pointer;">
-              📋 {{ t('students.detailedByTerm') || 'Detailed by Term' }}
+              📋 {{ t('students.detailedByTerm') }}
             </label>
             <input type="radio" class="btn-check" name="migrationMode" id="modeLumpSum" v-model="migrationMode" value="lumpsum" />
             <label class="btn btn-outline-success" for="modeLumpSum" style="cursor:pointer;">
-              💰 {{ t('students.annualSummary') || 'Annual Summary' }}
+              💰 {{ t('students.annualSummary') }}
             </label>
           </div>
         </div>
@@ -1079,7 +1075,7 @@
         <!-- ── DETAILED MODE: Term by Term ──────────────────────────────── -->
         <div v-if="migrationMode === 'detailed'">
           <div class="mb-3">
-            <CBadge color="warning">{{ form.payment_history.length }} {{ t('students.terms') || 'Terms' }}</CBadge>
+            <CBadge color="warning">{{ form.payment_history.length }} {{ t('students.terms') }}</CBadge>
           </div>
 
           <!-- Term entries -->
@@ -1140,18 +1136,18 @@
             <div style="flex:1;min-width:100px;">
               <label class="form-label mb-1 small">{{ t('students.paymentMethod') }}</label>
               <CFormSelect v-model="pmt.method">
-                <option value="cash">Taslimu (Cash)</option>
-                <option value="mpesa">M-Pesa</option>
-                <option value="bank">Benki (Bank)</option>
-                <option value="cheque">Hundi (Cheque)</option>
+                <option value="cash">{{ t('payments.methods.cash') }}</option>
+                <option value="mpesa">{{ t('payments.methods.mpesa') }}</option>
+                <option value="bank">{{ t('payments.methods.bank') }}</option>
+                <option value="cheque">{{ t('payments.methods.cheque') }}</option>
               </CFormSelect>
             </div>
             <div style="flex:1.5;min-width:120px;">
               <label class="form-label mb-1 small">{{ t('students.migrationNote') }}</label>
-              <CFormInput v-model="pmt.notes" placeholder="e.g. Receipt #123" />
+              <CFormInput v-model="pmt.notes" :placeholder="t('students.receiptNotePlaceholder')" />
             </div>
             <div class="pb-1">
-              <CButton size="sm" color="danger" variant="ghost" @click="removePayment(ei, pi)" title="Remove">✕</CButton>
+              <CButton size="sm" color="danger" variant="ghost" @click="removePayment(ei, pi)" :title="t('common.remove')">✕</CButton>
             </div>
           </div>
 
@@ -1184,11 +1180,11 @@
 
         <!-- ── ANNUAL SUMMARY MODE: Lump Sum ───────────────────────────── -->
         <div v-if="migrationMode === 'lumpsum'" class="border rounded-3 p-4" style="border-color:#007f3e!important;background:#f8fff8;">
-          <div class="fw-semibold text-success mb-4" style="font-size:1.05rem;">📊 {{ t('students.annualPaymentSummary') || 'Annual Payment Summary' }}</div>
+          <div class="fw-semibold text-success mb-4" style="font-size:1.05rem;">📊 {{ t('students.annualPaymentSummary') }}</div>
 
           <CRow class="g-3 mb-4">
             <CCol md="6">
-              <label class="form-label fw-bold mb-2">{{ t('students.totalFeesCharged') || 'Total Fees Charged (All Years)' }} <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold mb-2">{{ t('students.totalFeesCharged') }} <span class="text-danger">*</span></label>
               <div class="input-group">
                 <CFormInput
                   type="text" inputmode="numeric"
@@ -1204,7 +1200,7 @@
               <small class="d-block mt-2 text-success fw-bold">{{ formatMoney((form.lumpsum_total_charged || 0) * 100) }}</small>
             </CCol>
             <CCol md="6">
-              <label class="form-label fw-bold mb-2">{{ t('students.totalAmountPaid') || 'Total Amount Already Paid' }} <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold mb-2">{{ t('students.totalAmountPaid') }} <span class="text-danger">*</span></label>
               <div class="input-group">
                 <CFormInput
                   type="text" inputmode="numeric"
@@ -1220,13 +1216,13 @@
               <small class="d-block mt-2 text-success fw-bold">{{ formatMoney((form.lumpsum_total_paid || 0) * 100) }}</small>
             </CCol>
             <CCol md="6" v-if="form.lumpsum_total_paid > 0">
-              <label class="form-label fw-bold mb-2">{{ t('students.lumpsumPaymentDate') || 'When Was This Paid?' }} <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold mb-2">{{ t('students.lumpsumPaymentDate') }} <span class="text-danger">*</span></label>
               <CFormInput
                 type="date" v-model="form.lumpsum_payment_date" :max="today"
                 :class="{'is-invalid': errors.lumpsum_payment_date}"
               />
               <div class="invalid-feedback d-block" v-if="errors.lumpsum_payment_date">{{ errors.lumpsum_payment_date }}</div>
-              <div class="text-muted small mt-1" style="font-size:.7rem;">{{ t('students.lumpsumPaymentDateHint') || 'The actual historical date this amount was paid — not today, unless it really was.' }}</div>
+              <div class="text-muted small mt-1" style="font-size:.7rem;">{{ t('students.lumpsumPaymentDateHint') }}</div>
             </CCol>
           </CRow>
 
@@ -1234,15 +1230,15 @@
           <CCard class="border-0 p-3" style="background:#e3f2fd;">
             <CRow class="g-3">
               <CCol md="4" class="text-center">
-                <div class="small text-muted mb-1">💰 Charged</div>
+                <div class="small text-muted mb-1">💰 {{ t('students.chargedLabel') }}</div>
                 <div class="fw-bold text-dark" style="font-size:1.1rem;">{{ formatMoney((form.lumpsum_total_charged || 0) * 100) }}</div>
               </CCol>
               <CCol md="4" class="text-center">
-                <div class="small text-muted mb-1">✅ Paid</div>
+                <div class="small text-muted mb-1">✅ {{ t('common.paid') }}</div>
                 <div class="fw-bold text-success" style="font-size:1.1rem;">{{ formatMoney((form.lumpsum_total_paid || 0) * 100) }}</div>
               </CCol>
               <CCol md="4" class="text-center">
-                <div class="small text-muted mb-1">⚠️ Outstanding</div>
+                <div class="small text-muted mb-1">⚠️ {{ t('students.outstandingLabel') }}</div>
                 <div class="fw-bold" :class="lumpsumBalance() > 0 ? 'text-danger' : 'text-success'" style="font-size:1.1rem;">
                   {{ formatMoney(lumpsumBalance()) }}
                 </div>
@@ -1251,10 +1247,10 @@
           </CCard>
 
           <CAlert v-if="lumpsumBalance() > 0" color="warning" class="mt-3 mb-0 small">
-            ⚠️ {{ t('students.studentOwes') || 'Student owes' }} <strong>{{ formatMoney(lumpsumBalance()) }}</strong> {{ t('students.toCompleteAnnualFees') || 'to complete annual tuition fees' }}
+            ⚠️ {{ t('students.studentOwes') }} <strong>{{ formatMoney(lumpsumBalance()) }}</strong> {{ t('students.toCompleteAnnualFees') }}
           </CAlert>
           <CAlert v-else color="success" class="mt-3 mb-0 small">
-            ✅ {{ t('students.allFeesPaidInFull') || 'All fees paid in full' }}
+            ✅ {{ t('students.allFeesPaidInFull') }}
           </CAlert>
         </div>
 
@@ -1269,12 +1265,12 @@
         <CCard v-if="form.payment_history.length > 0" class="mt-4 border-0" style="background:#f0f8ff;border-left:4px solid #d32f2f!important;">
           <CCardBody class="py-3">
             <div class="fw-bold text-danger mb-3" style="font-size:1.05rem;">
-              📊 {{ t('students.annualDebtSummary') || 'Annual Debt Summary' }}
+              📊 {{ t('students.annualDebtSummary') }}
             </div>
             <CRow class="g-3">
               <CCol md="3">
                 <div class="text-center">
-                  <div class="small text-muted mb-1">💰 {{ t('students.totalChargedFees') || 'Total Charged' }}</div>
+                  <div class="small text-muted mb-1">💰 {{ t('students.totalChargedFees') }}</div>
                   <div class="fw-bold text-dark" style="font-size:1.15rem;">
                     {{ formatMoney(annualChargedCents()) }}
                   </div>
@@ -1285,7 +1281,7 @@
               </CCol>
               <CCol md="3">
                 <div class="text-center">
-                  <div class="small text-muted mb-1">✅ {{ t('students.totalPaidAmount') || 'Total Paid' }}</div>
+                  <div class="small text-muted mb-1">✅ {{ t('students.totalPaidAmount') }}</div>
                   <div class="fw-bold text-success" style="font-size:1.15rem;">
                     {{ formatMoney(totalHistoryPaid()) }}
                   </div>
@@ -1293,7 +1289,7 @@
               </CCol>
               <CCol md="3">
                 <div class="text-center">
-                  <div class="small text-muted mb-1">⚠️ {{ t('students.outstandingBalance') || 'Outstanding Balance' }}</div>
+                  <div class="small text-muted mb-1">⚠️ {{ t('students.outstandingBalance') }}</div>
                   <div class="fw-bold text-danger" style="font-size:1.15rem;">
                     {{ formatMoney(totalHistoryBalance()) }}
                   </div>
@@ -1301,7 +1297,7 @@
               </CCol>
               <CCol md="3">
                 <div class="text-center">
-                  <div class="small text-muted mb-1">📈 {{ t('students.completionRate') || 'Paid %' }}</div>
+                  <div class="small text-muted mb-1">📈 {{ t('students.completionRate') }}</div>
                   <div class="fw-bold" :class="completionPercentage() >= 50 ? 'text-success' : 'text-warning'" style="font-size:1.15rem;">
                     {{ completionPercentage() }}%
                   </div>
@@ -1311,10 +1307,10 @@
             <hr class="my-2" />
             <div class="small text-muted" style="font-size:.85rem;">
               <span v-if="totalHistoryBalance() > 0" class="text-danger">
-                🔴 {{ t('students.studentStillOwes') || 'Student still owes' }} <strong>{{ formatMoney(totalHistoryBalance()) }}</strong> {{ t('students.toCompleteAnnualFees') || 'to complete annual tuition fees' }}
+                🔴 {{ t('students.studentStillOwes') }} <strong>{{ formatMoney(totalHistoryBalance()) }}</strong> {{ t('students.toCompleteAnnualFees') }}
               </span>
               <span v-else class="text-success">
-                ✅ {{ t('students.allFeesCleared') || 'All historical fees have been cleared' }}
+                ✅ {{ t('students.allFeesCleared') }}
               </span>
             </div>
           </CCardBody>
@@ -1386,6 +1382,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSchoolsStore } from '@/stores/schools'
@@ -1437,14 +1434,15 @@ const hasAllergies = ref(false)
 const migrationMode = ref('detailed')
 
 // Guardian document types (adults only — no Student ID Card)
-const idTypes = {
+// computed so the labels follow the EN / SW switch (a plain object would be frozen at setup)
+const idTypes = computed(() => ({
   nida:             t('students.idTypes.nida'),
   driving_license:  t('students.idTypes.driving_license'),
   voter_id:         t('students.idTypes.voter_id'),
   passport:         t('students.idTypes.passport'),
   birth_certificate:t('students.idTypes.birth_certificate'),
   other:            t('students.idTypes.other'),
-}
+}))
 
 // Phone normalize: any TZ format → 255XXXXXXXXX
 function normalizePhone(raw) {
@@ -1492,7 +1490,7 @@ async function fetchFeePreview() {
 }
 
 function formatMoney(cents) {
-  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString('sw-TZ')
+  return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString(intlLocale())
 }
 
 // Location lists
@@ -1545,13 +1543,13 @@ const billedTerms = computed(() => termBilling.value.filter((row) => row.invoice
 
 const toTzs = (cents) => Math.round((cents || 0) / 100)
 const toCents = (tzs) => Math.round((Number(tzs) || 0) * 100)
-const fmtTzs = (tzs) => 'TZS ' + (Number(tzs) || 0).toLocaleString()
+const fmtTzs = (tzs) => 'TZS ' + (Number(tzs) || 0).toLocaleString(intlLocale())
 
 // Term dates as "01 Oct 2026"; falls back to the raw value if it cannot be read.
 const fmtTermDate = (d) => {
   if (!d) return '—'
   const dt = new Date(d)
-  return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return isNaN(dt) ? d : dt.toLocaleDateString(intlLocale(), { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 const billedPaid = (row) => row.payments.reduce((n, p) => n + (Number(p.amount_tzs) || 0), 0)
@@ -1762,7 +1760,7 @@ watch(sponsorshipLockedStatus, (locked) => {
 
 function formatAmount(val) {
   if (!val && val !== 0) return ''
-  return Number(val).toLocaleString('en-TZ')
+  return Number(val).toLocaleString(intlLocale())
 }
 
 function parseAmount(str) {
@@ -1905,7 +1903,7 @@ function onPhotoChange(e) {
   const file = e.target.files[0]
   if (!file) return
   if (file.size > 2 * 1024 * 1024) {
-    alert('Picha ni kubwa sana. Maks 2MB.')
+    alert(t('students.photoTooLarge'))
     return
   }
   photoFile.value    = file
@@ -2002,16 +2000,7 @@ function setPrimary(idx)   { form.value.guardians.forEach((g, i) => { if (i !== 
 function onExistingToggleWithWarning(isExisting) {
   // If toggling TO new student (false), show confirmation
   if (!isExisting) {
-    const confirmed = confirm(
-      '⚠️ WARNING!\n\n' +
-      'You are switching to "New Student" mode.\n\n' +
-      'This will:\n' +
-      '✗ Remove all payment history entries\n' +
-      '✗ Enable "Generate First Invoice"\n' +
-      '✗ Return to Step 5\n\n' +
-      'Most students are existing (migrating from books).\n\n' +
-      'Continue?'
-    )
+    const confirmed = confirm(t('students.switchToNewWarning'))
     if (!confirmed) {
       // Revert the toggle
       form.value.is_existing_student = true
@@ -2247,7 +2236,7 @@ function validateStep() {
           const cap = form.value.total_tuition_fee || 0
           if (cap > 0 && totalHistoryFees() > cap) {
             errors.value['payment_history_total'] =
-              `${t('students.errors.termFeesExceedTuition') || 'Total term fees exceed the Total Tuition Fee'}: ${formatMoney(totalHistoryFees() * 100)} > ${formatMoney(cap * 100)}`
+              `${t('students.errors.termFeesExceedTuition')}: ${formatMoney(totalHistoryFees() * 100)} > ${formatMoney(cap * 100)}`
           }
 
           // Total paid across every term can never exceed the annual Total
@@ -2710,7 +2699,7 @@ async function loadStudentForEdit(id) {
     if (form.value.academic_year_id) await loadTerms(form.value.academic_year_id)
     if (s.term_id) form.value.term_id = s.term_id
   } catch (e) {
-    submitError.value = t('common.loadFailed') || 'Failed to load student.'
+    submitError.value = t('common.loadFailed')
   } finally {
     draftLoading.value = false
   }

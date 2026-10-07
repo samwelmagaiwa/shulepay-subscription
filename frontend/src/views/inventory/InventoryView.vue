@@ -1,4 +1,5 @@
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useInventoryStore }  from '@/stores/inventory'
@@ -400,7 +401,7 @@ async function submitAsset() {
     await store.fetchSummary()
   } catch (e) {
     const errors = e?.response?.data?.errors
-    formError.value = errors ? Object.values(errors).flat().join(' ') : (e?.response?.data?.message || 'Imeshindwa. Jaribu tena.')
+    formError.value = errors ? Object.values(errors).flat().join(' ') : (e?.response?.data?.message || t('common.actionFailed'))
   } finally {
     saving.value = false
   }
@@ -417,7 +418,7 @@ async function doDispose() {
     showDisposeModal.value = false
     await loadAssets()
   } catch (e) {
-    disposeError.value = e?.response?.data?.message || 'Imeshindwa. Jaribu tena.'
+    disposeError.value = e?.response?.data?.message || t('common.actionFailed')
   } finally {
     disposing.value = false
   }
@@ -438,8 +439,8 @@ async function doDelete() {
 }
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
-function formatMoney(cents) { return 'TZS ' + ((cents || 0) / 100).toLocaleString() }
-function formatTZS(cents) { return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 }) }
+function formatMoney(cents) { return 'TZS ' + ((cents || 0) / 100).toLocaleString(intlLocale()) }
+function formatTZS(cents) { return 'TZS ' + Math.round((cents || 0) / 100).toLocaleString(intlLocale(), { maximumFractionDigits: 0 }) }
 function txnTypeBadge(type) { return { in: 'success', out: 'danger', adjustment: 'warning' }[type] || 'secondary' }
 function txnTypeLabel(type) { return { in: t('inventory.txnIn'), out: t('inventory.txnOut'), adjustment: t('inventory.txnAdjustment') }[type] || type }
 function valueColor(asset) {
@@ -606,11 +607,11 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
                 <CTableDataCell>{{ i + 1 }}</CTableDataCell>
                 <CTableDataCell>
                   <span class="fw-semibold">{{ item.name }}</span>
-                  <span v-if="item.is_low_stock" class="ms-2 text-danger" title="Inakwisha">⚠️</span>
+                  <span v-if="item.is_low_stock" class="ms-2 text-danger" :title="t('inventory.lowStockHint')">⚠️</span>
                 </CTableDataCell>
                 <CTableDataCell>{{ item.unit }}</CTableDataCell>
-                <CTableDataCell :class="item.is_low_stock ? 'text-danger fw-bold' : ''">{{ Number(item.quantity).toLocaleString() }}</CTableDataCell>
-                <CTableDataCell>{{ Number(item.reorder_level).toLocaleString() }}</CTableDataCell>
+                <CTableDataCell :class="item.is_low_stock ? 'text-danger fw-bold' : ''">{{ Number(item.quantity).toLocaleString(intlLocale()) }}</CTableDataCell>
+                <CTableDataCell>{{ Number(item.reorder_level).toLocaleString(intlLocale()) }}</CTableDataCell>
                 <CTableDataCell>{{ formatMoney(item.unit_cost_cents) }}</CTableDataCell>
                 <CTableDataCell>{{ formatMoney(item.total_value_cents) }}</CTableDataCell>
                 <CTableDataCell style="min-width:48px; position:relative;">
@@ -795,7 +796,7 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
       </CModalHeader>
       <CModalBody>
         <CRow class="mb-3 g-2" v-if="selectedItem">
-          <CCol xs="4"><CCard class="border-0 bg-light text-center py-2"><div class="fw-bold fs-5">{{ Number(selectedItem.quantity).toLocaleString() }}</div><div class="small text-muted">{{ t('inventory.currentQty') }}</div></CCard></CCol>
+          <CCol xs="4"><CCard class="border-0 bg-light text-center py-2"><div class="fw-bold fs-5">{{ Number(selectedItem.quantity).toLocaleString(intlLocale()) }}</div><div class="small text-muted">{{ t('inventory.currentQty') }}</div></CCard></CCol>
           <CCol xs="4"><CCard class="border-0 bg-light text-center py-2"><div class="fw-bold fs-5">{{ selectedItem.unit }}</div><div class="small text-muted">{{ t('inventory.unitLabel2') }}</div></CCard></CCol>
           <CCol xs="4"><CCard class="border-0 bg-light text-center py-2"><div class="fw-bold fs-5" :class="selectedItem.is_low_stock ? 'text-danger' : 'text-success'">{{ selectedItem.is_low_stock ? t('inventory.statusLow') : t('inventory.statusOk') }}</div><div class="small text-muted">{{ t('inventory.statusLabel') }}</div></CCard></CCol>
         </CRow>
@@ -824,7 +825,7 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
                 />
                 <div v-if="txnFieldErrors.quantity" class="invalid-feedback">{{ txnFieldErrors.quantity }}</div>
                 <div v-if="txnForm.type === 'out'" class="form-text text-muted">
-                  {{ t('inventory.available') }}: {{ Number(selectedItem?.quantity ?? 0).toLocaleString() }} {{ selectedItem?.unit }}
+                  {{ t('inventory.available') }}: {{ Number(selectedItem?.quantity ?? 0).toLocaleString(intlLocale()) }} {{ selectedItem?.unit }}
                 </div>
               </CCol>
               <!-- Date -->
@@ -855,7 +856,7 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
               <!-- Reference -->
               <CCol :md="txnForm.type === 'out' ? 6 : 6">
                 <CFormLabel>{{ t('inventory.txnReference') }}</CFormLabel>
-                <CFormInput v-model="txnForm.reference" placeholder="LPO-001..." />
+                <CFormInput v-model="txnForm.reference" :placeholder="t('common.eg', { value: 'LPO-001' })" />
               </CCol>
               <!-- Notes -->
               <CCol xs="12" md="6">
@@ -891,9 +892,9 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
             </CTableHead>
             <CTableBody>
               <CTableRow v-for="txn in itemTransactions" :key="txn.id">
-                <CTableDataCell>{{ txn.transaction_date ? new Date(txn.transaction_date).toLocaleDateString('en-GB') : '—' }}</CTableDataCell>
+                <CTableDataCell>{{ txn.transaction_date ? new Date(txn.transaction_date).toLocaleDateString(intlLocale()) : '—' }}</CTableDataCell>
                 <CTableDataCell><CBadge :color="txnTypeBadge(txn.type)">{{ txnTypeLabel(txn.type) }}</CBadge></CTableDataCell>
-                <CTableDataCell>{{ Number(txn.quantity).toLocaleString() }}</CTableDataCell>
+                <CTableDataCell>{{ Number(txn.quantity).toLocaleString(intlLocale()) }}</CTableDataCell>
                 <CTableDataCell>
                   <template v-if="txn.issued_to_employee">
                     <div class="fw-semibold small">{{ txn.issued_to_employee.full_name }}</div>
@@ -932,7 +933,7 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
                 </div>
               </div>
               <div class="text-end">
-                <div class="fw-bold text-danger">{{ Number(row.total_issued).toLocaleString() }} {{ staffUsageItem?.unit }}</div>
+                <div class="fw-bold text-danger">{{ Number(row.total_issued).toLocaleString(intlLocale()) }} {{ staffUsageItem?.unit }}</div>
                 <div class="text-muted small">{{ t('inventory.staffTotalIssued') }}</div>
               </div>
             </div>
@@ -947,8 +948,8 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
               </CTableHead>
               <CTableBody>
                 <CTableRow v-for="txn in row.transactions" :key="txn.id">
-                  <CTableDataCell>{{ txn.transaction_date ? new Date(txn.transaction_date).toLocaleDateString('en-GB') : '—' }}</CTableDataCell>
-                  <CTableDataCell>{{ Number(txn.quantity).toLocaleString() }}</CTableDataCell>
+                  <CTableDataCell>{{ txn.transaction_date ? new Date(txn.transaction_date).toLocaleDateString(intlLocale()) : '—' }}</CTableDataCell>
+                  <CTableDataCell>{{ Number(txn.quantity).toLocaleString(intlLocale()) }}</CTableDataCell>
                   <CTableDataCell class="text-muted small">{{ txn.notes || txn.reference || '—' }}</CTableDataCell>
                   <CTableDataCell class="text-muted small">{{ txn.recorder?.name || '—' }}</CTableDataCell>
                 </CTableRow>
@@ -976,7 +977,7 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
       </CModalHeader>
       <CModalBody v-if="detailAsset">
         <div v-if="detailAsset.photo_url" class="mb-3 text-center">
-          <img :src="detailAsset.photo_url" class="img-fluid rounded" style="max-height:200px;" alt="Picha ya mali" />
+          <img :src="detailAsset.photo_url" class="img-fluid rounded" style="max-height:200px;" :alt="t('assets.photoAlt')" />
         </div>
 
         <h6 class="text-primary fw-bold border-bottom pb-1 mb-2">{{ t('assets.detail.identity') }}</h6>
@@ -1017,7 +1018,7 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
             </div>
             <div v-else>{{ detailAsset.custodian || '—' }}</div>
           </CCol>
-          <CCol xs="6" md="3"><small class="text-muted">{{ t('assets.location') }}</small><div>{{ detailAsset.location || '—' }}</div></CCol>
+          <CCol xs="6" md="3"><small class="text-muted">{{ t('assets.detail.location') }}</small><div>{{ detailAsset.location || '—' }}</div></CCol>
           <CCol xs="6" md="3"><small class="text-muted">{{ t('assets.condition') }}</small><div><CBadge :color="conditionBadgeColor(detailAsset.condition)">{{ conditionLabel(detailAsset.condition) }}</CBadge></div></CCol>
           <CCol xs="6" md="3"><small class="text-muted">{{ t('common.status') }}</small><div><CBadge :color="statusBadgeColor(detailAsset.status)">{{ statusLabel(detailAsset.status) }}</CBadge></div></CCol>
           <CCol xs="6" md="3"><small class="text-muted">{{ t('assets.warranty') }}</small><div>{{ detailAsset.warranty_expiry || '—' }}</div></CCol>
@@ -1064,9 +1065,9 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
             <CCol xs="12" md="6">
               <label class="form-label fw-semibold">{{ t('assets.assetTag') }} *</label>
               <div class="input-group">
-                <CFormInput v-model="form.asset_tag" placeholder="mfano: MSG-AST-001" style="min-height:44px;" />
+                <CFormInput v-model="form.asset_tag" :placeholder="t('common.eg', { value: 'MSG-AST-001' })" style="min-height:44px;" />
                 <CButton color="outline-secondary" @click="autoFillTag" :disabled="loadingTag" style="min-height:44px;">
-                  <CSpinner v-if="loadingTag" size="sm" /><span v-else>Auto</span>
+                  <CSpinner v-if="loadingTag" size="sm" /><span v-else>{{ t('assets.autoTag') }}</span>
                 </CButton>
               </div>
             </CCol>
@@ -1087,7 +1088,7 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
             </CCol>
             <CCol xs="12" md="6"><label class="form-label fw-semibold">{{ t('assets.quantity') }}</label><CFormInput type="number" v-model.number="form.quantity" min="1" style="min-height:44px;" /></CCol>
             <CCol xs="12" md="6"><label class="form-label fw-semibold">{{ t('assets.serialNo') }}</label><CFormInput v-model="form.serial_no" style="min-height:44px;" /></CCol>
-            <CCol xs="12" md="6"><label class="form-label fw-semibold">{{ t('assets.location') }}</label><CFormInput v-model="form.location" style="min-height:44px;" /></CCol>
+            <CCol xs="12" md="6"><label class="form-label fw-semibold">{{ t('assets.detail.location') }}</label><CFormInput v-model="form.location" style="min-height:44px;" /></CCol>
             <CCol xs="12" md="6">
               <label class="form-label fw-semibold">{{ t('assets.photo') }}</label>
               <input type="file" accept="image/*" class="form-control" style="min-height:44px;" @change="handlePhotoChange" />

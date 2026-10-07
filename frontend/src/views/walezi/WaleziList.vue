@@ -35,7 +35,7 @@
                   👨‍👩‍👧 {{ t('guardians.parentRole') }}
                 </CBadge>
               </CTableDataCell>
-              <CTableDataCell style="white-space:nowrap;">{{ g.relation || '—' }}</CTableDataCell>
+              <CTableDataCell style="white-space:nowrap;">{{ relationLabel(g.relation) }}</CTableDataCell>
               <!-- Children: single badge inline; multiple → collapsible dropdown -->
               <CTableDataCell style="position:relative; white-space:nowrap;">
                 <template v-if="!g.students?.length">—</template>
@@ -46,7 +46,7 @@
                   <CButton size="sm" color="info" variant="outline"
                            style="font-size:.75rem; padding:2px 8px;"
                            @click.stop="toggleChildMenu(g, $event)">
-                    {{ g.students.length }} watoto ▾
+                    {{ t('guardians.childrenCount', { n: g.students.length }) }} ▾
                   </CButton>
                   <Teleport to="body">
                     <div v-if="activeChildRow === g.id"
@@ -84,7 +84,7 @@
       <small class="text-medium-emphasis">
         {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
       </small>
-      <CPagination aria-label="Ukurasa" size="sm">
+      <CPagination :aria-label="t('common.page')" size="sm">
         <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; loadData()">{{ t('common.prev') }}</CPaginationItem>
         <CPaginationItem
           v-for="p in visiblePages"
@@ -107,7 +107,7 @@
           </div>
           <div>
             <div class="fw-bold fs-5">{{ viewTarget.full_name || viewTarget.user?.name || '—' }}</div>
-            <div class="text-muted small">{{ viewTarget.relation || '—' }}</div>
+            <div class="text-muted small">{{ relationLabel(viewTarget.relation) }}</div>
           </div>
         </div>
         <CRow class="g-3">
@@ -117,7 +117,7 @@
           </CCol>
           <CCol xs="12" sm="6">
             <div class="text-muted small fw-semibold mb-1">{{ t('guardians.relation') }}</div>
-            <div>{{ viewTarget.relation || '—' }}</div>
+            <div>{{ relationLabel(viewTarget.relation) }}</div>
           </CCol>
           <CCol xs="12">
             <div class="text-muted small fw-semibold mb-2">{{ t('guardians.children') }}</div>
@@ -216,7 +216,7 @@
     <CModal :visible="showDeleteModal" @close="showDeleteModal = false" size="sm" class="modal-fullscreen-sm-down">
       <CModalHeader><CModalTitle>🗑️ {{ t('common.delete') }}</CModalTitle></CModalHeader>
       <CModalBody>
-        <p class="mb-1 text-muted small">{{ t('common.confirmDelete') || 'Are you sure you want to delete?' }}</p>
+        <p class="mb-1 text-muted small">{{ t('common.confirmDelete') }}</p>
         <p class="fw-bold mb-0">{{ deleteTarget?.full_name }}</p>
       </CModalBody>
       <CModalFooter class="gap-2">
@@ -236,7 +236,8 @@ import { useI18n } from 'vue-i18n'
 import { useGuardiansStore } from '@/stores/guardians'
 import { useStudentsStore }  from '@/stores/students'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const relationLabel = (r) => (r && te(`guardians.${r}`) ? t(`guardians.${r}`) : (r || '—'))
 const store        = useGuardiansStore()
 const studentsStore = useStudentsStore()
 

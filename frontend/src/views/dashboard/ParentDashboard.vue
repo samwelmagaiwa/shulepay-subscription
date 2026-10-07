@@ -72,7 +72,7 @@
                     <div v-for="tr in child.terms" :key="tr.invoice_id" class="term-row">
                       <span class="term-name">{{ tr.term || '—' }}</span>
                       <span class="term-status" :class="tr.balance_cents === 0 ? 'paid' : 'owing'">
-                        {{ tr.balance_cents === 0 ? '✓ Paid' : fmtCents(tr.balance_cents) }}
+                        {{ tr.balance_cents === 0 ? '✓ ' + t('common.paid') : fmtCents(tr.balance_cents) }}
                       </span>
                     </div>
                   </div>
@@ -289,6 +289,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -340,7 +341,7 @@ function childInitials(child) {
 
 function fmtCents(cents) {
   if (cents === null || cents === undefined) return '—'
-  return 'TZS ' + Math.round(cents / 100).toLocaleString('en-TZ', { maximumFractionDigits: 0 })
+  return 'TZS ' + Math.round(cents / 100).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
 }
 
 async function downloadStatement(child) {

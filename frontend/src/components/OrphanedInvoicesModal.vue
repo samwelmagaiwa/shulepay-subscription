@@ -7,6 +7,7 @@
  * with it, which is exactly why it is a deliberate action on a screen that
  * shows what each row is worth, rather than a side effect of deleting a name.
  */
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
@@ -24,7 +25,7 @@ const busy = ref(false)
 const error = ref('')
 const confirmPurge = ref(false)
 
-const fmt = (c) => 'TZS ' + Math.round((c || 0) / 100).toLocaleString()
+const fmt = (c) => 'TZS ' + Math.round((c || 0) / 100).toLocaleString(intlLocale())
 
 const allSelected = computed(
   () => rows.value.length > 0 && selected.value.length === rows.value.length,

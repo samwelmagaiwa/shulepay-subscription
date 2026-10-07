@@ -46,6 +46,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
@@ -75,7 +76,7 @@ const categoryHint = (category) => t(CATEGORY_META[category]?.hint || '')
 const categoryColor = (category) => CATEGORY_META[category]?.color || '#6b7280'
 
 function formatAmount(value) {
-  return (value || 0).toLocaleString('sw-TZ')
+  return (value || 0).toLocaleString(intlLocale())
 }
 function parseAmount(str) {
   return parseInt(String(str).replace(/[^0-9]/g, ''), 10) || 0

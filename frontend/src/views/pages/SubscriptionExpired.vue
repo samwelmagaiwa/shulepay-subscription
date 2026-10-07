@@ -1,7 +1,10 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 
+const { t } = useI18n()
 const route = useRoute()
 const code = computed(() => route.query.code || 'EXPIRED')
 const visible = ref(false)
@@ -10,9 +13,6 @@ onMounted(() => { setTimeout(() => { visible.value = true }, 50) })
 
 const configs = {
   TRIAL_EXPIRED: {
-    title: 'Trial Imekwisha',
-    subtitle: 'Kipindi cha majaribio kimekwisha',
-    body: 'Asante kwa kutumia ShulePay! Ili kuendelea kufurahia huduma zetu bila kikwazo, wasiliana nasi kufanya malipo na kuanzisha subscription yako.',
     accentColor: '#f59e0b',
     glowColor: 'rgba(245,158,11,0.15)',
     badgeColor: 'rgba(245,158,11,0.15)',
@@ -23,9 +23,6 @@ const configs = {
     </svg>`,
   },
   EXPIRED: {
-    title: 'Subscription Imekwisha',
-    subtitle: 'Muda wa uanachama umemalizika',
-    body: 'Subscription yako imekwisha. Data yako ipo salama. Lipa sasa ili ufungue tena akaunti yako na kuendelea bila usumbufu.',
     accentColor: '#ef4444',
     glowColor: 'rgba(239,68,68,0.15)',
     badgeColor: 'rgba(239,68,68,0.15)',
@@ -36,9 +33,6 @@ const configs = {
     </svg>`,
   },
   GRACE_EXPIRED: {
-    title: 'Muda wa Neema Umekwisha',
-    subtitle: 'Grace period imemalizika',
-    body: 'Muda wa neema wako umekwisha. Tafadhali lipa haraka ili data yako iendelee kuwa salama na upatikane tena.',
     accentColor: '#f97316',
     glowColor: 'rgba(249,115,22,0.15)',
     badgeColor: 'rgba(249,115,22,0.15)',
@@ -49,9 +43,6 @@ const configs = {
     </svg>`,
   },
   SUSPENDED: {
-    title: 'Akaunti Imesimamishwa',
-    subtitle: 'Upatikanaji umezuiwa kwa muda',
-    body: 'Akaunti yako imesimamishwa. Data yako iko salama. Wasiliana na timu ya ShulePay mara moja ili kutatua suala hili.',
     accentColor: '#8b5cf6',
     glowColor: 'rgba(139,92,246,0.15)',
     badgeColor: 'rgba(139,92,246,0.15)',
@@ -62,9 +53,6 @@ const configs = {
     </svg>`,
   },
   NO_SUBSCRIPTION: {
-    title: 'Hakuna Subscription',
-    subtitle: 'Shule haijasajiliwa',
-    body: 'Shule hii haijasajiliwa kwenye ShulePay. Wasiliana na msaada wetu ili kuanzisha akaunti yako na kupata huduma zetu zote.',
     accentColor: '#06b6d4',
     glowColor: 'rgba(6,182,212,0.15)',
     badgeColor: 'rgba(6,182,212,0.15)',
@@ -76,7 +64,8 @@ const configs = {
   },
 }
 
-const info = computed(() => configs[code.value] || configs.EXPIRED)
+const resolvedCode = computed(() => (configs[code.value] ? code.value : 'EXPIRED'))
+const info = computed(() => configs[resolvedCode.value])
 
 function isSuperAdmin() {
   try { return JSON.parse(localStorage.getItem('shulepay_user') || 'null')?.role === 'superadmin' } catch { return false }
@@ -101,6 +90,7 @@ function goToAdmin() {
 
 <template>
   <div class="wall-root">
+    <LanguageSwitcher floating />
     <!-- Animated background -->
     <div class="bg-layer">
       <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
@@ -155,18 +145,18 @@ function goToAdmin() {
 
           <!-- Badge -->
           <div class="status-badge" :style="{ background: info.badgeColor, border: `1px solid ${info.badgeBorder}`, color: info.badgeText }">
-            {{ info.subtitle }}
+            {{ t(`subExpired.${resolvedCode}.subtitle`) }}
           </div>
 
           <!-- Title & body -->
-          <h1 class="card-title">{{ info.title }}</h1>
-          <p class="card-body">{{ info.body }}</p>
+          <h1 class="card-title">{{ t(`subExpired.${resolvedCode}.title`) }}</h1>
+          <p class="card-body">{{ t(`subExpired.${resolvedCode}.body`) }}</p>
 
           <!-- Divider -->
           <div class="divider"/>
 
           <!-- Contact block -->
-          <p class="contact-label">WASILIANA NASI:</p>
+          <p class="contact-label">{{ t('subExpired.contactUs').toUpperCase() }}:</p>
           <div class="contact-row">
             <a href="tel:+255700000000" class="contact-btn phone">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -188,7 +178,7 @@ function goToAdmin() {
             <svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
-            Data yako iko salama — itafunguliwa mara tu malipo yatakapothibitishwa
+            {{ t('subExpired.dataSafe') }}
           </div>
 
           <!-- Superadmin: go back to admin panel instead of being stuck -->
@@ -197,13 +187,13 @@ function goToAdmin() {
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M15 19l-7-7 7-7"/>
               </svg>
-              Rudi Kwenye Usimamizi wa Subscriptions
+              {{ t('subExpired.backToAdmin') }}
             </button>
             <button class="logout-btn" @click="logout">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
               </svg>
-              Toka (Logout)
+              {{ t('nav.logout') }}
             </button>
           </div>
 
@@ -212,7 +202,7 @@ function goToAdmin() {
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
-            Toka (Logout)
+            {{ t('nav.logout') }}
           </button>
 
           <!-- Footer -->

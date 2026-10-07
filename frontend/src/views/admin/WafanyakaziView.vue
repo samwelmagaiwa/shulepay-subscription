@@ -93,7 +93,7 @@ async function fetchData() {
     users.value   = usersRes.data.data ?? usersRes.data
     schools.value = schoolsRes.data.data ?? schoolsRes.data
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Hitilafu wakati wa kupakia data'
+    error.value = e?.response?.data?.message || t('common.loadError')
   } finally {
     loading.value = false
   }
@@ -145,7 +145,7 @@ async function saveUser() {
     if (errs) {
       formError.value = Object.values(errs).flat().join(' | ')
     } else {
-      formError.value = e?.response?.data?.message || 'Hitilafu wakati wa kuhifadhi'
+      formError.value = e?.response?.data?.message || t('common.saveError')
     }
   } finally {
     saving.value = false
@@ -192,7 +192,7 @@ async function grantAccess() {
     grantSchoolId.value = grantableSchools.value[0]?.id ?? ''
     await fetchData()
   } catch (e) {
-    accessError.value = e?.response?.data?.message || 'Hitilafu wakati wa kutoa ruhusa'
+    accessError.value = e?.response?.data?.message || t('staff.grantFailed')
   } finally {
     accessSaving.value = false
   }
@@ -207,7 +207,7 @@ async function revokeAccess(schoolId) {
     grantSchoolId.value = grantableSchools.value[0]?.id ?? ''
     await fetchData()
   } catch (e) {
-    accessError.value = e?.response?.data?.message || 'Hitilafu wakati wa kuondoa ruhusa'
+    accessError.value = e?.response?.data?.message || t('staff.revokeFailed')
   } finally {
     accessSaving.value = false
   }
@@ -235,7 +235,7 @@ async function deleteUser() {
   } catch (e) {
     const status = e?.response?.status
     if (status !== 404 && status !== 204) {
-      error.value = e?.response?.data?.message || 'Hitilafu wakati wa kufuta'
+      error.value = e?.response?.data?.message || t('common.deleteFailed')
     }
   } finally {
     await fetchData()

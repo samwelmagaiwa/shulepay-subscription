@@ -7,10 +7,10 @@
       </CCol>
       <CCol xs="12" md="auto" class="d-flex gap-2 flex-wrap">
         <CButton color="secondary" variant="outline" @click="openRates" style="min-height:44px;">
-          ⚙ Rates
+          {{ t('payroll.ratesBtn') }}
         </CButton>
         <CButton color="info" variant="outline" @click="downloadMonthly" :disabled="dlMonthly" style="min-height:44px;">
-          <CSpinner v-if="dlMonthly" size="sm" class="me-1" />📊 Monthly Report
+          <CSpinner v-if="dlMonthly" size="sm" class="me-1" />{{ t('payroll.monthlyReport') }}
         </CButton>
         <CButton color="success" :disabled="generating" @click="generatePayroll" style="min-height:44px;">
           <CSpinner v-if="generating" size="sm" class="me-1" />
@@ -80,7 +80,7 @@
           </div>
           <div class="mt-2 d-flex gap-2">
             <CButton size="sm" color="info" variant="outline" @click="downloadSlip(e)" style="min-height:44px; flex:1;">
-              📄 Payslip
+              {{ t('payroll.payslipBtn') }}
             </CButton>
             <CButton v-if="e.status !== 'paid'" size="sm" color="primary"
                      @click="markPaid(e.id)" style="min-height:44px; flex:1;">
@@ -95,7 +95,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('common.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -142,7 +142,7 @@
                        style="position:absolute; bottom:100%; right:0; background:#fff; border:1px solid #dee2e6; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,.12); padding:4px; display:flex; flex-direction:column; gap:2px; z-index:100; min-width:160px;"
                        @click.stop>
                     <CButton size="sm" color="info" variant="ghost" class="text-start" @click="openView(e); activeRow = null">👁️ {{ t('common.view') }}</CButton>
-                    <CButton size="sm" color="secondary" variant="ghost" class="text-start" @click="downloadSlip(e); activeRow = null">📄 Payslip</CButton>
+                    <CButton size="sm" color="secondary" variant="ghost" class="text-start" @click="downloadSlip(e); activeRow = null">{{ t('payroll.payslipBtn') }}</CButton>
                     <CButton v-if="e.status !== 'paid'" size="sm" color="primary" variant="ghost" class="text-start" @click="markPaid(e.id); activeRow = null">💵 {{ t('payroll.pay') }}</CButton>
                   </div>
                 </CTableDataCell>
@@ -160,7 +160,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('common.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -187,7 +187,7 @@
         </div>
 
         <!-- Earnings -->
-        <div class="fw-semibold text-muted small mb-2 border-bottom pb-1">EARNINGS</div>
+        <div class="fw-semibold text-muted small mb-2 border-bottom pb-1 text-uppercase">{{ t('payroll.earnings') }}</div>
         <CRow class="g-2 mb-3">
           <CCol xs="6">
             <div class="text-muted small">{{ t('payroll.basic') }}</div>
@@ -198,37 +198,37 @@
             <div class="fw-bold text-success">+ {{ formatMoney(viewTarget.allowances_cents) }}</div>
           </CCol>
           <CCol xs="6">
-            <div class="text-muted small">Gross Salary</div>
+            <div class="text-muted small">{{ t('payroll.grossSalary') }}</div>
             <div class="fw-bold">{{ formatMoney((viewTarget.basic_salary_cents || 0) + (viewTarget.allowances_cents || 0)) }}</div>
           </CCol>
         </CRow>
 
         <!-- Statutory deductions -->
-        <div class="fw-semibold text-muted small mb-2 border-bottom pb-1">STATUTORY DEDUCTIONS (EMPLOYEE)</div>
+        <div class="fw-semibold text-muted small mb-2 border-bottom pb-1 text-uppercase">{{ t('payroll.statutoryEmployee') }}</div>
         <CRow class="g-2 mb-3">
           <CCol xs="6">
-            <div class="text-muted small">PAYE (Income Tax)</div>
+            <div class="text-muted small">{{ t('payroll.payeIncomeTax') }}</div>
             <div class="fw-bold text-danger">- {{ formatMoney(viewTarget.paye_cents) }}</div>
           </CCol>
           <CCol xs="6">
-            <div class="text-muted small">NSSF (Employee)</div>
+            <div class="text-muted small">{{ t('payroll.nssfEmployee') }}</div>
             <div class="fw-bold text-danger">- {{ formatMoney(viewTarget.nssf_employee_cents) }}</div>
           </CCol>
           <CCol xs="6">
-            <div class="text-muted small">Total Deductions</div>
+            <div class="text-muted small">{{ t('payroll.totalDeductions') }}</div>
             <div class="fw-bold text-danger">- {{ formatMoney(viewTarget.deductions_cents) }}</div>
           </CCol>
           <CCol xs="6">
-            <div class="text-muted small">NET PAY</div>
+            <div class="text-muted small text-uppercase">{{ t('payroll.netPayCaps') }}</div>
             <div class="fw-bold fs-5 text-primary">{{ formatMoney(viewTarget.net_salary_cents) }}</div>
           </CCol>
         </CRow>
 
         <!-- Employer contributions (informational) -->
-        <div class="fw-semibold text-muted small mb-2 border-bottom pb-1">EMPLOYER CONTRIBUTIONS (INFORMATIONAL)</div>
+        <div class="fw-semibold text-muted small mb-2 border-bottom pb-1 text-uppercase">{{ t('payroll.employerContrib') }}</div>
         <CRow class="g-2">
           <CCol xs="4">
-            <div class="text-muted small">NSSF (Employer)</div>
+            <div class="text-muted small">{{ t('payroll.nssfEmployer') }}</div>
             <div class="fw-semibold">{{ formatMoney(viewTarget.nssf_employer_cents) }}</div>
           </CCol>
           <CCol xs="4">
@@ -242,12 +242,12 @@
         </CRow>
 
         <div v-if="viewTarget.notes" class="mt-3 p-2 bg-light rounded small text-muted">
-          <strong>Notes:</strong> {{ viewTarget.notes }}
+          <strong>{{ t('payroll.notes') }}:</strong> {{ viewTarget.notes }}
         </div>
       </CModalBody>
       <CModalFooter class="gap-2">
         <CButton color="secondary" @click="showViewModal = false" style="min-height:44px;">{{ t('common.close') }}</CButton>
-        <CButton color="info" variant="outline" @click="downloadSlip(viewTarget)" style="min-height:44px;">📄 Payslip PDF</CButton>
+        <CButton color="info" variant="outline" @click="downloadSlip(viewTarget)" style="min-height:44px;">{{ t('payroll.payslipPdf') }}</CButton>
         <CButton v-if="viewTarget?.status !== 'paid'" color="primary" @click="markPaid(viewTarget.id); showViewModal = false" style="min-height:44px;">💵 {{ t('payroll.pay') }}</CButton>
       </CModalFooter>
     </CModal>
@@ -260,7 +260,7 @@
         <p>{{ t('payroll.generateMsg', { month: months[filters.month - 1], year: filters.year }) }}</p>
         <p class="text-muted small">{{ t('payroll.generateInfo') }}</p>
         <CAlert color="info" class="small mb-0">
-          Statutory deductions (PAYE, NSSF, WCF, SDL) will be computed automatically using current rates.
+          {{ t('payroll.statutoryNote') }}
         </CAlert>
       </CModalBody>
       <CModalFooter class="gap-2">
@@ -273,16 +273,16 @@
 
     <!-- Rates Settings Modal -->
     <CModal :visible="showRatesModal" @close="showRatesModal = false" size="sm" class="modal-fullscreen-sm-down">
-      <CModalHeader><CModalTitle>⚙ Statutory Rates</CModalTitle></CModalHeader>
+      <CModalHeader><CModalTitle>{{ t('payroll.ratesTitle') }}</CModalTitle></CModalHeader>
       <CModalBody>
         <CAlert v-if="ratesError" color="danger">{{ ratesError }}</CAlert>
-        <p class="text-muted small mb-3">Configure NSSF, WCF, SDL percentages. PAYE brackets are fixed by TRA law and not configurable.</p>
+        <p class="text-muted small mb-3">{{ t('payroll.ratesHint') }}</p>
         <div class="mb-3">
-          <label class="form-label fw-semibold">NSSF Employee (%)</label>
+          <label class="form-label fw-semibold">{{ t('payroll.nssfEmployeePct') }}</label>
           <CFormInput type="number" v-model.number="ratesForm.nssf_employee_pct" min="0" max="100" step="0.5" style="min-height:44px;" />
         </div>
         <div class="mb-3">
-          <label class="form-label fw-semibold">NSSF Employer (%)</label>
+          <label class="form-label fw-semibold">{{ t('payroll.nssfEmployerPct') }}</label>
           <CFormInput type="number" v-model.number="ratesForm.nssf_employer_pct" min="0" max="100" step="0.5" style="min-height:44px;" />
         </div>
         <div class="mb-3">
@@ -295,9 +295,9 @@
         </div>
       </CModalBody>
       <CModalFooter class="gap-2">
-        <CButton color="secondary" @click="showRatesModal = false" style="min-height:44px;">Cancel</CButton>
+        <CButton color="secondary" @click="showRatesModal = false" style="min-height:44px;">{{ t('common.cancel') }}</CButton>
         <CButton color="primary" :disabled="savingRates" @click="saveRates" style="min-height:44px;">
-          <CSpinner v-if="savingRates" size="sm" class="me-1" />Save Rates
+          <CSpinner v-if="savingRates" size="sm" class="me-1" />{{ t('payroll.saveRates') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -305,6 +305,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CPagination, CPaginationItem } from '@coreui/vue'
@@ -370,7 +371,7 @@ const months = computed(() => {
 })
 
 function formatMoney(cents) {
-  return 'TZS ' + Number((cents || 0) / 100).toLocaleString('sw-TZ', { minimumFractionDigits: 0 })
+  return 'TZS ' + Number((cents || 0) / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 0 })
 }
 
 async function load() {
@@ -384,7 +385,7 @@ async function load() {
     entries.value = payrollStore.payroll
     meta.value = payrollStore.pagination || meta.value
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Imeshindwa kupakia.'
+    error.value = e?.response?.data?.message || t('common.loadError')
   } finally {
     loading.value = false
   }
@@ -407,7 +408,7 @@ async function confirmGenerate() {
     showGenerateModal.value = false
     await load()
   } catch (e) {
-    generateError.value = e?.response?.data?.message || 'Imeshindwa kutengeneza mishahara.'
+    generateError.value = e?.response?.data?.message || t('payroll.generateFailed')
   } finally {
     generating.value = false
   }
@@ -420,7 +421,7 @@ async function markPaid(id) {
     await payrollStore.markPaid(id)
     await load()
   } catch (e) {
-    alert(e?.response?.data?.message || 'Imeshindwa kulipa.')
+    alert(e?.response?.data?.message || t('payroll.payFailed'))
   }
 }
 
@@ -434,7 +435,7 @@ async function downloadSlip(entry) {
     a.click()
     URL.revokeObjectURL(url)
   } catch (e) {
-    alert('Failed to download payslip.')
+    alert(t('payroll.downloadFailedSlip'))
   }
 }
 
@@ -451,7 +452,7 @@ async function downloadMonthly() {
     a.click()
     URL.revokeObjectURL(url)
   } catch (e) {
-    alert('Failed to download monthly report.')
+    alert(t('payroll.downloadFailedMonthly'))
   } finally {
     dlMonthly.value = false
   }
@@ -478,7 +479,7 @@ async function saveRates() {
     await api.put('/payroll/rates', ratesForm.value)
     showRatesModal.value = false
   } catch (e) {
-    ratesError.value = e?.response?.data?.message || 'Failed to save rates.'
+    ratesError.value = e?.response?.data?.message || t('common.saveError')
   } finally {
     savingRates.value = false
   }

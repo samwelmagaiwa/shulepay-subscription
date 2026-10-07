@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { clearSession } from '@/utils/sharedSession'
+import { i18n } from '@/i18n'
 
 const api = axios.create({
   baseURL: '/api',
@@ -24,6 +25,10 @@ api.interceptors.request.use(config => {
   if (schoolId && Number(schoolId) > 0) {
     config.headers['X-School-Id'] = schoolId
   }
+
+  // Tell the API which language the user picked so server-rendered output
+  // (receipt / statement / payslip PDFs, error messages) follows the EN / SW switch.
+  config.headers['X-Locale'] = i18n.global.locale.value
 
   return config
 })

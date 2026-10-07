@@ -23,20 +23,20 @@
             <div>
               <div class="fw-bold">{{ plan.student?.full_name }}</div>
               <div class="small text-muted">{{ t('installments.invoice') }}: {{ plan.invoice?.invoice_number }}</div>
-              <div class="small text-muted">{{ plan.installments_paid || 0 }}/{{ plan.total_installments }} (Invoice paid)</div>
+              <div class="small text-muted">{{ plan.installments_paid || 0 }}/{{ plan.total_installments }} {{ t('installments.invoicePaidSuffix') }}</div>
               <div class="small text-muted">{{ t('installments.nextDue') }}: {{ plan.next_due_date || '—' }}</div>
             </div>
             <CBadge :color="plan.status === 'completed' || plan.status === 'paid' ? 'success' : 'warning'">
-              {{ plan.status === 'completed' || plan.status === 'paid' ? t('installments.completed', 'Paid') : (plan.status === 'partial' ? 'Partial' : t('installments.ongoing', 'Ongoing')) }}
+              {{ planStatusLabel(plan) }}
             </CBadge>
           </div>
           <CProgress :value="progressPct(plan)" color="success" class="mt-2" style="height:6px;" />
           <div class="small text-muted mt-1 text-center">{{ formatAmount(plan.paid_amount_cents) }} / {{ formatAmount(plan.installment_amount_cents) }}</div>
           <div class="mt-2 d-flex justify-content-between align-items-center">
-            <span class="small fw-semibold text-danger">Due: {{ formatAmount(plan.installment_amount_cents - (plan.paid_amount_cents || 0)) }}</span>
+            <span class="small fw-semibold text-danger">{{ t('installments.dueLabel', { amount: formatAmount(plan.installment_amount_cents - (plan.paid_amount_cents || 0)) }) }}</span>
             <CButton v-if="plan.status !== 'completed' && plan.status !== 'paid'" size="sm" color="primary"
                      @click="recordPayment(plan)" style="min-height:44px;">
-              {{ t('installments.recordPayment') }}i 
+              {{ t('installments.recordPayment') }}
             </CButton>
           </div>
         </div>
@@ -47,7 +47,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('common.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -75,8 +75,8 @@
                 <CTableHeaderCell style="white-space:nowrap;">{{ t('installments.student') }}</CTableHeaderCell>
                 <CTableHeaderCell style="white-space:nowrap;">{{ t('installments.invoice') }}</CTableHeaderCell>
                 <CTableHeaderCell style="white-space:nowrap;">{{ t('installments.totalInst') }}</CTableHeaderCell>
-                <CTableHeaderCell style="white-space:nowrap;">{{ t('installments.paid', 'Paid') }}</CTableHeaderCell>
-                <CTableHeaderCell style="white-space:nowrap;">{{ t('installments.amountPerInst', 'Amount/Installment') }}</CTableHeaderCell>
+                <CTableHeaderCell style="white-space:nowrap;">{{ t('installments.paid') }}</CTableHeaderCell>
+                <CTableHeaderCell style="white-space:nowrap;">{{ t('installments.amountPerInst') }}</CTableHeaderCell>
                 <CTableHeaderCell style="white-space:nowrap;">{{ t('installments.nextDue') }}</CTableHeaderCell>
                 <CTableHeaderCell style="white-space:nowrap;">{{ t('installments.progress') }}</CTableHeaderCell>
                 <CTableHeaderCell style="white-space:nowrap;">{{ t('common.status') }}</CTableHeaderCell>
@@ -100,7 +100,7 @@
                 </CTableDataCell>
                 <CTableDataCell style="white-space:nowrap;">
                   <CBadge :color="plan.status === 'completed' || plan.status === 'paid' ? 'success' : 'warning'">
-                    {{ plan.status === 'completed' || plan.status === 'paid' ? t('installments.completed', 'Paid') : (plan.status === 'partial' ? 'Partial' : t('installments.ongoing', 'Ongoing')) }}
+                    {{ planStatusLabel(plan) }}
                   </CBadge>
                 </CTableDataCell>
                 <CTableDataCell style="position:relative; min-width:56px; text-align:center; white-space:nowrap;">
@@ -126,7 +126,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('common.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -150,7 +150,7 @@
           <CCol xs="12" sm="6">
             <div class="text-muted small fw-semibold mb-1">{{ t('common.status') }}</div>
             <CBadge :color="viewTarget.status === 'completed' || viewTarget.status === 'paid' ? 'success' : 'warning'" shape="rounded-pill">
-              {{ viewTarget.status === 'completed' || viewTarget.status === 'paid' ? t('installments.completed', 'Paid') : (viewTarget.status === 'partial' ? 'Partial' : t('installments.ongoing', 'Ongoing')) }}
+              {{ planStatusLabel(viewTarget) }}
             </CBadge>
           </CCol>
           <CCol xs="12" sm="6">
@@ -204,13 +204,13 @@
 
         <!-- Expected amount display (shows remaining balance) -->
         <div class="rounded p-3 mb-3" style="background:#f0f4ff; border-left:4px solid #6366f1">
-          <div class="small text-muted mb-1">Balance to Pay for this Installment</div>
+          <div class="small text-muted mb-1">{{ t('installments.balanceToPay') }}</div>
           <div class="fs-4 fw-bold text-primary">{{ formatAmount(selectedPlan.installment_amount_cents - (selectedPlan.paid_amount_cents || 0)) }}</div>
         </div>
 
         <!-- Customize Amount Toggle -->
         <div class="mb-2 d-flex align-items-center justify-content-between">
-          <label class="form-label fw-semibold mb-0 small">Customize Amount</label>
+          <label class="form-label fw-semibold mb-0 small">{{ t('installments.customizeAmount') }}</label>
           <div class="form-check form-switch mb-0">
             <input class="form-check-input" type="checkbox" role="switch"
                    id="customAmountToggle" v-model="customizeAmount"
@@ -230,7 +230,7 @@
                   v-model.number="customAmountTzs"
                   :min="1"
                   :max="maxCustomAmountTzs"
-                  :placeholder="`Max: ${formatAmount(selectedPlan.installment_amount_cents - (selectedPlan.paid_amount_cents||0))}`"
+                  :placeholder="t('installments.maxPlaceholder', { amount: formatAmount(selectedPlan.installment_amount_cents - (selectedPlan.paid_amount_cents||0)) })"
                   @input="validateCustomAmount"
                   style="min-height:44px; font-size:1rem;"
                 />
@@ -242,10 +242,10 @@
               <CIcon icon="cilWarning" class="me-1" size="sm" />{{ customAmountError }}
             </div>
             <div v-else-if="customAmountTzs > 0" class="text-success small mt-1">
-              ✔ Recording TZS {{ customAmountTzs.toLocaleString() }} ({{ pctOfExpected }}% of expected)
+              {{ t('installments.recordingNote', { amount: customAmountTzs.toLocaleString(intlLocale()), pct: pctOfExpected }) }}
             </div>
             <div class="text-muted" style="font-size:.72rem; margin-top:3px;">
-              Max allowed (Remaining Balance): {{ formatAmount(selectedPlan.installment_amount_cents - (selectedPlan.paid_amount_cents || 0)) }}
+              {{ t('installments.maxAllowed', { amount: formatAmount(selectedPlan.installment_amount_cents - (selectedPlan.paid_amount_cents || 0)) }) }}
             </div>
           </div>
         </Transition>
@@ -257,7 +257,7 @@
         <CButton color="primary" :disabled="paying || (customizeAmount && !!customAmountError) || (customizeAmount && !customAmountTzs)"
                  @click="confirmPayment" style="min-height:44px; min-width:110px;">
           <CSpinner v-if="paying" size="sm" class="me-1" />
-          {{ customizeAmount ? `Pay TZS ${(customAmountTzs||0).toLocaleString()}` : t('common.confirm') }}
+          {{ customizeAmount ? t('installments.confirmAmountBtn', { amount: (customAmountTzs||0).toLocaleString(intlLocale()) }) : t('common.confirm') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -265,6 +265,7 @@
 </template>
 
 <script setup>
+import { intlLocale } from '@/utils/locale'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CPagination, CPaginationItem } from '@coreui/vue'
@@ -312,7 +313,7 @@ const pctOfExpected = computed(() => {
 })
 
 function formatAmount(cents) {
-  return 'TZS ' + Number((cents || 0) / 100).toLocaleString('sw-TZ', { minimumFractionDigits: 0 })
+  return 'TZS ' + Number((cents || 0) / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 0 })
 }
 function progressPct(plan) {
   if (!plan.installment_amount_cents) return 0
@@ -360,15 +361,20 @@ function onToggleCustomize() {
   customAmountError.value = ''
 }
 
+function planStatusLabel(plan) {
+  if (plan.status === 'completed' || plan.status === 'paid') return t('installments.completed')
+  return plan.status === 'partial' ? t('installments.statusPartial') : t('installments.ongoing')
+}
+
 function validateCustomAmount() {
   const max = maxCustomAmountTzs.value
   const val = customAmountTzs.value
   if (!val && val !== 0) {
-    customAmountError.value = 'Please enter an amount.'
+    customAmountError.value = t('payments.noAmount')
   } else if (val <= 0) {
-    customAmountError.value = 'Amount must be greater than 0.'
+    customAmountError.value = t('installments.errPositive')
   } else if (val > max) {
-    customAmountError.value = `Amount cannot exceed the expected ${formatAmount(selectedPlan.value?.installment_amount_cents)}.`
+    customAmountError.value = t('installments.errMax', { amount: formatAmount(selectedPlan.value?.installment_amount_cents) })
   } else {
     customAmountError.value = ''
   }
@@ -392,7 +398,7 @@ async function confirmPayment() {
     closePayModal()
     await load()
   } catch (e) {
-    payError.value = e?.response?.data?.message || 'Imeshindwa'
+    payError.value = e?.response?.data?.message || t('common.actionFailed')
   } finally {
     paying.value = false
   }
