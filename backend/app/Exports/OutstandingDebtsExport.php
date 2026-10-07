@@ -33,14 +33,14 @@ class OutstandingDebtsExport implements FromArray, ShouldAutoSize, WithEvents, W
         ], $this->rows);
 
         $totalDebt = array_sum(array_column($this->rows, 'debt_cents'));
-        $rows[] = ['TOTAL ('.count($this->rows).' debtors)', '', '', '', '', round($totalDebt / 100), ''];
+        $rows[] = [__('reports.xlsx.total_debtors', ['count' => count($this->rows)]), '', '', '', '', round($totalDebt / 100), ''];
 
         return $rows;
     }
 
     public function headings(): array
     {
-        return ['Student Name', 'Class', 'Parent/Guardian Name', 'Parent Phone', 'Village/Street', 'Debt Amount (TZS)', 'Terms Not Paid'];
+        return [__('reports.xlsx.student_name'), __('reports.xlsx.class'), __('reports.xlsx.parent_name'), __('reports.xlsx.parent_phone'), __('reports.xlsx.village_street'), __('reports.xlsx.debt_amount_tzs'), __('reports.xlsx.terms_not_paid')];
     }
 
     public function styles(Worksheet $sheet): array

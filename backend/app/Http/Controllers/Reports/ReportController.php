@@ -22,6 +22,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -1027,7 +1028,7 @@ class ReportController extends Controller
                 $school = $this->resolveSchool($request);
                 $data = compact('report', 'school');
                 if ($forCsv) {
-                    $csvHeaders = ['Period', 'Collected (TZS)', 'Total Debt (TZS)', 'Debtors (Terms Not Paid)', 'Total Partial Paid (TZS)', 'Payment Count'];
+                    $csvHeaders = [__('reports.xlsx.period'), __('reports.xlsx.collected_tzs'), __('reports.xlsx.total_debt_tzs'), __('reports.xlsx.debtors_terms'), __('reports.xlsx.partial_paid_tzs'), __('reports.xlsx.payment_count')];
                     $csvRows = array_map(
                         fn ($r) => [
                             $r['period'],
@@ -1040,15 +1041,15 @@ class ReportController extends Controller
                         $report['rows']
                     );
 
-                    $discountLabels = ['sibling' => 'Sibling Discount', 'staff' => 'Staff Discount', 'sponsor' => 'Sponsor Discount', 'other' => 'Other Discount'];
+                    $discountLabels = ['sibling' => __('reports.xlsx.discount_sibling'), 'staff' => __('reports.xlsx.discount_staff'), 'sponsor' => __('reports.xlsx.discount_sponsor'), 'other' => __('reports.xlsx.discount_other')];
                     $discountColors = ['sibling' => 'E0E7FF', 'staff' => 'D1FAE5', 'sponsor' => 'FEF3C7', 'other' => 'E5E7EB'];
-                    $sponsorshipLabels = ['half' => 'Half Sponsored', 'full' => 'Fully Sponsored (Free)', 'full_paid' => 'Fully Sponsored (Paid via Sponsor)'];
+                    $sponsorshipLabels = ['half' => __('reports.xlsx.sponsor_half'), 'full' => __('reports.xlsx.sponsor_full'), 'full_paid' => __('reports.xlsx.sponsor_full_paid')];
                     $sponsorshipColors = ['half' => 'BAE6FD', 'full' => 'BBF7D0', 'full_paid' => 'FBCFE8'];
 
                     $csvRows[] = ['', '', '', '', '', ''];
 
                     $csvRowStyles[count($csvRows)] = ['bg' => '6366F1', 'color' => 'FFFFFF', 'bold' => true];
-                    $csvRows[] = ['DISCOUNTS BY TYPE', 'Students', 'Amount (TZS)', '', '', ''];
+                    $csvRows[] = [__('reports.xlsx.discounts_by_type'), __('reports.xlsx.students'), __('reports.xlsx.amount_tzs'), '', '', ''];
                     foreach ($report['by_discount_type'] ?? [] as $d) {
                         $csvRowStyles[count($csvRows)] = ['bg' => $discountColors[$d['type']] ?? 'F3F4F6'];
                         $csvRows[] = [$discountLabels[$d['type']] ?? $d['type'], $d['count'], round($d['amount_cents'] / 100), '', '', ''];
@@ -1057,7 +1058,7 @@ class ReportController extends Controller
                     $csvRows[] = ['', '', '', '', '', ''];
 
                     $csvRowStyles[count($csvRows)] = ['bg' => '0EA5E9', 'color' => 'FFFFFF', 'bold' => true];
-                    $csvRows[] = ['SPONSORSHIPS BY TYPE', 'Students', 'Amount Collected (TZS)', '', '', ''];
+                    $csvRows[] = [__('reports.xlsx.sponsorships_by_type'), __('reports.xlsx.students'), __('reports.xlsx.amount_collected_tzs'), '', '', ''];
                     foreach ($report['by_sponsorship_type'] ?? [] as $s) {
                         $csvRowStyles[count($csvRows)] = ['bg' => $sponsorshipColors[$s['type']] ?? 'F3F4F6'];
                         $csvRows[] = [$sponsorshipLabels[$s['type']] ?? $s['type'], $s['count'], round($s['amount_cents'] / 100), '', '', ''];
@@ -1071,7 +1072,7 @@ class ReportController extends Controller
                 $school = $this->resolveSchool($request);
                 $data = compact('report', 'school');
                 if ($forCsv) {
-                    $csvHeaders = ['Class', 'Students', 'Billed (TZS)', 'Collected (TZS)', 'Outstanding (TZS)', 'Paid Invoices', 'Partial Invoices', 'Unpaid Invoices'];
+                    $csvHeaders = [__('reports.xlsx.class'), __('reports.xlsx.students'), __('reports.xlsx.billed_tzs'), __('reports.xlsx.collected_tzs'), __('reports.xlsx.outstanding_tzs'), __('reports.xlsx.paid_invoices'), __('reports.xlsx.partial_invoices'), __('reports.xlsx.unpaid_invoices')];
                     $csvRows = array_map(
                         fn ($r) => [
                             $r['class_name'],
@@ -1094,11 +1095,10 @@ class ReportController extends Controller
                 $school = $this->resolveSchool($request);
                 $data = compact('report', 'school');
                 if ($forCsv) {
-                    $months = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-                    $csvHeaders = ['Month', 'Collections (TZS)', 'Expenses (TZS)', 'Net (TZS)'];
+                    $csvHeaders = [__('reports.xlsx.month'), __('reports.xlsx.collections_tzs'), __('reports.xlsx.expenses_tzs'), __('reports.xlsx.net_tzs')];
                     $csvRows = array_map(
                         fn ($r) => [
-                            $months[$r['month']] ?? $r['month'],
+                            $r['month'] >= 1 && $r['month'] <= 12 ? Carbon::create(2000, (int) $r['month'], 1)->translatedFormat('F') : $r['month'],
                             round($r['collections_cents'] / 100),
                             round($r['expenses_cents'] / 100),
                             round($r['net_cents'] / 100),
@@ -1114,7 +1114,7 @@ class ReportController extends Controller
                 $school = $this->resolveSchool($request);
                 $data = compact('report', 'school');
                 if ($forCsv) {
-                    $csvHeaders = ['Full Name', 'Admission No.', 'Class', 'Guardian Name', 'Guardian Phone', 'Village/Street', 'Oldest Invoice Date', 'Days Overdue', 'Outstanding (TZS)', 'Terms Not Paid', 'Bucket'];
+                    $csvHeaders = [__('reports.xlsx.full_name'), __('reports.xlsx.admission_no'), __('reports.xlsx.class'), __('reports.xlsx.guardian_name'), __('reports.xlsx.guardian_phone'), __('reports.xlsx.village_street'), __('reports.xlsx.oldest_invoice'), __('reports.xlsx.days_overdue'), __('reports.xlsx.outstanding_tzs'), __('reports.xlsx.terms_not_paid'), __('reports.xlsx.bucket')];
                     foreach ($report['buckets'] as $bucket => $info) {
                         foreach ($info['students'] as $s) {
                             $csvRows[] = [
@@ -1128,7 +1128,7 @@ class ReportController extends Controller
                                 $s['oldest_age'],
                                 round($s['outstanding_cents'] / 100),
                                 $s['terms_not_paid'],
-                                $bucket,
+                                __('reports.debtor_aging.bucket_'.$bucket),
                             ];
                         }
                     }
@@ -1144,7 +1144,7 @@ class ReportController extends Controller
                 $data = compact('report', 'school');
 
                 if ($forCsv) {
-                    $csvHeaders = ['Student Name', 'Class', 'Parent/Guardian Name', 'Parent Phone', 'Village/Street', 'Debt Amount (TZS)', 'Terms Not Paid'];
+                    $csvHeaders = [__('reports.xlsx.student_name'), __('reports.xlsx.class'), __('reports.xlsx.parent_name'), __('reports.xlsx.parent_phone'), __('reports.xlsx.village_street'), __('reports.xlsx.debt_amount_tzs'), __('reports.xlsx.terms_not_paid')];
                     foreach ($byStudent as $r) {
                         $csvRows[] = [
                             $r['student_name'],
@@ -1167,15 +1167,15 @@ class ReportController extends Controller
                 $school = $this->resolveSchool($request);
                 $data = compact('report', 'school');
                 if ($forCsv) {
-                    $csvHeaders = ['Line Item', 'Amount (TZS)'];
-                    $csvRows[] = ['Fee Collections', round($report['revenue']['fee_collections'] / 100)];
-                    $csvRows[] = ['Total Revenue', round($report['revenue']['total'] / 100)];
+                    $csvHeaders = [__('reports.xlsx.line_item'), __('reports.xlsx.amount_tzs')];
+                    $csvRows[] = [__('reports.xlsx.fee_collections'), round($report['revenue']['fee_collections'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.total_revenue'), round($report['revenue']['total'] / 100)];
                     foreach ($report['expenses']['by_category'] as $cat) {
-                        $csvRows[] = ['Expense: '.$cat['category'], $cat['amount_cents']];
+                        $csvRows[] = [__('reports.xlsx.expense_prefix', ['name' => $cat['category']]), $cat['amount_cents']];
                     }
-                    $csvRows[] = ['Payroll', round($report['expenses']['payroll'] / 100)];
-                    $csvRows[] = ['Total Expenses', round($report['expenses']['total'] / 100)];
-                    $csvRows[] = ['Net Income', round($report['net_income_cents'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.payroll'), round($report['expenses']['payroll'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.total_expenses'), round($report['expenses']['total'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.net_income'), round($report['net_income_cents'] / 100)];
                 }
                 break;
 
@@ -1185,15 +1185,15 @@ class ReportController extends Controller
                 $school = $this->resolveSchool($request);
                 $data = compact('report', 'school');
                 if ($forCsv) {
-                    $csvHeaders = ['Section', 'Line Item', 'Amount (TZS)'];
-                    $csvRows[] = ['Assets', 'Cash & Bank', round($report['assets']['cash_and_bank']['amount_cents'] / 100)];
-                    $csvRows[] = ['Assets', 'Receivables', round($report['assets']['receivables']['amount_cents'] / 100)];
-                    $csvRows[] = ['Assets', 'Fixed Assets', round($report['assets']['fixed_assets']['amount_cents'] / 100)];
-                    $csvRows[] = ['Assets', 'Total', round($report['assets']['total'] / 100)];
-                    $csvRows[] = ['Liabilities', 'Payables', round($report['liabilities']['payables']['amount_cents'] / 100)];
-                    $csvRows[] = ['Liabilities', 'Total', round($report['liabilities']['total'] / 100)];
-                    $csvRows[] = ['Equity', 'Retained', round($report['equity']['retained'] / 100)];
-                    $csvRows[] = ['Equity', 'Total', round($report['equity']['total'] / 100)];
+                    $csvHeaders = [__('reports.xlsx.section'), __('reports.xlsx.line_item'), __('reports.xlsx.amount_tzs')];
+                    $csvRows[] = [__('reports.xlsx.assets'), __('reports.xlsx.cash_bank'), round($report['assets']['cash_and_bank']['amount_cents'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.assets'), __('reports.xlsx.receivables'), round($report['assets']['receivables']['amount_cents'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.assets'), __('reports.xlsx.fixed_assets'), round($report['assets']['fixed_assets']['amount_cents'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.assets'), __('reports.xlsx.total'), round($report['assets']['total'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.liabilities'), __('reports.xlsx.payables'), round($report['liabilities']['payables']['amount_cents'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.liabilities'), __('reports.xlsx.total'), round($report['liabilities']['total'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.equity'), __('reports.xlsx.retained'), round($report['equity']['retained'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.equity'), __('reports.xlsx.total'), round($report['equity']['total'] / 100)];
                 }
                 break;
 
@@ -1203,15 +1203,15 @@ class ReportController extends Controller
                 $school = $this->resolveSchool($request);
                 $data = compact('report', 'school');
                 if ($forCsv) {
-                    $csvHeaders = ['Section', 'Line Item', 'Amount (TZS)'];
-                    $csvRows[] = ['Operating', 'Fee Collections', round($report['operating']['fee_collections'] / 100)];
-                    $csvRows[] = ['Operating', 'Expense Payments', round($report['operating']['expense_payments'] / 100)];
-                    $csvRows[] = ['Operating', 'Payroll Payments', round($report['operating']['payroll_payments'] / 100)];
-                    $csvRows[] = ['Operating', 'Supplier Payments', round($report['operating']['supplier_payments'] / 100)];
-                    $csvRows[] = ['Operating', 'Net', round($report['operating']['net'] / 100)];
-                    $csvRows[] = ['Investing', 'Asset Purchases', round($report['investing']['asset_purchases'] / 100)];
-                    $csvRows[] = ['Investing', 'Net', round($report['investing']['net'] / 100)];
-                    $csvRows[] = ['Total', 'Net Change', round($report['net_change_cents'] / 100)];
+                    $csvHeaders = [__('reports.xlsx.section'), __('reports.xlsx.line_item'), __('reports.xlsx.amount_tzs')];
+                    $csvRows[] = [__('reports.xlsx.operating'), __('reports.xlsx.fee_collections'), round($report['operating']['fee_collections'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.operating'), __('reports.xlsx.expense_payments'), round($report['operating']['expense_payments'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.operating'), __('reports.xlsx.payroll_payments'), round($report['operating']['payroll_payments'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.operating'), __('reports.xlsx.supplier_payments'), round($report['operating']['supplier_payments'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.operating'), __('reports.xlsx.net'), round($report['operating']['net'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.investing'), __('reports.xlsx.asset_purchases'), round($report['investing']['asset_purchases'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.investing'), __('reports.xlsx.net'), round($report['investing']['net'] / 100)];
+                    $csvRows[] = [__('reports.xlsx.total'), __('reports.xlsx.net_change'), round($report['net_change_cents'] / 100)];
                 }
                 break;
 
@@ -1220,7 +1220,7 @@ class ReportController extends Controller
                 $view = 'student_statement';
                 $data = ['report' => $report];
                 if ($forCsv) {
-                    $csvHeaders = ['Invoice No.', 'Due Date', 'Term', 'Gross (TZS)', 'Paid (TZS)', 'Balance (TZS)', 'Status'];
+                    $csvHeaders = [__('reports.xlsx.invoice_no'), __('reports.xlsx.due_date'), __('reports.xlsx.term'), __('reports.xlsx.gross_tzs'), __('reports.xlsx.paid_tzs'), __('reports.xlsx.balance_tzs'), __('reports.xlsx.status')];
                     foreach ($report['invoices'] as $inv) {
                         $csvRows[] = [
                             $inv['invoice_number'],
@@ -1229,7 +1229,7 @@ class ReportController extends Controller
                             round($inv['gross_cents'] / 100),
                             round($inv['paid_cents'] / 100),
                             round($inv['balance_cents'] / 100),
-                            $inv['status'],
+                            Lang::has('pdf.status.'.$inv['status']) ? __('pdf.status.'.$inv['status']) : $inv['status'],
                         ];
                     }
                 }
