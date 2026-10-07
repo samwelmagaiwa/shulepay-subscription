@@ -22,7 +22,7 @@ class SchoolAdminCredentials extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'ShulePay – Your Admin Account is Ready',
+            subject: __('mail.admin.subject'),
         );
     }
 

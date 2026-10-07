@@ -132,7 +132,7 @@ class ClearanceController extends Controller
             'logoBase64' => $logoBase64,
         ]);
 
-        $filename = 'clearance-'.$student->id.'-'.$academicYear->id.'.pdf';
+        $filename = __('clearance.filename').'-'.$student->id.'-'.$academicYear->id.'.pdf';
 
         return $pdf->download($filename);
     }

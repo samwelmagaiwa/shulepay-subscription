@@ -19,4 +19,11 @@ return [
         'primary' => 'Msingi',
         'secondary' => 'Sekondari',
     ],
+
+    'gender' => [
+        'male' => 'Mwanaume',
+        'female' => 'Mwanamke',
+        'me' => 'Mwanaume',
+        'ke' => 'Mwanamke',
+    ],
 ];

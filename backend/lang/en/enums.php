@@ -19,4 +19,11 @@ return [
         'primary' => 'Primary',
         'secondary' => 'Secondary',
     ],
+
+    'gender' => [
+        'male' => 'Male',
+        'female' => 'Female',
+        'me' => 'Male',
+        'ke' => 'Female',
+    ],
 ];

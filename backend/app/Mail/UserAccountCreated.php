@@ -24,7 +24,7 @@ class UserAccountCreated extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'ShulePay – Your Account is Ready',
+            subject: __('mail.user.subject'),
         );
     }
 

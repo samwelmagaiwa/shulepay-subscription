@@ -10,6 +10,7 @@ use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -149,20 +150,10 @@ class UserController extends Controller
 
         // Send login credentials to the user's email
         try {
-            $roleLabels = [
-                'accountant' => 'Accountant',
-                'head_teacher' => 'Head Teacher',
-                'headmaster' => 'Headmaster / Headmistress',
-                'academic_pri' => 'Academic Coordinator',
-                'academic_sec' => 'Academic Coordinator',
-                'teacher_pri' => 'Class Teacher',
-                'teacher_sec' => 'Class Teacher',
-            ];
-
             Mail::to($user->email)->send(new UserAccountCreated(
                 userName: $user->name,
                 schoolName: $activeSchool?->name ?? config('app.name'),
-                role: $roleLabels[$data['role']] ?? ucfirst($data['role']),
+                role: Lang::has('mail.roles.'.$data['role']) ? __('mail.roles.'.$data['role']) : ucfirst($data['role']),
                 userEmail: $user->email,
                 tempPassword: $tempPassword,
                 loginUrl: rtrim(config('app.url'), '/'),
