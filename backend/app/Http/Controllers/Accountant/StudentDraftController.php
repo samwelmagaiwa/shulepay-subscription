@@ -29,7 +29,8 @@ class StudentDraftController extends Controller
 
         $query = StudentDraft::where('user_id', $user->id);
 
-        $allowed = $this->userSchoolIds($request);
+        // A tenant database holds one school's drafts and has no school_id column.
+        $allowed = Tenant::active() ? null : $this->userSchoolIds($request);
         if ($allowed !== null) {
             $query->whereIn('school_id', $allowed);
         }
@@ -65,7 +66,7 @@ class StudentDraftController extends Controller
             ], 403);
         }
 
-        $allowed = $this->userSchoolIds($request);
+        $allowed = Tenant::active() ? null : $this->userSchoolIds($request);
         if ($allowed !== null && ! in_array($draft->school_id, $allowed, true)) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
@@ -166,7 +167,7 @@ class StudentDraftController extends Controller
             ], 403);
         }
 
-        $allowed = $this->userSchoolIds($request);
+        $allowed = Tenant::active() ? null : $this->userSchoolIds($request);
         if ($allowed !== null && ! in_array($draft->school_id, $allowed, true)) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
@@ -235,7 +236,7 @@ class StudentDraftController extends Controller
             ], 403);
         }
 
-        $allowed = $this->userSchoolIds($request);
+        $allowed = Tenant::active() ? null : $this->userSchoolIds($request);
         if ($allowed !== null && ! in_array($draft->school_id, $allowed, true)) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }

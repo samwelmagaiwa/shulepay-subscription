@@ -51,7 +51,7 @@ class DiscountController extends Controller
             // Recalculate invoice status
             $totalPaid = $invoice->payments()->sum('amount_cents');
             $totalDiscounts = $invoice->discounts()->sum('amount_cents');
-            $balance = $invoice->total_amount_cents - $totalPaid - $totalDiscounts;
+            $balance = $invoice->total_amount_cents->cents() - $totalPaid - $totalDiscounts;
 
             $invoice->update([
                 'status' => $balance <= 0 ? 'paid' : ($totalPaid > 0 ? 'partial' : 'unpaid'),
@@ -71,7 +71,7 @@ class DiscountController extends Controller
 
             $totalPaid = $invoice->payments()->sum('amount_cents');
             $totalDiscounts = $invoice->discounts()->sum('amount_cents');
-            $balance = $invoice->total_amount_cents - $totalPaid - $totalDiscounts;
+            $balance = $invoice->total_amount_cents->cents() - $totalPaid - $totalDiscounts;
 
             $invoice->update([
                 'status' => $balance <= 0 ? 'paid' : ($totalPaid > 0 ? 'partial' : 'unpaid'),

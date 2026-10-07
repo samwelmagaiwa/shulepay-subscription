@@ -46,7 +46,7 @@ class SupplierPaymentController extends Controller
             $data['recorded_by'] = Tenant::actorId();
             $data['school_id'] = $supplier->school_id;
 
-            $payment = SupplierPayment::create($data);
+            $payment = SupplierPayment::create(Tenant::stripSchoolId($data));
 
             // Reduce what we owe the supplier
             $current = (int) $supplier->getRawOriginal('balance_cents');

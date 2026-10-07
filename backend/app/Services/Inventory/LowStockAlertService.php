@@ -56,14 +56,14 @@ class LowStockAlertService
             try {
                 $ok = $this->sms->send($user->phone, $message);
 
-                SmsLog::create([
+                SmsLog::create(Tenant::stripSchoolId([
                     'school_id' => $school->id,
-                    'sender_id' => auth()->id(),
+                    'sender_id' => Tenant::actorId(),
                     'recipient_phone' => $user->phone,
                     'message' => $message,
                     'status' => $ok ? 'sent' : 'failed',
                     'sent_at' => now(),
-                ]);
+                ]));
             } catch (\Throwable $e) {
                 Log::warning("[LowStockAlert] SMS failed to {$user->phone}: ".$e->getMessage());
             }

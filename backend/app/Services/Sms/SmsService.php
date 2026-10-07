@@ -5,6 +5,7 @@ namespace App\Services\Sms;
 use App\Models\Payment;
 use App\Models\SmsLog;
 use App\Models\Student;
+use App\Support\Tenant;
 use Illuminate\Support\Facades\Log;
 
 class SmsService
@@ -85,15 +86,15 @@ class SmsService
 
             // Log every attempt (sent or failed)
             try {
-                SmsLog::create([
+                SmsLog::create(Tenant::stripSchoolId([
                     'school_id' => $schoolId,
-                    'sender_id' => auth()->id(),
+                    'sender_id' => Tenant::actorId(),
                     'recipient_phone' => $phone,
                     'message' => $message,
                     'status' => $ok ? 'sent' : 'failed',
                     'student_id' => $student->id,
                     'sent_at' => now(),
-                ]);
+                ]));
             } catch (\Throwable $logEx) {
                 Log::warning('[SmsService] SmsLog write failed: '.$logEx->getMessage());
             }

@@ -151,8 +151,9 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('role:'.UserRole::guard(UserRole::financeStaff()));
     });
 
-    // Teaching staff — attendance (Pro plan required)
-    Route::middleware(['plan:pro', 'role:'.UserRole::guard(UserRole::teachingStaff())])->group(function () {
+    // Attendance (Pro plan required) — teaching staff mark it; owners/accountants/superadmin
+    // may view and mark too (UserRole::attendanceMarkers() is the single source of truth).
+    Route::middleware(['plan:pro', 'role:'.UserRole::guard(UserRole::attendanceMarkers())])->group(function () {
         Route::get('attendance/register', [AttendanceController::class, 'getRegister']);
         Route::post('attendance/bulk-mark', [AttendanceController::class, 'bulkMark']);
         Route::get('attendance/summary', [AttendanceController::class, 'summary']);

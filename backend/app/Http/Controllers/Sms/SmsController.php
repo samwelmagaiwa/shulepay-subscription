@@ -72,15 +72,15 @@ class SmsController extends Controller
                     $failed++;
                 }
 
-                SmsLog::create([
+                SmsLog::create(Tenant::stripSchoolId([
                     'school_id' => $schoolId,
-                    'sender_id' => $user->id,
+                    'sender_id' => Tenant::actorId(),
                     'recipient_phone' => $phone,
                     'message' => $resolved,
                     'status' => $status,
                     'student_id' => $student->id,
                     'sent_at' => now(),
-                ]);
+                ]));
             }
         }
 
