@@ -12,12 +12,7 @@ enum PaymentMethod: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::Cash => 'Taslimu',
-            self::Mpesa => 'M-Pesa',
-            self::Bank => 'Benki',
-            self::Cheque => 'Hundi',
-            self::Sponsor => 'Mfadhili',
-        };
+        // Follows the request's language (EN / SW switch) — see SetLocale middleware.
+        return __('enums.payment_method.'.$this->value);
     }
 }

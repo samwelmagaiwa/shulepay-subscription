@@ -81,7 +81,7 @@ class StatementController extends Controller
             $pdf = app(ReportPdf::class);
             $content = $pdf->studentStatement($student, $invoices);
 
-            $name = 'Taarifa-ya-Ada-'.($student->currentEnrollment?->admission_number ?: $student->id).'.pdf';
+            $name = __('pdf.statement.filename_full').'-'.($student->currentEnrollment?->admission_number ?: $student->id).'.pdf';
             $name = preg_replace('#[/\\\\]+#', '-', $name);
 
             return response($content, 200, [
@@ -97,7 +97,7 @@ class StatementController extends Controller
                 'exception' => $e::class,
             ]);
 
-            return response()->json(['message' => 'Imeshindwa kutengeneza taarifa ya ada.'], 500);
+            return response()->json(['message' => __('pdf.statement.failed')], 500);
         }
     }
 

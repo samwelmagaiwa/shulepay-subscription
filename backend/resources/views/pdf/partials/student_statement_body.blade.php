@@ -30,7 +30,7 @@
      school's branding settings. See pdf/partials/letterhead.blade.php. --}}
 @include('pdf.partials.letterhead', [
   'lh' => $lh,
-  'docTitle' => 'Taarifa ya Malipo Yote (Ankara Zote)',
+  'docTitle' => __('pdf.consolidated.title'),
   'compact' => true,
 ])
 
@@ -40,8 +40,8 @@
      receipt's number. --}}
 <table style="width:100%; border-collapse:collapse; margin-top:10px;">
   <tr>
-    <td style="font-size:10px; color:#666; letter-spacing:1px;">TAARIFA NA.</td>
-    <td style="font-size:10px; color:#666; text-align:right; letter-spacing:1px;">TAREHE</td>
+    <td style="font-size:10px; color:#666; letter-spacing:1px;">{{ __('pdf.consolidated.statement_no') }}</td>
+    <td style="font-size:10px; color:#666; text-align:right; letter-spacing:1px;">{{ __('pdf.consolidated.date') }}</td>
   </tr>
   <tr>
     <td style="font-size:16px; font-weight:bold; color:#007f3e;">{{ $statementNumber }}</td>
@@ -53,28 +53,28 @@
 
 <table class="kv">
   <tr>
-    <td class="k">Mwanafunzi</td>
+    <td class="k">{{ __('pdf.common.student') }}</td>
     <td class="v">{{ $student->fullName() ?: '—' }}</td>
   </tr>
   <tr>
-    <td class="k">Namba ya Usajili</td>
+    <td class="k">{{ __('pdf.common.admission_no') }}</td>
     <td class="v">{{ $enrollment?->admission_number ?: '—' }}</td>
   </tr>
   @if($enrollment?->schoolClass)
   <tr>
-    <td class="k">Darasa</td>
+    <td class="k">{{ __('pdf.common.class') }}</td>
     <td class="v">{{ $enrollment->schoolClass->name }}</td>
   </tr>
   @endif
   @if($enrollment?->academicYear)
   <tr>
-    <td class="k">Mwaka wa Masomo</td>
+    <td class="k">{{ __('pdf.common.academic_year') }}</td>
     <td class="v">{{ $enrollment->academicYear->name }}</td>
   </tr>
   @endif
   @if($guardian)
   <tr>
-    <td class="k">Mzazi / Mlezi</td>
+    <td class="k">{{ __('pdf.common.guardian') }}</td>
     <td class="v">{{ $guardian->fullName() }}</td>
   </tr>
   @endif
@@ -85,16 +85,16 @@
 <table class="items {{ $dense ? 'dense' : '' }}">
   <thead>
     <tr>
-      <th>Muhula</th>
-      <th class="amt">Ankara</th>
-      <th class="amt">Alicholipa</th>
-      <th class="amt">Salio</th>
+      <th>{{ __('pdf.common.term') }}</th>
+      <th class="amt">{{ __('pdf.consolidated.invoice') }}</th>
+      <th class="amt">{{ __('pdf.consolidated.paid') }}</th>
+      <th class="amt">{{ __('pdf.consolidated.balance') }}</th>
     </tr>
   </thead>
   <tbody>
     @if($olderInvoices->isNotEmpty())
     <tr>
-      <td><em>Ankara za awali ({{ $olderInvoices->count() }})</em></td>
+      <td><em>{{ __('pdf.consolidated.earlier_invoices', ['count' => $olderInvoices->count()]) }}</em></td>
       <td class="amt">{{ $money($olderGross) }}</td>
       <td class="amt">{{ $money($olderPaid) }}</td>
       <td class="amt {{ $olderBalance > 0 ? 'balance-due' : 'balance-paid' }}">{{ $money($olderBalance) }}</td>
@@ -105,10 +105,10 @@
       <td>
         {{ $inv->term ?: '—' }}
         <span class="status-{{ $inv->status }}"{!! $dense ? '' : ' style="display:block"' !!}>
-          {{ ['paid' => 'Amelipa', 'partial' => 'Amelipa Kiasi', 'unpaid' => 'Hajalipa'][$inv->status] ?? $inv->status }}
+          {{ in_array($inv->status, ['paid', 'partial', 'unpaid'], true) ? __('pdf.status.'.$inv->status) : $inv->status }}
         </span>
         <span class="row-meta">
-          Ankara: {{ $inv->invoice_number ?: '—' }}
+          {{ __('pdf.consolidated.invoice_prefix') }}: {{ $inv->invoice_number ?: '—' }}
           @if($inv->method_label) &middot; {{ $inv->method_label }} @endif
         </span>
       </td>
@@ -117,7 +117,7 @@
       <td class="amt {{ $inv->balance_cents > 0 ? 'balance-due' : 'balance-paid' }}">{{ $money($inv->balance_cents) }}</td>
     </tr>
     @empty
-    <tr><td colspan="4" class="center">Hakuna ankara.</td></tr>
+    <tr><td colspan="4" class="center">{{ __('pdf.consolidated.no_invoices') }}</td></tr>
     @endforelse
   </tbody>
 </table>
@@ -126,26 +126,26 @@
 
 <table class="kv">
   <tr>
-    <td class="k">Jumla ya Ankara Zote</td>
+    <td class="k">{{ __('pdf.consolidated.total_all_invoices') }}</td>
     <td class="v">{{ $money($totalInvoiced) }}</td>
   </tr>
   <tr>
-    <td class="k">Jumla Iliyolipwa</td>
+    <td class="k">{{ __('pdf.common.total_paid') }}</td>
     <td class="v balance-paid">{{ $money($totalPaid) }}</td>
   </tr>
 </table>
 
 <div class="amount-box">
-  <div class="amount-lbl">SALIO LA JUMLA (MADENI YOTE)</div>
+  <div class="amount-lbl">{{ __('pdf.consolidated.total_balance') }}</div>
   <div class="amount {{ $totalBalance > 0 ? 'balance-due' : 'balance-paid' }}">{{ $money($totalBalance) }}</div>
 </div>
 
 @if($totalBalance <= 0)
-  <div class="center bold" style="color:#007f3e;">✓ ANKARA ZOTE ZIMELIPWA</div>
+  <div class="center bold" style="color:#007f3e;">{{ __('pdf.consolidated.all_paid') }}</div>
 @endif
 
 <div class="hr"></div>
 <div class="footer">
-  Taarifa hii inaonyesha ankara zote za mwanafunzi huyu na malipo yaliyofanyika.<br>
+  {{ __('pdf.consolidated.footer') }}<br>
   {{ $appName }} &copy; {{ date('Y') }} {{ $appTagline }}
 </div>

@@ -159,7 +159,7 @@ class DashboardController extends Controller
         }
 
         $content = app(ReceiptPdf::class)->generate($receipt);
-        $filename = "Risiti-{$receipt->receipt_number}.pdf";
+        $filename = __('pdf.receipt.filename')."-{$receipt->receipt_number}.pdf";
         $disposition = $request->boolean('download') ? 'attachment' : 'inline';
 
         return response($content, 200, [
@@ -189,7 +189,7 @@ class DashboardController extends Controller
         }
 
         $content = app(StudentStatementPdf::class)->generate($student);
-        $filename = 'Taarifa-'.str_replace(' ', '-', $student->fullName()).'.pdf';
+        $filename = __('pdf.statement.filename').'-'.str_replace(' ', '-', $student->fullName()).'.pdf';
         $disposition = $request->boolean('download') ? 'attachment' : 'inline';
 
         return response($content, 200, [
