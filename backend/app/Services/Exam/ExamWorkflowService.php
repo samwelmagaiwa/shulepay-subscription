@@ -25,14 +25,14 @@ class ExamWorkflowService
     {
         if (! $exam->isDraft()) {
             throw ExamException::state($exam->isPublished()
-                ? 'This exam is already published.'
-                : 'This exam is already open for marks entry.');
+                ? __('This exam is already published.')
+                : __('This exam is already open for marks entry.'));
         }
 
         $covered = ExamScope::classesFor($exam)->get();
         if ($covered->every(fn ($class) => $this->results->subjectsFor($class)->isEmpty())) {
             throw ExamException::invalid(
-                'None of the classes in this exam has subjects yet. Assign subjects to the classes in Exam setup first.',
+                __('None of the classes in this exam has subjects yet. Assign subjects to the classes in Exam setup first.'),
                 'EXAM_NO_SUBJECTS',
             );
         }
@@ -46,28 +46,28 @@ class ExamWorkflowService
     public function publish(Exam $exam, ?int $userId): Exam
     {
         if ($exam->isPublished()) {
-            throw ExamException::state('This exam is already published.');
+            throw ExamException::state(__('This exam is already published.'));
         }
         if ($exam->isDraft()) {
-            throw ExamException::state('Open the exam and enter marks before publishing.', 'EXAM_NOT_OPEN');
+            throw ExamException::state(__('Open the exam and enter marks before publishing.'), 'EXAM_NOT_OPEN');
         }
 
         $completeness = $this->results->completeness($exam);
 
         if ($completeness['expected'] === 0) {
             throw ExamException::invalid(
-                'No class has both subjects assigned and enrolled students, so there is nothing to publish.',
+                __('No class has both subjects assigned and enrolled students, so there is nothing to publish.'),
                 'EXAM_NO_CLASSES',
             );
         }
 
         if ($completeness['entered'] === 0) {
-            throw ExamException::invalid('No marks have been entered for this exam yet.', 'EXAM_EMPTY');
+            throw ExamException::invalid(__('No marks have been entered for this exam yet.'), 'EXAM_EMPTY');
         }
 
         if ($completeness['missing'] > 0) {
             throw ExamException::invalid(
-                "{$completeness['missing']} mark(s) are still missing. Enter every mark, or mark the student absent, before publishing.",
+                __(':count mark(s) are still missing. Enter every mark, or mark the student absent, before publishing.', ['count' => $completeness['missing']]),
                 'EXAM_INCOMPLETE',
                 $completeness,
             );
@@ -102,7 +102,7 @@ class ExamWorkflowService
     public function unpublish(Exam $exam): Exam
     {
         if (! $exam->isPublished()) {
-            throw ExamException::state('Only a published exam can be unpublished.');
+            throw ExamException::state(__('Only a published exam can be unpublished.'));
         }
 
         $exam->update([
@@ -137,8 +137,9 @@ class ExamWorkflowService
 
         if ($marked->isNotEmpty()) {
             throw ExamException::invalid(
-                'Marks were already entered for '.$marked->map(fn ($c) => ExamScope::classLabel($c))->join(', ', ' and ')
-                    .'. Keep these classes in the exam, or clear their marks first.',
+                __('Marks were already entered for :classes. Keep these classes in the exam, or clear their marks first.', [
+                    'classes' => $marked->map(fn ($c) => ExamScope::classLabel($c))->join(', ', ' '.__('and').' '),
+                ]),
                 'CLASS_HAS_MARKS',
                 ['class_ids' => $marked->pluck('id')->all()],
             );

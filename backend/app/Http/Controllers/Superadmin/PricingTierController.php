@@ -47,7 +47,7 @@ final class PricingTierController extends Controller
     public function setPlan(Request $request, string $plan): JsonResponse
     {
         if (! in_array($plan, ['basic', 'pro', 'enterprise'])) {
-            return response()->json(['message' => 'Invalid plan.'], 422);
+            return response()->json(['message' => __('Invalid plan.')], 422);
         }
 
         $data = $request->validate([
@@ -104,7 +104,7 @@ final class PricingTierController extends Controller
         $pricingTier->update(['is_active' => false]);
         Cache::forget('pricing_tiers_public');
 
-        return response()->json(['message' => 'Tier deactivated.']);
+        return response()->json(['message' => __('Tier deactivated.')]);
     }
 
     /**

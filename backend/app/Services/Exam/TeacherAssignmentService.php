@@ -43,7 +43,7 @@ class TeacherAssignmentService
 
         if (! $assigned) {
             throw ExamException::forbidden(
-                "You are not assigned to teach {$subject->name} in ".ExamScope::classLabel($class).'. Ask the academic coordinator to assign you.',
+                __('You are not assigned to teach :subject in :class. Ask the academic coordinator to assign you.', ['subject' => $subject->name, 'class' => ExamScope::classLabel($class)]),
                 'TEACHER_NOT_ASSIGNED',
             );
         }
@@ -96,7 +96,7 @@ class TeacherAssignmentService
     public function sync(User $teacher, array $pairs): int
     {
         if (! in_array($teacher->userRole()?->value, self::restrictedRoles(), true)) {
-            throw ExamException::invalid('Only classroom teachers can be assigned to classes and subjects.', 'NOT_A_TEACHER');
+            throw ExamException::invalid(__('Only classroom teachers can be assigned to classes and subjects.'), 'NOT_A_TEACHER');
         }
 
         $pairs = collect($pairs)->map(fn ($p) => [(int) $p['school_class_id'], (int) $p['subject_id']])->unique(fn ($p) => implode('-', $p));
@@ -115,7 +115,7 @@ class TeacherAssignmentService
 
         if ($invalid) {
             throw ExamException::invalid(
-                'Some subjects are not taught in the selected classes. Assign the subjects to the classes first.',
+                __('Some subjects are not taught in the selected classes. Assign the subjects to the classes first.'),
                 'SUBJECT_NOT_IN_CLASS',
                 ['pairs' => $invalid],
             );

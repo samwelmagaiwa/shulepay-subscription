@@ -45,7 +45,7 @@ class VehicleDocumentController extends Controller
         $document = $vehicle->documents()->create($request->validated() + ['recorded_by' => $request->user()->id]);
 
         return response()->json([
-            'message' => 'The '.$this->label($document).' was saved and expires on '.$document->expiry_date->toDateString().'.',
+            'message' => __('The :document was saved and expires on :date.', ['document' => $this->label($document), 'date' => $document->expiry_date->toDateString()]),
             'data' => $this->documents->row($document->setRelation('vehicle', $vehicle)),
         ], 201);
     }
@@ -62,7 +62,7 @@ class VehicleDocumentController extends Controller
         $document->update($data);
 
         return response()->json([
-            'message' => 'The '.$this->label($document).' was updated.',
+            'message' => __('The :document was updated.', ['document' => $this->label($document)]),
             'data' => $this->documents->row($document),
         ]);
     }
@@ -73,7 +73,7 @@ class VehicleDocumentController extends Controller
         $label = $this->label($document);
         $document->delete();
 
-        return response()->json(['message' => "The {$label} was deleted."]);
+        return response()->json(['message' => __('The :document was deleted.', ['document' => $label])]);
     }
 
     /** A document, only if its vehicle belongs to the active school. */
@@ -86,6 +86,6 @@ class VehicleDocumentController extends Controller
 
     private function label(VehicleDocument $document): string
     {
-        return str_replace('_', ' ', $document->type);
+        return __('transport.document_types.'.$document->type);
     }
 }

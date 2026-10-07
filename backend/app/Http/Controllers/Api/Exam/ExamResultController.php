@@ -59,7 +59,7 @@ class ExamResultController extends Controller
         $class = $this->schoolClass($request);
         $cards = $this->results->classReportCards($exam, $class);
 
-        abort_if($cards === [], 422, 'This class has no enrolled students to print report cards for.');
+        abort_if($cards === [], 422, __('This class has no enrolled students to print report cards for.'));
 
         return $this->download(
             $this->pdf->reportCards($cards),

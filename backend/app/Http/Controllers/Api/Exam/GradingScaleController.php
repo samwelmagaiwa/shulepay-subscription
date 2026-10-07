@@ -25,7 +25,7 @@ class GradingScaleController extends Controller
         $this->grading->replaceBands($request->validated('bands'));
 
         return response()->json([
-            'message' => 'The grading scale was saved. Published results keep the scale they were published with.',
+            'message' => __('The grading scale was saved. Published results keep the scale they were published with.'),
             'data' => $this->payload(),
         ]);
     }

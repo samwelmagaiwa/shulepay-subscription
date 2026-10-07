@@ -33,7 +33,7 @@ class FuelLogService
 
         if ($earlierHigher) {
             throw TransportException::invalid(
-                "The odometer reading {$odometer} km is lower than {$earlierHigher->odometer_km} km recorded on {$earlierHigher->fuelled_on->toDateString()}.",
+                __('The odometer reading :reading km is lower than :previous km recorded on :date.', ['reading' => $odometer, 'previous' => $earlierHigher->odometer_km, 'date' => $earlierHigher->fuelled_on->toDateString()]),
                 'ODOMETER_TOO_LOW',
                 ['previous_km' => $earlierHigher->odometer_km],
             );
@@ -44,7 +44,7 @@ class FuelLogService
 
         if ($laterLower) {
             throw TransportException::invalid(
-                "The odometer reading {$odometer} km is higher than {$laterLower->odometer_km} km recorded later, on {$laterLower->fuelled_on->toDateString()}.",
+                __('The odometer reading :reading km is higher than :next km recorded later, on :date.', ['reading' => $odometer, 'next' => $laterLower->odometer_km, 'date' => $laterLower->fuelled_on->toDateString()]),
                 'ODOMETER_TOO_HIGH',
                 ['next_km' => $laterLower->odometer_km],
             );

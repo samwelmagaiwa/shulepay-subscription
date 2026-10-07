@@ -57,7 +57,7 @@ class FuelLogController extends Controller
         $log = $vehicle->fuelLogs()->create($data + ['recorded_by' => $request->user()->id]);
 
         return response()->json([
-            'message' => 'Fuel log saved for '.$vehicle->plate_number.'.',
+            'message' => __('Fuel log saved for :plate.', ['plate' => $vehicle->plate_number]),
             'data' => $this->fuel->row($log),
         ], 201);
     }
@@ -70,14 +70,14 @@ class FuelLogController extends Controller
         $this->fuel->assertOdometerFits($log->vehicle, $data['fuelled_on'], $data['odometer_km'], $log->id);
         $log->update($data);
 
-        return response()->json(['message' => 'Fuel log updated.', 'data' => $this->fuel->row($log)]);
+        return response()->json(['message' => __('Fuel log updated.'), 'data' => $this->fuel->row($log)]);
     }
 
     public function destroy(string $log): JsonResponse
     {
         $this->find($log)->delete();
 
-        return response()->json(['message' => 'Fuel log deleted.']);
+        return response()->json(['message' => __('Fuel log deleted.')]);
     }
 
     /** A fuel log, only if its vehicle belongs to the active school. */

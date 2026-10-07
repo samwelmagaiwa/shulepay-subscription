@@ -42,7 +42,7 @@ class ReceiptController extends Controller
             $user = $request->user();
             $schoolId = Payment::allSchools()->where('receipt_id', $receipt->id)->value('school_id');
             if (! $schoolId || (! $user->isSuperAdmin() && ! $user->canAccessSchool($schoolId))) {
-                abort(403, 'Access denied.');
+                abort(403, __('Access denied.'));
             }
         }
 
@@ -73,7 +73,7 @@ class ReceiptController extends Controller
             $user = $request->user();
             $schoolId = Invoice::allSchools()->where('student_id', $student->id)->value('school_id');
             if ($schoolId && ! $user->isSuperAdmin() && ! $user->canAccessSchool($schoolId)) {
-                abort(403, 'Access denied.');
+                abort(403, __('Access denied.'));
             }
         }
 

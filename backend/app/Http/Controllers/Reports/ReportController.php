@@ -1236,7 +1236,7 @@ class ReportController extends Controller
                 break;
 
             default:
-                abort(404, "Unknown report type: {$type}");
+                abort(404, __('Unknown report type: :type', ['type' => $type]));
         }
 
         return [$view, $data, $csvHeaders, $csvRows, $csvRowStyles];

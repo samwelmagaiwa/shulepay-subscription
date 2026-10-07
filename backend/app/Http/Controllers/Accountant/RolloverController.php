@@ -106,7 +106,7 @@ class RolloverController extends Controller
         foreach ($data['promotions'] as $i => $promo) {
             if (in_array($promo['action'], ['promoted', 'repeated'], true) && empty($promo['new_school_class_id'])) {
                 return response()->json([
-                    'message' => "Select a class for promotions.{$i} (student {$promo['student_id']}).",
+                    'message' => __('Select a class for promotions.:index (student :student).', ['index' => $i, 'student' => $promo['student_id']]),
                 ], 422);
             }
         }
@@ -234,7 +234,7 @@ class RolloverController extends Controller
         });
 
         return response()->json([
-            'message' => 'Rollover executed successfully.',
+            'message' => __('Rollover executed successfully.'),
             'summary' => $summary,
         ]);
     }
@@ -243,7 +243,7 @@ class RolloverController extends Controller
     private function resolveSchool(?int $requestedId): School
     {
         if ($this->isTenantMode()) {
-            return Tenant::school() ?? abort(500, 'No active school for this tenant.');
+            return Tenant::school() ?? abort(500, __('No active school for this tenant.'));
         }
 
         return School::findOrFail($requestedId);

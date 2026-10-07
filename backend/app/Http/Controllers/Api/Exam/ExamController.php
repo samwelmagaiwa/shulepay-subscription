@@ -66,7 +66,7 @@ class ExamController extends Controller
         });
 
         return response()->json([
-            'message' => "Exam \"{$exam->name}\" was created. Open it when you are ready for teachers to enter marks.",
+            'message' => __('Exam ":name" was created. Open it when you are ready for teachers to enter marks.', ['name' => $exam->name]),
             'data' => new ExamResource($exam->load(['term.academicYear', 'classes'])),
         ], 201);
     }
@@ -100,7 +100,7 @@ class ExamController extends Controller
         });
 
         return response()->json([
-            'message' => "Exam \"{$exam->name}\" was updated.",
+            'message' => __('Exam ":name" was updated.', ['name' => $exam->name]),
             'data' => new ExamResource($exam->load(['term.academicYear', 'classes'])),
         ]);
     }
@@ -113,28 +113,28 @@ class ExamController extends Controller
         $name = $exam->name;
         $exam->delete();
 
-        return response()->json(['message' => "Exam \"{$name}\" and its marks were deleted."]);
+        return response()->json(['message' => __('Exam ":name" and its marks were deleted.', ['name' => $name])]);
     }
 
     public function open(string $exam): JsonResponse
     {
-        return $this->transition($this->workflow->open($this->find($exam)), 'is now open. Teachers can enter marks.');
+        $exam = $this->workflow->open($this->find($exam));
+
+        return $this->transition($exam, __('Exam ":name" is now open. Teachers can enter marks.', ['name' => $exam->name]));
     }
 
     public function publish(Request $request, string $exam): JsonResponse
     {
-        return $this->transition(
-            $this->workflow->publish($this->find($exam), $request->user()->id),
-            'was published. Parents can now see the results.',
-        );
+        $exam = $this->workflow->publish($this->find($exam), $request->user()->id);
+
+        return $this->transition($exam, __('Exam ":name" was published. Parents can now see the results.', ['name' => $exam->name]));
     }
 
     public function unpublish(string $exam): JsonResponse
     {
-        return $this->transition(
-            $this->workflow->unpublish($this->find($exam)),
-            'was unpublished. Parents can no longer see the results and marks can be corrected.',
-        );
+        $exam = $this->workflow->unpublish($this->find($exam));
+
+        return $this->transition($exam, __('Exam ":name" was unpublished. Parents can no longer see the results and marks can be corrected.', ['name' => $exam->name]));
     }
 
     /**
@@ -146,10 +146,10 @@ class ExamController extends Controller
         return Exam::findOrFail($id);
     }
 
-    private function transition(Exam $exam, string $outcome): JsonResponse
+    private function transition(Exam $exam, string $message): JsonResponse
     {
         return response()->json([
-            'message' => "Exam \"{$exam->name}\" {$outcome}",
+            'message' => $message,
             'data' => new ExamResource($exam->load('term.academicYear')),
         ]);
     }

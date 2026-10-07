@@ -47,12 +47,15 @@ class MarksController extends Controller
     {
         $parts = [];
         if ($outcome['saved']) {
-            $parts[] = "{$outcome['saved']} mark(s) saved";
+            $parts[] = __(':count mark(s) saved', ['count' => $outcome['saved']]);
         }
         if ($outcome['cleared']) {
-            $parts[] = "{$outcome['cleared']} cleared";
+            $parts[] = __(':count cleared', ['count' => $outcome['cleared']]);
         }
 
-        return ($parts ? implode(', ', $parts) : 'Nothing to change')." for {$subject->name}.";
+        return __(':changes for :subject.', [
+            'changes' => $parts ? implode(', ', $parts) : __('Nothing to change'),
+            'subject' => $subject->name,
+        ]);
     }
 }

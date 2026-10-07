@@ -31,14 +31,4 @@ return [
         'intro' => 'Hello <strong>:name</strong>, your account has been created by the administrator of <strong>:school</strong>. Use the credentials below to log in.',
         'help' => 'Need help? Contact your school administrator or email us at :email',
     ],
-
-    'roles' => [
-        'accountant' => 'Accountant',
-        'head_teacher' => 'Head Teacher',
-        'headmaster' => 'Headmaster / Headmistress',
-        'academic_pri' => 'Academic Coordinator',
-        'academic_sec' => 'Academic Coordinator',
-        'teacher_pri' => 'Class Teacher',
-        'teacher_sec' => 'Class Teacher',
-    ],
 ];

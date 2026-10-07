@@ -81,7 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Always return JSON 401 for API routes — never redirect to "login"
         $exceptions->render(function (AuthenticationException $e, $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
-                return response()->json(['message' => 'Unauthenticated.'], 401);
+                return response()->json(['message' => __('Unauthenticated.')], 401);
             }
         });
     })->create();

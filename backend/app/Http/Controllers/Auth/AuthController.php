@@ -125,7 +125,7 @@ class AuthController extends Controller
         $this->recordLogin($centralUser, $request, 'failed');
 
         throw ValidationException::withMessages([
-            'email' => ['Barua pepe au neno la siri si sahihi.'],
+            'email' => [__('Barua pepe au neno la siri si sahihi.')],
         ]);
     }
 
@@ -136,7 +136,7 @@ class AuthController extends Controller
             $this->recordLogin($user->id, $request, 'failed');
 
             throw ValidationException::withMessages([
-                'email' => ['Akaunti yako imezuiwa. Wasiliana na msimamizi.'],
+                'email' => [__('Akaunti yako imezuiwa. Wasiliana na msimamizi.')],
             ]);
         }
 
@@ -199,7 +199,7 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Umefanikiwa kutoka.']);
+        return response()->json(['message' => __('Umefanikiwa kutoka.')]);
     }
 
     public function me(Request $request): JsonResponse

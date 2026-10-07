@@ -175,7 +175,7 @@
     <tbody>
       @foreach($shownLines as $line)
       <tr>
-        <td>{{ $line->description }}</td>
+        <td>{{ \App\Support\InvoiceText::line($line->description) }}</td>
         <td class="amt">{{ $money($line->amount_cents->cents()) }}</td>
       </tr>
       @endforeach

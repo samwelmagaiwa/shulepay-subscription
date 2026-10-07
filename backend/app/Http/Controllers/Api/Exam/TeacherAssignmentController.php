@@ -38,7 +38,7 @@ class TeacherAssignmentController extends Controller
         $count = $this->assignments->sync($teacher, $data['assignments']);
 
         return response()->json([
-            'message' => "{$teacher->name} now has {$count} assignment(s).",
+            'message' => __(':name now has :count assignment(s).', ['name' => $teacher->name, 'count' => $count]),
             'data' => ['id' => $teacher->id, 'count' => $count],
         ]);
     }

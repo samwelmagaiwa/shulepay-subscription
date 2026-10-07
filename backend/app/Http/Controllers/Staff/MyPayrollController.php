@@ -21,7 +21,7 @@ class MyPayrollController extends Controller
             ->where('status', 'active')
             ->first();
 
-        abort_unless($employee, 404, 'No active employee record linked to your account.');
+        abort_unless($employee, 404, __('No active employee record linked to your account.'));
 
         return $employee;
     }

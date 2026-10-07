@@ -29,15 +29,15 @@ class FuelLogRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'fuelled_on.required' => 'Enter the date of the refuel.',
-            'fuelled_on.before_or_equal' => 'The refuel date cannot be in the future.',
-            'litres.required' => 'Enter how many litres were put in.',
-            'litres.gt' => 'The litres must be more than zero.',
-            'litres.max' => 'That is more litres than any tank holds — check the figure.',
-            'cost_cents.required' => 'Enter what the fuel cost.',
-            'cost_cents.min' => 'The cost cannot be negative.',
-            'odometer_km.required' => 'Enter the odometer reading in km.',
-            'odometer_km.min' => 'The odometer reading cannot be negative.',
+            'fuelled_on.required' => __('Enter the date of the refuel.'),
+            'fuelled_on.before_or_equal' => __('The refuel date cannot be in the future.'),
+            'litres.required' => __('Enter how many litres were put in.'),
+            'litres.gt' => __('The litres must be more than zero.'),
+            'litres.max' => __('That is more litres than any tank holds — check the figure.'),
+            'cost_cents.required' => __('Enter what the fuel cost.'),
+            'cost_cents.min' => __('The cost cannot be negative.'),
+            'odometer_km.required' => __('Enter the odometer reading in km.'),
+            'odometer_km.min' => __('The odometer reading cannot be negative.'),
         ];
     }
 

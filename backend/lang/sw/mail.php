@@ -31,14 +31,4 @@ return [
         'intro' => 'Habari <strong>:name</strong>, akaunti yako imeundwa na msimamizi wa <strong>:school</strong>. Tumia taarifa zilizo hapa chini kuingia.',
         'help' => 'Unahitaji msaada? Wasiliana na msimamizi wa shule yako au tuandikie kupitia :email',
     ],
-
-    'roles' => [
-        'accountant' => 'Mhasibu',
-        'head_teacher' => 'Mwalimu Mkuu',
-        'headmaster' => 'Mkurugenzi',
-        'academic_pri' => 'Msimamizi Masomo (Msingi)',
-        'academic_sec' => 'Msimamizi Masomo (Sekondari)',
-        'teacher_pri' => 'Mwalimu wa Darasa (Msingi)',
-        'teacher_sec' => 'Mwalimu wa Darasa (Sekondari)',
-    ],
 ];

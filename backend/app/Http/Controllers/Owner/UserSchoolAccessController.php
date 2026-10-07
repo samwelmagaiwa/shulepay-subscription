@@ -72,7 +72,7 @@ class UserSchoolAccessController extends Controller
                 ->where('school_id', $school->id)
                 ->exists();
             if (! $canAccess) {
-                return response()->json(['message' => 'You do not have access to grant access to this school.'], 403);
+                return response()->json(['message' => __('You do not have access to grant access to this school.')], 403);
             }
         }
 
@@ -141,7 +141,7 @@ class UserSchoolAccessController extends Controller
             ->get();
 
         return response()->json([
-            'message' => "Access to school '{$school->name}' granted to {$user->name}.",
+            'message' => __("Access to school ':school' granted to :user.", ['school' => $school->name, 'user' => $user->name]),
             'has_multi_school' => true,
             'accessible_schools' => $schools,
         ]);
@@ -187,7 +187,7 @@ class UserSchoolAccessController extends Controller
             ->get();
 
         return response()->json([
-            'message' => "Access to school '{$school->name}' revoked from {$user->name}.",
+            'message' => __("Access to school ':school' revoked from :user.", ['school' => $school->name, 'user' => $user->name]),
             'has_multi_school' => $remaining > 0,
             'accessible_schools' => $schools,
         ]);

@@ -106,7 +106,7 @@ class ExamResultsService
 
         if (! $enrollment?->schoolClass) {
             throw ExamException::invalid(
-                'This student is not currently enrolled in any class.',
+                __('This student is not currently enrolled in any class.'),
                 'STUDENT_NOT_ENROLLED',
             );
         }

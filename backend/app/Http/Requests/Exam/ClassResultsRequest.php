@@ -18,9 +18,9 @@ class ClassResultsRequest extends ExamFormRequest
     public function messages(): array
     {
         return [
-            'school_class_id.required' => 'Choose a class.',
-            'school_class_id.integer' => 'The class is not valid.',
-            'school_class_id.exists' => 'The selected class does not exist.',
+            'school_class_id.required' => __('Choose a class.'),
+            'school_class_id.integer' => __('The class is not valid.'),
+            'school_class_id.exists' => __('The selected class does not exist.'),
         ];
     }
 }

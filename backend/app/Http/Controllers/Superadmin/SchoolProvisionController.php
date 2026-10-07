@@ -36,7 +36,7 @@ final class SchoolProvisionController extends Controller
     {
         if ($school->is_provisioned) {
             return response()->json([
-                'message' => 'School is already provisioned.',
+                'message' => __('School is already provisioned.'),
                 'data' => new SchoolProvisionResource($school->load('subscription')),
             ], 409);
         }
@@ -51,7 +51,7 @@ final class SchoolProvisionController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Provisioning started. The school database is being created in the background.',
+            'message' => __('Provisioning started. The school database is being created in the background.'),
             'data' => new SchoolProvisionResource($school),
         ], 202);
     }
@@ -66,7 +66,7 @@ final class SchoolProvisionController extends Controller
     {
         if ($school->is_provisioned) {
             return response()->json([
-                'message' => 'School is already provisioned.',
+                'message' => __('School is already provisioned.'),
                 'data' => new SchoolProvisionResource($school->load('subscription')),
             ], 409);
         }
@@ -77,7 +77,7 @@ final class SchoolProvisionController extends Controller
             $result = $action->execute($school, $trialDays);
         } catch (\Throwable $e) {
             return response()->json([
-                'message' => 'Provisioning failed: '.$e->getMessage(),
+                'message' => __('Provisioning failed: :error', ['error' => $e->getMessage()]),
             ], 500);
         }
 
@@ -88,7 +88,7 @@ final class SchoolProvisionController extends Controller
         ]);
 
         $response = [
-            'message' => 'School provisioned successfully.',
+            'message' => __('School provisioned successfully.'),
             'data' => new SchoolProvisionResource($result->school->load('subscription')),
         ];
 
@@ -96,12 +96,12 @@ final class SchoolProvisionController extends Controller
             $response['admin'] = [
                 'email' => $result->ownerEmail,
                 'temp_password' => $result->ownerTempPassword,
-                'note' => 'Share these credentials with the school admin. They must change their password on first login.',
+                'note' => __('Share these credentials with the school admin. They must change their password on first login.'),
             ];
         } elseif ($result->ownerEmail) {
             $response['admin'] = [
                 'email' => $result->ownerEmail,
-                'note' => 'An owner account already existed for this school.',
+                'note' => __('An owner account already existed for this school.'),
             ];
         }
 
@@ -128,7 +128,7 @@ final class SchoolProvisionController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Provisioning state reset. Tenant database was NOT dropped --" do that manually if needed.',
+            'message' => __('Provisioning state reset. Tenant database was NOT dropped — do that manually if needed.'),
         ]);
     }
 }

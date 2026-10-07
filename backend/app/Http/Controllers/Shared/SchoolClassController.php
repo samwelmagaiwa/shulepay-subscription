@@ -50,7 +50,7 @@ class SchoolClassController extends Controller
         }
 
         if (! $tenantMode && empty($data['school_id'])) {
-            throw ValidationException::withMessages(['school_id' => 'Choose a school first.']);
+            throw ValidationException::withMessages(['school_id' => __('Choose a school first.')]);
         }
 
         $this->assertNameFree($data['name'], $data['stream'] ?? null, $data['school_id'] ?? null);
@@ -101,7 +101,7 @@ class SchoolClassController extends Controller
             ->exists();
 
         if ($taken) {
-            throw ValidationException::withMessages(['name' => 'A class with this name and stream already exists.']);
+            throw ValidationException::withMessages(['name' => __('A class with this name and stream already exists.')]);
         }
     }
 
@@ -110,7 +110,7 @@ class SchoolClassController extends Controller
         $hasEnrollments = Enrollment::where('school_class_id', $schoolClass->id)->exists();
 
         if ($hasEnrollments) {
-            return response()->json(['message' => 'Cannot delete class with enrolled students.'], 422);
+            return response()->json(['message' => __('Cannot delete class with enrolled students.')], 422);
         }
 
         $schoolClass->delete();

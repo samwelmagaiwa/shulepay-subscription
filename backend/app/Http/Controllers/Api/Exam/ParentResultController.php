@@ -65,11 +65,11 @@ class ParentResultController extends Controller
         // Not route-model bound: binding runs before the active school is set.
         $exam = Exam::findOrFail($examId);
 
-        abort_unless($exam->isPublished(), 404, 'These results have not been published yet.');
+        abort_unless($exam->isPublished(), 404, __('These results have not been published yet.'));
         abort_unless(
             $exam->results()->where('student_id', $student->id)->exists(),
             404,
-            'There are no results for this child in this exam.',
+            __('There are no results for this child in this exam.'),
         );
 
         return $this->results->reportCard($exam, $student);
@@ -82,7 +82,7 @@ class ParentResultController extends Controller
         $guardian = $request->user()->guardian;
         $student = $guardian?->students()->where('students.id', $request->integer('student_id'))->first();
 
-        abort_unless($student, 403, 'Access denied — this student is not your child.');
+        abort_unless($student, 403, __('Access denied — this student is not your child.'));
 
         return $student;
     }

@@ -104,11 +104,11 @@ class StatementController extends Controller
     private function authoriseOwnership($user, Student $student): void
     {
         if (! $user->guardian) {
-            abort(403, 'Access denied.');
+            abort(403, __('Access denied.'));
         }
         $owns = $user->guardian->students()->where('students.id', $student->id)->exists();
         if (! $owns) {
-            abort(403, 'Access denied.');
+            abort(403, __('Access denied.'));
         }
     }
 }

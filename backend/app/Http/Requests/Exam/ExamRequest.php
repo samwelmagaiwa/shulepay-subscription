@@ -40,22 +40,22 @@ class ExamRequest extends ExamFormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Enter the exam name (for example "Term 1 Mid-term").',
-            'name.max' => 'The exam name may not be longer than 255 characters.',
-            'name.unique' => 'An exam with this name already exists in the selected term.',
-            'type.required' => 'Choose the exam type.',
-            'type.in' => 'The exam type must be one of: '.implode(', ', Exam::TYPES).'.',
-            'term_id.required' => 'Choose the term this exam belongs to.',
-            'term_id.integer' => 'The term is not valid.',
-            'term_id.exists' => 'The selected term does not exist.',
-            'all_classes.required' => 'Choose whether the exam is for the whole school or for specific classes.',
-            'class_ids.required' => 'Select at least one class, or switch the exam to the whole school.',
-            'class_ids.min' => 'Select at least one class, or switch the exam to the whole school.',
-            'class_ids.*.exists' => 'One of the selected classes does not exist.',
-            'class_ids.*.distinct' => 'A class was selected twice.',
-            'start_date.date' => 'The start date is not a valid date.',
-            'end_date.date' => 'The end date is not a valid date.',
-            'end_date.after_or_equal' => 'The end date cannot be before the start date.',
+            'name.required' => __('Enter the exam name (for example "Term 1 Mid-term").'),
+            'name.max' => __('The exam name may not be longer than 255 characters.'),
+            'name.unique' => __('An exam with this name already exists in the selected term.'),
+            'type.required' => __('Choose the exam type.'),
+            'type.in' => __('The exam type must be one of: :types.', ['types' => implode(', ', Exam::TYPES)]),
+            'term_id.required' => __('Choose the term this exam belongs to.'),
+            'term_id.integer' => __('The term is not valid.'),
+            'term_id.exists' => __('The selected term does not exist.'),
+            'all_classes.required' => __('Choose whether the exam is for the whole school or for specific classes.'),
+            'class_ids.required' => __('Select at least one class, or switch the exam to the whole school.'),
+            'class_ids.min' => __('Select at least one class, or switch the exam to the whole school.'),
+            'class_ids.*.exists' => __('One of the selected classes does not exist.'),
+            'class_ids.*.distinct' => __('A class was selected twice.'),
+            'start_date.date' => __('The start date is not a valid date.'),
+            'end_date.date' => __('The end date is not a valid date.'),
+            'end_date.after_or_equal' => __('The end date cannot be before the start date.'),
         ];
     }
 
@@ -72,7 +72,7 @@ class ExamRequest extends ExamFormRequest
             // Terms carry no school_id of their own; they belong to a school through
             // their academic year. Reject a term from someone else's school.
             if ($term && $schoolId && (int) $term->academicYear?->school_id !== $schoolId) {
-                $validator->errors()->add('term_id', 'The selected term does not exist.');
+                $validator->errors()->add('term_id', __('The selected term does not exist.'));
             }
         }];
     }

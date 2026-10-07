@@ -18,9 +18,9 @@ class MarksGridRequest extends ClassResultsRequest
     public function messages(): array
     {
         return parent::messages() + [
-            'subject_id.required' => 'Choose a subject.',
-            'subject_id.integer' => 'The subject is not valid.',
-            'subject_id.exists' => 'The selected subject does not exist.',
+            'subject_id.required' => __('Choose a subject.'),
+            'subject_id.integer' => __('The subject is not valid.'),
+            'subject_id.exists' => __('The selected subject does not exist.'),
         ];
     }
 }

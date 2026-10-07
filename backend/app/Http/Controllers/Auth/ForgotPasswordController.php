@@ -28,7 +28,7 @@ class ForgotPasswordController extends Controller
 
         if (! $user->phone) {
             return response()->json([
-                'message' => 'No phone number linked to this account. Contact your administrator.',
+                'message' => __('No phone number linked to this account. Contact your administrator.'),
             ], 422);
         }
 
@@ -52,7 +52,7 @@ class ForgotPasswordController extends Controller
         }
 
         return response()->json([
-            'message' => 'OTP sent to your registered phone number.',
+            'message' => __('OTP sent to your registered phone number.'),
             'phone_hint' => substr($user->phone, 0, strlen($user->phone) - 4).'****',
             'expires_in' => 600,
         ]);
@@ -78,7 +78,7 @@ class ForgotPasswordController extends Controller
             ->first();
 
         if (! $otp) {
-            return response()->json(['message' => 'Invalid or expired OTP code.'], 422);
+            return response()->json(['message' => __('Invalid or expired OTP code.')], 422);
         }
 
         // Mark OTP as used
@@ -96,7 +96,7 @@ class ForgotPasswordController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'OTP verified.',
+            'message' => __('OTP verified.'),
             'reset_token' => $resetToken,
         ]);
     }
@@ -122,7 +122,7 @@ class ForgotPasswordController extends Controller
             ->first();
 
         if (! $token) {
-            return response()->json(['message' => 'Reset token is invalid or expired. Please start over.'], 422);
+            return response()->json(['message' => __('Reset token is invalid or expired. Please start over.')], 422);
         }
 
         $token->update(['used_at' => now()]);
@@ -132,6 +132,6 @@ class ForgotPasswordController extends Controller
             'must_change_password' => false,
         ]);
 
-        return response()->json(['message' => 'Password reset successfully. You can now log in.']);
+        return response()->json(['message' => __('Password reset successfully. You can now log in.')]);
     }
 }

@@ -30,13 +30,13 @@ class VehicleDocumentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.required' => 'Choose the document type.',
-            'type.in' => 'The document type must be one of: '.implode(', ', VehicleDocument::TYPES).'.',
-            'expiry_date.required' => 'Enter the date the document expires.',
-            'expiry_date.date' => 'The expiry date is not a valid date.',
-            'expiry_date.after_or_equal' => 'The expiry date cannot be before the issue date.',
-            'issue_date.date' => 'The issue date is not a valid date.',
-            'cost_cents.min' => 'The cost cannot be negative.',
+            'type.required' => __('Choose the document type.'),
+            'type.in' => __('The document type must be one of: :types.', ['types' => implode(', ', VehicleDocument::TYPES)]),
+            'expiry_date.required' => __('Enter the date the document expires.'),
+            'expiry_date.date' => __('The expiry date is not a valid date.'),
+            'expiry_date.after_or_equal' => __('The expiry date cannot be before the issue date.'),
+            'issue_date.date' => __('The issue date is not a valid date.'),
+            'cost_cents.min' => __('The cost cannot be negative.'),
         ];
     }
 }

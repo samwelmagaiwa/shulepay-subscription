@@ -23,12 +23,12 @@ class SyncClassSubjectsRequest extends ExamFormRequest
     public function messages(): array
     {
         return [
-            'subject_ids.present' => 'Send the list of subjects for this class (it may be empty).',
-            'subject_ids.array' => 'Subjects must be sent as a list.',
-            'subject_ids.max' => 'A class cannot have more than 60 subjects.',
-            'subject_ids.*.integer' => 'Each subject must be identified by its id.',
-            'subject_ids.*.distinct' => 'A subject was selected more than once.',
-            'subject_ids.*.exists' => 'One of the selected subjects does not exist.',
+            'subject_ids.present' => __('Send the list of subjects for this class (it may be empty).'),
+            'subject_ids.array' => __('Subjects must be sent as a list.'),
+            'subject_ids.max' => __('A class cannot have more than 60 subjects.'),
+            'subject_ids.*.integer' => __('Each subject must be identified by its id.'),
+            'subject_ids.*.distinct' => __('A subject was selected more than once.'),
+            'subject_ids.*.exists' => __('One of the selected subjects does not exist.'),
         ];
     }
 }

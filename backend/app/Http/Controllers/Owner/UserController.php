@@ -61,13 +61,13 @@ class UserController extends Controller
 
         if (in_array($role, self::ROLES_PRIMARY) && $level !== 'primary') {
             throw ValidationException::withMessages([
-                'role' => "Role '$role' is only allowed for primary schools.",
+                'role' => __("Role ':role' is only allowed for primary schools.", ['role' => $role]),
             ]);
         }
 
         if (in_array($role, self::ROLES_SECONDARY) && $level !== 'secondary') {
             throw ValidationException::withMessages([
-                'role' => "Role '$role' is only allowed for secondary schools.",
+                'role' => __("Role ':role' is only allowed for secondary schools.", ['role' => $role]),
             ]);
         }
     }
@@ -87,14 +87,14 @@ class UserController extends Controller
         $isSuperadmin = auth()->user()?->hasRole('superadmin');
 
         $all = [
-            ['value' => 'admin',        'label' => 'School Admin / Director',        'levels' => ['primary', 'secondary'], 'superadmin_only' => true],
-            ['value' => 'accountant',   'label' => 'Accountant',                     'levels' => ['primary', 'secondary'], 'superadmin_only' => false],
-            ['value' => 'head_teacher', 'label' => 'Head Teacher',                   'levels' => ['primary'],              'superadmin_only' => false],
-            ['value' => 'headmaster',   'label' => 'Headmaster / Headmistress',      'levels' => ['secondary'],            'superadmin_only' => false],
-            ['value' => 'academic_pri', 'label' => 'Academic Coordinator (Primary)', 'levels' => ['primary'],              'superadmin_only' => false],
-            ['value' => 'academic_sec', 'label' => 'Academic Coordinator (Sec)',     'levels' => ['secondary'],            'superadmin_only' => false],
-            ['value' => 'teacher_pri',  'label' => 'Class Teacher (Primary)',        'levels' => ['primary'],              'superadmin_only' => false],
-            ['value' => 'teacher_sec',  'label' => 'Class Teacher (Secondary)',      'levels' => ['secondary'],            'superadmin_only' => false],
+            ['value' => 'admin',        'label' => __('roles.admin'),        'levels' => ['primary', 'secondary'], 'superadmin_only' => true],
+            ['value' => 'accountant',   'label' => __('roles.accountant'),                     'levels' => ['primary', 'secondary'], 'superadmin_only' => false],
+            ['value' => 'head_teacher', 'label' => __('roles.head_teacher'),                   'levels' => ['primary'],              'superadmin_only' => false],
+            ['value' => 'headmaster',   'label' => __('roles.headmaster'),      'levels' => ['secondary'],            'superadmin_only' => false],
+            ['value' => 'academic_pri', 'label' => __('roles.academic_pri'), 'levels' => ['primary'],              'superadmin_only' => false],
+            ['value' => 'academic_sec', 'label' => __('roles.academic_sec'),     'levels' => ['secondary'],            'superadmin_only' => false],
+            ['value' => 'teacher_pri',  'label' => __('roles.teacher_pri'),        'levels' => ['primary'],              'superadmin_only' => false],
+            ['value' => 'teacher_sec',  'label' => __('roles.teacher_sec'),      'levels' => ['secondary'],            'superadmin_only' => false],
         ];
 
         $roles = collect($all)
@@ -153,7 +153,7 @@ class UserController extends Controller
             Mail::to($user->email)->send(new UserAccountCreated(
                 userName: $user->name,
                 schoolName: $activeSchool?->name ?? config('app.name'),
-                role: Lang::has('mail.roles.'.$data['role']) ? __('mail.roles.'.$data['role']) : ucfirst($data['role']),
+                role: Lang::has('roles.'.$data['role']) ? __('roles.'.$data['role']) : ucfirst($data['role']),
                 userEmail: $user->email,
                 tempPassword: $tempPassword,
                 loginUrl: rtrim(config('app.url'), '/'),
@@ -216,7 +216,7 @@ class UserController extends Controller
 
         $authEmail = auth()->user()?->email;
         if ($authEmail && $authEmail === $user->email) {
-            return response()->json(['message' => 'Cannot delete your own account.'], 422);
+            return response()->json(['message' => __('Cannot delete your own account.')], 422);
         }
 
         AuditLogger::log('user_deleted', $user, [

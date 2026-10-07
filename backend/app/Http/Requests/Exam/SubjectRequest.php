@@ -26,12 +26,12 @@ class SubjectRequest extends ExamFormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Enter the subject name.',
-            'name.max' => 'The subject name may not be longer than 100 characters.',
-            'name.unique' => 'A subject with this name already exists.',
-            'code.max' => 'The subject code may not be longer than 20 characters.',
-            'code.unique' => 'Another subject already uses this code.',
-            'is_active.boolean' => 'Active must be true or false.',
+            'name.required' => __('Enter the subject name.'),
+            'name.max' => __('The subject name may not be longer than 100 characters.'),
+            'name.unique' => __('A subject with this name already exists.'),
+            'code.max' => __('The subject code may not be longer than 20 characters.'),
+            'code.unique' => __('Another subject already uses this code.'),
+            'is_active.boolean' => __('Active must be true or false.'),
         ];
     }
 

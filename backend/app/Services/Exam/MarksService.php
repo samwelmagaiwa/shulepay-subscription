@@ -80,8 +80,8 @@ class MarksService
         $userId = $actor?->id;
         if (! $exam->isOpen()) {
             throw $exam->isPublished()
-                ? ExamException::state('These results are published. Unpublish the exam before changing marks.', 'EXAM_PUBLISHED')
-                : ExamException::state('Marks can only be entered once the exam has been opened.', 'EXAM_NOT_OPEN');
+                ? ExamException::state(__('These results are published. Unpublish the exam before changing marks.'), 'EXAM_PUBLISHED')
+                : ExamException::state(__('Marks can only be entered once the exam has been opened.'), 'EXAM_NOT_OPEN');
         }
 
         ExamScope::assertCovers($exam, $class);
@@ -93,7 +93,7 @@ class MarksService
         $studentIds = collect($entries)->pluck('student_id')->map(fn ($id) => (int) $id);
 
         if ($studentIds->count() !== $studentIds->unique()->count()) {
-            throw ExamException::invalid('The same student appears more than once in this submission.', 'DUPLICATE_STUDENT', [
+            throw ExamException::invalid(__('The same student appears more than once in this submission.'), 'DUPLICATE_STUDENT', [
                 'student_ids' => $studentIds->duplicates()->unique()->values()->all(),
             ]);
         }
@@ -101,7 +101,7 @@ class MarksService
         $unknown = $studentIds->diff($this->results->enrolled($class)->pluck('student_id'));
         if ($unknown->isNotEmpty()) {
             throw ExamException::invalid(
-                'Some students are not enrolled in '.ExamScope::classLabel($class).'.',
+                __('Some students are not enrolled in :class.', ['class' => ExamScope::classLabel($class)]),
                 'STUDENT_NOT_IN_CLASS',
                 ['student_ids' => $unknown->values()->all()],
             );
@@ -145,7 +145,7 @@ class MarksService
 
         if (! $taught) {
             throw ExamException::invalid(
-                "{$subject->name} is not taught in ".ExamScope::classLabel($class).'. Assign the subject to the class first.',
+                __(':subject is not taught in :class. Assign the subject to the class first.', ['subject' => $subject->name, 'class' => ExamScope::classLabel($class)]),
                 'SUBJECT_NOT_IN_CLASS',
             );
         }

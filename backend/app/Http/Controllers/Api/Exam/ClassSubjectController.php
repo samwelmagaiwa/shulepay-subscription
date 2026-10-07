@@ -52,7 +52,7 @@ class ClassSubjectController extends Controller
                 $names = Subject::whereIn('id', $blocked)->orderBy('name')->pluck('name')->implode(', ');
 
                 return response()->json([
-                    'message' => "Cannot remove {$names} from ".ExamScope::classLabel($schoolClass).': exam results already exist for it.',
+                    'message' => __('Cannot remove :subjects from :class: exam results already exist for it.', ['subjects' => $names, 'class' => ExamScope::classLabel($schoolClass)]),
                     'code' => 'SUBJECT_HAS_RESULTS',
                     'details' => ['subject_ids' => $blocked->values()->all()],
                 ], 409);
@@ -62,7 +62,7 @@ class ClassSubjectController extends Controller
         $schoolClass->subjects()->sync($wanted->all());
 
         return response()->json([
-            'message' => ExamScope::classLabel($schoolClass).' now has '.$wanted->count().' subject(s).',
+            'message' => __(':class now has :count subject(s).', ['class' => ExamScope::classLabel($schoolClass), 'count' => $wanted->count()]),
             'data' => ['id' => $schoolClass->id, 'subject_ids' => $wanted->values()->all()],
         ]);
     }
