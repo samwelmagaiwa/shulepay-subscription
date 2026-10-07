@@ -456,7 +456,9 @@ class StudentController extends Controller
     private function authorizeStudentAccess(Student $student): void
     {
         $user = auth()->user();
-        if ($user->isSuperAdmin()) {
+        // Tenant mode: every student already belongs to the one school the user was
+        // admitted to by InitializeTenancy, and tenant enrollments have no school_id.
+        if ($user->isSuperAdmin() || Tenant::active()) {
             return;
         }
 

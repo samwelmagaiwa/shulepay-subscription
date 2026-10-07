@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Student;
 
+use App\Support\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -23,7 +24,9 @@ class UpdateStudentFullRequest extends FormRequest
             return false;
         }
 
-        if ($user->school_id === null) {
+        // A tenant database holds one school's students — enrollments have no school_id
+        // there, so the comparison below could never succeed.
+        if ($user->school_id === null || Tenant::active()) {
             return true;
         }
 

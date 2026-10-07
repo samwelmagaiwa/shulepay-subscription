@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Student;
 
+use App\Support\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateStudentRequest extends FormRequest
@@ -18,9 +19,11 @@ class UpdateStudentRequest extends FormRequest
             return false;
         }
 
-        if ($user->school_id === null) {
+        // superadmin, or a tenant database where every student already belongs to the
+        // one school the user was admitted to (enrollments carry no school_id there).
+        if ($user->school_id === null || Tenant::active()) {
             return true;
-        } // superadmin
+        }
         $student = $this->route('student');
 
         return $student?->currentEnrollment?->school_id === $user->school_id;

@@ -128,6 +128,7 @@ class TenantModulesTest extends TestCase
 
         $year = AcademicYear::create(['name' => '2026', 'start_date' => '2026-01-01', 'end_date' => '2026-12-31', 'is_current' => true]);
         $term = Term::create(['academic_year_id' => $year->id, 'name' => 'FIRST TERM', 'number' => 1, 'start_date' => '2026-01-15', 'end_date' => '2026-12-30', 'is_current' => true]);
+        $term2 = Term::create(['academic_year_id' => $year->id, 'name' => 'SECOND TERM', 'number' => 2, 'start_date' => '2026-01-15', 'end_date' => '2026-12-30', 'is_current' => false]);
         $class = SchoolClass::create(['name' => 'Darasa la 4', 'sort_order' => 4, 'capacity' => 40]);
         $tenancy->end();
 
@@ -215,6 +216,40 @@ class TenantModulesTest extends TestCase
             'employee_id' => $employee->json('id') ?? $employee->json('data.id'), 'month' => 2, 'year' => 2026, 'payment_method' => 'cash',
         ]));
 
+        // Edit Student, including its Terms & Payments step. The access checks used to read
+        // enrollments.school_id, which a tenant database does not have.
+        $expect('student.show', $call()->getJson("/api/students/{$studentId}"));
+        $expect('student.update-full', $call()->putJson("/api/students/{$studentId}/full", ['first_name' => 'Alimu']));
+
+        $open = $expect('term-billing.open', $call()->getJson("/api/students/{$studentId}/term-billing"));
+        $rows = collect($open->json('terms'))->keyBy('term_number');
+        $this->assertNotNull($rows->get(1)['invoice_id'] ?? null, 'the first term shows the invoice registration created');
+        $this->assertNull($rows->get(2)['invoice_id'] ?? null, 'the second term was never invoiced, and is offered');
+
+        // The "Add a missing term" card: ids arrive as the strings a <select> yields, and
+        // the payment method is left blank.
+        $newTerm = [
+            'term_id' => (string) $term2->id, 'academic_year_id' => (string) $year->id, 'fee_amount_cents' => 300000,
+            'payments' => [['amount_cents' => 100000, 'paid_at' => '2026-02-10', 'method' => null, 'notes' => 'Receipt #9']],
+        ];
+        $saved = $expect('term-billing.add-missing-term', $call()->putJson("/api/students/{$studentId}/term-billing", ['terms' => [$newTerm]]));
+        $this->assertSame(1, $saved->json('invoices_created'));
+        $this->assertSame(1, $saved->json('payments_created'));
+
+        $added = collect($saved->json('terms'))->keyBy('term_number')->get(2);
+        $this->assertMatchesRegularExpression('/^[A-Z0-9]+-\d{4}-\d{6}$/', (string) $added['invoice_number']);
+        $this->assertSame(300000, $added['fee_amount_cents']);
+        $this->assertSame(100000, $added['paid_cents']);
+        $this->assertSame('partial', $added['status']);
+
+        // Saving what the form now shows (the payment carries its id) must change nothing.
+        $again = $expect('term-billing.save-again', $call()->putJson("/api/students/{$studentId}/term-billing", ['terms' => [[
+            'term_id' => $term2->id, 'academic_year_id' => $year->id, 'fee_amount_cents' => 300000,
+            'payments' => [['id' => $added['payments'][0]['id'], 'amount_cents' => 100000, 'paid_at' => '2026-02-10']],
+        ]]]));
+        $this->assertSame(0, $again->json('invoices_created'));
+        $this->assertSame(0, $again->json('payments_created'));
+
         // Student management: the registration wizard's draft, and the owner's dashboard lock
         $expect('student-draft.create', $call()->postJson('/api/student-drafts', [
             'school_id' => $this->school->id, 'current_step' => 1, 'first_name' => 'Draft', 'last_name' => 'Kid',
@@ -239,6 +274,8 @@ class TenantModulesTest extends TestCase
         $this->assertSame([], $failures, "Tenant module failures:\n".implode("\n", $failures));
 
         $tenancy->initialize($this->school->fresh());
+        $this->assertSame(1, DB::connection('tenant')->table('invoices')->where('student_id', $studentId)->where('term_id', $term2->id)->count());
+        $this->assertSame('Alimu', DB::connection('tenant')->table('students')->where('id', $studentId)->value('first_name'));
         $this->assertSame('bus', DB::connection('tenant')->table('attendances')->value('remarks'));
         $this->assertSame(
             ['top_up', 'expense'],
