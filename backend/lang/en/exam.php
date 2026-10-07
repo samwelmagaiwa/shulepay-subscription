@@ -1,0 +1,50 @@
+<?php
+
+/* Exam PDFs: class results and report cards. Keep keys in sync with lang/sw/exam.php. */
+return [
+    'generated' => 'Generated :date',
+
+    'results' => [
+        'title' => 'Class Results',
+        'exam' => 'Exam',
+        'class' => 'Class',
+        'term' => 'Term',
+        'year' => 'Year',
+        'students' => 'Students',
+        'class_average' => 'Class Average',
+        'name' => 'Name',
+        'total' => 'Total',
+        'average' => 'Average',
+        'grade' => 'Grade',
+        'abs' => 'Abs',
+        'subject_average' => 'Subject average',
+        'distribution' => 'Grade distribution:',
+    ],
+
+    'card' => [
+        'title' => 'Exam Report',
+        'student' => 'Student',
+        'exam' => 'Exam',
+        'admission_no' => 'Admission No.',
+        'term' => 'Term',
+        'class' => 'Class',
+        'academic_year' => 'Academic Year',
+        'subject' => 'Subject',
+        'marks' => 'Marks',
+        'grade' => 'Grade',
+        'position' => 'Position',
+        'class_average' => 'Class Average',
+        'remarks' => 'Remarks',
+        'absent' => 'Did not sit the exam',
+        'no_subjects' => 'No subjects have been set for this class.',
+        'total' => 'Total',
+        'average' => 'Average',
+        'points' => 'Points',
+        'overall_remark' => 'Overall remark:',
+        'legend_marks' => 'Marks',
+        'legend_meaning' => 'Meaning',
+        'sign_class_teacher' => 'Class Teacher',
+        'sign_head' => 'Head Teacher',
+        'sign_parent' => 'Parent / Guardian',
+    ],
+];

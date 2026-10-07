@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="UTF-8">
 <style>
@@ -25,42 +25,42 @@
 
 <div class="header">
     <h1>{{ $school?->name ?? 'ShulePay' }}</h1>
-    <p>Fee Collections Report &mdash; {{ $report['period']['from'] }} to {{ $report['period']['to'] }}</p>
-    <p>Generated: {{ now()->format('d M Y H:i') }}</p>
+    <p>{{ __('reports.collections.title', ['from' => $report['period']['from'], 'to' => $report['period']['to']]) }}</p>
+    <p>{{ __('reports.generated', ['date' => now()->translatedFormat('d M Y H:i')]) }}</p>
 </div>
 
-<div class="section-title">Summary</div>
+<div class="section-title">{{ __('reports.collections.summary') }}</div>
 <div class="summary-grid">
     <div class="summary-box">
-        <div class="label">Total Payments</div>
+        <div class="label">{{ __('reports.collections.total_payments') }}</div>
         <div class="value">{{ number_format($report['summary']['total_payments']) }}</div>
     </div>
     <div class="summary-box">
-        <div class="label">Total Collected</div>
+        <div class="label">{{ __('reports.collections.total_collected') }}</div>
         <div class="value">{{ number_format($report['summary']['total_amount_cents'] / 100, 2) }}</div>
     </div>
     <div class="summary-box">
-        <div class="label">Invoices</div>
+        <div class="label">{{ __('reports.collections.invoices') }}</div>
         <div class="value">{{ number_format($report['summary']['invoice_count']) }}</div>
     </div>
     <div class="summary-box">
-        <div class="label">Paid</div>
+        <div class="label">{{ __('reports.paid') }}</div>
         <div class="value">{{ number_format($report['summary']['paid_count']) }}</div>
     </div>
     <div class="summary-box">
-        <div class="label">Partial</div>
+        <div class="label">{{ __('reports.partial') }}</div>
         <div class="value">{{ number_format($report['summary']['partial_count']) }}</div>
     </div>
     <div class="summary-box">
-        <div class="label">Unpaid</div>
+        <div class="label">{{ __('reports.unpaid') }}</div>
         <div class="value">{{ number_format($report['summary']['unpaid_count']) }}</div>
     </div>
 </div>
 
-<div class="section-title">Collections by Period</div>
+<div class="section-title">{{ __('reports.collections.by_period') }}</div>
 <table>
     <thead>
-        <tr><th>Period</th><th>Payments</th><th>Amount (TZS)</th></tr>
+        <tr><th>{{ __('reports.collections.period') }}</th><th>{{ __('reports.collections.payments') }}</th><th>{{ __('reports.collections.amount') }}</th></tr>
     </thead>
     <tbody>
         @php $grandTotal = 0; @endphp
@@ -73,22 +73,22 @@
             </tr>
         @endforeach
         <tr class="total-row">
-            <td>TOTAL</td>
+            <td>{{ __('reports.total_caps') }}</td>
             <td>{{ number_format($report['summary']['total_payments']) }}</td>
             <td>{{ number_format($grandTotal / 100, 2) }}</td>
         </tr>
     </tbody>
 </table>
 
-<div class="section-title">Collections by Payment Method</div>
+<div class="section-title">{{ __('reports.collections.by_method') }}</div>
 <table>
     <thead>
-        <tr><th>Method</th><th>Count</th><th>Amount (TZS)</th></tr>
+        <tr><th>{{ __('reports.collections.method') }}</th><th>{{ __('reports.collections.count') }}</th><th>{{ __('reports.collections.amount') }}</th></tr>
     </thead>
     <tbody>
         @foreach($report['by_method'] as $m)
             <tr>
-                <td>{{ strtoupper($m['method']) }}</td>
+                <td>{{ strtoupper(\Illuminate\Support\Facades\Lang::has('enums.payment_method.'.$m['method']) ? __('enums.payment_method.'.$m['method']) : $m['method']) }}</td>
                 <td>{{ number_format($m['count']) }}</td>
                 <td>{{ number_format($m['amount_cents'] / 100, 2) }}</td>
             </tr>
@@ -96,10 +96,10 @@
     </tbody>
 </table>
 
-<div class="section-title">Collections by Class</div>
+<div class="section-title">{{ __('reports.collections.by_class') }}</div>
 <table>
     <thead>
-        <tr><th>Class</th><th>Amount (TZS)</th></tr>
+        <tr><th>{{ __('reports.collections.class') }}</th><th>{{ __('reports.collections.amount') }}</th></tr>
     </thead>
     <tbody>
         @foreach($report['by_class'] as $c)
@@ -111,6 +111,6 @@
     </tbody>
 </table>
 
-<div class="footer">ShulePay &mdash; Fee Management System</div>
+<div class="footer">{{ __('reports.footer') }}</div>
 </body>
 </html>

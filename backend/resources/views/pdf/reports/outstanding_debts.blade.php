@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="UTF-8">
 <style>
@@ -24,8 +24,8 @@
 
 <div class="header">
     <h1>{{ $school?->name ?? 'ShulePay' }}</h1>
-    <p>Outstanding Debts</p>
-    <p>Generated: {{ now()->format('d M Y H:i') }}</p>
+    <p>{{ __('reports.outstanding_debts.title') }}</p>
+    <p>{{ __('reports.generated', ['date' => now()->translatedFormat('d M Y H:i')]) }}</p>
 </div>
 
 @php
@@ -34,20 +34,20 @@
 @endphp
 
 <div class="summary-box">
-    <div class="label">Total Outstanding ({{ count($rows) }} students)</div>
+    <div class="label">{{ __('reports.outstanding_debts.total_line', ['count' => count($rows)]) }}</div>
     <div class="value">TZS {{ number_format($totalDebt / 100, 2) }}</div>
 </div>
 
 <table>
     <thead>
         <tr>
-            <th>Student Name</th>
-            <th>Class</th>
-            <th>Guardian</th>
-            <th>Phone</th>
-            <th>Village/Street</th>
-            <th>Terms Not Paid</th>
-            <th>Debt (TZS)</th>
+            <th>{{ __('reports.outstanding_debts.student_name') }}</th>
+            <th>{{ __('reports.outstanding_debts.class') }}</th>
+            <th>{{ __('reports.outstanding_debts.guardian') }}</th>
+            <th>{{ __('reports.outstanding_debts.phone') }}</th>
+            <th>{{ __('reports.outstanding_debts.village') }}</th>
+            <th>{{ __('reports.outstanding_debts.terms_unpaid') }}</th>
+            <th>{{ __('reports.outstanding_debts.debt') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -62,19 +62,19 @@
             <td>{{ number_format($r['debt_cents'] / 100, 2) }}</td>
         </tr>
         @empty
-        <tr><td colspan="7" style="text-align:center; color:#6b7280;">No outstanding debts.</td></tr>
+        <tr><td colspan="7" style="text-align:center; color:#6b7280;">{{ __('reports.outstanding_debts.none') }}</td></tr>
         @endforelse
     </tbody>
     @if(count($rows))
     <tfoot>
         <tr class="total-row">
-            <td colspan="6">TOTAL</td>
+            <td colspan="6">{{ __('reports.total_caps') }}</td>
             <td>{{ number_format($totalDebt / 100, 2) }}</td>
         </tr>
     </tfoot>
     @endif
 </table>
 
-<div class="footer">ShulePay &mdash; Fee Management System</div>
+<div class="footer">{{ __('reports.footer') }}</div>
 </body>
 </html>

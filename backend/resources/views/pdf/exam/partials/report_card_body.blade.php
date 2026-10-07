@@ -4,34 +4,34 @@
     $fmt = fn ($n) => $n === null ? '—' : rtrim(rtrim(number_format($n, 2, '.', ''), '0'), '.');
 @endphp
 
-@include('pdf.partials.letterhead', ['lh' => $lh, 'docTitle' => 'Ripoti ya Mtihani', 'compact' => true])
+@include('pdf.partials.letterhead', ['lh' => $lh, 'docTitle' => __('exam.card.title'), 'compact' => true])
 
 <div class="hr"></div>
 
 <table class="kv">
   <tr>
-    <td class="k">Mwanafunzi</td><td class="v">{{ $card['student']['full_name'] }}</td>
-    <td class="k">Mtihani</td><td class="v">{{ $card['exam']['name'] }}</td>
+    <td class="k">{{ __('exam.card.student') }}</td><td class="v">{{ $card['student']['full_name'] }}</td>
+    <td class="k">{{ __('exam.card.exam') }}</td><td class="v">{{ $card['exam']['name'] }}</td>
   </tr>
   <tr>
-    <td class="k">Namba ya Usajili</td><td class="v">{{ $card['student']['admission_number'] ?: '—' }}</td>
-    <td class="k">Muhula</td><td class="v">{{ $card['exam']['term'] ?: '—' }}</td>
+    <td class="k">{{ __('exam.card.admission_no') }}</td><td class="v">{{ $card['student']['admission_number'] ?: '—' }}</td>
+    <td class="k">{{ __('exam.card.term') }}</td><td class="v">{{ $card['exam']['term'] ?: '—' }}</td>
   </tr>
   <tr>
-    <td class="k">Darasa</td><td class="v">{{ $card['student']['class'] }}</td>
-    <td class="k">Mwaka wa Masomo</td><td class="v">{{ $card['exam']['academic_year'] ?: '—' }}</td>
+    <td class="k">{{ __('exam.card.class') }}</td><td class="v">{{ $card['student']['class'] }}</td>
+    <td class="k">{{ __('exam.card.academic_year') }}</td><td class="v">{{ $card['exam']['academic_year'] ?: '—' }}</td>
   </tr>
 </table>
 
 <table class="marks">
   <thead>
     <tr>
-      <th>Somo</th>
-      <th class="num">Alama</th>
-      <th class="num">Daraja</th>
-      <th class="num">Nafasi</th>
-      <th class="num">Wastani wa Darasa</th>
-      <th>Maoni</th>
+      <th>{{ __('exam.card.subject') }}</th>
+      <th class="num">{{ __('exam.card.marks') }}</th>
+      <th class="num">{{ __('exam.card.grade') }}</th>
+      <th class="num">{{ __('exam.card.position') }}</th>
+      <th class="num">{{ __('exam.card.class_average') }}</th>
+      <th>{{ __('exam.card.remarks') }}</th>
     </tr>
   </thead>
   <tbody>
@@ -39,7 +39,7 @@
       <tr>
         <td>{{ $row['name'] }}</td>
         @if($row['absent'])
-          <td class="num absent" colspan="2">Hakufanya mtihani</td>
+          <td class="num absent" colspan="2">{{ __('exam.card.absent') }}</td>
         @else
           <td class="num">{{ $fmt($row['marks']) }}</td>
           <td class="num grade">{{ $row['grade'] ?? '—' }}</td>
@@ -49,40 +49,40 @@
         <td>{{ $row['remark'] ?? '' }}</td>
       </tr>
     @empty
-      <tr><td colspan="6" class="num">Hakuna masomo yaliyowekwa kwa darasa hili.</td></tr>
+      <tr><td colspan="6" class="num">{{ __('exam.card.no_subjects') }}</td></tr>
     @endforelse
   </tbody>
 </table>
 
 <table class="summary">
   <tr>
-    <td><div class="lbl">Jumla</div><div class="val">{{ $fmt($s['total']) }}</div></td>
-    <td><div class="lbl">Wastani</div><div class="val">{{ $fmt($s['average']) }}</div></td>
-    <td><div class="lbl">Daraja</div><div class="val">{{ $s['grade'] ?? '—' }}</div></td>
-    <td><div class="lbl">Nafasi</div><div class="val">{{ $s['position'] ? $s['position'].' / '.$s['class_size'] : '—' }}</div></td>
+    <td><div class="lbl">{{ __('exam.card.total') }}</div><div class="val">{{ $fmt($s['total']) }}</div></td>
+    <td><div class="lbl">{{ __('exam.card.average') }}</div><div class="val">{{ $fmt($s['average']) }}</div></td>
+    <td><div class="lbl">{{ __('exam.card.grade') }}</div><div class="val">{{ $s['grade'] ?? '—' }}</div></td>
+    <td><div class="lbl">{{ __('exam.card.position') }}</div><div class="val">{{ $s['position'] ? $s['position'].' / '.$s['class_size'] : '—' }}</div></td>
     @if($s['total_points'] !== null)
-      <td><div class="lbl">Pointi</div><div class="val">{{ $s['total_points'] }}</div></td>
+      <td><div class="lbl">{{ __('exam.card.points') }}</div><div class="val">{{ $s['total_points'] }}</div></td>
     @endif
   </tr>
 </table>
 @if($s['remark'])
-  <div style="margin-top:6px; font-size:11px;"><b>Maoni ya jumla:</b> {{ $s['remark'] }}</div>
+  <div style="margin-top:6px; font-size:11px;"><b>{{ __('exam.card.overall_remark') }}</b> {{ $s['remark'] }}</div>
 @endif
 
 <table class="legend">
-  <thead><tr><th>Daraja</th>@foreach($card['legend'] as $band)<th>{{ $band['grade'] }}</th>@endforeach</tr></thead>
+  <thead><tr><th>{{ __('exam.card.grade') }}</th>@foreach($card['legend'] as $band)<th>{{ $band['grade'] }}</th>@endforeach</tr></thead>
   <tbody>
-    <tr><td><b>Alama</b></td>@foreach($card['legend'] as $band)<td>{{ $fmt($band['from']) }} - {{ $fmt($band['to']) }}</td>@endforeach</tr>
-    <tr><td><b>Maana</b></td>@foreach($card['legend'] as $band)<td>{{ $band['remark'] ?? '' }}</td>@endforeach</tr>
+    <tr><td><b>{{ __('exam.card.legend_marks') }}</b></td>@foreach($card['legend'] as $band)<td>{{ $fmt($band['from']) }} - {{ $fmt($band['to']) }}</td>@endforeach</tr>
+    <tr><td><b>{{ __('exam.card.legend_meaning') }}</b></td>@foreach($card['legend'] as $band)<td>{{ $band['remark'] ?? '' }}</td>@endforeach</tr>
   </tbody>
 </table>
 
 <table class="sign">
   <tr>
-    <td><div class="line">Mwalimu wa Darasa</div></td>
-    <td><div class="line">Mwalimu Mkuu</div></td>
-    <td><div class="line">Mzazi / Mlezi</div></td>
+    <td><div class="line">{{ __('exam.card.sign_class_teacher') }}</div></td>
+    <td><div class="line">{{ __('exam.card.sign_head') }}</div></td>
+    <td><div class="line">{{ __('exam.card.sign_parent') }}</div></td>
   </tr>
 </table>
 
-<div class="footer">Imetolewa {{ now()->format('d/m/Y H:i') }}</div>
+<div class="footer">{{ __('exam.generated', ['date' => now()->format('d/m/Y H:i')]) }}</div>

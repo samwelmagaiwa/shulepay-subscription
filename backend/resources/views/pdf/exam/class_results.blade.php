@@ -3,7 +3,7 @@
   $lh (SchoolLetterhead::for). Landscape A4.
 --}}
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 <style>
@@ -29,17 +29,17 @@
     $sum = $results['summary'];
 @endphp
 
-@include('pdf.partials.letterhead', ['lh' => $lh, 'docTitle' => 'Matokeo ya Darasa', 'compact' => true])
+@include('pdf.partials.letterhead', ['lh' => $lh, 'docTitle' => __('exam.results.title'), 'compact' => true])
 
 <div class="hr"></div>
 <table class="meta">
   <tr>
-    <td><b>Mtihani:</b> {{ $exam['name'] }}</td>
-    <td><b>Darasa:</b> {{ $results['class']['label'] }}</td>
-    <td><b>Muhula:</b> {{ $exam['term'] ?: '—' }}</td>
-    <td><b>Mwaka:</b> {{ $exam['academic_year'] ?: '—' }}</td>
-    <td><b>Wanafunzi:</b> {{ $sum['class_size'] }}</td>
-    <td><b>Wastani wa Darasa:</b> {{ $fmt($sum['class_average']) }}</td>
+    <td><b>{{ __('exam.results.exam') }}:</b> {{ $exam['name'] }}</td>
+    <td><b>{{ __('exam.results.class') }}:</b> {{ $results['class']['label'] }}</td>
+    <td><b>{{ __('exam.results.term') }}:</b> {{ $exam['term'] ?: '—' }}</td>
+    <td><b>{{ __('exam.results.year') }}:</b> {{ $exam['academic_year'] ?: '—' }}</td>
+    <td><b>{{ __('exam.results.students') }}:</b> {{ $sum['class_size'] }}</td>
+    <td><b>{{ __('exam.results.class_average') }}:</b> {{ $fmt($sum['class_average']) }}</td>
   </tr>
 </table>
 
@@ -47,13 +47,13 @@
   <thead>
     <tr>
       <th>#</th>
-      <th>Jina</th>
+      <th>{{ __('exam.results.name') }}</th>
       @foreach($results['subjects'] as $subject)
         <th>{{ $subject['code'] ?: $subject['name'] }}</th>
       @endforeach
-      <th>Jumla</th>
-      <th>Wastani</th>
-      <th>Daraja</th>
+      <th>{{ __('exam.results.total') }}</th>
+      <th>{{ __('exam.results.average') }}</th>
+      <th>{{ __('exam.results.grade') }}</th>
     </tr>
   </thead>
   <tbody>
@@ -64,7 +64,7 @@
         @foreach($results['subjects'] as $subject)
           @php $cell = $row['cells'][$subject['id']]; @endphp
           @if($cell['absent'])
-            <td class="absent">Abs</td>
+            <td class="absent">{{ __('exam.results.abs') }}</td>
           @else
             <td>{{ $cell['marks'] === null ? '—' : $fmt($cell['marks']).' '.$cell['grade'] }}</td>
           @endif
@@ -75,7 +75,7 @@
       </tr>
     @endforeach
     <tr class="stats">
-      <td colspan="2" style="text-align:left;">Wastani wa somo</td>
+      <td colspan="2" style="text-align:left;">{{ __('exam.results.subject_average') }}</td>
       @foreach($results['subjects'] as $subject)
         <td>{{ $fmt($subject['average']) }}</td>
       @endforeach
@@ -85,12 +85,12 @@
 </table>
 
 <div class="dist">
-  <b>Mgawanyo wa madaraja:</b>
+  <b>{{ __('exam.results.distribution') }}</b>
   @foreach($sum['grade_distribution'] as $grade => $count)
     {{ $grade }}: {{ $count }}@if(! $loop->last) &nbsp;|&nbsp; @endif
   @endforeach
 </div>
 
-<div class="footer">Imetolewa {{ now()->format('d/m/Y H:i') }}</div>
+<div class="footer">{{ __('exam.generated', ['date' => now()->format('d/m/Y H:i')]) }}</div>
 </body>
 </html>

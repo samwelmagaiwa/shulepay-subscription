@@ -1,0 +1,50 @@
+<?php
+
+/* Exam PDFs: class results and report cards. Keep keys in sync with lang/en/exam.php. */
+return [
+    'generated' => 'Imetolewa :date',
+
+    'results' => [
+        'title' => 'Matokeo ya Darasa',
+        'exam' => 'Mtihani',
+        'class' => 'Darasa',
+        'term' => 'Muhula',
+        'year' => 'Mwaka',
+        'students' => 'Wanafunzi',
+        'class_average' => 'Wastani wa Darasa',
+        'name' => 'Jina',
+        'total' => 'Jumla',
+        'average' => 'Wastani',
+        'grade' => 'Daraja',
+        'abs' => 'Abs',
+        'subject_average' => 'Wastani wa somo',
+        'distribution' => 'Mgawanyo wa madaraja:',
+    ],
+
+    'card' => [
+        'title' => 'Ripoti ya Mtihani',
+        'student' => 'Mwanafunzi',
+        'exam' => 'Mtihani',
+        'admission_no' => 'Namba ya Usajili',
+        'term' => 'Muhula',
+        'class' => 'Darasa',
+        'academic_year' => 'Mwaka wa Masomo',
+        'subject' => 'Somo',
+        'marks' => 'Alama',
+        'grade' => 'Daraja',
+        'position' => 'Nafasi',
+        'class_average' => 'Wastani wa Darasa',
+        'remarks' => 'Maoni',
+        'absent' => 'Hakufanya mtihani',
+        'no_subjects' => 'Hakuna masomo yaliyowekwa kwa darasa hili.',
+        'total' => 'Jumla',
+        'average' => 'Wastani',
+        'points' => 'Pointi',
+        'overall_remark' => 'Maoni ya jumla:',
+        'legend_marks' => 'Alama',
+        'legend_meaning' => 'Maana',
+        'sign_class_teacher' => 'Mwalimu wa Darasa',
+        'sign_head' => 'Mwalimu Mkuu',
+        'sign_parent' => 'Mzazi / Mlezi',
+    ],
+];

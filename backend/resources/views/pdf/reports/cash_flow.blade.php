@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="UTF-8">
 <style>
@@ -28,46 +28,46 @@
 
 <div class="header">
     <h1>{{ $school?->name ?? 'ShulePay' }}</h1>
-    <p>Cash Flow Statement</p>
-    <p>Period: {{ $report['period']['from'] }} to {{ $report['period']['to'] }}</p>
-    <p>Generated: {{ now()->format('d M Y H:i') }}</p>
+    <p>{{ __('reports.cash_flow.title') }}</p>
+    <p>{{ __('reports.period', ['from' => $report['period']['from'], 'to' => $report['period']['to']]) }}</p>
+    <p>{{ __('reports.generated', ['date' => now()->translatedFormat('d M Y H:i')]) }}</p>
 </div>
 
 <div class="statement">
     {{-- OPERATING ACTIVITIES --}}
-    <div class="section-title">OPERATING ACTIVITIES</div>
+    <div class="section-title">{{ __('reports.cash_flow.operating') }}</div>
     <table>
         <tr>
-            <td>Fee Collections</td>
+            <td>{{ __('reports.cash_flow.fee_collections') }}</td>
             <td>TZS {{ number_format($report['operating']['fee_collections'] / 100, 2) }}</td>
         </tr>
         <tr>
-            <td>Expense Payments</td>
+            <td>{{ __('reports.cash_flow.expense_payments') }}</td>
             <td>({{ number_format($report['operating']['expense_payments'] / 100, 2) }})</td>
         </tr>
         <tr>
-            <td>Payroll Payments</td>
+            <td>{{ __('reports.cash_flow.payroll_payments') }}</td>
             <td>({{ number_format($report['operating']['payroll_payments'] / 100, 2) }})</td>
         </tr>
         <tr>
-            <td>Supplier Payments</td>
+            <td>{{ __('reports.cash_flow.supplier_payments') }}</td>
             <td>({{ number_format($report['operating']['supplier_payments'] / 100, 2) }})</td>
         </tr>
         <tr class="subtotal">
-            <td>Net Cash from Operating Activities</td>
+            <td>{{ __('reports.cash_flow.net_operating') }}</td>
             <td>TZS {{ number_format($report['operating']['net'] / 100, 2) }}</td>
         </tr>
     </table>
 
     {{-- INVESTING ACTIVITIES --}}
-    <div class="section-title">INVESTING ACTIVITIES</div>
+    <div class="section-title">{{ __('reports.cash_flow.investing') }}</div>
     <table>
         <tr>
-            <td>Asset Purchases</td>
+            <td>{{ __('reports.cash_flow.asset_purchases') }}</td>
             <td>({{ number_format($report['investing']['asset_purchases'] / 100, 2) }})</td>
         </tr>
         <tr class="subtotal">
-            <td>Net Cash from Investing Activities</td>
+            <td>{{ __('reports.cash_flow.net_investing') }}</td>
             <td>TZS {{ number_format($report['investing']['net'] / 100, 2) }}</td>
         </tr>
     </table>
@@ -76,12 +76,12 @@
     <table style="margin-top: 16px;">
         @php $net = $report['net_change_cents']; @endphp
         <tr class="net-change {{ $net >= 0 ? 'positive' : 'negative' }}">
-            <td>{{ $net >= 0 ? 'NET INCREASE IN CASH' : 'NET DECREASE IN CASH' }}</td>
+            <td>{{ $net >= 0 ? __('reports.cash_flow.net_increase') : __('reports.cash_flow.net_decrease') }}</td>
             <td>TZS {{ number_format(abs($net) / 100, 2) }}</td>
         </tr>
     </table>
 </div>
 
-<div class="footer">ShulePay &mdash; Fee Management System</div>
+<div class="footer">{{ __('reports.footer') }}</div>
 </body>
 </html>

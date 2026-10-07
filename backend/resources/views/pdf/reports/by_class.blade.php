@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="UTF-8">
 <style>
@@ -21,8 +21,8 @@
 
 <div class="header">
     <h1>{{ $school?->name ?? 'ShulePay' }}</h1>
-    <p>Collections By Class</p>
-    <p>Generated: {{ now()->format('d M Y H:i') }}</p>
+    <p>{{ __('reports.by_class.title') }}</p>
+    <p>{{ __('reports.generated', ['date' => now()->translatedFormat('d M Y H:i')]) }}</p>
 </div>
 
 @php
@@ -36,14 +36,14 @@
 <table>
     <thead>
         <tr>
-            <th>Class</th>
-            <th>Students</th>
-            <th>Billed (TZS)</th>
-            <th>Collected (TZS)</th>
-            <th>Outstanding (TZS)</th>
-            <th>Paid</th>
-            <th>Partial</th>
-            <th>Unpaid</th>
+            <th>{{ __('reports.by_class.class') }}</th>
+            <th>{{ __('reports.by_class.students') }}</th>
+            <th>{{ __('reports.by_class.billed') }}</th>
+            <th>{{ __('reports.by_class.collected') }}</th>
+            <th>{{ __('reports.by_class.outstanding') }}</th>
+            <th>{{ __('reports.paid') }}</th>
+            <th>{{ __('reports.partial') }}</th>
+            <th>{{ __('reports.unpaid') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -59,13 +59,13 @@
             <td>{{ $r['unpaid_count'] }}</td>
         </tr>
         @empty
-        <tr><td colspan="8" style="text-align:center; color:#6b7280;">No data.</td></tr>
+        <tr><td colspan="8" style="text-align:center; color:#6b7280;">{{ __('reports.no_data') }}</td></tr>
         @endforelse
     </tbody>
     @if(count($rows))
     <tfoot>
         <tr class="total-row">
-            <td>TOTAL</td>
+            <td>{{ __('reports.total_caps') }}</td>
             <td>{{ $totalStudents }}</td>
             <td>{{ number_format($totalBilled / 100, 2) }}</td>
             <td>{{ number_format($totalCollected / 100, 2) }}</td>
@@ -76,6 +76,6 @@
     @endif
 </table>
 
-<div class="footer">ShulePay &mdash; Fee Management System</div>
+<div class="footer">{{ __('reports.footer') }}</div>
 </body>
 </html>

@@ -1,6 +1,6 @@
 {{-- One student's exam report card, on a single A4 page. --}}
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 @include('pdf.exam.partials.report_card_styles')
