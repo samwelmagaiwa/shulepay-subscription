@@ -71,7 +71,7 @@ class PlanGate
     private function deny(string $required, string $current): Response
     {
         return response()->json([
-            'message' => 'Your current plan does not include this feature.',
+            'message' => __('messages.your_current_plan_does_not_include_this'),
             'code' => 'PLAN_UPGRADE_REQUIRED',
             'required_plan' => $required,
             'current_plan' => $current,

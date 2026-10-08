@@ -70,18 +70,18 @@
                 <div v-else-if="req.status === 'approved' && !req.school" class="d-flex flex-column gap-1">
                   <!-- Step 1: confirm payment -->
                   <CButton v-if="req.payment_status !== 'paid'" size="sm" color="warning" @click="openPayment(req)">
-                    💳 Confirm Payment
+                    {{ t('ui.registrationRequestsView.confirmPayment') }}
                   </CButton>
                   <!-- Step 2: provision (only after payment) -->
                   <CButton v-else size="sm" color="primary" @click="openProvision(req)">
                     ⚡ {{ t('regRequests.provisionNow') }}
                   </CButton>
-                  <span v-if="req.payment_status === 'paid'" class="text-success small">✓ Payment received</span>
+                  <span v-if="req.payment_status === 'paid'" class="text-success small">{{ t('ui.registrationRequestsView.paymentReceived') }}</span>
                 </div>
                 <div v-else-if="req.school" class="d-flex flex-column gap-1">
                   <span class="text-success small fw-semibold">✓ {{ req.school.name }}</span>
                   <CButton size="sm" color="light" variant="outline" @click="router.push({ name: 'SchoolHistory', params: { id: req.school.id } })">
-                    📋 View History
+                    {{ t('ui.registrationRequestsView.viewHistory') }}
                   </CButton>
                 </div>
                 <span v-else class="text-secondary small">–</span>
@@ -119,7 +119,7 @@
               <CAlert color="success" class="mb-0 py-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <span>✓ {{ t('regRequests.provisionedAs') }}: <strong>{{ detailReq.school.name }}</strong></span>
                 <CButton size="sm" color="success" variant="outline" @click="router.push({ name: 'SchoolHistory', params: { id: detailReq.school.id } })">
-                  📋 View Client History
+                  {{ t('ui.registrationRequestsView.viewClientHistory') }}
                 </CButton>
               </CAlert>
             </CCol>
@@ -133,7 +133,7 @@
           </template>
           <template v-else-if="detailReq?.status === 'approved' && !detailReq?.school">
             <CButton v-if="detailReq.payment_status !== 'paid'" color="warning" @click="openPayment(detailReq)">
-              💳 Confirm Payment
+              {{ t('ui.registrationRequestsView.confirmPayment') }}
             </CButton>
             <CButton v-else color="primary" @click="openProvision(detailReq)">
               ⚡ {{ t('regRequests.provisionNow') }}
@@ -177,17 +177,17 @@
             <!-- Hero -->
             <div class="provision-success__hero">
               <div class="provision-success__icon">🎉</div>
-              <h3 class="provision-success__title">School Provisioned!</h3>
+              <h3 class="provision-success__title">{{ t('ui.registrationRequestsView.schoolProvisioned') }}</h3>
               <p class="provision-success__school">{{ provisionModal.schoolName }}</p>
             </div>
 
             <!-- Delivery badges -->
             <div class="d-flex justify-content-center gap-2 mb-4">
               <span class="badge rounded-pill" :class="provisionModal.smsSent ? 'bg-success' : 'bg-secondary'">
-                {{ provisionModal.smsSent ? '✓ SMS sent' : '✗ SMS not sent' }}
+                {{ provisionModal.smsSent ? t('ui.registrationRequestsView.smsSent') : t('ui.registrationRequestsView.smsNotSent') }}
               </span>
               <span class="badge rounded-pill" :class="provisionModal.emailSent ? 'bg-success' : 'bg-secondary'">
-                {{ provisionModal.emailSent ? '✓ Email sent' : '✗ Email not sent' }}
+                {{ provisionModal.emailSent ? t('ui.registrationRequestsView.emailSent') : t('ui.registrationRequestsView.emailNotSent') }}
               </span>
             </div>
 
@@ -195,27 +195,27 @@
             <div class="provision-success__creds">
               <div class="provision-success__creds-header">
                 <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                Admin Login Credentials
+                {{ t('regRequests.credentialsTitle') }}
               </div>
               <div class="provision-success__creds-body">
                 <div class="provision-success__cred-row">
-                  <span class="provision-success__cred-label">Email</span>
+                  <span class="provision-success__cred-label">{{ t('common.email') }}</span>
                   <span class="provision-success__cred-value">
                     {{ provisionModal.adminEmail || '—' }}
                   </span>
                 </div>
                 <div class="provision-success__cred-row">
-                  <span class="provision-success__cred-label">Password</span>
+                  <span class="provision-success__cred-label">{{ t('common.password') }}</span>
                   <span v-if="provisionModal.tempPassword" class="provision-success__cred-value provision-success__cred-value--mono">
                     {{ provisionModal.tempPassword }}
                   </span>
                   <span v-else class="provision-success__cred-value text-secondary fst-italic">
-                    Account already existed — use existing password
+                    {{ t('ui.registrationRequestsView.accountAlreadyExistedUseExisting') }}
                   </span>
                 </div>
               </div>
               <div class="provision-success__creds-note">
-                {{ provisionModal.credentialsNote || 'Share these credentials with the school director.' }}
+                {{ provisionModal.credentialsNote || t('ui.registrationRequestsView.shareTheseCredentialsWithThe') }}
               </div>
             </div>
           </div>
@@ -230,7 +230,7 @@
                 :class="provisionForm.provision_type === 'trial' ? 'btn-primary' : 'btn-outline-secondary'"
                 @click="provisionForm.provision_type = 'trial'"
               >
-                🎁 Start Trial
+                {{ t('ui.registrationRequestsView.startTrial') }}
               </button>
               <button
                 type="button"
@@ -239,20 +239,20 @@
                 :disabled="provisionModal.req?.payment_status !== 'paid'"
                 @click="provisionForm.provision_type = 'paid'"
               >
-                💳 Paid Activation
+                {{ t('ui.registrationRequestsView.paidActivation') }}
               </button>
             </div>
 
             <!-- Trial info banner -->
             <CAlert v-if="provisionForm.provision_type === 'trial'" color="info" class="small mb-3 py-2">
-              <strong>Trial mode:</strong> No payment required. School gets access for the selected number of days at the chosen plan level. After the trial ends, they must pay to continue.
+              <strong>{{ t('ui.registrationRequestsView.trialMode') }}</strong> {{ t('ui.registrationRequestsView.noPaymentRequiredSchoolGets') }}
             </CAlert>
             <!-- Paid info banner -->
             <CAlert v-else-if="provisionModal.req?.payment_status === 'paid'" color="success" class="small mb-3 py-2">
-              <strong>Paid activation:</strong> Payment confirmed ({{ provisionModal.req?.payment_method }}). School will be activated immediately with the plan from their subscription.
+              <strong>{{ t('ui.registrationRequestsView.paidActivation2') }}</strong> Payment confirmed ({{ provisionModal.req?.payment_method }}). School will be activated immediately with the plan from their subscription.
             </CAlert>
             <CAlert v-else color="warning" class="small mb-3 py-2">
-              Confirm payment first before paid activation.
+              {{ t('ui.registrationRequestsView.confirmPaymentFirstBeforePaid') }}
             </CAlert>
 
             <CRow class="g-3">
@@ -299,18 +299,18 @@
               <!-- Trial-only fields -->
               <template v-if="provisionForm.provision_type === 'trial'">
                 <CCol :sm="6">
-                  <CFormLabel>Trial Plan Access *</CFormLabel>
+                  <CFormLabel>{{ t('ui.registrationRequestsView.trialPlanAccess') }}</CFormLabel>
                   <CFormSelect v-model="provisionForm.trial_plan">
-                    <option value="basic">Basic — Core features only</option>
-                    <option value="pro">Pro — All standard features</option>
-                    <option value="enterprise">Enterprise — Full access</option>
+                    <option value="basic">{{ t('ui.registrationRequestsView.basicCoreFeaturesOnly') }}</option>
+                    <option value="pro">{{ t('ui.registrationRequestsView.proAllStandardFeatures') }}</option>
+                    <option value="enterprise">{{ t('ui.registrationRequestsView.enterpriseFullAccess') }}</option>
                   </CFormSelect>
                 </CCol>
                 <CCol :sm="6">
-                  <CFormLabel>Trial Duration (days) *</CFormLabel>
+                  <CFormLabel>{{ t('ui.registrationRequestsView.trialDurationDays') }}</CFormLabel>
                   <CFormInput v-model.number="provisionForm.trial_days" type="number" min="1" max="365" />
                   <div class="text-secondary small mt-1">
-                    Trial ends:
+                    {{ t('ui.registrationRequestsView.trialEnds') }}
                     <strong>{{ trialEndDate }}</strong>
                   </div>
                 </CCol>
@@ -336,40 +336,40 @@
       <!-- Payment Confirmation Modal -->
       <CModal :visible="paymentModal.show" @close="paymentModal.show = false">
         <CModalHeader>
-          <CModalTitle>💳 Confirm Payment Received</CModalTitle>
+          <CModalTitle>{{ t('ui.registrationRequestsView.confirmPaymentReceived') }}</CModalTitle>
         </CModalHeader>
         <CModalBody v-if="paymentModal.show">
           <CAlert color="info" class="small mb-3">
-            Record the payment received from <strong>{{ paymentModal.req?.school_name }}</strong> before provisioning.
+            {{ t('ui.registrationRequestsView.recordThePaymentReceivedFrom') }} <strong>{{ paymentModal.req?.school_name }}</strong> {{ t('ui.registrationRequestsView.beforeProvisioning') }}
           </CAlert>
           <CRow class="g-3">
             <CCol :sm="12">
-              <CFormLabel>Payment Method *</CFormLabel>
+              <CFormLabel>{{ t('suppliers.payMethod') }}</CFormLabel>
               <CFormSelect v-model="paymentForm.payment_method">
-                <option value="">Select method…</option>
+                <option value="">{{ t('ui.registrationRequestsView.selectMethod') }}</option>
                 <option value="M-Pesa">M-Pesa</option>
-                <option value="Tigo Pesa">Tigo Pesa</option>
-                <option value="Airtel Money">Airtel Money</option>
-                <option value="Bank Transfer">Bank Transfer</option>
-                <option value="Cash">Cash</option>
+                <option value="Tigo Pesa">{{ t('ui.registrationRequestsView.tigoPesa') }}</option>
+                <option value="Airtel Money">{{ t('ui.registrationRequestsView.airtelMoney') }}</option>
+                <option value="Bank Transfer">{{ t('payments.methods.bank') }}</option>
+                <option value="Cash">{{ t('common.cash') }}</option>
               </CFormSelect>
             </CCol>
             <CCol :sm="12">
-              <CFormLabel>Transaction / Reference No.</CFormLabel>
-              <CFormInput v-model="paymentForm.payment_reference" placeholder="e.g. QK78ABC12345" />
+              <CFormLabel>{{ t('ui.registrationRequestsView.transactionReferenceNo') }}</CFormLabel>
+              <CFormInput v-model="paymentForm.payment_reference" :placeholder="t('ui.registrationRequestsView.eGQk78abc12345')" />
             </CCol>
             <CCol :sm="12">
-              <CFormLabel>Amount Paid (TZS)</CFormLabel>
+              <CFormLabel>{{ t('ui.registrationRequestsView.amountPaidTzs') }}</CFormLabel>
               <CFormInput v-model.number="paymentForm.payment_amount" type="number" min="1" placeholder="e.g. 5000" />
             </CCol>
           </CRow>
           <CAlert v-if="paymentModal.error" color="danger" class="mt-3 small">{{ paymentModal.error }}</CAlert>
         </CModalBody>
         <CModalFooter>
-          <CButton color="secondary" @click="paymentModal.show = false">Cancel</CButton>
+          <CButton color="secondary" @click="paymentModal.show = false">{{ t('common.cancel') }}</CButton>
           <CButton color="warning" :disabled="paymentModal.saving" @click="submitPayment">
-            <span v-if="paymentModal.saving">⏳ Saving…</span>
-            <span v-else>✓ Confirm Payment</span>
+            <span v-if="paymentModal.saving">{{ t('ui.registrationRequestsView.saving') }}</span>
+            <span v-else>{{ t('ui.registrationRequestsView.confirmPayment2') }}</span>
           </CButton>
         </CModalFooter>
       </CModal>

@@ -70,14 +70,14 @@ class FuelLogController extends Controller
         $this->fuel->assertOdometerFits($log->vehicle, $data['fuelled_on'], $data['odometer_km'], $log->id);
         $log->update($data);
 
-        return response()->json(['message' => 'Fuel log updated.', 'data' => $this->fuel->row($log)]);
+        return response()->json(['message' => __('messages.fuel_log_updated'), 'data' => $this->fuel->row($log)]);
     }
 
     public function destroy(string $log): JsonResponse
     {
         $this->find($log)->delete();
 
-        return response()->json(['message' => 'Fuel log deleted.']);
+        return response()->json(['message' => __('messages.fuel_log_deleted')]);
     }
 
     /** A fuel log, only if its vehicle belongs to the active school. */

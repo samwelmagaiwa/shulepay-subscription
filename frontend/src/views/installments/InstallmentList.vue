@@ -23,7 +23,7 @@
             <div>
               <div class="fw-bold">{{ plan.student?.full_name }}</div>
               <div class="small text-muted">{{ t('installments.invoice') }}: {{ plan.invoice?.invoice_number }}</div>
-              <div class="small text-muted">{{ plan.installments_paid || 0 }}/{{ plan.total_installments }} (Invoice paid)</div>
+              <div class="small text-muted">{{ plan.installments_paid || 0 }}/{{ plan.total_installments }} {{ t('ui.installmentList.invoicePaid') }}</div>
               <div class="small text-muted">{{ t('installments.nextDue') }}: {{ plan.next_due_date || '—' }}</div>
             </div>
             <CBadge :color="plan.status === 'completed' || plan.status === 'paid' ? 'success' : 'warning'">
@@ -47,7 +47,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('ui.installmentList.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -126,7 +126,7 @@
         <small class="text-medium-emphasis">
           {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
         </small>
-        <CPagination aria-label="Page" size="sm">
+        <CPagination :aria-label="t('ui.installmentList.page')" size="sm">
           <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; load()">{{ t('common.first') }}</CPaginationItem>
           <CPaginationItem v-for="p in visiblePages" :key="p" :active="p === meta.current_page" @click="page = p; load()">{{ p }}</CPaginationItem>
           <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="page = meta.current_page + 1; load()">{{ t('common.last') }}</CPaginationItem>
@@ -204,13 +204,13 @@
 
         <!-- Expected amount display (shows remaining balance) -->
         <div class="rounded p-3 mb-3" style="background:#f0f4ff; border-left:4px solid #6366f1">
-          <div class="small text-muted mb-1">Balance to Pay for this Installment</div>
+          <div class="small text-muted mb-1">{{ t('ui.installmentList.balanceToPayForThis') }}</div>
           <div class="fs-4 fw-bold text-primary">{{ formatAmount(selectedPlan.installment_amount_cents - (selectedPlan.paid_amount_cents || 0)) }}</div>
         </div>
 
         <!-- Customize Amount Toggle -->
         <div class="mb-2 d-flex align-items-center justify-content-between">
-          <label class="form-label fw-semibold mb-0 small">Customize Amount</label>
+          <label class="form-label fw-semibold mb-0 small">{{ t('ui.installmentList.customizeAmount') }}</label>
           <div class="form-check form-switch mb-0">
             <input class="form-check-input" type="checkbox" role="switch"
                    id="customAmountToggle" v-model="customizeAmount"
@@ -242,10 +242,10 @@
               <CIcon icon="cilWarning" class="me-1" size="sm" />{{ customAmountError }}
             </div>
             <div v-else-if="customAmountTzs > 0" class="text-success small mt-1">
-              ✔ Recording TZS {{ customAmountTzs.toLocaleString() }} ({{ pctOfExpected }}% of expected)
+              {{ t('ui.installmentList.recordingTzs') }} {{ customAmountTzs.toLocaleString() }} ({{ pctOfExpected }}{{ t('ui.installmentList.ofExpected') }}
             </div>
             <div class="text-muted" style="font-size:.72rem; margin-top:3px;">
-              Max allowed (Remaining Balance): {{ formatAmount(selectedPlan.installment_amount_cents - (selectedPlan.paid_amount_cents || 0)) }}
+              {{ t('ui.installmentList.maxAllowedRemainingBalance') }} {{ formatAmount(selectedPlan.installment_amount_cents - (selectedPlan.paid_amount_cents || 0)) }}
             </div>
           </div>
         </Transition>
@@ -364,9 +364,9 @@ function validateCustomAmount() {
   const max = maxCustomAmountTzs.value
   const val = customAmountTzs.value
   if (!val && val !== 0) {
-    customAmountError.value = 'Please enter an amount.'
+    customAmountError.value = t('payments.noAmount')
   } else if (val <= 0) {
-    customAmountError.value = 'Amount must be greater than 0.'
+    customAmountError.value = t('ui.installmentList.amountMustBeGreaterThan')
   } else if (val > max) {
     customAmountError.value = `Amount cannot exceed the expected ${formatAmount(selectedPlan.value?.installment_amount_cents)}.`
   } else {

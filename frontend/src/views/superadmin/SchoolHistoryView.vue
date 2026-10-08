@@ -62,11 +62,11 @@ const currentPeriodLabel = computed(() => {
     <!-- Back -->
     <div class="mb-3">
       <button class="btn btn-sm btn-outline-secondary" @click="router.back()">
-        ← Back
+        {{ $t('ui.schoolHistoryView.back') }}
       </button>
     </div>
 
-    <div v-if="loading" class="text-center py-5 text-secondary">Loading…</div>
+    <div v-if="loading" class="text-center py-5 text-secondary">{{ $t('exams.loading') }}</div>
     <div v-else-if="error" class="alert alert-danger">{{ error }}</div>
 
     <template v-else>
@@ -79,7 +79,7 @@ const currentPeriodLabel = computed(() => {
               <div class="text-secondary small">
                 <span class="me-3">{{ school.level?.label ?? school.level ?? '–' }}</span>
                 <span class="me-3">Code: <strong>{{ school.code ?? '–' }}</strong></span>
-                <span v-if="school.registration_number">Reg No: <strong>{{ school.registration_number }}</strong></span>
+                <span v-if="school.registration_number">{{ $t('ui.schoolHistoryView.regNo') }} <strong>{{ school.registration_number }}</strong></span>
               </div>
               <div class="text-secondary small mt-1">
                 <span v-if="school.region">{{ school.region }}<span v-if="school.district">, {{ school.district }}</span></span>
@@ -90,9 +90,9 @@ const currentPeriodLabel = computed(() => {
                 {{ school.is_active ? 'Active' : 'Inactive' }}
               </CBadge>
               <CBadge :color="school.is_provisioned ? 'success' : 'secondary'">
-                {{ school.is_provisioned ? 'Provisioned' : 'Not Provisioned' }}
+                {{ school.is_provisioned ? 'Provisioned' : $t('ui.schoolHistoryView.notProvisioned') }}
               </CBadge>
-              <div class="text-secondary small mt-1">Client since {{ formatDate(school.provisioned_at) }}</div>
+              <div class="text-secondary small mt-1">{{ $t('ui.billingHistoryView.clientSince') }} {{ formatDate(school.provisioned_at) }}</div>
             </div>
           </div>
         </div>
@@ -102,9 +102,9 @@ const currentPeriodLabel = computed(() => {
         <!-- Current subscription -->
         <CCol :md="6">
           <div class="card shadow-sm h-100">
-            <div class="card-header fw-semibold">Current Subscription</div>
+            <div class="card-header fw-semibold">{{ $t('ui.schoolHistoryView.currentSubscription') }}</div>
             <div class="card-body">
-              <div v-if="!subscription" class="text-secondary small">No subscription record found.</div>
+              <div v-if="!subscription" class="text-secondary small">{{ $t('ui.schoolHistoryView.noSubscriptionRecordFound') }}</div>
               <template v-else>
                 <div class="d-flex align-items-center gap-2 mb-3">
                   <CBadge :color="planBadge(subscription.plan)" style="font-size:1rem;padding:.4em .8em">
@@ -117,8 +117,8 @@ const currentPeriodLabel = computed(() => {
 
                 <!-- Trial banner -->
                 <div v-if="subscription.status === 'trial'" class="alert alert-info py-2 small mb-3">
-                  <strong>On Trial</strong> — {{ planLabel(subscription.plan) }} plan access<br>
-                  Trial ends: <strong>{{ formatDate(subscription.trial_ends_at) }}</strong>
+                  <strong>{{ $t('ui.billingHistoryView.onTrial') }}</strong> — {{ planLabel(subscription.plan) }} plan access<br>
+                  {{ $t('ui.registrationRequestsView.trialEnds') }} <strong>{{ formatDate(subscription.trial_ends_at) }}</strong>
                   <span v-if="subscription.days_left != null">
                     (<CBadge :color="daysLeftColor">{{ subscription.days_left }}d left</CBadge>)
                   </span>
@@ -127,23 +127,23 @@ const currentPeriodLabel = computed(() => {
                 <table class="table table-sm table-borderless mb-0">
                   <tbody>
                     <tr v-if="subscription.status !== 'trial' && subscription.starts_at">
-                      <td class="text-secondary ps-0">Activated</td>
+                      <td class="text-secondary ps-0">{{ $t('ui.schoolHistoryView.activated') }}</td>
                       <td class="fw-medium">{{ formatDate(subscription.starts_at) }}</td>
                     </tr>
                     <tr v-if="subscription.status === 'active' || subscription.status === 'grace'">
-                      <td class="text-secondary ps-0">Expires</td>
+                      <td class="text-secondary ps-0">{{ $t('transport.docs.expiry') }}</td>
                       <td class="fw-medium">{{ formatDate(subscription.expires_at) }}</td>
                     </tr>
                     <tr v-if="subscription.grace_ends_at">
-                      <td class="text-secondary ps-0">Grace ends</td>
+                      <td class="text-secondary ps-0">{{ $t('ui.schoolHistoryView.graceEnds') }}</td>
                       <td class="fw-medium text-warning">{{ formatDate(subscription.grace_ends_at) }}</td>
                     </tr>
                     <tr v-if="subscription.days_left != null && subscription.status !== 'trial'">
-                      <td class="text-secondary ps-0">Days left</td>
+                      <td class="text-secondary ps-0">{{ $t('ui.billingHistoryView.daysLeft') }}</td>
                       <td><CBadge :color="daysLeftColor">{{ subscription.days_left }} days</CBadge></td>
                     </tr>
                     <tr v-if="subscription.amount_cents">
-                      <td class="text-secondary ps-0">Last amount</td>
+                      <td class="text-secondary ps-0">{{ $t('ui.schoolHistoryView.lastAmount') }}</td>
                       <td class="fw-medium">{{ formatMoney(subscription.amount_cents, subscription.currency) }}</td>
                     </tr>
                   </tbody>
@@ -156,32 +156,32 @@ const currentPeriodLabel = computed(() => {
         <!-- Contact info -->
         <CCol :md="6">
           <div class="card shadow-sm h-100">
-            <div class="card-header fw-semibold">Contact & Identity</div>
+            <div class="card-header fw-semibold">{{ $t('ui.schoolHistoryView.contactIdentity') }}</div>
             <div class="card-body">
               <table class="table table-sm table-borderless mb-0">
                 <tbody>
                   <tr>
-                    <td class="text-secondary ps-0" style="width:40%">Phone</td>
+                    <td class="text-secondary ps-0" style="width:40%">{{ $t('common.phone') }}</td>
                     <td>{{ school.phone ?? '–' }}</td>
                   </tr>
                   <tr>
-                    <td class="text-secondary ps-0">Email</td>
+                    <td class="text-secondary ps-0">{{ $t('common.email') }}</td>
                     <td>{{ school.email ?? '–' }}</td>
                   </tr>
                   <tr>
-                    <td class="text-secondary ps-0">Region</td>
+                    <td class="text-secondary ps-0">{{ $t('students.region') }}</td>
                     <td>{{ school.region ?? '–' }}<span v-if="school.district">, {{ school.district }}</span></td>
                   </tr>
                   <tr>
-                    <td class="text-secondary ps-0">School Code</td>
+                    <td class="text-secondary ps-0">{{ $t('regRequests.fieldCode') }}</td>
                     <td><code>{{ school.code ?? '–' }}</code></td>
                   </tr>
                   <tr>
-                    <td class="text-secondary ps-0">Reg. Number</td>
+                    <td class="text-secondary ps-0">{{ $t('ui.schoolHistoryView.regNumber') }}</td>
                     <td>{{ school.registration_number ?? '–' }}</td>
                   </tr>
                   <tr>
-                    <td class="text-secondary ps-0">Client Since</td>
+                    <td class="text-secondary ps-0">{{ $t('ui.billingHistoryView.clientSince') }}</td>
                     <td class="fw-medium">{{ formatDate(school.provisioned_at) }}</td>
                   </tr>
                 </tbody>
@@ -194,25 +194,25 @@ const currentPeriodLabel = computed(() => {
       <!-- Payment / billing history -->
       <div class="card shadow-sm">
         <div class="card-header d-flex align-items-center justify-content-between">
-          <span class="fw-semibold">Billing History</span>
-          <CBadge color="secondary">{{ payments.length }} record{{ payments.length !== 1 ? 's' : '' }}</CBadge>
+          <span class="fw-semibold">{{ $t('ui.billingHistoryView.billingHistory') }}</span>
+          <CBadge color="secondary">{{ payments.length }} {{ $t('duplicates.recordNo') }}{{ payments.length !== 1 ? 's' : '' }}</CBadge>
         </div>
         <div class="card-body p-0">
           <div v-if="!payments.length" class="text-center text-secondary py-4 small">
-            No billing records yet.
-            <span v-if="subscription?.status === 'trial'">School is on a free trial — no payments recorded.</span>
+            {{ $t('ui.billingHistoryView.noBillingRecordsYet') }}
+            <span v-if="subscription?.status === 'trial'">{{ $t('ui.schoolHistoryView.schoolIsOnAFree') }}</span>
           </div>
           <div v-else class="table-responsive">
             <table class="table table-hover mb-0 align-middle small">
               <thead class="table-light">
                 <tr>
-                  <th>Date</th>
-                  <th>Plan</th>
-                  <th>Period</th>
-                  <th>Duration</th>
-                  <th>Amount</th>
-                  <th>Reference</th>
-                  <th>Activated by</th>
+                  <th>{{ $t('common.date') }}</th>
+                  <th>{{ $t('subscriptions.columns.plan') }}</th>
+                  <th>{{ $t('ui.billingHistoryView.period') }}</th>
+                  <th>{{ $t('ui.billingHistoryView.duration') }}</th>
+                  <th>{{ $t('common.amount') }}</th>
+                  <th>{{ $t('common.reference') }}</th>
+                  <th>{{ $t('ui.schoolHistoryView.activatedBy') }}</th>
                 </tr>
               </thead>
               <tbody>

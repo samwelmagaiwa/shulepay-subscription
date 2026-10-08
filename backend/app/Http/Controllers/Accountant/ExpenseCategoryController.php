@@ -88,6 +88,6 @@ class ExpenseCategoryController extends Controller
         AuditLog::record('expense_category.deleted', $expenseCategory, $expenseCategory->toArray(), []);
         $expenseCategory->delete();
 
-        return response()->json(['message' => 'Category deleted.']);
+        return response()->json(['message' => __('messages.category_deleted')]);
     }
 }

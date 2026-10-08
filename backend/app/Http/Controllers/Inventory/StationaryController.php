@@ -103,7 +103,7 @@ class StationaryController extends Controller
      */
     public function approve(Request $request, StationaryRequest $stationaryRequest): JsonResponse
     {
-        abort_if(! $stationaryRequest->isPending(), 422, 'Only pending requests can be approved.');
+        abort_if(! $stationaryRequest->isPending(), 422, __('messages.only_pending_requests_can_be_approved'));
 
         $stationaryRequest->update([
             'status' => 'approved',
@@ -119,7 +119,7 @@ class StationaryController extends Controller
      */
     public function provide(Request $request, StationaryRequest $stationaryRequest): JsonResponse
     {
-        abort_if(! in_array($stationaryRequest->status, ['pending', 'approved'], true), 422, 'Already provided or rejected.');
+        abort_if(! in_array($stationaryRequest->status, ['pending', 'approved'], true), 422, __('messages.already_provided_or_rejected'));
 
         $data = $request->validate([
             'quantity_provided' => ['required', 'numeric', 'min:0.5'],
@@ -170,7 +170,7 @@ class StationaryController extends Controller
      */
     public function reject(Request $request, StationaryRequest $stationaryRequest): JsonResponse
     {
-        abort_if(! $stationaryRequest->isPending(), 422, 'Only pending requests can be rejected.');
+        abort_if(! $stationaryRequest->isPending(), 422, __('messages.only_pending_requests_can_be_rejected'));
 
         $data = $request->validate([
             'rejection_reason' => ['nullable', 'string', 'max:500'],

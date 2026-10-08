@@ -58,7 +58,7 @@ class PettyCashController extends Controller
             } else {
                 $balanceAfter = $currentBalance - $data['amount_cents'];
                 if ($balanceAfter < 0) {
-                    return response()->json(['message' => 'Insufficient petty cash balance.'], 422);
+                    return response()->json(['message' => __('messages.insufficient_petty_cash_balance')], 422);
                 }
             }
 

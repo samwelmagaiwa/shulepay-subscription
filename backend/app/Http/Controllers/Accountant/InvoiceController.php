@@ -240,7 +240,7 @@ class InvoiceController extends Controller
         // must never be.
         if (! auth()->user()?->isSuperAdmin()
             && auth()->user()?->getAllPermissions()->contains('name', 'invoices.edit_restricted')) {
-            abort(403, 'Editing invoices is restricted for your role.');
+            abort(403, __('messages.editing_invoices_is_restricted_for_your_role'));
         }
 
         $data = $request->validate([

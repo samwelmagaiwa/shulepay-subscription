@@ -234,7 +234,7 @@ class RolloverController extends Controller
         });
 
         return response()->json([
-            'message' => 'Rollover executed successfully.',
+            'message' => __('messages.rollover_executed_successfully'),
             'summary' => $summary,
         ]);
     }
@@ -243,7 +243,7 @@ class RolloverController extends Controller
     private function resolveSchool(?int $requestedId): School
     {
         if ($this->isTenantMode()) {
-            return Tenant::school() ?? abort(500, 'No active school for this tenant.');
+            return Tenant::school() ?? abort(500, __('messages.no_active_school_for_this_tenant'));
         }
 
         return School::findOrFail($requestedId);

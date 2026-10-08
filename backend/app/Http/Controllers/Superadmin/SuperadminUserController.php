@@ -130,7 +130,7 @@ class SuperadminUserController extends Controller
         if (isset($data['role'])) {
             // Prevent demoting another superadmin (their role can only be managed by themselves)
             if ($user->hasRole('superadmin') && $data['role'] !== 'superadmin') {
-                abort(422, 'Superadmin role cannot be changed through this interface.');
+                abort(422, __('messages.superadmin_role_cannot_be_changed_through_this'));
             }
             $user->syncRoles([$data['role']]);
         }
@@ -159,7 +159,7 @@ class SuperadminUserController extends Controller
         ]);
 
         if (! $user->is_active) {
-            return response()->json(['message' => 'User is already deactivated.'], 422);
+            return response()->json(['message' => __('messages.user_is_already_deactivated')], 422);
         }
 
         // Revoke all active tokens immediately --" no further API access
@@ -188,7 +188,7 @@ class SuperadminUserController extends Controller
         $this->guardSelf($user);
 
         if ($user->is_active) {
-            return response()->json(['message' => 'User is already active.'], 422);
+            return response()->json(['message' => __('messages.user_is_already_active')], 422);
         }
 
         $user->update([
@@ -347,14 +347,14 @@ class SuperadminUserController extends Controller
     private function guardSelf(User $user): void
     {
         if (auth()->id() === $user->id) {
-            abort(422, 'You cannot modify your own account through this interface.');
+            abort(422, __('messages.you_cannot_modify_your_own_account_through'));
         }
     }
 
     private function guardSuperadmin(User $user): void
     {
         if ($user->hasRole('superadmin')) {
-            abort(422, 'Superadmin accounts cannot be deactivated or deleted through this interface.');
+            abort(422, __('messages.superadmin_accounts_cannot_be_deactivated_or_deleted'));
         }
     }
 
@@ -386,7 +386,7 @@ class SuperadminUserController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'School owner updated.',
+            'message' => __('messages.school_owner_updated'),
             'admin' => $newOwner->fresh()->load('roles'),
         ]);
     }

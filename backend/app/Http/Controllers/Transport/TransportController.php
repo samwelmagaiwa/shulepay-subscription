@@ -75,7 +75,7 @@ class TransportController extends Controller
                 ?? (app()->bound('active_school') ? app('active_school')->id : auth()->user()->school_id);
 
             if (! $validated['school_id']) {
-                return response()->json(['message' => 'Please select a school.'], 422);
+                return response()->json(['message' => __('messages.please_select_a_school')], 422);
             }
         }
 
@@ -148,7 +148,7 @@ class TransportController extends Controller
                 ?? (app()->bound('active_school') ? app('active_school')->id : auth()->user()->school_id);
 
             if (! $validated['school_id']) {
-                return response()->json(['message' => 'Please select a school.'], 422);
+                return response()->json(['message' => __('messages.please_select_a_school')], 422);
             }
         }
 
@@ -308,7 +308,7 @@ class TransportController extends Controller
             : $user->school_id;
 
         if ($userSchoolId !== $schoolId) {
-            abort(403, 'You do not have access to this resource.');
+            abort(403, __('messages.you_do_not_have_access_to_this_2'));
         }
     }
 }

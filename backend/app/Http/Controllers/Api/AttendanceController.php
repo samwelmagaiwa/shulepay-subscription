@@ -288,7 +288,7 @@ class AttendanceController extends Controller
                 : Term::where('is_current', true)->first();
 
             if (! $term) {
-                return response()->json(['message' => 'No term found. Pass term_id or from_date/to_date.'], 422);
+                return response()->json(['message' => __('messages.no_term_found_pass_term_id_or')], 422);
             }
             $from = $term->start_date->toDateString();
             $to = $term->end_date->toDateString();

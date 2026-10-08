@@ -168,7 +168,7 @@ function closePricingModal() {
 
 async function savePlanPrice(plan) {
   const price = parseFloat(editPrices.value[plan])
-  if (!price || price <= 0) { tierError.value = 'Enter a valid price.'; return }
+  if (!price || price <= 0) { tierError.value = t('ui.schoolSubscriptionsView.enterAValidPrice'); return }
   savingPlan.value = plan
   tierError.value = ''
   try {
@@ -387,7 +387,7 @@ function tierRange(tier) {
         </thead>
         <tbody>
           <tr v-if="loading">
-            <td colspan="7" class="empty-row"><span class="spinner"/>Inapakia…</td>
+            <td colspan="7" class="empty-row"><span class="spinner"/>{{ t('exams.loading') }}</td>
           </tr>
           <tr v-else-if="filtered.length === 0">
             <td colspan="7" class="empty-row">{{ t('subscriptions.empty') }}</td>
@@ -434,7 +434,7 @@ function tierRange(tier) {
             </button>
             <button class="menu-item" @click.stop="router.push({ name: 'SchoolHistory', params: { id: school.id } }); closeMenu()">
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>
-              View History
+              {{ t('ui.schoolSubscriptionsView.viewHistory') }}
             </button>
           </template>
         </template>
@@ -454,7 +454,7 @@ function tierRange(tier) {
             <span class="student-count-badge">
               <svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13"><path d="M13 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm5 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 8-4 8 3 8 4z"/></svg>
               <span v-if="loadingStudentCount">…</span>
-              <span v-else-if="activateStudentCount !== null">{{ activateStudentCount.toLocaleString() }} wanafunzi</span>
+              <span v-else-if="activateStudentCount !== null">{{ activateStudentCount.toLocaleString() }} {{ t('nav.students') }}</span>
             </span>
           </div>
 
@@ -468,9 +468,9 @@ function tierRange(tier) {
             <div class="form-group">
               <label>{{ t('subscriptions.activate.plan') }}</label>
               <select v-model="activateForm.plan">
-                <option value="basic">Basic</option>
-                <option value="pro">Pro</option>
-                <option value="enterprise">Enterprise</option>
+                <option value="basic">{{ t('subscriptions.pricing.plans.basic') }}</option>
+                <option value="pro">{{ t('subscriptions.pricing.plans.pro') }}</option>
+                <option value="enterprise">{{ t('subscriptions.pricing.plans.enterprise') }}</option>
               </select>
             </div>
           </div>
@@ -499,7 +499,7 @@ function tierRange(tier) {
 
           <div class="form-group">
             <label>{{ t('subscriptions.activate.reference') }}</label>
-            <input v-model="activateForm.reference" placeholder="e.g. M-Pesa: QWE1234ABC" />
+            <input v-model="activateForm.reference" :placeholder="t('ui.schoolSubscriptionsView.eGMPesaQwe1234abc')" />
           </div>
 
           <p v-if="activateError" class="error-msg">{{ activateError }}</p>
@@ -571,7 +571,7 @@ function tierRange(tier) {
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                         {{ savingPlan === activePricingPlan ? t('subscriptions.pricing.saving') : t('subscriptions.pricing.save') }}
                       </button>
-                      <button class="btn-tier-cancel" @click="editingPlan = null">✕ Cancel</button>
+                      <button class="btn-tier-cancel" @click="editingPlan = null">{{ t('ui.schoolSubscriptionsView.cancel') }}</button>
                     </td>
                   </tr>
                   <!-- Display row -->
@@ -582,7 +582,7 @@ function tierRange(tier) {
                     <td class="tier-actions">
                       <button class="btn-tier-edit" @click="editingPlan = activePricingPlan; editPrices[activePricingPlan] = planPrices[activePricingPlan].price_per_student">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                        Edit
+                        {{ t('common.edit') }}
                       </button>
                     </td>
                   </tr>

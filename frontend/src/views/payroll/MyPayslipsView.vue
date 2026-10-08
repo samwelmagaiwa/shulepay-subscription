@@ -4,8 +4,8 @@
     <!-- Header -->
     <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
       <div>
-        <h5 class="mb-0 fw-bold">My Payslips</h5>
-        <small class="text-muted">View and download your salary statements</small>
+        <h5 class="mb-0 fw-bold">{{ $t('ui.myPayslipsView.myPayslips') }}</h5>
+        <small class="text-muted">{{ $t('ui.myPayslipsView.viewAndDownloadYourSalary') }}</small>
       </div>
       <div class="ms-auto d-flex gap-2 flex-wrap">
         <select v-model="filterYear" class="form-select form-select-sm" style="width:110px" @change="load">
@@ -13,7 +13,7 @@
         </select>
         <button class="btn btn-sm btn-outline-secondary" :disabled="dlAnnual" @click="downloadAnnual">
           <span v-if="dlAnnual" class="spinner-border spinner-border-sm me-1"></span>
-          📋 Annual Statement {{ filterYear }}
+          {{ $t('ui.employeeList.annualStatement') }} {{ filterYear }}
         </button>
       </div>
     </div>
@@ -22,12 +22,12 @@
 
     <!-- Empty / no employee record -->
     <CAlert v-if="!loading && !employee" color="warning">
-      Your account is not linked to an employee record. Please contact your administrator.
+      {{ $t('ui.myPayslipsView.yourAccountIsNotLinked') }}
     </CAlert>
 
     <!-- Loading -->
     <div v-if="loading" class="text-center py-5">
-      <CSpinner size="sm" /> Loading payslips…
+      <CSpinner size="sm" /> {{ $t('ui.myPayslipsView.loadingPayslips') }}
     </div>
 
     <!-- Employee info card -->
@@ -35,23 +35,23 @@
       <CCardBody class="py-2 px-3">
         <div class="d-flex flex-wrap gap-3 align-items-center">
           <div>
-            <span class="text-muted small">Name</span>
+            <span class="text-muted small">{{ $t('common.name') }}</span>
             <div class="fw-semibold">{{ employee.full_name }}</div>
           </div>
           <div>
-            <span class="text-muted small">Staff No.</span>
+            <span class="text-muted small">{{ $t('payroll.staffNo') }}</span>
             <div class="fw-semibold">{{ employee.staff_number }}</div>
           </div>
           <div>
-            <span class="text-muted small">Role</span>
+            <span class="text-muted small">{{ $t('staff.role') }}</span>
             <div class="fw-semibold">{{ employee.role ?? '—' }}</div>
           </div>
           <div>
-            <span class="text-muted small">Department</span>
+            <span class="text-muted small">{{ $t('employees.department') }}</span>
             <div class="fw-semibold">{{ employee.department ?? '—' }}</div>
           </div>
           <div>
-            <span class="text-muted small">Basic Salary</span>
+            <span class="text-muted small">{{ $t('payroll.basic') }}</span>
             <div class="fw-semibold text-success">{{ fmt(employee.basic_salary_cents) }}</div>
           </div>
         </div>
@@ -65,13 +65,13 @@
           <CTable hover small class="align-middle mb-0">
             <CTableHead class="table-light">
               <CTableRow>
-                <CTableHeaderCell>Period</CTableHeaderCell>
-                <CTableHeaderCell class="text-end">Gross</CTableHeaderCell>
+                <CTableHeaderCell>{{ $t('ui.billingHistoryView.period') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-end">{{ $t('ui.myPayslipsView.gross') }}</CTableHeaderCell>
                 <CTableHeaderCell class="text-end">PAYE</CTableHeaderCell>
                 <CTableHeaderCell class="text-end">NSSF</CTableHeaderCell>
-                <CTableHeaderCell class="text-end">Net Pay</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">Status</CTableHeaderCell>
-                <CTableHeaderCell class="text-end">Payslip</CTableHeaderCell>
+                <CTableHeaderCell class="text-end">{{ $t('ui.myPayslipsView.netPay') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-center">{{ $t('common.status') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-end">{{ $t('ui.myPayslipsView.payslip') }}</CTableHeaderCell>
               </CTableRow>
             </CTableHead>
             <CTableBody>
@@ -83,14 +83,14 @@
                 <CTableDataCell class="text-end fw-bold text-success">{{ fmt(e.net_salary_cents) }}</CTableDataCell>
                 <CTableDataCell class="text-center">
                   <CBadge :color="e.status === 'paid' ? 'success' : 'warning'">
-                    {{ e.status === 'paid' ? 'Paid' : 'Pending' }}
+                    {{ e.status === 'paid' ? $t('common.paid') : $t('common.pending') }}
                   </CBadge>
                 </CTableDataCell>
                 <CTableDataCell class="text-end">
                   <button class="btn btn-sm btn-outline-primary" :disabled="dlSlip[e.id]"
                     @click.stop="downloadSlip(e)">
                     <span v-if="dlSlip[e.id]" class="spinner-border spinner-border-sm"></span>
-                    <span v-else>📄 PDF</span>
+                    <span v-else>{{ $t('ui.myPayslipsView.pdf') }}</span>
                   </button>
                 </CTableDataCell>
               </CTableRow>
@@ -107,17 +107,17 @@
           <div class="d-flex justify-content-between align-items-start">
             <div>
               <div class="fw-bold">{{ monthName(e.month) }} {{ e.year }}</div>
-              <div class="text-success fw-semibold">Net: {{ fmt(e.net_salary_cents) }}</div>
-              <div class="text-muted small">PAYE: {{ fmt(e.paye_cents) }} · NSSF: {{ fmt(e.nssf_employee_cents) }}</div>
+              <div class="text-success fw-semibold">{{ $t('ui.myPayslipsView.netPay') }}: {{ fmt(e.net_salary_cents) }}</div>
+              <div class="text-muted small">PAYE: {{ fmt(e.paye_cents) }} {{ $t('ui.myPayslipsView.nssf') }} {{ fmt(e.nssf_employee_cents) }}</div>
             </div>
             <div class="d-flex flex-column align-items-end gap-1">
               <CBadge :color="e.status === 'paid' ? 'success' : 'warning'">
-                {{ e.status === 'paid' ? 'Paid' : 'Pending' }}
+                {{ e.status === 'paid' ? $t('common.paid') : $t('common.pending') }}
               </CBadge>
               <button class="btn btn-sm btn-outline-primary" :disabled="dlSlip[e.id]"
                 @click.stop="downloadSlip(e)">
                 <span v-if="dlSlip[e.id]" class="spinner-border spinner-border-sm"></span>
-                <span v-else>📄 PDF</span>
+                <span v-else>{{ $t('ui.myPayslipsView.pdf') }}</span>
               </button>
             </div>
           </div>
@@ -128,60 +128,60 @@
     <!-- Empty state -->
     <CCard v-if="!loading && employee && !entries.length" class="border-0 shadow-sm">
       <CCardBody class="text-center py-5 text-muted">
-        No payroll entries found for {{ filterYear }}.
+        {{ $t('ui.myPayslipsView.noPayrollEntriesFoundFor') }} {{ filterYear }}.
       </CCardBody>
     </CCard>
 
     <!-- Detail modal -->
     <CModal :visible="!!selected" size="lg" @close="selected=null">
-      <CModalHeader><CModalTitle>Payslip — {{ selected ? monthName(selected.month) + ' ' + selected.year : '' }}</CModalTitle></CModalHeader>
+      <CModalHeader><CModalTitle>{{ $t('ui.myPayslipsView.payslip2') }} {{ selected ? monthName(selected.month) + ' ' + selected.year : '' }}</CModalTitle></CModalHeader>
       <CModalBody v-if="selected">
         <!-- Employee -->
         <div class="row g-2 mb-3">
-          <div class="col-6"><span class="text-muted small d-block">Name</span>{{ selected.employee?.full_name }}</div>
-          <div class="col-6"><span class="text-muted small d-block">Staff No.</span>{{ selected.employee?.staff_number }}</div>
-          <div class="col-6"><span class="text-muted small d-block">Pay Method</span>{{ ucfirst(selected.payment_method) }}</div>
-          <div class="col-6"><span class="text-muted small d-block">Pay Date</span>{{ selected.payment_date ?? 'Pending' }}</div>
+          <div class="col-6"><span class="text-muted small d-block">{{ $t('common.name') }}</span>{{ selected.employee?.full_name }}</div>
+          <div class="col-6"><span class="text-muted small d-block">{{ $t('payroll.staffNo') }}</span>{{ selected.employee?.staff_number }}</div>
+          <div class="col-6"><span class="text-muted small d-block">{{ $t('ui.myPayslipsView.payMethod') }}</span>{{ ucfirst(selected.payment_method) }}</div>
+          <div class="col-6"><span class="text-muted small d-block">{{ $t('ui.myPayslipsView.payDate') }}</span>{{ selected.payment_date ?? $t('common.pending') }}</div>
         </div>
         <hr>
         <!-- Earnings -->
-        <h6 class="text-success fw-bold">Earnings</h6>
+        <h6 class="text-success fw-bold">{{ $t('ui.myPayslipsView.earnings') }}</h6>
         <table class="table table-sm table-bordered mb-3">
           <tbody>
-            <tr><td>Basic Salary</td><td class="text-end">{{ fmt(selected.basic_salary_cents) }}</td></tr>
-            <tr v-if="(selected.allowances_cents||0) > 0"><td>Allowances</td><td class="text-end">{{ fmt(selected.allowances_cents) }}</td></tr>
-            <tr class="fw-bold table-light"><td>Gross Salary</td><td class="text-end">{{ fmt((selected.basic_salary_cents||0) + (selected.allowances_cents||0)) }}</td></tr>
+            <tr><td>{{ $t('payroll.basic') }}</td><td class="text-end">{{ fmt(selected.basic_salary_cents) }}</td></tr>
+            <tr v-if="(selected.allowances_cents||0) > 0"><td>{{ $t('payroll.allowances') }}</td><td class="text-end">{{ fmt(selected.allowances_cents) }}</td></tr>
+            <tr class="fw-bold table-light"><td>{{ $t('ui.myPayslipsView.grossSalary') }}</td><td class="text-end">{{ fmt((selected.basic_salary_cents||0) + (selected.allowances_cents||0)) }}</td></tr>
           </tbody>
         </table>
         <!-- Deductions -->
-        <h6 class="text-danger fw-bold">Statutory Deductions (Employee)</h6>
+        <h6 class="text-danger fw-bold">{{ $t('ui.myPayslipsView.statutoryDeductionsEmployee') }}</h6>
         <table class="table table-sm table-bordered mb-3">
           <tbody>
-            <tr><td>PAYE (Income Tax)</td><td class="text-end text-danger">{{ fmt(selected.paye_cents) }}</td></tr>
-            <tr><td>NSSF (Employee 10%)</td><td class="text-end text-danger">{{ fmt(selected.nssf_employee_cents) }}</td></tr>
-            <tr class="fw-bold table-light"><td>Total Deductions</td><td class="text-end text-danger">{{ fmt(selected.deductions_cents) }}</td></tr>
+            <tr><td>{{ $t('ui.myPayslipsView.payeIncomeTax') }}</td><td class="text-end text-danger">{{ fmt(selected.paye_cents) }}</td></tr>
+            <tr><td>{{ $t('ui.myPayslipsView.nssfEmployee10') }}</td><td class="text-end text-danger">{{ fmt(selected.nssf_employee_cents) }}</td></tr>
+            <tr class="fw-bold table-light"><td>{{ $t('ui.myPayslipsView.totalDeductions') }}</td><td class="text-end text-danger">{{ fmt(selected.deductions_cents) }}</td></tr>
           </tbody>
         </table>
         <!-- Net -->
         <div class="alert alert-success d-flex justify-content-between fw-bold fs-5 mb-3">
-          <span>NET PAY</span><span>{{ fmt(selected.net_salary_cents) }}</span>
+          <span>{{ $t('ui.myPayslipsView.netPay') }}</span><span>{{ fmt(selected.net_salary_cents) }}</span>
         </div>
         <!-- Employer contributions (informational) -->
-        <h6 class="text-muted fw-bold">Employer Contributions (Informational)</h6>
+        <h6 class="text-muted fw-bold">{{ $t('ui.myPayslipsView.employerContributionsInformational') }}</h6>
         <table class="table table-sm table-bordered">
           <tbody>
-            <tr><td>NSSF (Employer 10%)</td><td class="text-end">{{ fmt(selected.nssf_employer_cents) }}</td></tr>
-            <tr><td>WCF (0.5%)</td><td class="text-end">{{ fmt(selected.wcf_cents) }}</td></tr>
-            <tr><td>SDL (4.5%)</td><td class="text-end">{{ fmt(selected.sdl_cents) }}</td></tr>
+            <tr><td>{{ $t('ui.myPayslipsView.nssfEmployer10') }}</td><td class="text-end">{{ fmt(selected.nssf_employer_cents) }}</td></tr>
+            <tr><td>{{ $t('ui.myPayslipsView.wcf05') }}</td><td class="text-end">{{ fmt(selected.wcf_cents) }}</td></tr>
+            <tr><td>{{ $t('ui.myPayslipsView.sdl45') }}</td><td class="text-end">{{ fmt(selected.sdl_cents) }}</td></tr>
           </tbody>
         </table>
         <p v-if="selected.notes" class="text-muted small mt-2">Notes: {{ selected.notes }}</p>
       </CModalBody>
       <CModalFooter>
-        <button class="btn btn-outline-secondary btn-sm" @click="selected=null">Close</button>
+        <button class="btn btn-outline-secondary btn-sm" @click="selected=null">{{ $t('common.close') }}</button>
         <button class="btn btn-primary btn-sm" :disabled="dlSlip[selected?.id]" @click="downloadSlip(selected)">
           <span v-if="dlSlip[selected?.id]" class="spinner-border spinner-border-sm me-1"></span>
-          📄 Download Payslip PDF
+          {{ $t('ui.myPayslipsView.downloadPayslipPdf') }}
         </button>
       </CModalFooter>
     </CModal>
@@ -192,6 +192,10 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import api from '@/services/api'
+import { useI18n } from 'vue-i18n'
+import { formatMonth } from '@/i18n'
+
+const { t } = useI18n()
 
 const loading   = ref(false)
 const error     = ref('')
@@ -209,8 +213,7 @@ const yearOptions = computed(() => {
   return years
 })
 
-const MONTHS = ['','January','February','March','April','May','June','July','August','September','October','November','December']
-const monthName = (m) => MONTHS[m] ?? m
+const monthName = (m) => (m ? formatMonth(m) : m)
 
 function fmt(cents) {
   if (cents == null) return 'TZS 0'
@@ -259,7 +262,7 @@ async function downloadSlip(entry) {
     a.click()
     URL.revokeObjectURL(url)
   } catch {
-    error.value = 'Failed to download payslip PDF.'
+    error.value = t('ui.myPayslipsView.failedToDownloadPayslipPdf')
   } finally {
     dlSlip.value = { ...dlSlip.value, [entry.id]: false }
   }
@@ -276,7 +279,7 @@ async function downloadAnnual() {
     a.click()
     URL.revokeObjectURL(url)
   } catch {
-    error.value = 'Failed to download annual statement.'
+    error.value = t('ui.employeeList.failedToDownloadAnnualStatement')
   } finally {
     dlAnnual.value = false
   }

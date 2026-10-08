@@ -23,7 +23,7 @@ abstract class ExamFormRequest extends FormRequest
     protected function failedValidation(Validator $validator): void
     {
         throw new HttpResponseException(response()->json([
-            'message' => 'Please correct the following and try again.',
+            'message' => __('messages.please_correct_the_following_and_try_again'),
             'code' => 'VALIDATION_FAILED',
             'errors' => $validator->errors()->toArray(),
         ], 422));

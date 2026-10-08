@@ -63,7 +63,7 @@ class FeeStructureController extends Controller
         ])->first();
 
         if ($existing) {
-            return response()->json(['message' => 'A fee structure already exists for this class and term.'], 422);
+            return response()->json(['message' => __('messages.a_fee_structure_already_exists_for_this')], 422);
         }
 
         // `name` is a required NOT NULL column with no default — omitting it here

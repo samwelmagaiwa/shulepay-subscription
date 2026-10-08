@@ -396,7 +396,7 @@ class StudentController extends Controller
             $student->delete();
         });
 
-        return response()->json(['message' => 'Student deleted.']);
+        return response()->json(['message' => __('messages.student_deleted')]);
     }
 
     /**
@@ -466,7 +466,7 @@ class StudentController extends Controller
         abort_unless(
             $schoolIds->contains(fn ($id) => $user->canAccessSchool((int) $id)),
             403,
-            'You do not have access to this student.'
+            __('messages.you_do_not_have_access_to_this_4')
         );
     }
 }

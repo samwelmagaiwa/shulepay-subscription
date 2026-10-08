@@ -61,7 +61,7 @@ class PrimaryFeeCategoryController extends Controller
         $schoolId = $inTenant ? null : $this->activeSchoolId($request);
 
         if (! $inTenant) {
-            abort_if(! $schoolId, 422, 'No active school selected.');
+            abort_if(! $schoolId, 422, __('messages.no_active_school_selected'));
         }
 
         foreach ($data['tiers'] as $tier => $rows) {

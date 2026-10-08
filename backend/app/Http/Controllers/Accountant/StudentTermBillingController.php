@@ -94,7 +94,7 @@ class StudentTermBillingController extends Controller
         // school_id and the request's header/param is irrelevant (InitializeTenancy
         // already strips them) — the school is the one the connection is scoped to.
         if (Tenant::active()) {
-            abort_if(! $student->enrollments()->exists(), 422, 'This student has no enrollment, so there is nothing to bill.');
+            abort_if(! $student->enrollments()->exists(), 422, __('messages.this_student_has_no_enrollment_so_there'));
 
             return (int) Tenant::school()?->id;
         }
@@ -110,7 +110,7 @@ class StudentTermBillingController extends Controller
         }
 
         $current = $student->currentEnrollment?->school_id ?? $enrolled->first();
-        abort_if(! $current, 422, 'This student has no enrollment, so there is nothing to bill.');
+        abort_if(! $current, 422, __('messages.this_student_has_no_enrollment_so_there'));
 
         return (int) $current;
     }
@@ -129,7 +129,7 @@ class StudentTermBillingController extends Controller
         abort_unless(
             $schoolIds->contains(fn ($id) => $user->canAccessSchool((int) $id)),
             403,
-            'You do not have access to this student.'
+            __('messages.you_do_not_have_access_to_this_4')
         );
     }
 }

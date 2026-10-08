@@ -199,7 +199,7 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Umefanikiwa kutoka.']);
+        return response()->json(['message' => __('messages.logged_out_successfully')]);
     }
 
     public function me(Request $request): JsonResponse

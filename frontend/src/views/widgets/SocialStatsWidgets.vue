@@ -350,7 +350,7 @@ const fetchPendingPatients = () => {}
                 <span v-else>{{ totalDiscounted }}</span>
                 <CIcon :icon="showDiscountList ? cilChevronTop : cilChevronBottom" size="sm" class="ms-1 dropdown-arrow" />
               </h3>
-              <span class="stat-label">{{ t('dashboard.cardDiscounted', 'STUDENTS WITH DISCOUNT') }}</span>
+              <span class="stat-label">{{ t('dashboard.cardDiscounted', t('dashboard.cardDiscounted')) }}</span>
             </div>
           </div>
 
@@ -360,12 +360,12 @@ const fetchPendingPatients = () => {}
               <div class="spinner-border spinner-border-sm text-danger" role="status"></div>
             </div>
             <div v-else-if="discountedByClass.length === 0" class="no-data-text">
-              {{ t('dashboard.noDiscountedStudents', 'No students with a discount') }}
+              {{ t('dashboard.noDiscountedStudents', t('dashboard.noDiscountedStudents')) }}
             </div>
             <div v-else class="patient-list">
               <!-- Total row -->
               <div class="patient-item absent-total-row">
-                <span class="mr-number fw-bold">Jumla</span>
+                <span class="mr-number fw-bold">{{ t('common.total') }}</span>
                 <span class="absent-count-badge absent-count-total">{{ totalDiscounted }}</span>
               </div>
               <!-- Per class rows -->

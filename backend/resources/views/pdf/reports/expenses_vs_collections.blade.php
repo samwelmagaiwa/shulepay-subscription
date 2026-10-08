@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="UTF-8">
 <style>
@@ -23,12 +23,12 @@
 
 <div class="header">
     <h1>{{ $school?->name ?? 'ShulePay' }}</h1>
-    <p>Expenses vs Collections &mdash; {{ $report['year'] }}</p>
-    <p>Generated: {{ now()->format('d M Y H:i') }}</p>
+    <p>{{ __('pdf.reports.expenses_vs_collections.title', ['year' => $report['year']]) }}</p>
+    <p>{{ __('pdf.generated', ['date' => now()->translatedFormat('d M Y H:i')]) }}</p>
 </div>
 
 @php
-    $months = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    $monthName = fn ($n) => \Illuminate\Support\Carbon::create(null, (int) $n, 1)->translatedFormat('F');
     $rows = $report['rows'] ?? [];
     $totalCollections = collect($rows)->sum('collections_cents');
     $totalExpenses = collect($rows)->sum('expenses_cents');
@@ -38,16 +38,16 @@
 <table>
     <thead>
         <tr>
-            <th>Month</th>
-            <th>Collections (TZS)</th>
-            <th>Expenses (TZS)</th>
-            <th>Net (TZS)</th>
+            <th>{{ __('pdf.reports.expenses_vs_collections.month') }}</th>
+            <th>{{ __('pdf.reports.expenses_vs_collections.collections') }}</th>
+            <th>{{ __('pdf.reports.expenses_vs_collections.expenses') }}</th>
+            <th>{{ __('pdf.reports.expenses_vs_collections.net') }}</th>
         </tr>
     </thead>
     <tbody>
         @foreach($rows as $r)
         <tr>
-            <td>{{ $months[$r['month']] ?? $r['month'] }}</td>
+            <td>{{ $monthName($r['month']) }}</td>
             <td>{{ number_format($r['collections_cents'] / 100, 2) }}</td>
             <td>{{ number_format($r['expenses_cents'] / 100, 2) }}</td>
             <td class="{{ $r['net_cents'] >= 0 ? 'net-positive' : 'net-negative' }}">
@@ -58,7 +58,7 @@
     </tbody>
     <tfoot>
         <tr class="total-row">
-            <td>TOTAL</td>
+            <td>{{ __('pdf.reports.total') }}</td>
             <td>{{ number_format($totalCollections / 100, 2) }}</td>
             <td>{{ number_format($totalExpenses / 100, 2) }}</td>
             <td>{{ number_format($totalNet / 100, 2) }}</td>
@@ -66,6 +66,6 @@
     </tfoot>
 </table>
 
-<div class="footer">ShulePay &mdash; Fee Management System</div>
+<div class="footer">{{ __('pdf.brand_footer') }}</div>
 </body>
 </html>

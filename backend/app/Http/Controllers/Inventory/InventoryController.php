@@ -311,7 +311,7 @@ class InventoryController extends Controller
         if ($item->type === 'fixed_asset') {
             if (! in_array($item->status, ['disposed', 'lost', 'written_off'])) {
                 return response()->json([
-                    'message' => 'Mali inaweza kufutwa tu ikiwa ina hadhi: disposed, lost, au written_off.',
+                    'message' => __('messages.an_asset_can_only_be_deleted_if'),
                 ], 422);
             }
             AuditLogger::log('inventory.asset_deleted', $item, ['before' => $item->toArray()]);
@@ -319,7 +319,7 @@ class InventoryController extends Controller
 
         $item->delete();
 
-        return response()->json(['message' => 'Imefutwa.']);
+        return response()->json(['message' => __('messages.deleted')]);
     }
 
     // â"€â"€ Dispose (fixed assets only) â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -329,7 +329,7 @@ class InventoryController extends Controller
         $this->authorizeSchool($item->school_id);
 
         if ($item->type !== 'fixed_asset') {
-            return response()->json(['message' => 'Kuondoa kunafanywa tu kwa mali za kudumu.'], 422);
+            return response()->json(['message' => __('messages.disposal_applies_to_fixed_assets_only')], 422);
         }
 
         $data = $request->validate([
@@ -370,12 +370,12 @@ class InventoryController extends Controller
         $this->authorizeSchool($item->school_id);
 
         if ($item->type !== 'consumable') {
-            return response()->json(['message' => 'Muamala wa stoo ni kwa bidhaa za matumizi tu.'], 422);
+            return response()->json(['message' => __('messages.stock_transactions_are_for_consumable_items_only')], 422);
         }
 
         $user = auth()->user();
         if ($request->input('type') === 'adjustment' && ! $user->hasRole('superadmin') && ! $user->hasPermissionTo('inventory.adjustment')) {
-            return response()->json(['message' => 'You do not have permission to make inventory adjustments. Please contact your Superadmin.'], 403);
+            return response()->json(['message' => __('messages.you_do_not_have_permission_to_make')], 403);
         }
 
         $validated = $request->validate([
@@ -500,7 +500,7 @@ class InventoryController extends Controller
             : auth()->user()->school_id;
 
         if ($mySchool !== $schoolId) {
-            abort(403, 'Unauthorized');
+            abort(403, __('messages.unauthorized'));
         }
     }
 }

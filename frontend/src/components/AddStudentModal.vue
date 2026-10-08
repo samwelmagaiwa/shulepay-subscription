@@ -3,7 +3,7 @@
     <CModalHeader style="border-bottom:2px solid #007f3e;">
       <CModalTitle class="fw-bold">{{ isEditMode ? t('students.edit') : t('students.register') }}</CModalTitle>
       <div v-if="draftSaved" class="text-end text-success" style="font-size:.75rem;">
-        ✓ {{ t('students.draftSaved') || 'Draft saved' }}
+        ✓ {{ t('students.draftSaved') || t('students.draftSaved') }}
       </div>
     </CModalHeader>
 
@@ -43,18 +43,18 @@
         <div class="bg-white rounded-3 shadow-lg p-4" style="max-width:500px;width:90%;">
           <div class="text-center mb-4">
             <div style="font-size:3rem;margin-bottom:1rem;">📋</div>
-            <h5 class="fw-bold mb-2">{{ t('students.resumeRegistration') || 'Resume Registration?' }}</h5>
+            <h5 class="fw-bold mb-2">{{ t('students.resumeRegistration') || t('students.resumeRegistration') }}</h5>
             <p class="text-muted small mb-0">{{ t('students.resumeHint') || 'You have an incomplete registration in progress. Would you like to continue where you left off, or start fresh?' }}</p>
           </div>
 
           <div class="d-grid gap-2">
             <CButton color="success" size="lg" @click="onResume()" class="fw-semibold">
-              ↩️ {{ t('students.goWhereYouEnded') || 'Go Where You Ended' }}
-              <div class="small text-muted mt-1">Continue from step {{ hasDraft ? '...' : '1' }}</div>
+              ↩️ {{ t('students.goWhereYouEnded') || t('students.goWhereYouEnded') }}
+              <div class="small text-muted mt-1">{{ t('ui.addStudentModal.continueFromStep') }} {{ hasDraft ? '...' : '1' }}</div>
             </CButton>
             <CButton color="secondary" size="lg" @click="onStartFresh()" class="fw-semibold">
-              🆕 {{ t('students.startFresh') || 'Start Fresh' }}
-              <div class="small text-muted mt-1">Begin new registration</div>
+              🆕 {{ t('students.startFresh') || t('students.startFresh') }}
+              <div class="small text-muted mt-1">{{ t('ui.addStudentModal.beginNewRegistration') }}</div>
             </CButton>
           </div>
         </div>
@@ -84,7 +84,7 @@
           <CFormSwitch v-model="form.is_existing_student" id="existingStudentToggle"
                        @update:modelValue="onExistingToggleWithWarning" />
           <div class="small" :style="form.is_existing_student ? 'color:#007f3e;font-weight:600;' : 'color:#999;'">
-            {{ form.is_existing_student ? '✓ ACTIVE' : 'Inactive' }}
+            {{ form.is_existing_student ? t('ui.addStudentModal.active') : 'Inactive' }}
           </div>
         </div>
       </div>
@@ -116,7 +116,7 @@
       <!-- Step indicator — mobile -->
       <div class="d-md-none mb-3 text-center">
         <CBadge color="primary" class="px-3 py-2">
-          Hatua {{ step }}/{{ steps.length }}: {{ steps[step-1] }}
+          {{ t('invoices.actions') }} {{ step }}/{{ steps.length }}: {{ steps[step-1] }}
         </CBadge>
       </div>
 
@@ -132,7 +132,7 @@
                 :src="photoPreview"
                 class="rounded-circle border shadow-sm"
                 style="width:120px;height:120px;object-fit:cover;"
-                alt="Picha"
+                :alt="t('assets.photo')"
               />
               <div v-else class="rounded-circle border d-flex align-items-center justify-content-center bg-light shadow-sm"
                    style="width:120px;height:120px;font-size:3rem;color:#adb5bd;">👤</div>
@@ -140,7 +140,7 @@
               <button v-if="photoPreview" type="button"
                       class="btn btn-sm btn-danger rounded-circle position-absolute p-0 d-flex align-items-center justify-content-center"
                       style="width:24px;height:24px;top:4px;right:4px;font-size:.7rem;"
-                      @click="removePhoto" title="Ondoa picha">✕</button>
+                      @click="removePhoto" :title="t('ui.addStudentModal.removePhoto')">✕</button>
             </div>
             <label class="btn btn-outline-primary btn-sm w-100" style="cursor:pointer;">
               📷 {{ t('students.uploadPhoto') }}
@@ -154,16 +154,16 @@
             <CRow class="g-3">
               <CCol xs="12" sm="4">
                 <label class="form-label fw-semibold">{{ t('students.firstName') }} <span class="text-danger">*</span></label>
-                <CFormInput v-model="form.first_name" :class="{'is-invalid': errors.first_name}" placeholder="Jina la kwanza" />
+                <CFormInput v-model="form.first_name" :class="{'is-invalid': errors.first_name}" :placeholder="t('students.firstName')" />
                 <div class="invalid-feedback">{{ errors.first_name }}</div>
               </CCol>
               <CCol xs="12" sm="4">
                 <label class="form-label">{{ t('students.middleName') }}</label>
-                <CFormInput v-model="form.middle_name" placeholder="Jina la kati" />
+                <CFormInput v-model="form.middle_name" :placeholder="t('students.middleName')" />
               </CCol>
               <CCol xs="12" sm="4">
                 <label class="form-label fw-semibold">{{ t('students.lastName') }} <span class="text-danger">*</span></label>
-                <CFormInput v-model="form.last_name" :class="{'is-invalid': errors.last_name}" placeholder="Jina la familia" />
+                <CFormInput v-model="form.last_name" :class="{'is-invalid': errors.last_name}" :placeholder="t('students.lastName')" />
                 <div class="invalid-feedback">{{ errors.last_name }}</div>
               </CCol>
 
@@ -211,7 +211,7 @@
         <CRow class="g-3">
           <CCol xs="12" sm="4">
             <label class="form-label">{{ t('students.birthCertNo') }}</label>
-            <CFormInput v-model="form.birth_certificate_no" placeholder="Nambari ya cheti cha kuzaliwa"
+            <CFormInput v-model="form.birth_certificate_no" :placeholder="t('students.birthCertNo')"
                         :class="{'is-invalid': errors.birth_certificate_no}" />
             <div class="invalid-feedback">{{ errors.birth_certificate_no }}</div>
           </CCol>
@@ -245,14 +245,14 @@
             <label class="form-label fw-semibold mb-1">{{ t('students.bloodGroup') }}</label>
             <CFormSelect v-model="form.blood_group">
               <option value="">— {{ t('students.unknown') }} —</option>
-              <option value="A+">A+ (A Positive)</option>
-              <option value="A-">A− (A Negative)</option>
-              <option value="B+">B+ (B Positive)</option>
-              <option value="B-">B− (B Negative)</option>
-              <option value="AB+">AB+ (AB Positive)</option>
-              <option value="AB-">AB− (AB Negative)</option>
-              <option value="O+">O+ (O Positive)</option>
-              <option value="O-">O− (O Negative)</option>
+              <option value="A+">{{ t('ui.addStudentModal.aAPositive') }}</option>
+              <option value="A-">{{ t('ui.addStudentModal.aANegative') }}</option>
+              <option value="B+">{{ t('ui.addStudentModal.bBPositive') }}</option>
+              <option value="B-">{{ t('ui.addStudentModal.bBNegative') }}</option>
+              <option value="AB+">{{ t('ui.addStudentModal.abAbPositive') }}</option>
+              <option value="AB-">{{ t('ui.addStudentModal.abAbNegative') }}</option>
+              <option value="O+">{{ t('ui.addStudentModal.oOPositive') }}</option>
+              <option value="O-">{{ t('ui.addStudentModal.oONegative') }}</option>
             </CFormSelect>
           </CCol>
           <CCol xs="12" sm="4">
@@ -330,7 +330,7 @@
               @input="form.place = ''; places = []"
             />
             <div v-if="form.ward && !loadingStreets && streets.length === 0" class="text-muted mt-1" style="font-size:.72rem;">
-              Hakuna data — andika mwenyewe
+              {{ t('ui.addStudentModal.noDataTypeItIn') }}
             </div>
           </CCol>
           <CCol xs="12" sm="4">
@@ -416,7 +416,7 @@
           <div class="d-flex justify-content-between align-items-center mb-2">
             <strong>
               {{ t('guardians.guardian') }} {{ gi+1 }}
-              <CBadge v-if="g.is_primary_contact" color="success" class="ms-2" style="font-size:.7rem;">Mkuu</CBadge>
+              <CBadge v-if="g.is_primary_contact" color="success" class="ms-2" style="font-size:.7rem;">{{ t('students.primaryGuardian') }}</CBadge>
             </strong>
             <CButton v-if="gi > 0" size="sm" color="danger" variant="ghost" @click="removeGuardian(gi)">
               <CIcon icon="cilTrash" />
@@ -447,7 +447,7 @@
                           :class="{'is-invalid': errors[`guardians.${gi}.phone`]}"
                           @blur="checkGuardianExists(gi)" />
               <div class="invalid-feedback">{{ errors[`guardians.${gi}.phone`] }}</div>
-              <div v-if="g._exists" class="text-warning small mt-1">⚠ Nambari hii tayari ipo kwenye mfumo</div>
+              <div v-if="g._exists" class="text-warning small mt-1">{{ t('ui.addStudentModal.thisNumberAlreadyExistsIn') }}</div>
             </div>
             <!-- Alt Phone -->
             <div>
@@ -622,12 +622,12 @@
           <CCol md="6">
             <div class="p-3 rounded-3 border" style="background:#f0f8ff;border-color:#4A9FD4!important;">
               <label class="form-label fw-bold small mb-2 d-flex align-items-center gap-2">
-                💵 {{ t('students.totalTuitionFee') || 'Total Tuition Fee' }} <span class="text-danger">*</span>
+                💵 {{ t('students.totalTuitionFee') || t('students.totalTuitionFee') }} <span class="text-danger">*</span>
               </label>
               <div class="text-muted small mb-2" style="font-size:.7rem;">
                 {{ isDefinedPrimaryClass
                   ? t('primaryFees.totalTuitionFeeLockedHint')
-                  : (t('students.totalTuitionFeeHint') || 'Define the total tuition fee if no fee structure exists') }}
+                  : (t('students.totalTuitionFeeHint') || t('students.totalTuitionFeeHint')) }}
               </div>
               <CFormInput
                 type="text"
@@ -647,9 +647,9 @@
           </CCol>
           <CCol md="6" class="d-flex align-items-center">
             <div class="w-100 p-3 rounded-3 border" style="background:#f8fff8;border-color:#007f3e!important;">
-              <div class="fw-semibold text-success mb-2" style="font-size:.9rem;">📊 {{ t('students.invoiceCalculation') || 'Calculated Invoice' }}</div>
+              <div class="fw-semibold text-success mb-2" style="font-size:.9rem;">📊 {{ t('students.invoiceCalculation') || t('students.invoiceCalculation') }}</div>
               <div class="d-flex justify-content-between mb-1">
-                <span class="small text-muted">{{ t('students.baseFee') || 'Base Fee' }}:</span>
+                <span class="small text-muted">{{ t('students.baseFee') || t('students.baseFee') }}:</span>
                 <span class="fw-semibold">{{ formatMoney(feePreview?.total_cents || form.total_tuition_fee * 100 || 0) }}</span>
               </div>
               <div v-if="hasOpeningBalance && form.opening_balance > 0" class="d-flex justify-content-between mb-1">
@@ -1033,7 +1033,7 @@
               </div>
               <div style="flex:1.5;min-width:120px;">
                 <label class="form-label mb-1 small">{{ t('students.migrationNote') }}</label>
-                <CFormInput v-model="pmt.notes" placeholder="e.g. Receipt #123" />
+                <CFormInput v-model="pmt.notes" :placeholder="t('ui.addStudentModal.eGReceipt123')" />
               </div>
               <div class="pb-1">
                 <CButton size="sm" color="danger" variant="ghost" @click="entry.payments.splice(pi, 1)">✕</CButton>
@@ -1067,11 +1067,11 @@
           <div class="btn-group w-100" role="group">
             <input type="radio" class="btn-check" name="migrationMode" id="modeDetailed" v-model="migrationMode" value="detailed" />
             <label class="btn btn-outline-primary" for="modeDetailed" style="cursor:pointer;">
-              📋 {{ t('students.detailedByTerm') || 'Detailed by Term' }}
+              📋 {{ t('students.detailedByTerm') || t('students.detailedByTerm') }}
             </label>
             <input type="radio" class="btn-check" name="migrationMode" id="modeLumpSum" v-model="migrationMode" value="lumpsum" />
             <label class="btn btn-outline-success" for="modeLumpSum" style="cursor:pointer;">
-              💰 {{ t('students.annualSummary') || 'Annual Summary' }}
+              💰 {{ t('students.annualSummary') || t('students.annualSummary') }}
             </label>
           </div>
         </div>
@@ -1140,18 +1140,18 @@
             <div style="flex:1;min-width:100px;">
               <label class="form-label mb-1 small">{{ t('students.paymentMethod') }}</label>
               <CFormSelect v-model="pmt.method">
-                <option value="cash">Taslimu (Cash)</option>
+                <option value="cash">{{ t('ui.addStudentModal.cash') }}</option>
                 <option value="mpesa">M-Pesa</option>
-                <option value="bank">Benki (Bank)</option>
-                <option value="cheque">Hundi (Cheque)</option>
+                <option value="bank">{{ t('ui.addStudentModal.bank') }}</option>
+                <option value="cheque">{{ t('ui.addStudentModal.cheque') }}</option>
               </CFormSelect>
             </div>
             <div style="flex:1.5;min-width:120px;">
               <label class="form-label mb-1 small">{{ t('students.migrationNote') }}</label>
-              <CFormInput v-model="pmt.notes" placeholder="e.g. Receipt #123" />
+              <CFormInput v-model="pmt.notes" :placeholder="t('ui.addStudentModal.eGReceipt123')" />
             </div>
             <div class="pb-1">
-              <CButton size="sm" color="danger" variant="ghost" @click="removePayment(ei, pi)" title="Remove">✕</CButton>
+              <CButton size="sm" color="danger" variant="ghost" @click="removePayment(ei, pi)" :title="t('exams.settings.removeBand')">✕</CButton>
             </div>
           </div>
 
@@ -1184,11 +1184,11 @@
 
         <!-- ── ANNUAL SUMMARY MODE: Lump Sum ───────────────────────────── -->
         <div v-if="migrationMode === 'lumpsum'" class="border rounded-3 p-4" style="border-color:#007f3e!important;background:#f8fff8;">
-          <div class="fw-semibold text-success mb-4" style="font-size:1.05rem;">📊 {{ t('students.annualPaymentSummary') || 'Annual Payment Summary' }}</div>
+          <div class="fw-semibold text-success mb-4" style="font-size:1.05rem;">📊 {{ t('students.annualPaymentSummary') || t('students.annualPaymentSummary') }}</div>
 
           <CRow class="g-3 mb-4">
             <CCol md="6">
-              <label class="form-label fw-bold mb-2">{{ t('students.totalFeesCharged') || 'Total Fees Charged (All Years)' }} <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold mb-2">{{ t('students.totalFeesCharged') || t('students.totalFeesCharged') }} <span class="text-danger">*</span></label>
               <div class="input-group">
                 <CFormInput
                   type="text" inputmode="numeric"
@@ -1204,7 +1204,7 @@
               <small class="d-block mt-2 text-success fw-bold">{{ formatMoney((form.lumpsum_total_charged || 0) * 100) }}</small>
             </CCol>
             <CCol md="6">
-              <label class="form-label fw-bold mb-2">{{ t('students.totalAmountPaid') || 'Total Amount Already Paid' }} <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold mb-2">{{ t('students.totalAmountPaid') || t('students.totalAmountPaid') }} <span class="text-danger">*</span></label>
               <div class="input-group">
                 <CFormInput
                   type="text" inputmode="numeric"
@@ -1220,7 +1220,7 @@
               <small class="d-block mt-2 text-success fw-bold">{{ formatMoney((form.lumpsum_total_paid || 0) * 100) }}</small>
             </CCol>
             <CCol md="6" v-if="form.lumpsum_total_paid > 0">
-              <label class="form-label fw-bold mb-2">{{ t('students.lumpsumPaymentDate') || 'When Was This Paid?' }} <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold mb-2">{{ t('students.lumpsumPaymentDate') || t('students.lumpsumPaymentDate') }} <span class="text-danger">*</span></label>
               <CFormInput
                 type="date" v-model="form.lumpsum_payment_date" :max="today"
                 :class="{'is-invalid': errors.lumpsum_payment_date}"
@@ -1234,15 +1234,15 @@
           <CCard class="border-0 p-3" style="background:#e3f2fd;">
             <CRow class="g-3">
               <CCol md="4" class="text-center">
-                <div class="small text-muted mb-1">💰 Charged</div>
+                <div class="small text-muted mb-1">{{ t('ui.addStudentModal.charged') }}</div>
                 <div class="fw-bold text-dark" style="font-size:1.1rem;">{{ formatMoney((form.lumpsum_total_charged || 0) * 100) }}</div>
               </CCol>
               <CCol md="4" class="text-center">
-                <div class="small text-muted mb-1">✅ Paid</div>
+                <div class="small text-muted mb-1">{{ t('ui.addStudentModal.paid') }}</div>
                 <div class="fw-bold text-success" style="font-size:1.1rem;">{{ formatMoney((form.lumpsum_total_paid || 0) * 100) }}</div>
               </CCol>
               <CCol md="4" class="text-center">
-                <div class="small text-muted mb-1">⚠️ Outstanding</div>
+                <div class="small text-muted mb-1">{{ t('ui.addStudentModal.outstanding') }}</div>
                 <div class="fw-bold" :class="lumpsumBalance() > 0 ? 'text-danger' : 'text-success'" style="font-size:1.1rem;">
                   {{ formatMoney(lumpsumBalance()) }}
                 </div>
@@ -1251,10 +1251,10 @@
           </CCard>
 
           <CAlert v-if="lumpsumBalance() > 0" color="warning" class="mt-3 mb-0 small">
-            ⚠️ {{ t('students.studentOwes') || 'Student owes' }} <strong>{{ formatMoney(lumpsumBalance()) }}</strong> {{ t('students.toCompleteAnnualFees') || 'to complete annual tuition fees' }}
+            ⚠️ {{ t('students.studentOwes') || t('students.studentOwes') }} <strong>{{ formatMoney(lumpsumBalance()) }}</strong> {{ t('students.toCompleteAnnualFees') || t('students.toCompleteAnnualFees') }}
           </CAlert>
           <CAlert v-else color="success" class="mt-3 mb-0 small">
-            ✅ {{ t('students.allFeesPaidInFull') || 'All fees paid in full' }}
+            ✅ {{ t('students.allFeesPaidInFull') || t('students.allFeesPaidInFull') }}
           </CAlert>
         </div>
 
@@ -1269,12 +1269,12 @@
         <CCard v-if="form.payment_history.length > 0" class="mt-4 border-0" style="background:#f0f8ff;border-left:4px solid #d32f2f!important;">
           <CCardBody class="py-3">
             <div class="fw-bold text-danger mb-3" style="font-size:1.05rem;">
-              📊 {{ t('students.annualDebtSummary') || 'Annual Debt Summary' }}
+              📊 {{ t('students.annualDebtSummary') || t('students.annualDebtSummary') }}
             </div>
             <CRow class="g-3">
               <CCol md="3">
                 <div class="text-center">
-                  <div class="small text-muted mb-1">💰 {{ t('students.totalChargedFees') || 'Total Charged' }}</div>
+                  <div class="small text-muted mb-1">💰 {{ t('students.totalChargedFees') || t('students.totalChargedFees') }}</div>
                   <div class="fw-bold text-dark" style="font-size:1.15rem;">
                     {{ formatMoney(annualChargedCents()) }}
                   </div>
@@ -1285,7 +1285,7 @@
               </CCol>
               <CCol md="3">
                 <div class="text-center">
-                  <div class="small text-muted mb-1">✅ {{ t('students.totalPaidAmount') || 'Total Paid' }}</div>
+                  <div class="small text-muted mb-1">✅ {{ t('students.totalPaidAmount') || t('students.totalPaid') }}</div>
                   <div class="fw-bold text-success" style="font-size:1.15rem;">
                     {{ formatMoney(totalHistoryPaid()) }}
                   </div>
@@ -1293,7 +1293,7 @@
               </CCol>
               <CCol md="3">
                 <div class="text-center">
-                  <div class="small text-muted mb-1">⚠️ {{ t('students.outstandingBalance') || 'Outstanding Balance' }}</div>
+                  <div class="small text-muted mb-1">⚠️ {{ t('students.outstandingBalance') || t('students.outstandingBalance') }}</div>
                   <div class="fw-bold text-danger" style="font-size:1.15rem;">
                     {{ formatMoney(totalHistoryBalance()) }}
                   </div>
@@ -1301,7 +1301,7 @@
               </CCol>
               <CCol md="3">
                 <div class="text-center">
-                  <div class="small text-muted mb-1">📈 {{ t('students.completionRate') || 'Paid %' }}</div>
+                  <div class="small text-muted mb-1">📈 {{ t('students.completionRate') || t('students.completionRate') }}</div>
                   <div class="fw-bold" :class="completionPercentage() >= 50 ? 'text-success' : 'text-warning'" style="font-size:1.15rem;">
                     {{ completionPercentage() }}%
                   </div>
@@ -1311,10 +1311,10 @@
             <hr class="my-2" />
             <div class="small text-muted" style="font-size:.85rem;">
               <span v-if="totalHistoryBalance() > 0" class="text-danger">
-                🔴 {{ t('students.studentStillOwes') || 'Student still owes' }} <strong>{{ formatMoney(totalHistoryBalance()) }}</strong> {{ t('students.toCompleteAnnualFees') || 'to complete annual tuition fees' }}
+                🔴 {{ t('students.studentStillOwes') || t('students.studentStillOwes') }} <strong>{{ formatMoney(totalHistoryBalance()) }}</strong> {{ t('students.toCompleteAnnualFees') || t('students.toCompleteAnnualFees') }}
               </span>
               <span v-else class="text-success">
-                ✅ {{ t('students.allFeesCleared') || 'All historical fees have been cleared' }}
+                ✅ {{ t('students.allFeesCleared') || t('students.allFeesCleared') }}
               </span>
             </div>
           </CCardBody>
@@ -1905,7 +1905,7 @@ function onPhotoChange(e) {
   const file = e.target.files[0]
   if (!file) return
   if (file.size > 2 * 1024 * 1024) {
-    alert('Picha ni kubwa sana. Maks 2MB.')
+    alert(t('ui.addStudentModal.imageIsTooLargeMax'))
     return
   }
   photoFile.value    = file

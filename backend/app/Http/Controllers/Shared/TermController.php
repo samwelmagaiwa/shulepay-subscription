@@ -40,7 +40,7 @@ class TermController extends Controller
         }
 
         if (! $year || ! in_array((int) $year->school_id, $allowed, true)) {
-            abort(403, 'This term belongs to another school.');
+            abort(403, __('messages.this_term_belongs_to_another_school'));
         }
     }
 
@@ -59,7 +59,7 @@ class TermController extends Controller
                 $schoolId = (int) $request->query('school_id');
 
                 if ($allowed !== null && ! in_array($schoolId, $allowed, true)) {
-                    abort(403, 'This school is not accessible.');
+                    abort(403, __('messages.this_school_is_not_accessible'));
                 }
 
                 $query->whereHas('academicYear', fn ($q) => $q->where('school_id', $schoolId));

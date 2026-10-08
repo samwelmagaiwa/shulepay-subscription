@@ -146,7 +146,7 @@ class SchoolController extends Controller
         $confirmed = trim($request->input('confirm_name', ''));
         if (strcasecmp($confirmed, $school->name) !== 0) {
             return response()->json([
-                'message' => 'Confirmation name does not match. Type the exact school name to proceed.',
+                'message' => __('messages.confirmation_name_does_not_match_type_the'),
             ], 422);
         }
 
@@ -156,7 +156,7 @@ class SchoolController extends Controller
             AuditLogger::log('school.deactivated', $school, ['reason' => 'has_students']);
 
             return response()->json([
-                'message' => 'School deactivated (has existing students). Tenant database kept.',
+                'message' => __('messages.school_deactivated_has_existing_students_tenant_database'),
                 'purged' => false,
             ]);
         }

@@ -59,7 +59,7 @@ const icon = computed(() => {
   <div v-if="show" :class="['trial-banner', `trial-banner--${urgency}`]" role="alert">
     <span class="trial-icon">{{ icon }}</span>
     <span class="trial-message">{{ message }}</span>
-    <span class="trial-cta">Wasiliana nasi: <strong>0700-000-000</strong></span>
+    <span class="trial-cta">{{ $t('ui.trialBanner.contactUs') }} <strong>0700-000-000</strong></span>
   </div>
 </template>
 

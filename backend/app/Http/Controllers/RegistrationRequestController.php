@@ -38,7 +38,7 @@ final class RegistrationRequestController extends Controller
         $req = SchoolRegistrationRequest::create($data);
 
         return response()->json([
-            'message' => 'Registration request submitted successfully. Our team will contact you within 24 hours.',
+            'message' => __('messages.registration_request_submitted_successfully_our_team_will'),
             'reference' => 'REQ-'.str_pad($req->id, 5, '0', STR_PAD_LEFT),
         ], 201);
     }

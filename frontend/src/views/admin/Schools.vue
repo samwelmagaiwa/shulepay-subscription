@@ -220,7 +220,7 @@
                       {{ selected.level === 'primary' ? 'Msingi' : 'Sekondari' }}
                     </CBadge>
                     <CBadge :color="selected.is_active ? 'success' : 'danger'" shape="rounded-pill">
-                      {{ selected.is_active ? 'Inafanya kazi' : 'Imezimwa' }}
+                      {{ selected.is_active ? t('budgets.statuses.active') : 'Imezimwa' }}
                     </CBadge>
                   </div>
                   <div v-if="selected.motto" class="text-muted fst-italic small mt-1">"{{ selected.motto }}"</div>
@@ -425,7 +425,7 @@
           <CRow class="g-3">
             <CCol xs="12" md="8">
               <FieldLabel required>{{ t('schools.schoolName') }}</FieldLabel>
-              <CFormInput v-model="form.name" placeholder="e.g. St. Margaret Primary School" :invalid="!!errors.name" />
+              <CFormInput v-model="form.name" :placeholder="t('ui.schools.eGStMargaretPrimary')" :invalid="!!errors.name" />
               <ErrMsg :errors="errors.name" />
             </CCol>
             <CCol xs="12" md="4">
@@ -464,7 +464,7 @@
             </CCol>
             <CCol xs="12">
               <FieldLabel>{{ t('schools.motto') }}</FieldLabel>
-              <CFormInput v-model="form.motto" placeholder="e.g. Elimu ni Ufunguo" maxlength="200" />
+              <CFormInput v-model="form.motto" :placeholder="t('ui.schools.mfanoElimuNiUfunguo')" maxlength="200" />
             </CCol>
             <CCol xs="12">
               <FieldLabel>{{ t('schools.ownerName') }}</FieldLabel>
@@ -478,7 +478,7 @@
                 </div>
                 <div>
                   <CFormInput type="file" accept="image/jpeg,image/png,image/webp" @change="onLogoChange" :invalid="!!errors.logo" />
-                  <div class="form-text">JPEG / PNG / WebP, max 2 MB</div>
+                  <div class="form-text">{{ t('ui.schools.jpegPngWebpMax2') }}</div>
                   <ErrMsg :errors="errors.logo" />
                 </div>
               </div>
@@ -544,7 +544,7 @@
       <CModalBody class="p-3">
         <div class="mb-3">
           <FieldLabel required>{{ t('schools.className') }}</FieldLabel>
-          <CFormInput v-model="classForm.name" placeholder="e.g. STANDARD ONE" :invalid="!!classErrors.name" />
+          <CFormInput v-model="classForm.name" :placeholder="t('ui.schools.eGStandardOne')" :invalid="!!classErrors.name" />
           <ErrMsg :errors="classErrors.name" />
         </div>
         <div class="mb-3">
@@ -610,7 +610,7 @@
           <CCol xs="12" md="6">
             <FieldLabel required>{{ t('schools.role') }}</FieldLabel>
             <CFormSelect v-model="userForm.role" :invalid="!!userErrors.role" :disabled="loadingRoles">
-              <option value="">{{ loadingRoles ? 'Loading…' : t('common.select') }}</option>
+              <option value="">{{ loadingRoles ? t('exams.loading') : t('common.select') }}</option>
               <option v-for="r in availableRoles" :key="r.value" :value="r.value">{{ r.label }}</option>
             </CFormSelect>
             <ErrMsg :errors="userErrors.role" />
@@ -641,8 +641,8 @@
           <div class="sp-modal-delete-header">
             <span class="sp-modal-delete-icon">⚠️</span>
             <div>
-              <div class="sp-modal-delete-title">Hatua Hii Haiwezi Kurudishwa</div>
-              <div class="sp-modal-delete-subtitle">Permanent Deletion Warning</div>
+              <div class="sp-modal-delete-title">{{ t('ui.schools.thisActionCannotBeUndone') }}</div>
+              <div class="sp-modal-delete-subtitle">{{ t('ui.schools.permanentDeletionWarning') }}</div>
             </div>
           </div>
 
@@ -653,27 +653,27 @@
             <div class="sp-modal-delete-checklist">
               <div class="sp-modal-delete-check-item">
                 <span class="sp-check-icon sp-check-red">✕</span>
-                <span>School record & slug <code>{{ toDelete?.slug }}</code> — permanently removed</span>
+                <span>{{ t('ui.schools.schoolRecordSlug') }} <code>{{ toDelete?.slug }}</code> {{ t('ui.schools.permanentlyRemoved') }}</span>
               </div>
               <div class="sp-modal-delete-check-item">
                 <span class="sp-check-icon sp-check-red">✕</span>
-                <span>Tenant database <code>tenant_{{ toDelete?.slug?.replace(/-/g, '_') }}</code> — <strong>DROPPED</strong></span>
+                <span>{{ t('ui.schools.tenantDatabase') }} <code>tenant_{{ toDelete?.slug?.replace(/-/g, '_') }}</code> — <strong>{{ t('statusBadge.dropped') }}</strong></span>
               </div>
               <div class="sp-modal-delete-check-item">
                 <span class="sp-check-icon sp-check-red">✕</span>
-                <span>All school admin users tied to this school — deleted</span>
+                <span>{{ t('ui.schools.allSchoolAdminUsersTied') }}</span>
               </div>
               <div class="sp-modal-delete-check-item">
                 <span class="sp-check-icon sp-check-red">✕</span>
-                <span>Subscription records — removed</span>
+                <span>{{ t('ui.schools.subscriptionRecordsRemoved') }}</span>
               </div>
               <div v-if="toDelete?.enrollments_count > 0" class="sp-modal-delete-has-students">
-                ℹ️ This school has <strong>{{ toDelete.enrollments_count }} students</strong> — it will be <strong>deactivated only</strong>, not fully purged.
+                {{ t('ui.schools.thisSchoolHas') }} <strong>{{ toDelete.enrollments_count }} {{ t('nav.students') }}</strong> {{ t('ui.schools.itWillBe') }} <strong>{{ t('ui.schools.deactivatedOnly') }}</strong>{{ t('ui.schools.notFullyPurged') }}
               </div>
             </div>
 
             <div class="sp-modal-delete-confirm-label">
-              Type <strong>{{ toDelete?.name }}</strong> to confirm:
+              {{ t('expenseCategories.type') }} <strong>{{ toDelete?.name }}</strong> {{ t('ui.schools.toConfirm') }}
             </div>
             <input
               v-model="deleteConfirmName"
@@ -687,14 +687,14 @@
 
           <!-- Footer -->
           <div class="sp-modal-delete-footer">
-            <button class="sp-btn-cancel" @click="closeDeleteModal">Cancel</button>
+            <button class="sp-btn-cancel" @click="closeDeleteModal">{{ t('common.cancel') }}</button>
             <button
               class="sp-btn-purge"
               :disabled="!deleteNameMatches || saving"
               @click="doDelete"
             >
-              <span v-if="saving">Deleting…</span>
-              <span v-else>Delete Permanently</span>
+              <span v-if="saving">{{ t('ui.schools.deleting') }}</span>
+              <span v-else>{{ t('ui.schools.deletePermanently') }}</span>
             </button>
           </div>
         </div>
@@ -711,20 +711,20 @@
             {{ toggleTarget?.is_active ? '🔴' : '🟢' }}
           </div>
           <div style="font-size:1.05rem; font-weight:700; text-align:center; margin-bottom:8px; color:#111;">
-            {{ toggleTarget?.is_active ? 'Deactivate School?' : 'Activate School?' }}
+            {{ toggleTarget?.is_active ? t('ui.schools.deactivateSchool') : t('ui.schools.activateSchool') }}
           </div>
           <div style="font-size:.9rem; color:#6b7280; text-align:center; margin-bottom:20px;">
-            <strong>{{ toggleTarget?.name }}</strong> will be
-            {{ toggleTarget?.is_active ? 'deactivated — staff will lose access immediately.' : 'reactivated — staff will regain access.' }}
+            <strong>{{ toggleTarget?.name }}</strong> {{ t('ui.schools.willBe') }}
+            {{ toggleTarget?.is_active ? t('ui.schools.deactivatedStaffWillLoseAccess') : t('ui.schools.reactivatedStaffWillRegainAccess') }}
           </div>
           <div style="display:flex; justify-content:flex-end; gap:10px;">
-            <button class="sp-btn-cancel" @click="showToggleConfirm = false">Cancel</button>
+            <button class="sp-btn-cancel" @click="showToggleConfirm = false">{{ t('common.cancel') }}</button>
             <button
               :class="toggleTarget?.is_active ? 'sp-btn-deactivate' : 'sp-btn-activate'"
               :disabled="toggling"
               @click="confirmToggle"
             >
-              {{ toggling ? 'Updating…' : (toggleTarget?.is_active ? 'Deactivate' : 'Activate') }}
+              {{ toggling ? t('ui.schools.updating') : (toggleTarget?.is_active ? 'Deactivate' : 'Activate') }}
             </button>
           </div>
         </div>

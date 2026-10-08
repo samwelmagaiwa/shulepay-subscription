@@ -36,7 +36,7 @@ final class SchoolProvisionController extends Controller
     {
         if ($school->is_provisioned) {
             return response()->json([
-                'message' => 'School is already provisioned.',
+                'message' => __('messages.school_is_already_provisioned'),
                 'data' => new SchoolProvisionResource($school->load('subscription')),
             ], 409);
         }
@@ -51,7 +51,7 @@ final class SchoolProvisionController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Provisioning started. The school database is being created in the background.',
+            'message' => __('messages.provisioning_started_the_school_database_is_being'),
             'data' => new SchoolProvisionResource($school),
         ], 202);
     }
@@ -66,7 +66,7 @@ final class SchoolProvisionController extends Controller
     {
         if ($school->is_provisioned) {
             return response()->json([
-                'message' => 'School is already provisioned.',
+                'message' => __('messages.school_is_already_provisioned'),
                 'data' => new SchoolProvisionResource($school->load('subscription')),
             ], 409);
         }
@@ -88,7 +88,7 @@ final class SchoolProvisionController extends Controller
         ]);
 
         $response = [
-            'message' => 'School provisioned successfully.',
+            'message' => __('messages.school_provisioned_successfully'),
             'data' => new SchoolProvisionResource($result->school->load('subscription')),
         ];
 

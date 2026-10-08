@@ -649,7 +649,7 @@ const chartOptions = computed(() => {
           </div>
           <div v-if="dashboard.remoteApiAvailable === false && dashboard.isOfflineUIReported" class="d-flex align-items-center gap-2 px-3 py-1 bg-amber-50 border border-amber-200 rounded-pill shadow-sm">
             <div class="spinner-grow spinner-grow-sm text-amber-500" role="status" style="width: 8px; height: 8px;"></div>
-            <span class="fw-bold text-amber-700" style="font-size: 11px; letter-spacing: 0.5px">RECONNECTING... (CACHED)</span>
+            <span class="fw-bold text-amber-700" style="font-size: 11px; letter-spacing: 0.5px">{{ t('ui.serviceTrendChart.reconnectingCached') }}</span>
           </div>
           <div
             class="premium-stat-pill d-flex align-items-center shadow-sm border-primary-subtle bg-body"
@@ -672,7 +672,7 @@ const chartOptions = computed(() => {
             class="facilities-badge shadow-sm"
             style="font-size: 11px; padding: 4px 12px"
           >
-            {{ referralData.length }} Shule
+            {{ referralData.length }} {{ t('nav.schools') }}
           </CBadge>
         </div>
       </div>
@@ -704,7 +704,7 @@ const chartOptions = computed(() => {
             </div>
           </div>
 
-          <div v-if="dashboard.isSyncing" class="sync-indicator-mini" title="Background syncing in progress...">
+          <div v-if="dashboard.isSyncing" class="sync-indicator-mini" :title="t('ui.dashboardPieCharts.backgroundSyncingInProgress')">
             <div class="spinner-border spinner-border-sm text-primary" style="width: 0.8rem; height: 0.8rem;"></div>
           </div>
 
@@ -772,7 +772,7 @@ const chartOptions = computed(() => {
                       ]"
                     >
                       <td class="py-2 position-relative">
-                        <div v-if="index === 0" class="top-badge" style="top: -2px; left: 10px;">TOP #1</div>
+                        <div v-if="index === 0" class="top-badge" style="top: -2px; left: 10px;">{{ t('ui.serviceTrendChart.top1') }}</div>
                         <div class="d-flex align-items-center gap-2">
                           <span
                             v-if="hosp.name && hosp.name.trim()"
@@ -841,7 +841,7 @@ const chartOptions = computed(() => {
                 class="d-flex flex-column align-items-center justify-content-center py-5 opacity-50"
               >
                 <CIcon :icon="cilHospital" size="xl" class="mb-2" />
-                <p class="small">Hakuna data ya ankara iliyopatikana</p>
+                <p class="small">{{ t('ui.serviceTrendChart.noInvoiceDataFound') }}</p>
               </div>
             </div>
           </div>

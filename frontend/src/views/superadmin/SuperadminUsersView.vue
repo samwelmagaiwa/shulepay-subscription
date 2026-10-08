@@ -340,10 +340,10 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- Header -->
     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
       <div>
-        <h4 class="mb-0 fw-bold">👤 User Management</h4>
-        <p class="text-muted small mb-0">Create users, assign roles & permissions, freeze/unfreeze accounts</p>
+        <h4 class="mb-0 fw-bold">{{ $t('ui.superadminUsersView.userManagement') }}</h4>
+        <p class="text-muted small mb-0">{{ $t('ui.superadminUsersView.createUsersAssignRolesPermissions') }}</p>
       </div>
-      <CButton color="success" @click="openCreate" style="min-height:44px;">+ Add User</CButton>
+      <CButton color="success" @click="openCreate" style="min-height:44px;">{{ $t('ui.superadminUsersView.addUser') }}</CButton>
     </div>
 
     <!-- Summary cards -->
@@ -352,7 +352,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CCard class="border-0 shadow-sm">
           <CCardBody class="p-3 text-center">
             <div class="fw-bold fs-4">{{ users.length }}</div>
-            <div class="text-muted small">Total Users</div>
+            <div class="text-muted small">{{ $t('ui.superadminUsersView.totalUsers') }}</div>
           </CCardBody>
         </CCard>
       </CCol>
@@ -360,7 +360,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CCard class="border-0 shadow-sm" style="border-left:3px solid #198754 !important;">
           <CCardBody class="p-3 text-center">
             <div class="fw-bold fs-4 text-success">{{ totalActive }}</div>
-            <div class="text-muted small">Active</div>
+            <div class="text-muted small">{{ $t('common.active') }}</div>
           </CCardBody>
         </CCard>
       </CCol>
@@ -368,7 +368,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CCard class="border-0 shadow-sm" style="border-left:3px solid #dc3545 !important;">
           <CCardBody class="p-3 text-center">
             <div class="fw-bold fs-4 text-danger">{{ totalFrozen }}</div>
-            <div class="text-muted small">Frozen</div>
+            <div class="text-muted small">{{ $t('ui.superadminUsersView.frozen') }}</div>
           </CCardBody>
         </CCard>
       </CCol>
@@ -376,7 +376,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CCard class="border-0 shadow-sm">
           <CCardBody class="p-3 text-center">
             <div class="fw-bold fs-4">{{ schools.length }}</div>
-            <div class="text-muted small">Schools</div>
+            <div class="text-muted small">{{ $t('nav.schools') }}</div>
           </CCardBody>
         </CCard>
       </CCol>
@@ -385,30 +385,30 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- Filters + View toggle -->
     <CRow class="g-2 mb-3 align-items-center">
       <CCol md="3">
-        <CFormInput v-model="filterSearch" placeholder="Search by name or email..." />
+        <CFormInput v-model="filterSearch" :placeholder="$t('staff.searchPlaceholder')" />
       </CCol>
       <CCol md="2">
         <CFormSelect v-model="filterSchool">
-          <option value="">All Schools</option>
+          <option value="">{{ $t('nav.allSchools') }}</option>
           <option v-for="s in schools" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
         </CFormSelect>
       </CCol>
       <CCol md="2">
         <CFormSelect v-model="filterRole">
-          <option value="">All Roles</option>
+          <option value="">{{ $t('staff.allRoles') }}</option>
           <option v-for="r in allRoles" :key="r.id" :value="r.name">{{ r.name }}</option>
         </CFormSelect>
       </CCol>
       <CCol md="2">
         <CFormSelect v-model="filterActive">
-          <option value="">All Status</option>
-          <option value="true">Active</option>
-          <option value="false">Frozen</option>
+          <option value="">{{ $t('ui.superadminUsersView.allStatus') }}</option>
+          <option value="true">{{ $t('common.active') }}</option>
+          <option value="false">{{ $t('ui.superadminUsersView.frozen') }}</option>
         </CFormSelect>
       </CCol>
       <CCol md="3" class="d-flex gap-2 justify-content-end">
-        <CButton size="sm" :color="viewMode==='school'?'primary':'light'" @click="viewMode='school'">🏫 By School</CButton>
-        <CButton size="sm" :color="viewMode==='flat'?'primary':'light'" @click="viewMode='flat'">☰ Flat List</CButton>
+        <CButton size="sm" :color="viewMode==='school'?'primary':'light'" @click="viewMode='school'">{{ $t('ui.superadminUsersView.bySchool') }}</CButton>
+        <CButton size="sm" :color="viewMode==='flat'?'primary':'light'" @click="viewMode='flat'">{{ $t('ui.superadminUsersView.flatList') }}</CButton>
       </CCol>
     </CRow>
 
@@ -417,7 +417,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
 
     <!-- ── BY SCHOOL VIEW ──────────────────────────────────────────────────── -->
     <div v-else-if="viewMode==='school'">
-      <div v-if="!bySchool.length" class="text-center text-muted py-5">No users found</div>
+      <div v-if="!bySchool.length" class="text-center text-muted py-5">{{ $t('ui.superadminUsersView.noUsersFound') }}</div>
 
       <div v-for="bucket in bySchool" :key="bucket.school?.id ?? 'none'" class="mb-4">
         <!-- School header -->
@@ -426,7 +426,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
           <div class="d-flex align-items-center gap-2">
             <span style="font-size:1.1rem;">🏫</span>
             <div>
-              <div class="fw-bold">{{ bucket.school?.name ?? 'No School' }}</div>
+              <div class="fw-bold">{{ bucket.school?.name ?? $t('ui.rolesPermissionsView.noSchool') }}</div>
               <div style="font-size:.75rem; opacity:.7;">
                 {{ bucket.school?.level ?? '' }}
                 &nbsp;·&nbsp; {{ (bucket.admin ? 1 : 0) + bucket.staff.length }} user(s)
@@ -434,7 +434,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
             </div>
           </div>
           <CBadge :color="bucket.admin ? 'success' : 'danger'" style="font-size:.75rem;">
-            {{ bucket.admin ? '✓ Admin set' : '⚠ No Admin' }}
+            {{ bucket.admin ? $t('ui.superadminUsersView.adminSet') : $t('ui.superadminUsersView.noAdmin') }}
           </CBadge>
         </div>
 
@@ -443,11 +443,11 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
             <CTable hover class="align-middle mb-0">
               <CTableHead style="background:#f8f9fa;">
                 <CTableRow>
-                  <CTableHeaderCell style="width:30%">User</CTableHeaderCell>
-                  <CTableHeaderCell>Role</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">Status</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">Permissions</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">Actions</CTableHeaderCell>
+                  <CTableHeaderCell style="width:30%">{{ $t('audit.user') }}</CTableHeaderCell>
+                  <CTableHeaderCell>{{ $t('staff.role') }}</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">{{ $t('common.status') }}</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">{{ $t('ui.superadminUsersView.permissions') }}</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">{{ $t('common.actions') }}</CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
               <CTableBody>
@@ -460,11 +460,11 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                     <div v-if="bucket.admin.phone" class="text-muted" style="font-size:.72rem;">{{ bucket.admin.phone }}</div>
                   </CTableDataCell>
                   <CTableDataCell>
-                    <CBadge color="success">School Admin / Director</CBadge>
+                    <CBadge color="success">{{ $t('ui.superadminUsersView.schoolAdminDirector') }}</CBadge>
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
                     <CBadge :color="bucket.admin.is_active ? 'success' : 'danger'">
-                      {{ bucket.admin.is_active ? '✓ Active' : '🔒 Frozen' }}
+                      {{ bucket.admin.is_active ? $t('ui.addStudentModal.active') : $t('ui.superadminUsersView.frozen2') }}
                     </CBadge>
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
@@ -474,18 +474,18 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
                     <div class="d-flex gap-1 justify-content-center">
-                      <CButton size="sm" color="warning" variant="ghost" title="Edit" @click="openEdit(bucket.admin)">✏️</CButton>
-                      <CButton size="sm" color="info" variant="ghost" title="Reset password" @click="openReset(bucket.admin)">🔑</CButton>
-                      <CButton v-if="bucket.admin.is_active" size="sm" color="danger" variant="ghost" title="Freeze" @click="openDeactivate(bucket.admin)">🔒</CButton>
-                      <CButton v-else size="sm" color="success" variant="ghost" title="Unfreeze" @click="doReactivate(bucket.admin)">🔓</CButton>
+                      <CButton size="sm" color="warning" variant="ghost" :title="$t('common.edit')" @click="openEdit(bucket.admin)">✏️</CButton>
+                      <CButton size="sm" color="info" variant="ghost" :title="$t('ui.superadminUsersView.resetPassword')" @click="openReset(bucket.admin)">🔑</CButton>
+                      <CButton v-if="bucket.admin.is_active" size="sm" color="danger" variant="ghost" :title="$t('ui.superadminUsersView.freeze')" @click="openDeactivate(bucket.admin)">🔒</CButton>
+                      <CButton v-else size="sm" color="success" variant="ghost" :title="$t('ui.superadminUsersView.unfreeze')" @click="doReactivate(bucket.admin)">🔓</CButton>
                     </div>
                   </CTableDataCell>
                 </CTableRow>
                 <!-- No admin placeholder -->
                 <CTableRow v-else>
                   <CTableDataCell colspan="5" class="text-center py-2">
-                    <span class="text-danger small">⚠ No School Admin set for this school.</span>
-                    <CButton size="sm" color="success" class="ms-2" @click="() => { form.school_id = bucket.school?.id ?? ''; form.role = 'admin'; showForm = true }">+ Add Admin</CButton>
+                    <span class="text-danger small">{{ $t('ui.superadminUsersView.noSchoolAdminSetFor') }}</span>
+                    <CButton size="sm" color="success" class="ms-2" @click="() => { form.school_id = bucket.school?.id ?? ''; form.role = 'admin'; showForm = true }">{{ $t('ui.superadminUsersView.addAdmin') }}</CButton>
                   </CTableDataCell>
                 </CTableRow>
 
@@ -503,7 +503,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
                     <CBadge :color="u.is_active ? 'success' : 'danger'">
-                      {{ u.is_active ? '✓ Active' : '🔒 Frozen' }}
+                      {{ u.is_active ? $t('ui.addStudentModal.active') : $t('ui.superadminUsersView.frozen2') }}
                     </CBadge>
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
@@ -516,12 +516,12 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                   </CTableDataCell>
                   <CTableDataCell class="text-center">
                     <div class="d-flex gap-1 justify-content-center flex-wrap">
-                      <CButton size="sm" color="warning" variant="ghost" title="Edit" @click="openEdit(u)">✏️</CButton>
-                      <CButton size="sm" color="info" variant="ghost" title="Reset password" @click="openReset(u)">🔑</CButton>
-                      <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Freeze" @click="openDeactivate(u)">🔒</CButton>
-                      <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" title="Unfreeze" @click="doReactivate(u)">🔓</CButton>
-                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" title="Restrict perms" @click="openRestrict(u)">🚫</CButton>
-                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Delete" @click="confirmDelete = u">🗑️</CButton>
+                      <CButton size="sm" color="warning" variant="ghost" :title="$t('common.edit')" @click="openEdit(u)">✏️</CButton>
+                      <CButton size="sm" color="info" variant="ghost" :title="$t('ui.superadminUsersView.resetPassword')" @click="openReset(u)">🔑</CButton>
+                      <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="$t('ui.superadminUsersView.freeze')" @click="openDeactivate(u)">🔒</CButton>
+                      <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" :title="$t('ui.superadminUsersView.unfreeze')" @click="doReactivate(u)">🔓</CButton>
+                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" :title="$t('ui.superadminUsersView.restrictPerms')" @click="openRestrict(u)">🚫</CButton>
+                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="$t('common.delete')" @click="confirmDelete = u">🗑️</CButton>
                     </div>
                   </CTableDataCell>
                 </CTableRow>
@@ -539,12 +539,12 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
           <CTable hover class="align-middle mb-0">
             <CTableHead class="table-dark">
               <CTableRow>
-                <CTableHeaderCell>User</CTableHeaderCell>
-                <CTableHeaderCell>Role</CTableHeaderCell>
-                <CTableHeaderCell>School</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">Permissions</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">Status</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">Actions</CTableHeaderCell>
+                <CTableHeaderCell>{{ $t('audit.user') }}</CTableHeaderCell>
+                <CTableHeaderCell>{{ $t('staff.role') }}</CTableHeaderCell>
+                <CTableHeaderCell>{{ $t('nav.schoolLife') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-center">{{ $t('ui.superadminUsersView.permissions') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-center">{{ $t('common.status') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-center">{{ $t('common.actions') }}</CTableHeaderCell>
               </CTableRow>
             </CTableHead>
             <CTableBody>
@@ -570,22 +570,22 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                 </CTableDataCell>
                 <CTableDataCell class="text-center">
                   <CBadge :color="u.is_active ? 'success' : 'danger'" class="px-3 py-1">
-                    {{ u.is_active ? '✓ Active' : '🔒 Frozen' }}
+                    {{ u.is_active ? $t('ui.addStudentModal.active') : $t('ui.superadminUsersView.frozen2') }}
                   </CBadge>
                 </CTableDataCell>
                 <CTableDataCell>
                   <div class="d-flex gap-1 justify-content-center flex-wrap">
-                    <CButton size="sm" color="warning" variant="ghost" title="Edit" @click="openEdit(u)">✏️</CButton>
-                    <CButton size="sm" color="info" variant="ghost" title="Reset password" @click="openReset(u)">🔑</CButton>
-                    <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Freeze" @click="openDeactivate(u)">🔒</CButton>
-                    <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" title="Unfreeze" @click="doReactivate(u)">🔓</CButton>
-                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" title="Restrict perms" @click="openRestrict(u)">🚫</CButton>
-                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" title="Delete" @click="confirmDelete = u">🗑️</CButton>
+                    <CButton size="sm" color="warning" variant="ghost" :title="$t('common.edit')" @click="openEdit(u)">✏️</CButton>
+                    <CButton size="sm" color="info" variant="ghost" :title="$t('ui.superadminUsersView.resetPassword')" @click="openReset(u)">🔑</CButton>
+                    <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="$t('ui.superadminUsersView.freeze')" @click="openDeactivate(u)">🔒</CButton>
+                    <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" :title="$t('ui.superadminUsersView.unfreeze')" @click="doReactivate(u)">🔓</CButton>
+                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" :title="$t('ui.superadminUsersView.restrictPerms')" @click="openRestrict(u)">🚫</CButton>
+                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="$t('common.delete')" @click="confirmDelete = u">🗑️</CButton>
                   </div>
                 </CTableDataCell>
               </CTableRow>
               <CTableRow v-if="!filtered.length">
-                <CTableDataCell colspan="6" class="text-center text-muted py-4">No users found</CTableDataCell>
+                <CTableDataCell colspan="6" class="text-center text-muted py-4">{{ $t('ui.superadminUsersView.noUsersFound') }}</CTableDataCell>
               </CTableRow>
             </CTableBody>
           </CTable>
@@ -596,48 +596,48 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- ── Create / Edit User Modal ─────────────────────────────────────────── -->
     <CModal :visible="showForm" @close="showForm=false" size="xl" backdrop="static" scrollable>
       <CModalHeader>
-        <CModalTitle>{{ editTarget ? `Edit: ${editTarget.name}` : 'Add New User' }}</CModalTitle>
+        <CModalTitle>{{ editTarget ? `Edit: ${editTarget.name}` : $t('ui.superadminUsersView.addNewUser') }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
         <CAlert v-if="formError" color="danger" class="small py-2">{{ formError }}</CAlert>
 
         <CRow class="g-3 mb-3">
           <CCol md="6">
-            <CFormLabel class="fw-semibold">Full Name <span class="text-danger">*</span></CFormLabel>
-            <CFormInput v-model="form.name" placeholder="Full name" />
+            <CFormLabel class="fw-semibold">{{ $t('common.fullName') }} <span class="text-danger">*</span></CFormLabel>
+            <CFormInput v-model="form.name" :placeholder="$t('common.fullName')" />
           </CCol>
           <CCol md="6">
-            <CFormLabel class="fw-semibold">Phone</CFormLabel>
+            <CFormLabel class="fw-semibold">{{ $t('common.phone') }}</CFormLabel>
             <CFormInput v-model="form.phone" placeholder="+255 7xx xxx xxx" />
           </CCol>
           <CCol md="6">
-            <CFormLabel class="fw-semibold">Email <span class="text-danger">*</span></CFormLabel>
+            <CFormLabel class="fw-semibold">{{ $t('common.email') }} <span class="text-danger">*</span></CFormLabel>
             <CFormInput v-model="form.email" type="email" />
           </CCol>
           <CCol v-if="!editTarget" md="6">
-            <CFormLabel class="fw-semibold">Password</CFormLabel>
+            <CFormLabel class="fw-semibold">{{ $t('common.password') }}</CFormLabel>
             <CFormInput value="SCHOOL" type="text" readonly class="bg-light text-muted fw-bold" />
-            <div class="text-muted small mt-1">User will be prompted to change this on first login</div>
+            <div class="text-muted small mt-1">{{ $t('ui.superadminUsersView.userWillBePromptedTo') }}</div>
           </CCol>
           <CCol md="6">
-            <CFormLabel class="fw-semibold">School</CFormLabel>
+            <CFormLabel class="fw-semibold">{{ $t('nav.schoolLife') }}</CFormLabel>
             <CFormSelect v-model="form.school_id">
-              <option value="">— No school —</option>
+              <option value="">{{ $t('ui.superadminUsersView.noSchool') }}</option>
               <option v-for="s in schools" :key="s.id" :value="s.id">{{ s.name }}</option>
             </CFormSelect>
           </CCol>
           <CCol md="6">
-            <CFormLabel class="fw-semibold">Role <span class="text-danger">*</span></CFormLabel>
+            <CFormLabel class="fw-semibold">{{ $t('staff.role') }} <span class="text-danger">*</span></CFormLabel>
             <CFormSelect v-model="form.role">
-              <option value="">— Select role —</option>
+              <option value="">{{ $t('ui.superadminUsersView.selectRole') }}</option>
               <option v-for="r in allRoles" :key="r.id" :value="r.name">{{ r.name }}</option>
             </CFormSelect>
           </CCol>
         </CRow>
 
         <!-- Direct permissions (optional overrides) -->
-        <div class="fw-semibold mb-2">Direct Permissions
-          <span class="text-muted fw-normal small ms-1">(optional — overrides role defaults)</span>
+        <div class="fw-semibold mb-2">{{ $t('ui.superadminUsersView.directPermissions') }}
+          <span class="text-muted fw-normal small ms-1">{{ $t('ui.superadminUsersView.optionalOverridesRoleDefaults') }}</span>
         </div>
         <CRow class="g-2">
           <CCol v-for="(perms, module) in allPermGrps" :key="module" xs="12" sm="6" lg="4">
@@ -673,10 +673,10 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         </CRow>
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showForm=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showForm=false">{{ $t('common.cancel') }}</CButton>
         <CButton color="success" :disabled="saving || !form.name || !form.email || !form.role" @click="saveUser">
           <CSpinner v-if="saving" size="sm" class="me-1" />
-          {{ editTarget ? 'Save Changes' : 'Create User' }}
+          {{ editTarget ? $t('common.saveChanges') : $t('ui.superadminUsersView.createUser') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -684,21 +684,21 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
     <!-- ── Freeze / Deactivate Modal ─────────────────────────────────────────── -->
     <CModal :visible="showDeactivate" @close="showDeactivate=false" size="sm" backdrop="static">
       <CModalHeader style="border-bottom:2px solid #dc3545;">
-        <CModalTitle class="text-danger">🔒 Freeze Account</CModalTitle>
+        <CModalTitle class="text-danger">{{ $t('ui.superadminUsersView.freezeAccount') }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <p>You are about to <strong>freeze</strong> the account of <strong>{{ deactivateTarget?.name }}</strong>.</p>
+        <p>{{ $t('ui.superadminUsersView.youAreAboutTo') }} <strong>{{ $t('ui.superadminUsersView.freeze') }}</strong> {{ $t('ui.superadminUsersView.theAccountOf') }} <strong>{{ deactivateTarget?.name }}</strong>.</p>
         <p class="text-danger small mb-3">
-          ⚠ All active sessions and tokens will be revoked immediately. The user will not be able to log in until reactivated.
+          {{ $t('ui.superadminUsersView.allActiveSessionsAndTokens') }}
         </p>
-        <CFormLabel class="fw-semibold">Reason <span class="text-muted fw-normal">(optional)</span></CFormLabel>
-        <CFormTextarea v-model="deactivateReason" rows="3" placeholder="e.g. Suspended pending investigation" />
+        <CFormLabel class="fw-semibold">{{ $t('common.reason') }} <span class="text-muted fw-normal">{{ $t('ui.superadminUsersView.optional') }}</span></CFormLabel>
+        <CFormTextarea v-model="deactivateReason" rows="3" :placeholder="$t('ui.superadminUsersView.eGSuspendedPendingInvestigation')" />
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showDeactivate=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showDeactivate=false">{{ $t('common.cancel') }}</CButton>
         <CButton color="danger" :disabled="deactivating" @click="doDeactivate">
           <CSpinner v-if="deactivating" size="sm" class="me-1" />
-          Freeze Account
+          {{ $t('ui.superadminUsersView.freezeAccount2') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -710,8 +710,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
       </CModalHeader>
       <CModalBody>
         <p class="text-muted small mb-3">
-          Direct permissions are <em>added on top of</em> the user's role permissions.
-          Currently <strong>{{ editorPerms.size }}</strong> direct permission(s) assigned.
+          {{ $t('ui.superadminUsersView.directPermissionsAre') }} <em>{{ $t('ui.superadminUsersView.addedOnTopOf') }}</em> {{ $t('ui.superadminUsersView.theUserSRolePermissions') }} <strong>{{ editorPerms.size }}</strong> {{ $t('ui.superadminUsersView.directPermissionSAssigned') }}
         </p>
         <CRow class="g-2">
           <CCol v-for="(perms, module) in allPermGrps" :key="module" xs="12" sm="6" lg="4">
@@ -751,10 +750,10 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         </CRow>
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showPerms=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showPerms=false">{{ $t('common.cancel') }}</CButton>
         <CButton color="success" :disabled="savingPerms" @click="saveEditorPerms">
           <CSpinner v-if="savingPerms" size="sm" class="me-1" />
-          Save Permissions
+          {{ $t('ui.rolesPermissionsView.savePermissions') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -766,9 +765,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
       </CModalHeader>
       <CModalBody>
         <CAlert color="warning" class="small py-2 mb-3">
-          <strong>Warning:</strong> Toggling a permission here <em>blocks</em> the user from using it,
-          even if their role normally grants it. Superadmin accounts cannot be restricted.
-          Currently <strong>{{ restrictedPerms.size }}</strong> permission(s) blocked.
+          <strong>Warning:</strong> {{ $t('ui.superadminUsersView.togglingAPermissionHere') }} <em>{{ $t('ui.superadminUsersView.blocks') }}</em> {{ $t('ui.superadminUsersView.theUserFromUsingIt') }} <strong>{{ restrictedPerms.size }}</strong> {{ $t('ui.superadminUsersView.permissionSBlocked') }}
         </CAlert>
         <CRow class="g-2">
           <CCol v-for="(perms, module) in allPermGrps" :key="module" xs="12" sm="6" lg="4">
@@ -785,7 +782,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
               >
                 {{ module }}
                 <span style="font-size:.72rem;">
-                  {{ perms.filter(p => restrictedPerms.has(p)).length }}/{{ perms.length }} blocked
+                  {{ perms.filter(p => restrictedPerms.has(p)).length }}/{{ perms.length }} {{ $t('ui.superadminUsersView.blocked') }}
                 </span>
               </div>
               <div class="p-2">
@@ -803,7 +800,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
                   <span :class="restrictedPerms.has(perm) ? 'fw-semibold text-danger' : 'text-muted'">
                     {{ perm.split('.')[1]?.replace(/_/g,' ') ?? perm }}
                   </span>
-                  <CBadge v-if="restrictedPerms.has(perm)" color="danger" class="ms-auto" style="font-size:.65rem;">blocked</CBadge>
+                  <CBadge v-if="restrictedPerms.has(perm)" color="danger" class="ms-auto" style="font-size:.65rem;">{{ $t('ui.superadminUsersView.blocked') }}</CBadge>
                 </div>
               </div>
             </div>
@@ -811,10 +808,10 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         </CRow>
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showRestrict=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showRestrict=false">{{ $t('common.cancel') }}</CButton>
         <CButton color="danger" :disabled="savingRestrict" @click="saveRestrict">
           <CSpinner v-if="savingRestrict" size="sm" class="me-1" />
-          Apply Restrictions
+          {{ $t('ui.superadminUsersView.applyRestrictions') }}
         </CButton>
       </CModalFooter>
     </CModal>
@@ -825,29 +822,28 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CModalTitle>🔑 Reset Password — {{ resetTarget?.name }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <p class="text-muted small mb-3">Set a new temporary password for this user. They will be prompted to change it on next login.</p>
-        <CFormLabel class="fw-semibold">New Password <span class="text-danger">*</span></CFormLabel>
-        <CFormInput v-model="resetPwd" placeholder="Min 8 characters" type="text" />
+        <p class="text-muted small mb-3">{{ $t('ui.superadminUsersView.setANewTemporaryPassword') }}</p>
+        <CFormLabel class="fw-semibold">{{ $t('profile.newPassword') }} <span class="text-danger">*</span></CFormLabel>
+        <CFormInput v-model="resetPwd" :placeholder="$t('ui.superadminUsersView.min8Characters')" type="text" />
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="showReset=false">Cancel</CButton>
+        <CButton color="secondary" variant="ghost" @click="showReset=false">{{ $t('common.cancel') }}</CButton>
         <CButton color="info" :disabled="resetting || resetPwd.length < 8" @click="doReset">
           <CSpinner v-if="resetting" size="sm" class="me-1" />
-          Reset Password
+          {{ $t('ui.superadminUsersView.resetPassword') }}
         </CButton>
       </CModalFooter>
     </CModal>
 
     <!-- ── Delete Confirm Modal ───────────────────────────────────────────────── -->
     <CModal :visible="!!confirmDelete" @close="confirmDelete=null" size="sm">
-      <CModalHeader><CModalTitle>Delete User</CModalTitle></CModalHeader>
+      <CModalHeader><CModalTitle>{{ $t('ui.superadminUsersView.deleteUser') }}</CModalTitle></CModalHeader>
       <CModalBody>
-        Permanently delete <strong>{{ confirmDelete?.name }}</strong>?
-        All their tokens and data associations will be removed. This cannot be undone.
+        {{ $t('ui.superadminUsersView.permanentlyDelete') }} <strong>{{ confirmDelete?.name }}</strong>{{ $t('ui.superadminUsersView.allTheirTokensAndData') }}
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="ghost" @click="confirmDelete=null">Cancel</CButton>
-        <CButton color="danger" @click="doDelete">Delete Permanently</CButton>
+        <CButton color="secondary" variant="ghost" @click="confirmDelete=null">{{ $t('common.cancel') }}</CButton>
+        <CButton color="danger" @click="doDelete">{{ $t('ui.schools.deletePermanently') }}</CButton>
       </CModalFooter>
     </CModal>
 

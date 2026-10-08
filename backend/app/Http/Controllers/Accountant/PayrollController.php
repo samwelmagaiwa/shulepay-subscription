@@ -54,7 +54,7 @@ class PayrollController extends Controller
 
         if (Payroll::where('employee_id', $data['employee_id'])
             ->where('month', $data['month'])->where('year', $data['year'])->exists()) {
-            return response()->json(['message' => 'Payroll entry already exists for this employee and period.'], 422);
+            return response()->json(['message' => __('messages.payroll_entry_already_exists_for_this_employee')], 422);
         }
 
         $basic = (int) $employee->getRawOriginal('basic_salary_cents');
@@ -97,7 +97,7 @@ class PayrollController extends Controller
     public function markPaid(Payroll $payroll): JsonResponse
     {
         if ($payroll->status === 'paid') {
-            return response()->json(['message' => 'Already marked as paid.'], 422);
+            return response()->json(['message' => __('messages.already_marked_as_paid')], 422);
         }
 
         $before = $payroll->toArray();
@@ -124,7 +124,7 @@ class PayrollController extends Controller
         if (! $this->isTenantMode()) {
             $schoolId = $this->schoolIdForQuery($request) ?? ($data['school_id'] ?? null);
             if (! $schoolId) {
-                return response()->json(['message' => 'No active school set.'], 422);
+                return response()->json(['message' => __('messages.no_active_school_set')], 422);
             }
             $employees->where('school_id', $schoolId);
         }
@@ -169,7 +169,7 @@ class PayrollController extends Controller
         });
 
         return response()->json([
-            'message' => 'Bulk payroll generation completed.',
+            'message' => __('messages.bulk_payroll_generation_completed'),
             'created' => $created,
             'skipped' => $skipped,
         ]);

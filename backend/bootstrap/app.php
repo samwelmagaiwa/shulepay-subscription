@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\InitializeTenancy;
 use App\Http\Middleware\PlanGate;
 use App\Http\Middleware\SetActiveSchool;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -60,6 +61,8 @@ return Application::configure(basePath: dirname(__DIR__))
             SubstituteBindings::class,
             Authorize::class,
         ]);
+        // First, so everything below (and every response) renders in the user's language.
+        $middleware->prependToGroup('api', SetLocale::class);
         $middleware->appendToGroup('api', InitializeTenancy::class);
         $middleware->appendToGroup('api', SetActiveSchool::class);
         $middleware->appendToGroup('api', EnsureUserIsActive::class);

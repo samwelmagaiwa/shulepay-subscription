@@ -208,7 +208,7 @@ class GuardianController extends Controller
         abort_unless(
             $schoolIds->contains(fn ($id) => $user->canAccessSchool((int) $id)),
             403,
-            'You do not have access to this guardian.'
+            __('messages.you_do_not_have_access_to_this')
         );
     }
 

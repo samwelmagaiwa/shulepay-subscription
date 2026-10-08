@@ -72,7 +72,7 @@
                     <div v-for="tr in child.terms" :key="tr.invoice_id" class="term-row">
                       <span class="term-name">{{ tr.term || '—' }}</span>
                       <span class="term-status" :class="tr.balance_cents === 0 ? 'paid' : 'owing'">
-                        {{ tr.balance_cents === 0 ? '✓ Paid' : fmtCents(tr.balance_cents) }}
+                        {{ tr.balance_cents === 0 ? t('ui.parentDashboard.paid') : fmtCents(tr.balance_cents) }}
                       </span>
                     </div>
                   </div>

@@ -152,25 +152,25 @@
               <!-- Invoice details -->
               <div class="px-3 py-2 border-bottom">
                 <div class="mb-1">
-                  <span class="badge bg-secondary-subtle text-secondary" style="font-size:.7rem;">Ankara</span>
+                  <span class="badge bg-secondary-subtle text-secondary" style="font-size:.7rem;">{{ t('nav.invoices') }}</span>
                 </div>
                 <div class="row g-1 small">
-                  <div class="col-6 text-muted">Namba ya Ankara</div>
+                  <div class="col-6 text-muted">{{ t('orphanInvoices.invoiceNo') }}</div>
                   <div class="col-6 fw-semibold text-end">{{ lastPayment.invoice?.invoice_number }}</div>
 
-                  <div class="col-6 text-muted">Muhula</div>
+                  <div class="col-6 text-muted">{{ t('nav.terms') }}</div>
                   <div class="col-6 fw-semibold text-end">{{ lastPayment.invoice?.term || '—' }}</div>
 
-                  <div v-if="lastPayment.invoice?.academic_year" class="col-6 text-muted">Mwaka</div>
+                  <div v-if="lastPayment.invoice?.academic_year" class="col-6 text-muted">{{ t('common.year') }}</div>
                   <div v-if="lastPayment.invoice?.academic_year" class="col-6 fw-semibold text-end">{{ lastPayment.invoice.academic_year }}</div>
 
-                  <div class="col-6 text-muted">Jumla ya Ada</div>
+                  <div class="col-6 text-muted">{{ t('ui.rekodaMalipo.totalFee') }}</div>
                   <div class="col-6 fw-semibold text-end">{{ formatMoney(lastPayment.invoice?.total_amount_cents) }}</div>
 
-                  <div class="col-6 text-muted">Kilicholipwa Kabla</div>
+                  <div class="col-6 text-muted">{{ t('ui.rekodaMalipo.previouslyPaid') }}</div>
                   <div class="col-6 fw-semibold text-success text-end">{{ formatMoney((lastPayment.invoice?.paid_cents || 0) - lastPayment.amount_cents) }}</div>
 
-                  <div class="col-6 text-muted">Mdeni Uliobaki</div>
+                  <div class="col-6 text-muted">{{ t('ui.rekodaMalipo.remainingBalance') }}</div>
                   <div class="col-6 fw-bold text-end" :class="(lastPayment.invoice?.balance_due_cents || 0) <= 0 ? 'text-success' : 'text-danger'">
                     {{ formatMoney(lastPayment.invoice?.balance_due_cents) }}
                   </div>
@@ -180,7 +180,7 @@
               <!-- Payment details -->
               <div class="px-3 py-2 border-bottom">
                 <div class="mb-1">
-                  <span class="badge bg-success-subtle text-success" style="font-size:.7rem;">Malipo ya Sasa</span>
+                  <span class="badge bg-success-subtle text-success" style="font-size:.7rem;">{{ t('ui.rekodaMalipo.currentPayment') }}</span>
                 </div>
                 <div class="row g-1 small">
                   <div class="col-6 text-muted">{{ t('common.amount') }}</div>
@@ -190,7 +190,7 @@
                   <div class="col-6 fw-semibold text-end">{{ methodMap[lastPayment.method] || lastPayment.method }}</div>
 
                   <template v-if="lastPayment.reference_number">
-                    <div class="col-6 text-muted">Kumb. Namba</div>
+                    <div class="col-6 text-muted">{{ t('ui.rekodaMalipo.refNo') }}</div>
                     <div class="col-6 fw-semibold text-end">{{ lastPayment.reference_number }}</div>
                   </template>
 
@@ -207,7 +207,7 @@
               <!-- Guardians -->
               <div v-if="lastPayment.student?.guardians?.length" class="px-3 py-2">
                 <div class="mb-1">
-                  <span class="badge bg-info-subtle text-info" style="font-size:.7rem;">Walezi</span>
+                  <span class="badge bg-info-subtle text-info" style="font-size:.7rem;">{{ t('nav.guardians') }}</span>
                 </div>
                 <div v-for="g in lastPayment.student.guardians" :key="g.phone" class="small d-flex justify-content-between">
                   <span class="text-muted">{{ g.name }}<span v-if="g.relationship"> ({{ g.relationship }})</span></span>

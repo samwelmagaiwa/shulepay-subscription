@@ -9,14 +9,16 @@
           <span class="lp-brand-name">ShulepayPlus</span>
         </div>
         <div class="lp-nav-links">
-          <a href="#plans" class="lp-nav-link">Pricing</a>
-          <a href="#offer" class="lp-nav-link">30-Day Offer</a>
+          <a href="#plans" class="lp-nav-link">{{ t('ui.landingPage.pricing') }}</a>
+          <a href="#offer" class="lp-nav-link">{{ t('ui.landingPage.30DayOffer') }}</a>
+          <button class="lp-btn-ghost" type="button" :title="locale === 'sw' ? 'English' : 'Kiswahili'" @click="toggleLang">{{ locale === 'sw' ? '🇬🇧 EN' : '🇹🇿 SW' }}</button>
           <router-link to="/login" class="lp-btn-ghost">{{ t('landing.login') }}</router-link>
           <button class="lp-btn-cta" @click="openRegister()">{{ t('landing.register') }}</button>
         </div>
         <button class="lp-burger" @click="mobileOpen = !mobileOpen">☰</button>
       </div>
       <div v-if="mobileOpen" class="lp-mobile-menu">
+        <button class="lp-mobile-link" type="button" @click="toggleLang">{{ locale === 'sw' ? '🇬🇧 English' : '🇹🇿 Kiswahili' }}</button>
         <router-link to="/login" class="lp-mobile-link" @click="mobileOpen=false">{{ t('landing.login') }}</router-link>
         <button class="lp-btn-cta w-full" @click="openRegister(); mobileOpen=false">{{ t('landing.register') }}</button>
       </div>
@@ -92,11 +94,11 @@
         <!-- LEFT: headline + CTA -->
         <div class="lp-hero-left">
           <h1 class="lp-hero-title">
-            The Smarter Way to <span class="lp-hero-gradient">Manage Your School</span>
+            {{ t('ui.landingPage.theSmarterWayTo') }} <span class="lp-hero-gradient">{{ t('ui.landingPage.manageYourSchool') }}</span>
           </h1>
           <div class="lp-hero-actions">
-            <button class="lp-btn-hero" @click="openRegister()">Get Started Free →</button>
-            <a href="#plans" class="lp-btn-hero-ghost">View Pricing</a>
+            <button class="lp-btn-hero" @click="openRegister()">{{ t('ui.landingPage.getStartedFree') }}</button>
+            <a href="#plans" class="lp-btn-hero-ghost">{{ t('ui.landingPage.viewPricing') }}</a>
           </div>
         </div>
 
@@ -104,17 +106,17 @@
         <div class="lp-hero-center" ref="statsEl">
           <div class="lp-stat">
             <span class="lp-stat-num">{{ statVals[0] }}+</span>
-            <span class="lp-stat-label">Schools</span>
+            <span class="lp-stat-label">{{ t('nav.schools') }}</span>
           </div>
           <div class="lp-stat-div"></div>
           <div class="lp-stat">
             <span class="lp-stat-num">{{ statVals[1] }}</span>
-            <span class="lp-stat-label">Day Free Trial</span>
+            <span class="lp-stat-label">{{ t('ui.landingPage.dayFreeTrial') }}</span>
           </div>
           <div class="lp-stat-div"></div>
           <div class="lp-stat">
             <span class="lp-stat-num">{{ statVals[2] }}</span>
-            <span class="lp-stat-label">Plans</span>
+            <span class="lp-stat-label">{{ t('ui.landingPage.plans') }}</span>
           </div>
         </div>
 
@@ -139,8 +141,8 @@
     <section id="plans" class="lp-section">
       <div class="lp-wrap">
         <div class="lp-section-head">
-          <div class="lp-section-tag">PRICING</div>
-          <h2 class="lp-section-title">🎁 30-DAY FREE</h2>
+          <div class="lp-section-tag">{{ t('ui.landingPage.pricing') }}</div>
+          <h2 class="lp-section-title">{{ t('ui.landingPage.30DayFree') }}</h2>
           <p class="lp-section-sub">{{ t('landing.pricingSubtitle') }}</p>
         </div>
 
@@ -156,14 +158,14 @@
             :class="['lp-plan', `lp-plan--${plan.key}`, plan.featured ? 'lp-plan--featured' : '']"
           >
             <!-- Popular ribbon -->
-            <div v-if="plan.featured" class="lp-plan-ribbon">MOST POPULAR</div>
+            <div v-if="plan.featured" class="lp-plan-ribbon">{{ t('landing.popular') }}</div>
 
             <div class="lp-plan-inner">
             <!-- Colored header with wave bottom -->
             <div :class="['lp-plan-header', `lp-plan-header--${plan.key}`]">
               <div class="lp-plan-icon">{{ plan.icon }}</div>
               <h3 class="lp-plan-name">{{ plan.key === 'enterprise' ? 'ENTERPRISE' : plan.key.toUpperCase() }}</h3>
-              <p class="lp-plan-cycle">Per Student / Month</p>
+              <p class="lp-plan-cycle">{{ t('ui.landingPage.perStudentMonth') }}</p>
               <!-- Wave SVG -->
               <svg class="lp-wave" viewBox="0 0 400 36" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
                 <path d="M0,0 C60,36 140,36 200,18 C260,0 340,0 400,18 L400,36 L0,36 Z" fill="#fff"/>
@@ -177,11 +179,11 @@
               <div :class="['lp-price-display', `lp-price-display--${plan.key}`]">
                 <template v-if="tiersByPlan[plan.key]">
                   <span class="lp-price-main">TZS {{ tiersByPlan[plan.key].price_per_student.toLocaleString() }}</span>
-                  <span class="lp-price-sub">per student / month</span>
+                  <span class="lp-price-sub">{{ t('ui.landingPage.perStudentMonth') }}</span>
                 </template>
                 <template v-else>
-                  <span class="lp-price-main" style="font-size:18px">Contact Us</span>
-                  <span class="lp-price-sub">custom pricing</span>
+                  <span class="lp-price-main" style="font-size:18px">{{ t('ui.landingPage.contactUs') }}</span>
+                  <span class="lp-price-sub">{{ t('ui.landingPage.customPricing') }}</span>
                 </template>
               </div>
 
@@ -203,7 +205,7 @@
 
               <!-- CTA -->
               <button :class="['lp-plan-btn', `lp-plan-btn--${plan.key}`]" @click="openRegister(plan.key)">
-                BUY NOW
+                {{ t('ui.landingPage.buyNow') }}
               </button>
             </div>
             </div><!-- /.lp-plan-inner -->
@@ -221,8 +223,8 @@
         </div>
         <p class="lp-footer-copy">© {{ new Date().getFullYear() }} ShulepayPlus. All rights reserved.</p>
         <div class="lp-footer-links">
-          <router-link to="/login" class="lp-footer-link">Login</router-link>
-          <a href="#plans" class="lp-footer-link">Pricing</a>
+          <router-link to="/login" class="lp-footer-link">{{ t('landing.login') }}</router-link>
+          <a href="#plans" class="lp-footer-link">{{ t('ui.landingPage.pricing') }}</a>
         </div>
       </div>
     </footer>
@@ -253,87 +255,87 @@
               </svg>
             </div>
 
-            <h3 class="lp-success-title">Request Submitted!</h3>
-            <p class="lp-success-sub">Our team will contact you within <strong>24 hours</strong>.</p>
+            <h3 class="lp-success-title">{{ t('landing.submitSuccess') }}</h3>
+            <p class="lp-success-sub">{{ t('ui.landingPage.ourTeamWillContactYou') }} <strong>{{ t('ui.landingPage.24Hours') }}</strong>.</p>
 
             <div class="lp-success-ref-wrap">
-              <span class="lp-success-ref-label">Reference ID</span>
+              <span class="lp-success-ref-label">{{ t('ui.landingPage.referenceId') }}</span>
               <div class="lp-success-ref">{{ submitReference }}</div>
             </div>
 
-            <button class="lp-success-btn" @click="showModal = false">Got it, thanks!</button>
+            <button class="lp-success-btn" @click="showModal = false">{{ t('ui.landingPage.gotItThanks') }}</button>
           </div>
 
           <form v-else @submit.prevent="submitRegister">
             <div class="lp-modal-header">
-              <h2>Register Your School</h2>
-              <p>Fill in the details below and our team will reach out to activate your account.</p>
+              <h2>{{ t('landing.register') }}</h2>
+              <p>{{ t('ui.landingPage.fillInTheDetailsBelow') }}</p>
             </div>
 
             <div class="lp-form-grid">
               <div class="lp-field lp-field--full">
-                <label>School Name *</label>
-                <input v-model="form.school_name" required placeholder="e.g. Mwanga Secondary School" />
+                <label>{{ t('ui.landingPage.schoolName') }}</label>
+                <input v-model="form.school_name" required :placeholder="t('ui.landingPage.eGMwangaSecondarySchool')" />
               </div>
               <div class="lp-field">
-                <label>School Level *</label>
+                <label>{{ t('ui.landingPage.schoolLevel') }}</label>
                 <select v-model="form.school_level" required>
-                  <option value="">Select level…</option>
-                  <option value="primary">Primary</option>
-                  <option value="secondary">Secondary</option>
+                  <option value="">{{ t('landing.selectLevel') }}</option>
+                  <option value="primary">{{ t('common.primary') }}</option>
+                  <option value="secondary">{{ t('common.secondary') }}</option>
                 </select>
               </div>
               <div class="lp-field">
-                <label>Preferred Plan</label>
+                <label>{{ t('regRequests.fieldPlan') }}</label>
                 <select v-model="form.preferred_plan">
-                  <option value="">Not sure yet</option>
-                  <option value="basic">Basic</option>
-                  <option value="pro">Pro</option>
-                  <option value="enterprise">Enterprise</option>
+                  <option value="">{{ t('landing.notSure') }}</option>
+                  <option value="basic">{{ t('subscriptions.pricing.plans.basic') }}</option>
+                  <option value="pro">{{ t('subscriptions.pricing.plans.pro') }}</option>
+                  <option value="enterprise">{{ t('subscriptions.pricing.plans.enterprise') }}</option>
                 </select>
               </div>
               <div class="lp-field">
-                <label>Your Name *</label>
-                <input v-model="form.contact_name" required placeholder="Full name" />
+                <label>{{ t('ui.landingPage.yourName') }}</label>
+                <input v-model="form.contact_name" required :placeholder="t('common.fullName')" />
               </div>
               <div class="lp-field">
-                <label>Your Role</label>
-                <input v-model="form.contact_role" placeholder="e.g. Director, Bursar, Owner" />
+                <label>{{ t('ui.landingPage.yourRole') }}</label>
+                <input v-model="form.contact_role" :placeholder="t('ui.landingPage.eGDirectorBursarOwner')" />
               </div>
               <div class="lp-field">
-                <label>Phone Number *</label>
+                <label>{{ t('ui.landingPage.phoneNumber') }}</label>
                 <input v-model="form.contact_phone" required type="tel" placeholder="+255 7XX XXX XXX" />
               </div>
               <div class="lp-field">
-                <label>Email Address</label>
+                <label>{{ t('landing.fieldEmail') }}</label>
                 <input v-model="form.contact_email" type="email" placeholder="your@email.com" />
               </div>
               <div class="lp-field">
-                <label>Region</label>
-                <input v-model="form.region" placeholder="e.g. Dar es Salaam" />
+                <label>{{ t('students.region') }}</label>
+                <input v-model="form.region" :placeholder="t('ui.landingPage.eGDarEsSalaam')" />
               </div>
               <div class="lp-field">
-                <label>District</label>
-                <input v-model="form.district" placeholder="e.g. Kinondoni" />
+                <label>{{ t('students.district') }}</label>
+                <input v-model="form.district" :placeholder="t('ui.landingPage.eGKinondoni')" />
               </div>
               <div class="lp-field">
-                <label>School Reg. Number</label>
+                <label>{{ t('ui.landingPage.schoolRegNumber') }}</label>
                 <input v-model="form.registration_number" placeholder="e.g. S.4321 / SM/021/2019" />
               </div>
               <div class="lp-field">
-                <label>Est. No. of Students</label>
+                <label>{{ t('ui.landingPage.estNoOfStudents') }}</label>
                 <input v-model.number="form.approx_students" type="number" min="1" placeholder="e.g. 350" />
               </div>
               <div class="lp-field lp-field--full">
-                <label>Additional Notes</label>
-                <textarea v-model="form.notes" rows="1" placeholder="Anything else you'd like us to know…"></textarea>
+                <label>{{ t('students.additionalNotes') }}</label>
+                <textarea v-model="form.notes" rows="1" :placeholder="t('ui.landingPage.anythingElseYouDLike')"></textarea>
               </div>
             </div>
 
             <div v-if="submitError" class="lp-form-error">{{ submitError }}</div>
 
             <button type="submit" :disabled="submitting" class="lp-plan-btn lp-plan-btn--pro" style="width:100%;margin-top:8px;font-size:15px">
-              {{ submitting ? 'Submitting…' : 'Submit Registration Request' }}
+              {{ submitting ? t('ui.landingPage.submitting') : t('ui.landingPage.submitRegistrationRequest') }}
             </button>
           </form>
         </div>
@@ -343,11 +345,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
+import { setLocale } from '@/i18n'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const toggleLang = () => setLocale(locale.value === 'sw' ? 'en' : 'sw')
 
 const showModal   = ref(false)
 const mobileOpen  = ref(false)
@@ -358,7 +362,7 @@ const submitError = ref('')
 const tiersLoading = ref(true)
 const tiersByPlan  = ref({})
 
-const plans = [
+const plans = computed(() => [
   {
     key: 'basic',
     icon: '🏫',
@@ -413,20 +417,20 @@ const plans = [
       { key: 'api',        included: true },
     ],
   },
-]
+])
 
-const featureStrip = [
-  { icon: '💰', name: 'Fee Collection' },
-  { icon: '🧾', name: 'Invoicing' },
-  { icon: '👨‍🎓', name: 'Student Records' },
-  { icon: '📊', name: 'Financial Reports' },
-  { icon: '📱', name: 'SMS Notifications' },
-  { icon: '📝', name: 'Exam Management' },
-  { icon: '✅', name: 'Attendance' },
-  { icon: '💼', name: 'Payroll' },
-  { icon: '🚌', name: 'Transport' },
-  { icon: '📦', name: 'Inventory' },
-]
+const featureStrip = computed(() => [
+  { icon: '💰', name: t('ui.landingPage.feeCollection') },
+  { icon: '🧾', name: t('ui.landingPage.invoicing') },
+  { icon: '👨‍🎓', name: t('ui.landingPage.studentRecords') },
+  { icon: '📊', name: t('landing.feat_reports') },
+  { icon: '📱', name: t('landing.feat_sms_basic') },
+  { icon: '📝', name: t('landing.feat_exams') },
+  { icon: '✅', name: t('nav.attendance') },
+  { icon: '💼', name: t('nav.payroll') },
+  { icon: '🚌', name: t('nav.transport') },
+  { icon: '📦', name: t('nav.inventory') },
+])
 
 const form = reactive({
   school_name: '', school_level: '', contact_name: '', contact_phone: '',

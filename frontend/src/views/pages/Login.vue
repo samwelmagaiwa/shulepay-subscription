@@ -39,7 +39,7 @@ async function handleLogin() {
   errorMessage.value = ''
 
   if (!email.value || !password.value) {
-    errorMessage.value = 'Tafadhali jaza barua pepe na neno la siri.'
+    errorMessage.value = t('auth.errorEmpty')
     return
   }
 

@@ -225,7 +225,7 @@ class UserController extends Controller
 
         $authEmail = auth()->user()?->email;
         if ($authEmail && $authEmail === $user->email) {
-            return response()->json(['message' => 'Cannot delete your own account.'], 422);
+            return response()->json(['message' => __('messages.cannot_delete_your_own_account')], 422);
         }
 
         AuditLogger::log('user_deleted', $user, [

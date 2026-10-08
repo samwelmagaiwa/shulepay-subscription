@@ -29,7 +29,7 @@ final class SubscriptionStatusController extends Controller
         }
 
         if (! $school) {
-            return response()->json(['message' => 'Not a tenant request.'], 400);
+            return response()->json(['message' => __('messages.not_a_tenant_request')], 400);
         }
 
         $sub = Subscription::where('school_id', $school->id)->first();
@@ -60,7 +60,7 @@ final class SubscriptionStatusController extends Controller
         $school = $request->attributes->get('tenant_school');
 
         if (! $school) {
-            return response()->json(['message' => 'Not a tenant request.'], 400);
+            return response()->json(['message' => __('messages.not_a_tenant_request')], 400);
         }
 
         $sub = Subscription::where('school_id', $school->id)->first();

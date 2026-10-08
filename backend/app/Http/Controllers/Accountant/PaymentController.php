@@ -48,7 +48,7 @@ class PaymentController extends Controller
     {
         if (! auth()->user()?->isSuperAdmin()
             && auth()->user()?->getAllPermissions()->contains('name', 'payments.edit_restricted')) {
-            abort(403, 'Editing payments is restricted for your role.');
+            abort(403, __('messages.editing_payments_is_restricted_for_your_role'));
         }
 
         $data = $request->validate([
@@ -87,7 +87,7 @@ class PaymentController extends Controller
     {
         if (! auth()->user()?->isSuperAdmin()) {
             return response()->json([
-                'message' => 'Only a superadmin can reverse a payment.',
+                'message' => __('messages.only_a_superadmin_can_reverse_a_payment'),
             ], 403);
         }
 
@@ -99,7 +99,7 @@ class PaymentController extends Controller
             $invoice?->syncStatus();
         });
 
-        return response()->json(['message' => 'Payment reversed.']);
+        return response()->json(['message' => __('messages.payment_reversed')]);
     }
 
     public function store(StorePaymentRequest $request): JsonResponse

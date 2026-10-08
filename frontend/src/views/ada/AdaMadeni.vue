@@ -54,7 +54,7 @@
           </select>
           <span class="am-count">{{ t('common.perPage') }}</span>
           <button class="am-filter-btn" :class="{ active: showFilters || hasActiveFilters }" @click="showFilters = !showFilters">
-            ☰ Filter<span v-if="hasActiveFilters" class="am-filter-dot"></span>
+            {{ t('ui.adaMadeni.filter') }}<span v-if="hasActiveFilters" class="am-filter-dot"></span>
           </button>
         </div>
         <div class="am-topbar-right">
@@ -123,7 +123,7 @@
           <button class="am-tb-btn am-tb-pay"  :disabled="!selectedRow || selectedRow.status === 'paid'" @click="selectedRow && selectedRow.status !== 'paid' && openPayment(selectedRow)">💳 {{ t('invoices.payNow') }}</button>
           <button class="am-tb-btn am-tb-print" :disabled="!selectedRow" @click="selectedRow && printStatement(selectedRow.student?.id)">🖨 {{ t('invoices.printAllReceipt') }}</button>
         </div>
-        <span class="am-toolbar-hint">Click a row to select · double-click to open · right-click for actions</span>
+        <span class="am-toolbar-hint">{{ t('ui.adaMadeni.clickARowToSelect') }}</span>
       </div>
 
     </div><!-- /am-sticky-header -->
@@ -199,7 +199,7 @@
             </div>
             <div class="am-cell"><StatusBadge :status="group.primary.status" /></div>
             <div class="am-cell am-actions-cell">
-              <button class="am-dots-btn" @click.stop="openActionMenu(group.primary, group.studentId, $event)" title="Actions">⋮</button>
+              <button class="am-dots-btn" @click.stop="openActionMenu(group.primary, group.studentId, $event)" :title="t('common.actions')">⋮</button>
             </div>
           </div>
           <div v-if="groupedInvoices.length === 0" class="am-empty">{{ t('invoices.noInvoices') }}</div>

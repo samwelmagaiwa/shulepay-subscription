@@ -72,7 +72,7 @@ class UserSchoolAccessController extends Controller
                 ->where('school_id', $school->id)
                 ->exists();
             if (! $canAccess) {
-                return response()->json(['message' => 'You do not have access to grant access to this school.'], 403);
+                return response()->json(['message' => __('messages.you_do_not_have_access_to_grant')], 403);
             }
         }
 

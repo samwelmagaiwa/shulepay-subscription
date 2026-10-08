@@ -141,7 +141,7 @@ function go(path) {
           <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/inventory" @click="mobileNavOpen=false">📦 {{ t('nav.inventory') }}</RouterLink>
           <RouterLink v-if="auth.isStaff" class="btn btn-ghost-secondary text-start" to="/stationary/mine" @click="mobileNavOpen=false">{{ t('stationary.navMine') }}</RouterLink>
           <RouterLink v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/stationary/manage" @click="mobileNavOpen=false">{{ t('stationary.navManage') }}</RouterLink>
-          <RouterLink v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/my-payslips" @click="mobileNavOpen=false">💰 My Payslips</RouterLink>
+          <RouterLink v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/my-payslips" @click="mobileNavOpen=false">{{ t('ui.appHeader.myPayslips') }}</RouterLink>
           <RouterLink v-if="auth.isAccountant || auth.isOwner" class="btn btn-ghost-secondary text-start" to="/ada/msingi" @click="mobileNavOpen=false">💵 {{ t('nav.primaryFees') }}</RouterLink>
         </template>
 
@@ -166,7 +166,7 @@ function go(path) {
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/admin/branding" @click="mobileNavOpen=false">🎨 {{ t('nav.branding') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/users" @click="mobileNavOpen=false">👤 {{ t('nav.userManagement') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/roles" @click="mobileNavOpen=false">🔐 {{ t('nav.rolesPermissions') }}</RouterLink>
-          <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/subscriptions" @click="mobileNavOpen=false">💳 Subscriptions</RouterLink>
+          <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/subscriptions" @click="mobileNavOpen=false">{{ t('ui.appHeader.subscriptions') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/registration-requests" @click="mobileNavOpen=false">📋 {{ t('nav.registrationRequests') }}</RouterLink>
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/bajeti" @click="mobileNavOpen=false">{{ t('nav.budgets') }}</RouterLink>
           <RouterLink v-if="auth.isOwner || auth.isAccountant || auth.isAcademicPri || auth.isAcademicSec" class="btn btn-ghost-secondary text-start" to="/admin/academic-years" @click="mobileNavOpen=false">📅 {{ t('nav.academicYears') }}</RouterLink>
@@ -192,7 +192,7 @@ function go(path) {
         <img
           v-if="branding.logoUrl"
           :src="branding.logoUrl"
-          alt="Logo"
+          :alt="t('schools.logo')"
           style="height:36px; width:36px; object-fit:contain; border-radius:50%; margin-right:8px; flex-shrink:0;"
           @error="branding.logoUrl = null"
         />
@@ -328,7 +328,7 @@ function go(path) {
               {{ t('stationary.navManage') }}
             </CDropdownItem>
             <CDropdownItem v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" @click="router.push('/my-payslips')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/my-payslips') }">
-              💰 My Payslips
+              {{ t('ui.appHeader.myPayslips') }}
             </CDropdownItem>
             <CDropdownDivider v-if="auth.isAccountant || auth.isOwner" />
             <CDropdownItem v-if="auth.isAccountant || auth.isOwner" @click="router.push('/ada/msingi')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/ada/msingi') }">
@@ -394,7 +394,7 @@ function go(path) {
                 🔐 {{ t('nav.rolesPermissions') }}
               </CDropdownItem>
               <CDropdownItem @click="router.push('/superadmin/subscriptions')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/superadmin/subscriptions') }">
-                💳 Subscriptions
+                {{ t('ui.appHeader.subscriptions') }}
               </CDropdownItem>
               <CDropdownItem @click="router.push('/superadmin/registration-requests')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/superadmin/registration-requests') }">
                 📋 {{ t('nav.registrationRequests') }}
@@ -456,7 +456,7 @@ function go(path) {
         </div>
 
         <!-- Notification Bell -->
-        <RouterLink to="/arifa" class="nav-link position-relative px-2" title="Arifa">
+        <RouterLink to="/arifa" class="nav-link position-relative px-2" :title="t('nav.notifications')">
           🔔
           <CBadge
             v-if="notifications.unreadCount > 0"

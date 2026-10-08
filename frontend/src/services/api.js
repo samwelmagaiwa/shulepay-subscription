@@ -25,6 +25,10 @@ api.interceptors.request.use(config => {
     config.headers['X-School-Id'] = schoolId
   }
 
+  // The language the user is looking at — the API renders receipts, statements and
+  // other PDFs (and enum labels) in it. Same key and default as i18n/index.js.
+  config.headers['X-Locale'] = localStorage.getItem('shulepay_lang') || 'en'
+
   return config
 })
 

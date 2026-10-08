@@ -144,7 +144,7 @@ final class SubscriptionController extends Controller
         $sub = Subscription::where('school_id', $school->id)->first();
 
         if (! $sub) {
-            return response()->json(['message' => 'No subscription found.'], 404);
+            return response()->json(['message' => __('messages.no_subscription_found')], 404);
         }
 
         $sub->update(['status' => 'suspended']);
@@ -152,7 +152,7 @@ final class SubscriptionController extends Controller
         AuditLogger::log('subscription.suspended', $school, ['suspended_by' => auth()->id()]);
 
         return response()->json([
-            'message' => 'Subscription suspended.',
+            'message' => __('messages.subscription_suspended'),
             'data' => $this->format($school->fresh(['subscription'])),
         ]);
     }
@@ -165,7 +165,7 @@ final class SubscriptionController extends Controller
         $sub = Subscription::where('school_id', $school->id)->first();
 
         if (! $sub) {
-            return response()->json(['message' => 'No subscription found.'], 404);
+            return response()->json(['message' => __('messages.no_subscription_found')], 404);
         }
 
         // Restore to whatever state the dates say it should be in
@@ -195,7 +195,7 @@ final class SubscriptionController extends Controller
         $sub = Subscription::where('school_id', $school->id)->first();
 
         if (! $sub) {
-            return response()->json(['message' => 'No subscription found.'], 404);
+            return response()->json(['message' => __('messages.no_subscription_found')], 404);
         }
 
         $sub->update(['status' => 'cancelled', 'grace_ends_at' => null]);
@@ -203,7 +203,7 @@ final class SubscriptionController extends Controller
         AuditLogger::log('subscription.cancelled', $school, ['cancelled_by' => auth()->id()]);
 
         return response()->json([
-            'message' => 'Subscription cancelled.',
+            'message' => __('messages.subscription_cancelled'),
             'data' => $this->format($school->fresh(['subscription'])),
         ]);
     }

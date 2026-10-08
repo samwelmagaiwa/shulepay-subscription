@@ -46,7 +46,7 @@
                   <CButton size="sm" color="info" variant="outline"
                            style="font-size:.75rem; padding:2px 8px;"
                            @click.stop="toggleChildMenu(g, $event)">
-                    {{ g.students.length }} watoto ▾
+                    {{ g.students.length }} {{ t('ui.waleziList.children') }}
                   </CButton>
                   <Teleport to="body">
                     <div v-if="activeChildRow === g.id"
@@ -84,7 +84,7 @@
       <small class="text-medium-emphasis">
         {{ t('common.showing', { from: (meta.current_page - 1) * meta.per_page + 1, to: Math.min(meta.current_page * meta.per_page, meta.total), total: meta.total }) }}
       </small>
-      <CPagination aria-label="Ukurasa" size="sm">
+      <CPagination :aria-label="t('ui.installmentList.page')" size="sm">
         <CPaginationItem :disabled="meta.current_page <= 1" @click="page = meta.current_page - 1; loadData()">{{ t('common.prev') }}</CPaginationItem>
         <CPaginationItem
           v-for="p in visiblePages"
@@ -216,7 +216,7 @@
     <CModal :visible="showDeleteModal" @close="showDeleteModal = false" size="sm" class="modal-fullscreen-sm-down">
       <CModalHeader><CModalTitle>🗑️ {{ t('common.delete') }}</CModalTitle></CModalHeader>
       <CModalBody>
-        <p class="mb-1 text-muted small">{{ t('common.confirmDelete') || 'Are you sure you want to delete?' }}</p>
+        <p class="mb-1 text-muted small">{{ t('common.confirmDelete') || t('ui.muundoWaAda.areYouSureYouWant') }}</p>
         <p class="fw-bold mb-0">{{ deleteTarget?.full_name }}</p>
       </CModalBody>
       <CModalFooter class="gap-2">

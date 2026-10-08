@@ -70,6 +70,6 @@ class SupplierPaymentController extends Controller
             $supplierPayment->delete();
         });
 
-        return response()->json(['message' => 'Payment deleted and balance reversed.']);
+        return response()->json(['message' => __('messages.payment_deleted_and_balance_reversed')]);
     }
 }

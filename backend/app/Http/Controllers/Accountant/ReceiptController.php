@@ -42,7 +42,7 @@ class ReceiptController extends Controller
             $user = $request->user();
             $schoolId = Payment::allSchools()->where('receipt_id', $receipt->id)->value('school_id');
             if (! $schoolId || (! $user->isSuperAdmin() && ! $user->canAccessSchool($schoolId))) {
-                abort(403, 'Access denied.');
+                abort(403, __('messages.access_denied'));
             }
         }
 
@@ -73,12 +73,12 @@ class ReceiptController extends Controller
             $user = $request->user();
             $schoolId = Invoice::allSchools()->where('student_id', $student->id)->value('school_id');
             if ($schoolId && ! $user->isSuperAdmin() && ! $user->canAccessSchool($schoolId)) {
-                abort(403, 'Access denied.');
+                abort(403, __('messages.access_denied'));
             }
         }
 
         $content = $this->statementPdf->generate($student);
-        $filename = 'Taarifa-'.str_replace(' ', '-', $student->fullName()).'.pdf';
+        $filename = __('pdf.statement_file').'-'.str_replace(' ', '-', $student->fullName()).'.pdf';
 
         $disposition = $request->boolean('download') ? 'attachment' : 'inline';
 
@@ -196,7 +196,7 @@ class ReceiptController extends Controller
         $limit = $request->integer('limit', self::MAX_BATCH);
         $students = $query->skip($offset)->take($limit)->get();
 
-        abort_if($students->isEmpty(), 404, 'Hakuna wanafunzi wanaolingana na kigezo hiki.');
+        abort_if($students->isEmpty(), 404, __('pdf.student_statement.no_students'));
 
         abort_if(
             $students->count() > self::MAX_BATCH,

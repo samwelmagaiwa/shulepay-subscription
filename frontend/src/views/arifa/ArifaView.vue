@@ -35,7 +35,7 @@ onMounted(async () => {
   <CContainer class="py-3" style="max-width:800px;">
     <div class="d-flex align-items-center justify-content-between mb-3">
       <h4 class="mb-0 fw-bold">
-        🔔 Arifa
+        {{ $t('ui.arifaView.notifications') }}
         <CBadge v-if="store.unreadCount > 0" color="danger" class="ms-2">{{ store.unreadCount }}</CBadge>
       </h4>
       <CButton
@@ -45,7 +45,7 @@ onMounted(async () => {
         size="sm"
         @click="store.markAllRead"
       >
-        Weka Zote Zimesomwa
+        {{ $t('ui.arifaView.markAllAsRead') }}
       </CButton>
     </div>
 
@@ -71,7 +71,7 @@ onMounted(async () => {
               <div class="text-muted small mt-1">{{ formatTime(notif.created_at) }}</div>
             </div>
             <div v-if="!notif.is_read" class="flex-shrink-0">
-              <span class="badge rounded-pill bg-primary">Mpya</span>
+              <span class="badge rounded-pill bg-primary">{{ $t('ui.arifaView.new') }}</span>
             </div>
           </div>
         </CCardBody>
@@ -80,7 +80,7 @@ onMounted(async () => {
 
     <div v-else class="text-center text-muted py-5">
       <div class="display-6 mb-2">🔔</div>
-      <div>Hakuna arifa mpya</div>
+      <div>{{ $t('ui.arifaView.noNewNotifications') }}</div>
     </div>
   </CContainer>
 </template>

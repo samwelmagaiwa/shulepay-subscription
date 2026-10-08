@@ -17,7 +17,7 @@
         </select>
         <span class="sg-count">{{ t('common.perPage') }}</span>
         <button class="sg-filter-btn" :class="{ active: showFilters || hasActiveFilters }" @click="showFilters = !showFilters">
-          ☰ Filter<span v-if="hasActiveFilters" class="sg-filter-dot"></span>
+          {{ t('ui.adaMadeni.filter') }}<span v-if="hasActiveFilters" class="sg-filter-dot"></span>
         </button>
       </div>
       <div class="sg-topbar-right">
@@ -73,7 +73,7 @@
         <button class="sg-tb-btn sg-tb-promise" :disabled="!selectedStudent2" @click="selectedStudent2 && router.push({ name: 'MwanafunziDetail', params: { id: selectedStudent2.id }, query: { tab: 'ahadi' } })">🤝 {{ t('students.summary.recordPromise') }}</button>
         <button class="sg-tb-btn sg-tb-delete"  :disabled="!selectedStudent2" @click="selectedStudent2 && confirmDelete(selectedStudent2)">🗑️ {{ t('common.delete') }}</button>
       </div>
-      <span class="sg-toolbar-hint">Double-click a row to open &middot; right-click for actions</span>
+      <span class="sg-toolbar-hint">{{ t('ui.wanafunziList.doubleClickARowTo') }}</span>
     </div>
 
     </div><!-- /sg-sticky-header -->
@@ -105,9 +105,9 @@
             </div>
             <div class="sg-cell">{{ t('common.school') || 'School' }}</div>
             <div class="sg-cell">{{ t('students.gender') }}</div>
-            <div class="sg-cell">Sponsorship</div>
+            <div class="sg-cell">{{ t('students.sponsorshipLevel') }}</div>
             <div class="sg-cell sg-sort" @click="toggleSort('admitted_at')">
-              Admitted
+              {{ t('ui.wanafunziList.admitted') }}
               <span class="sg-arrow">{{ sortKey==='admitted_at' ? (sortDir==='asc' ? '▲' : '▼') : '⇅' }}</span>
             </div>
             <div class="sg-cell sg-sort" @click="toggleSort('outstanding_balance_cents')">
@@ -137,7 +137,7 @@
             <div class="sg-cell">{{ fmtSponsorship(s.sponsorship_type) }}</div>
             <div class="sg-cell">{{ fmtDate(s.admitted_at) }}</div>
             <div class="sg-cell">
-              <span v-if="!s.outstanding_balance_cents || s.outstanding_balance_cents <= 0" class="sg-paid">Paid up</span>
+              <span v-if="!s.outstanding_balance_cents || s.outstanding_balance_cents <= 0" class="sg-paid">{{ t('ui.wanafunziList.paidUp') }}</span>
               <span v-else class="sg-debt">{{ formatMoney(s.outstanding_balance_cents) }}</span>
             </div>
             <div class="sg-cell"><StatusBadge :status="s.status" /></div>
@@ -240,6 +240,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatMonth } from '@/i18n'
 import { useRouter } from 'vue-router'
 import { CPagination, CPaginationItem } from '@coreui/vue'
 import { useStudentsStore } from '@/stores/students'
@@ -305,16 +306,15 @@ function selectRow(student) {
   selectedStudent2.value = student
 }
 
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 function fmtDate(d) {
   if (!d) return '—'
   const [y, m, day] = d.split('-')
-  return `${parseInt(day)}-${MONTHS[parseInt(m) - 1]}-${y}`
+  return `${parseInt(day)}-${formatMonth(parseInt(m))}-${y}`
 }
 
 function fmtSponsorship(type) {
-  const map = { none: 'Not Sponsored', half: 'Half Sponsored', full_paid: 'Sponsored (Paid)', full: 'Sponsored (Free)' }
-  return map[type] || type || '—'
+  const map = { none: 'notSponsored', half: 'halfSponsored', full_paid: 'fullySponsoredPaid', full: 'fullySponsoredFree' }
+  return map[type] ? t(`students.${map[type]}`) : type || '—'
 }
 
 function toggleMenu(id, event) {

@@ -1,6 +1,9 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const route = useRoute()
 const code = computed(() => route.query.code || 'EXPIRED')
@@ -10,7 +13,7 @@ onMounted(() => { setTimeout(() => { visible.value = true }, 50) })
 
 const configs = {
   TRIAL_EXPIRED: {
-    title: 'Trial Imekwisha',
+    title: t('ui.subscriptionExpired.trialHasEnded2'),
     subtitle: 'Kipindi cha majaribio kimekwisha',
     body: 'Asante kwa kutumia ShulePay! Ili kuendelea kufurahia huduma zetu bila kikwazo, wasiliana nasi kufanya malipo na kuanzisha subscription yako.',
     accentColor: '#f59e0b',
@@ -23,7 +26,7 @@ const configs = {
     </svg>`,
   },
   EXPIRED: {
-    title: 'Subscription Imekwisha',
+    title: t('ui.subscriptionExpired.subscriptionHasEnded2'),
     subtitle: 'Muda wa uanachama umemalizika',
     body: 'Subscription yako imekwisha. Data yako ipo salama. Lipa sasa ili ufungue tena akaunti yako na kuendelea bila usumbufu.',
     accentColor: '#ef4444',
@@ -36,7 +39,7 @@ const configs = {
     </svg>`,
   },
   GRACE_EXPIRED: {
-    title: 'Muda wa Neema Umekwisha',
+    title: t('ui.subscriptionExpired.gracePeriodHasEnded2'),
     subtitle: 'Grace period imemalizika',
     body: 'Muda wa neema wako umekwisha. Tafadhali lipa haraka ili data yako iendelee kuwa salama na upatikane tena.',
     accentColor: '#f97316',
@@ -49,7 +52,7 @@ const configs = {
     </svg>`,
   },
   SUSPENDED: {
-    title: 'Akaunti Imesimamishwa',
+    title: t('ui.subscriptionExpired.accountSuspended'),
     subtitle: 'Upatikanaji umezuiwa kwa muda',
     body: 'Akaunti yako imesimamishwa. Data yako iko salama. Wasiliana na timu ya ShulePay mara moja ili kutatua suala hili.',
     accentColor: '#8b5cf6',
@@ -62,7 +65,7 @@ const configs = {
     </svg>`,
   },
   NO_SUBSCRIPTION: {
-    title: 'Hakuna Subscription',
+    title: t('ui.subscriptionExpired.noSubscription2'),
     subtitle: 'Shule haijasajiliwa',
     body: 'Shule hii haijasajiliwa kwenye ShulePay. Wasiliana na msaada wetu ili kuanzisha akaunti yako na kupata huduma zetu zote.',
     accentColor: '#06b6d4',
@@ -166,7 +169,7 @@ function goToAdmin() {
           <div class="divider"/>
 
           <!-- Contact block -->
-          <p class="contact-label">WASILIANA NASI:</p>
+          <p class="contact-label">{{ $t('ui.trialBanner.contactUs') }}</p>
           <div class="contact-row">
             <a href="tel:+255700000000" class="contact-btn phone">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -188,7 +191,7 @@ function goToAdmin() {
             <svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
-            Data yako iko salama — itafunguliwa mara tu malipo yatakapothibitishwa
+            {{ $t('ui.subscriptionExpired.yourDataIsSafeIt') }}
           </div>
 
           <!-- Superadmin: go back to admin panel instead of being stuck -->
@@ -197,13 +200,13 @@ function goToAdmin() {
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M15 19l-7-7 7-7"/>
               </svg>
-              Rudi Kwenye Usimamizi wa Subscriptions
+              {{ $t('ui.subscriptionExpired.backToSubscriptionManagement') }}
             </button>
             <button class="logout-btn" @click="logout">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
               </svg>
-              Toka (Logout)
+              {{ $t('ui.subscriptionExpired.logOut') }}
             </button>
           </div>
 
@@ -212,7 +215,7 @@ function goToAdmin() {
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
-            Toka (Logout)
+            {{ $t('ui.subscriptionExpired.logOut') }}
           </button>
 
           <!-- Footer -->

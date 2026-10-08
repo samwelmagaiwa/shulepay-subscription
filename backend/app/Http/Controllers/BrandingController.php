@@ -38,7 +38,7 @@ class BrandingController extends Controller
             $school = $query->first();
 
             if (! $school) {
-                return response()->json(['message' => 'School not found.'], 404);
+                return response()->json(['message' => __('messages.school_not_found')], 404);
             }
 
             $schoolBranding = ($school->settings ?? [])['branding'] ?? [];
@@ -86,7 +86,7 @@ class BrandingController extends Controller
         abort_unless(
             $user->hasRole('admin') || $user->hasRole('superadmin'),
             403,
-            'Only owners and superadmins can update branding.'
+            __('messages.only_owners_and_superadmins_can_update_branding')
         );
 
         // The school whose record these details belong to --" needed up front so the
@@ -144,7 +144,7 @@ class BrandingController extends Controller
         }
 
         $school = $user->school;
-        abort_if(! $school, 422, 'No school is associated with your account.');
+        abort_if(! $school, 422, __('messages.no_school_is_associated_with_your_account'));
 
         return $this->updateSchool($request, $validated, $school);
     }
@@ -177,11 +177,11 @@ class BrandingController extends Controller
             }
             SystemSetting::set('branding', $branding);
 
-            return response()->json(['message' => 'Logo removed.', 'logo_url' => null]);
+            return response()->json(['message' => __('messages.logo_removed'), 'logo_url' => null]);
         }
 
         $school = $user->school;
-        abort_if(! $school, 422, 'No school is associated with your account.');
+        abort_if(! $school, 422, __('messages.no_school_is_associated_with_your_account'));
 
         return $this->removeSchoolLogo($school);
     }
@@ -210,7 +210,7 @@ class BrandingController extends Controller
 
         return response()->json(array_merge(
             $this->resolve($branding, null),
-            ['message' => 'System branding updated successfully.']
+            ['message' => __('messages.system_branding_updated_successfully')]
         ));
     }
 
@@ -264,7 +264,7 @@ class BrandingController extends Controller
         $system = SystemSetting::get('branding', []);
         $response = array_merge(
             $this->resolve($branding, $system, $school),
-            ['message' => 'Branding updated successfully.']
+            ['message' => __('messages.branding_updated_successfully')]
         );
 
         if ($asSuperadmin) {
@@ -286,7 +286,7 @@ class BrandingController extends Controller
         $settings['branding'] = $branding;
         $school->update(['settings' => $settings]);
 
-        return response()->json(['message' => 'Logo removed.', 'logo_url' => null]);
+        return response()->json(['message' => __('messages.logo_removed'), 'logo_url' => null]);
     }
 
     /**

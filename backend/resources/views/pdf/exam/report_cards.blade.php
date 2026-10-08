@@ -1,6 +1,6 @@
 {{-- Every report card of a class in one document, one card per page. --}}
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 @include('pdf.exam.partials.report_card_styles')

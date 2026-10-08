@@ -63,13 +63,13 @@ class InstallmentController extends Controller
         $balanceDue = $invoice->balanceDueCents();
 
         if ($balanceDue <= 0) {
-            return response()->json(['message' => 'Invoice has no outstanding balance.'], 422);
+            return response()->json(['message' => __('messages.invoice_has_no_outstanding_balance')], 422);
         }
 
         // Check if installment plan already exists for this invoice
         $existing = InstallmentPlan::where('invoice_id', $invoice->id)->count();
         if ($existing > 0) {
-            return response()->json(['message' => 'An installment plan already exists for this invoice.'], 422);
+            return response()->json(['message' => __('messages.an_installment_plan_already_exists_for_this')], 422);
         }
 
         $installmentAmountCents = (int) ceil($balanceDue / $data['total_installments']);
@@ -151,7 +151,7 @@ class InstallmentController extends Controller
 
         if ($invoices->isEmpty()) {
             return response()->json([
-                'message' => 'No eligible invoices found. All students in this class either have no outstanding balance or already have installment plans.',
+                'message' => __('messages.no_eligible_invoices_found_all_students_in'),
                 'created' => 0,
                 'skipped' => 0,
             ], 200);
@@ -228,7 +228,7 @@ class InstallmentController extends Controller
         }
 
         if ($installment->status === 'paid') {
-            return response()->json(['message' => 'This installment is already marked as paid.'], 422);
+            return response()->json(['message' => __('messages.this_installment_is_already_marked_as_paid')], 422);
         }
 
         // Determine the amount to record — adding new amount to existing paid amount

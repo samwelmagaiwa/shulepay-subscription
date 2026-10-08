@@ -86,7 +86,7 @@ final class RegistrationRequestAdminController extends Controller
     public function confirmPayment(Request $request, SchoolRegistrationRequest $registrationRequest): JsonResponse
     {
         if ($registrationRequest->status !== 'approved') {
-            return response()->json(['message' => 'Request must be approved before confirming payment.'], 422);
+            return response()->json(['message' => __('messages.request_must_be_approved_before_confirming_payment')], 422);
         }
 
         $data = $request->validate([
@@ -116,11 +116,11 @@ final class RegistrationRequestAdminController extends Controller
     public function provision(Request $request, SchoolRegistrationRequest $registrationRequest, ProvisionSchool $action, SmsService $sms): JsonResponse
     {
         if ($registrationRequest->status !== 'approved') {
-            return response()->json(['message' => 'Request must be approved before provisioning.'], 422);
+            return response()->json(['message' => __('messages.request_must_be_approved_before_provisioning')], 422);
         }
 
         if ($registrationRequest->school_id) {
-            return response()->json(['message' => 'School already provisioned for this request.'], 409);
+            return response()->json(['message' => __('messages.school_already_provisioned_for_this_request')], 409);
         }
 
         $data = $request->validate([
@@ -141,7 +141,7 @@ final class RegistrationRequestAdminController extends Controller
         ]);
 
         if ($data['provision_type'] === 'paid' && $registrationRequest->payment_status !== 'paid') {
-            return response()->json(['message' => 'Payment must be confirmed before provisioning with paid type.'], 422);
+            return response()->json(['message' => __('messages.payment_must_be_confirmed_before_provisioning_with')], 422);
         }
 
         // Auto-generate unique slug
@@ -223,7 +223,7 @@ final class RegistrationRequestAdminController extends Controller
         }
 
         $response = [
-            'message' => 'School created and provisioned successfully.',
+            'message' => __('messages.school_created_and_provisioned_successfully'),
             'school' => ['id' => $school->id, 'name' => $school->name, 'slug' => $school->slug],
         ];
 

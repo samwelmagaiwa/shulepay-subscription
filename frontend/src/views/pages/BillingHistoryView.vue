@@ -4,7 +4,7 @@
     <!-- Loading -->
     <div v-if="loading" class="text-center py-5">
       <CSpinner color="primary" />
-      <p class="mt-3 text-medium-emphasis">Loading billing information…</p>
+      <p class="mt-3 text-medium-emphasis">{{ $t('ui.billingHistoryView.loadingBillingInformation') }}</p>
     </div>
 
     <!-- Error -->
@@ -21,22 +21,22 @@
             <span class="meta-chip">{{ data.school.region }}</span>
             <span v-if="data.school.code" class="meta-chip code">{{ data.school.code }}</span>
           </div>
-          <p class="client-since">Client since {{ formatDate(data.school.created_at) }}</p>
+          <p class="client-since">{{ $t('ui.billingHistoryView.clientSince') }} {{ formatDate(data.school.created_at) }}</p>
         </div>
       </div>
 
       <!-- Subscription status card -->
       <div class="status-grid">
         <div class="status-card" :class="statusCardClass">
-          <div class="status-card-label">Subscription Status</div>
+          <div class="status-card-label">{{ $t('ui.billingHistoryView.subscriptionStatus') }}</div>
           <div class="status-card-value">{{ statusLabel }}</div>
           <div v-if="data.subscription?.status === 'trial'" class="trial-badge">
-            <span class="trial-icon">⏳</span> On Trial
+            <span class="trial-icon">⏳</span> {{ $t('ui.billingHistoryView.onTrial') }}
           </div>
         </div>
 
         <div class="status-card plan-card">
-          <div class="status-card-label">Current Plan</div>
+          <div class="status-card-label">{{ $t('ui.billingHistoryView.currentPlan') }}</div>
           <div class="status-card-value plan-name">{{ planLabel(data.subscription?.plan) }}</div>
           <div class="plan-features">{{ planFeatures }}</div>
         </div>
@@ -52,11 +52,11 @@
       <div v-if="data.subscription?.status === 'trial'" class="trial-banner">
         <div class="trial-banner-icon">🎓</div>
         <div class="trial-banner-content">
-          <strong>You are on a free trial</strong>
-          <p>Your trial ends on <strong>{{ formatDate(data.subscription.trial_ends_at) }}</strong>. Contact your ShulePay representative to activate a paid subscription before the trial expires.</p>
+          <strong>{{ $t('ui.billingHistoryView.youAreOnAFree') }}</strong>
+          <p>{{ $t('ui.billingHistoryView.yourTrialEndsOn') }} <strong>{{ formatDate(data.subscription.trial_ends_at) }}</strong>{{ $t('ui.billingHistoryView.contactYourShulepayRepresentativeTo') }}</p>
         </div>
         <div class="trial-days-left" :class="daysCardClass">
-          {{ data.subscription.days_left }} days left
+          {{ data.subscription.days_left }} {{ $t('ui.billingHistoryView.daysLeft') }}
         </div>
       </div>
 
@@ -64,8 +64,8 @@
       <div v-if="data.subscription?.status === 'grace'" class="grace-banner">
         <div class="grace-icon">⚠️</div>
         <div>
-          <strong>Grace Period Active</strong>
-          <p>Your subscription has expired. You are in a grace period until <strong>{{ formatDate(data.subscription.grace_ends_at) }}</strong>. Please renew to avoid service interruption.</p>
+          <strong>{{ $t('ui.billingHistoryView.gracePeriodActive') }}</strong>
+          <p>{{ $t('ui.billingHistoryView.yourSubscriptionHasExpiredYou') }} <strong>{{ formatDate(data.subscription.grace_ends_at) }}</strong>{{ $t('ui.billingHistoryView.pleaseRenewToAvoidService') }}</p>
         </div>
       </div>
 
@@ -74,28 +74,28 @@
         <div class="section-header">
           <div class="section-title">
             <span class="section-icon">💳</span>
-            Billing History
+            {{ $t('ui.billingHistoryView.billingHistory') }}
           </div>
-          <div class="section-count">{{ data.payments.length }} record{{ data.payments.length !== 1 ? 's' : '' }}</div>
+          <div class="section-count">{{ data.payments.length }} {{ $t('duplicates.recordNo') }}{{ data.payments.length !== 1 ? 's' : '' }}</div>
         </div>
 
         <div v-if="data.payments.length === 0" class="empty-billing">
           <div class="empty-icon">📋</div>
-          <p>No billing records yet.</p>
-          <span>Payment records will appear here once your subscription is activated.</span>
+          <p>{{ $t('ui.billingHistoryView.noBillingRecordsYet') }}</p>
+          <span>{{ $t('ui.billingHistoryView.paymentRecordsWillAppearHere') }}</span>
         </div>
 
         <div v-else class="billing-table-wrap">
           <table class="billing-table">
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Plan</th>
-                <th>Period</th>
-                <th>Duration</th>
-                <th>Amount</th>
-                <th>Reference</th>
-                <th>Processed By</th>
+                <th>{{ $t('common.date') }}</th>
+                <th>{{ $t('subscriptions.columns.plan') }}</th>
+                <th>{{ $t('ui.billingHistoryView.period') }}</th>
+                <th>{{ $t('ui.billingHistoryView.duration') }}</th>
+                <th>{{ $t('common.amount') }}</th>
+                <th>{{ $t('common.reference') }}</th>
+                <th>{{ $t('ui.billingHistoryView.processedBy') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -125,15 +125,15 @@
       <!-- Summary footer -->
       <div v-if="data.payments.length > 0" class="billing-summary">
         <div class="summary-item">
-          <span class="summary-label">Total Paid</span>
+          <span class="summary-label">{{ $t('students.totalPaid') }}</span>
           <span class="summary-value">{{ totalPaid }}</span>
         </div>
         <div class="summary-item">
-          <span class="summary-label">Total Months</span>
+          <span class="summary-label">{{ $t('ui.billingHistoryView.totalMonths') }}</span>
           <span class="summary-value">{{ totalMonths }}</span>
         </div>
         <div class="summary-item">
-          <span class="summary-label">Payments</span>
+          <span class="summary-label">{{ $t('nav.payments') }}</span>
           <span class="summary-value">{{ data.payments.length }}</span>
         </div>
       </div>

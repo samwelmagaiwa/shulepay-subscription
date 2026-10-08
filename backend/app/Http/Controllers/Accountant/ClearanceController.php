@@ -82,7 +82,7 @@ class ClearanceController extends Controller
 
         if ($outstandingCents > 0) {
             return response()->json([
-                'message' => 'Student has outstanding fees and cannot be cleared.',
+                'message' => __('messages.student_has_outstanding_fees_and_cannot_be'),
                 'outstanding_cents' => $outstandingCents,
             ], 422);
         }
