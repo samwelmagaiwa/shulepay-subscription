@@ -4,6 +4,10 @@
  * Messages the API returns to the app (errors, confirmations). Same keys in en and sw.
  */
 return [
+    'unauthenticated' => 'Unauthenticated.',
+    'no_permission_for_this_action' => 'User does not have the right roles.',
+    'too_many_attempts' => 'Too Many Attempts.',
+    'this_action_is_unauthorized' => 'This action is unauthorized.',
     '2fa_disabled' => '2FA disabled.',
     '2fa_enabled' => '2FA enabled.',
     'a_fee_structure_already_exists_for_this' => 'A fee structure already exists for this class and term.',

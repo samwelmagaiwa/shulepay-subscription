@@ -4,6 +4,10 @@
  * Messages the API returns to the app (errors, confirmations). Same keys in en and sw.
  */
 return [
+    'unauthenticated' => 'Hujaingia. Tafadhali ingia tena.',
+    'no_permission_for_this_action' => 'Huna jukumu linalohitajika kwa kitendo hiki.',
+    'too_many_attempts' => 'Majaribio mengi mno. Tafadhali subiri kisha ujaribu tena.',
+    'this_action_is_unauthorized' => 'Kitendo hiki hakijaruhusiwa.',
     '2fa_disabled' => '2FA imezimwa.',
     '2fa_enabled' => '2FA imewashwa.',
     'a_fee_structure_already_exists_for_this' => 'Muundo wa ada tayari upo kwa darasa na muhula huu.',

@@ -18,14 +18,17 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Http\Middleware\HandleCors;
+use Illuminate\Routing\Exceptions\ThrottleRequestsException;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Spatie\Permission\Exceptions\UnauthorizedException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -79,7 +82,25 @@ return Application::configure(basePath: dirname(__DIR__))
         // Always return JSON 401 for API routes — never redirect to "login"
         $exceptions->render(function (AuthenticationException $e, $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
-                return response()->json(['message' => 'Unauthenticated.'], 401);
+                return response()->json(['message' => __('messages.unauthenticated')], 401);
+            }
+        });
+
+        // The framework's own English messages, in the language the app is showing.
+        $exceptions->render(function (UnauthorizedException $e, $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => __('messages.no_permission_for_this_action')], 403);
+            }
+        });
+        $exceptions->render(function (ThrottleRequestsException $e, $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => __('messages.too_many_attempts')], 429, $e->getHeaders());
+            }
+        });
+        $exceptions->render(function (AccessDeniedHttpException $e, $request) {
+            // Only the framework's default text — a message a controller chose is already translated.
+            if (($request->is('api/*') || $request->expectsJson()) && $e->getMessage() === 'This action is unauthorized.') {
+                return response()->json(['message' => __('messages.this_action_is_unauthorized')], 403);
             }
         });
     })->create();
