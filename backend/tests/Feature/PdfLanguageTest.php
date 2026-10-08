@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\Payments\ReceiptService;
 use App\Support\SchoolLetterhead;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -82,7 +83,7 @@ class PdfLanguageTest extends TestCase
     protected function tearDown(): void
     {
         // Carbon's locale is process-wide: leave it as the rest of the suite expects.
-        \Illuminate\Support\Carbon::setLocale('en');
+        Carbon::setLocale('en');
         App::setLocale('en');
 
         parent::tearDown();
