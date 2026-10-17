@@ -1,6 +1,8 @@
 import { createI18n } from 'vue-i18n'
 import en from './en.js'
 import sw from './sw.js'
+import purchasingEn from './purchasing.en.js'
+import purchasingSw from './purchasing.sw.js'
 
 const saved = localStorage.getItem('shulepay_lang') || 'en'
 
@@ -8,7 +10,10 @@ export const i18n = createI18n({
   legacy: false,
   locale: saved,
   fallbackLocale: 'en',
-  messages: { en, sw },
+  messages: {
+    en: { ...en, purchasing: purchasingEn },
+    sw: { ...sw, purchasing: purchasingSw },
+  },
 })
 
 export function setLocale(lang) {

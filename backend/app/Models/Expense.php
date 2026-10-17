@@ -14,7 +14,7 @@ class Expense extends Model
     protected $fillable = [
         'school_id', 'category_id', 'amount_cents', 'description', 'vendor',
         'receipt_reference', 'expense_date', 'recorded_by', 'approved_by',
-        'approved_at', 'status', 'notes',
+        'approved_at', 'status', 'notes', 'supplier_id', 'supplier_bill_id', 'payment_mode',
     ];
 
     protected $casts = [

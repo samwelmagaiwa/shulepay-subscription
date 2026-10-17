@@ -13,7 +13,7 @@ use Tests\TestCase;
  */
 class PdfTranslationsTest extends TestCase
 {
-    private const FILES = ['pdf', 'enums', 'messages'];
+    private const FILES = ['pdf', 'enums', 'messages', 'suppliers'];
 
     /** @return list<string> */
     private function flatten(array $messages, string $prefix = ''): array
@@ -104,8 +104,12 @@ class PdfTranslationsTest extends TestCase
                 continue;
             }
 
-            preg_match_all("/__\(\s*'(messages\.[a-zA-Z0-9_.]+)'/", file_get_contents($file->getPathname()), $matches);
+            preg_match_all("/__\(\s*'((?:messages|suppliers)\.[a-zA-Z0-9_.]+)'/", file_get_contents($file->getPathname()), $matches);
             foreach (array_unique($matches[1]) as $key) {
+                // 'suppliers.categories.'.$key is built at run time; its keys are covered by the parity test.
+                if (str_ends_with($key, '.')) {
+                    continue;
+                }
                 $used++;
                 foreach (['en', 'sw'] as $locale) {
                     if (! Lang::has($key, $locale, false)) {

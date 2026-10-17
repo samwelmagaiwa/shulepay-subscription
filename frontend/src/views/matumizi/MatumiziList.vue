@@ -219,7 +219,7 @@
           </CCol>
           <CCol xs="12" sm="6">
             <label class="form-label fw-semibold">{{ t('expenses.vendorName') }}</label>
-            <CFormInput v-model="addForm.vendor_name" :placeholder="t('expenses.vendorPlaceholder')" />
+            <SupplierPicker v-model="addForm.supplier_id" v-model:name="addForm.vendor_name" />
           </CCol>
           <CCol xs="12" sm="6">
             <label class="form-label fw-semibold">{{ t('common.date') }}</label>
@@ -272,6 +272,7 @@ import { CPagination, CPaginationItem } from '@coreui/vue'
 import { useExpensesStore } from '@/stores/expenses'
 import ExpenseCategoriesModal from '@/components/ExpenseCategoriesModal.vue'
 import { useAuthStore } from '@/stores/auth'
+import SupplierPicker from '@/components/SupplierPicker.vue'
 
 const { t } = useI18n()
 const store = useExpensesStore()
@@ -299,7 +300,7 @@ const addError = ref('')
 const deleteTarget = ref(null)
 
 const today = new Date().toISOString().slice(0, 10)
-const addForm = ref({ description: '', category_id: '', amount: '', vendor_name: '', expense_date: today, notes: '' })
+const addForm = ref({ description: '', category_id: '', amount: '', vendor_name: '', supplier_id: '', expense_date: today, notes: '' })
 
 const categories = computed(() => store.categories)
 
@@ -356,7 +357,7 @@ const amountDisplay = computed({
 
 function openAddModal() {
   editingId.value = null
-  addForm.value = { description: '', category_id: '', amount: '', vendor_name: '', expense_date: today, notes: '' }
+  addForm.value = { description: '', category_id: '', amount: '', vendor_name: '', supplier_id: '', expense_date: today, notes: '' }
   addError.value = ''
   showAddModal.value = true
 }
@@ -373,6 +374,7 @@ function openEditModal(expense) {
     // in practice - it just makes the assumption visible.
     amount: Math.round((expense.amount_cents || 0) / 100),
     vendor_name: expense.vendor || '',
+    supplier_id: expense.supplier_id || '',
     // The API returns a date-time; the input needs a plain date.
     expense_date: (expense.expense_date || today).slice(0, 10),
     notes: expense.notes || '',
@@ -392,6 +394,7 @@ async function submitExpense() {
     category_id: addForm.value.category_id,
     amount_cents: Math.round(addForm.value.amount * 100),
     vendor: addForm.value.vendor_name || null,
+    supplier_id: addForm.value.supplier_id || undefined,
     expense_date: addForm.value.expense_date,
     notes: addForm.value.notes || null,
   }

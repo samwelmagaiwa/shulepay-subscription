@@ -15,6 +15,7 @@ use App\Models\Payroll;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\Term;
 use App\Services\Reporting\ReportExportService;
@@ -599,18 +600,12 @@ class ReportController extends Controller
 
         $totalAssets = (int) $cashAndBank + (int) $receivables + (int) $fixedAssets;
 
-        // Liabilities: supplier balances owed (total invoiced to suppliers minus payments)
-        // We use approved expenses that are unpaid as a proxy for payables
-        $approvedExpenses = Expense::allSchools()
-            ->where('status', 'approved')
+        // Liabilities: what the school owes its suppliers now (approved bills + opening balances
+        // minus approved payments). A supplier we have overpaid is not a liability.
+        $payables = (int) Supplier::allSchools()
+            ->where('balance_cents', '>', 0)
             ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
-            ->sum('amount_cents');
-
-        $supplierPaymentsTotal = SupplierPayment::allSchools()
-            ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
-            ->sum('amount_cents');
-
-        $payables = max(0, (int) $approvedExpenses - (int) $supplierPaymentsTotal);
+            ->sum('balance_cents');
         $totalLiab = $payables;
 
         // Equity = Assets - Liabilities
@@ -671,8 +666,10 @@ class ReportController extends Controller
             ->sum('amount_cents');
 
         // Operating outflows: approved expenses
+        // Bills posted on credit are counted when the supplier is paid, not when they are booked.
         $expensePayments = Expense::allSchools()
             ->where('status', 'approved')
+            ->where('payment_mode', '!=', 'credit')
             ->whereBetween('expense_date', [$from->toDateString(), $to->toDateString()])
             ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
             ->sum('amount_cents');
@@ -686,6 +683,7 @@ class ReportController extends Controller
 
         // Supplier payments
         $supplierPayments = SupplierPayment::allSchools()
+            ->where('status', SupplierPayment::APPROVED)
             ->whereBetween('payment_date', [$from->toDateString(), $to->toDateString()])
             ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
             ->sum('amount_cents');

@@ -7,6 +7,7 @@ use App\Models\InventoryItem;
 use App\Models\InventoryTransaction;
 use App\Services\AuditLogger;
 use App\Services\Inventory\LowStockAlertService;
+use App\Services\Suppliers\SupplierSetup;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -161,6 +162,7 @@ class InventoryController extends Controller
         if (Tenant::active()) {
             $data['school_id'] = Tenant::school()?->id;
         }
+        $link = SupplierSetup::linkFrom($request);
 
         // Tenant inventory_items table carries no school_id column — every row
         // already belongs to the one school the tenant connection is scoped to.
@@ -175,7 +177,8 @@ class InventoryController extends Controller
             'photo' => $photoPath,
             'purchase_cost_cents' => isset($data['purchase_cost']) ? (int) round($data['purchase_cost'] * 100) : 0,
             'purchase_date' => $data['purchase_date'] ?? null,
-            'supplier_name' => $data['supplier_name'] ?? null,
+            'supplier_name' => $link['name'] ?? $data['supplier_name'] ?? null,
+            'supplier_id' => $link['id'] ?? null,
             'invoice_no' => $data['invoice_no'] ?? null,
             'funding_source' => $data['funding_source'] ?? null,
             'depreciation_method' => $data['depreciation_method'] ?? null,
@@ -256,6 +259,7 @@ class InventoryController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        $link = SupplierSetup::linkFrom($request);
         $updateData = array_filter([
             'asset_tag' => $data['asset_tag'] ?? null,
             'name' => $data['name'] ?? null,
@@ -264,7 +268,8 @@ class InventoryController extends Controller
             'quantity' => $data['quantity'] ?? null,
             'serial_no' => $data['serial_no'] ?? null,
             'purchase_date' => $data['purchase_date'] ?? null,
-            'supplier_name' => $data['supplier_name'] ?? null,
+            'supplier_name' => $link['name'] ?? $data['supplier_name'] ?? null,
+            'supplier_id' => $link['id'] ?? null,
             'invoice_no' => $data['invoice_no'] ?? null,
             'funding_source' => $data['funding_source'] ?? null,
             'depreciation_method' => $data['depreciation_method'] ?? null,
@@ -386,13 +391,17 @@ class InventoryController extends Controller
             'notes' => 'nullable|string',
             'reference' => 'nullable|string',
             'transaction_date' => 'required|date',
+            'delivery_note_no' => 'nullable|string|max:60',
         ]);
+        if ($link = SupplierSetup::linkFrom($request)) {
+            $validated['supplier_id'] = $link['id'];
+        }
 
         $validated['item_id'] = $item->id;
         $validated['school_id'] = $item->school_id;
         $validated['recorded_by'] = Tenant::actorId();
 
-        $txn = InventoryTransaction::create($validated);
+        $txn = InventoryTransaction::create(Tenant::stripSchoolId($validated));
 
         $qty = (float) $validated['quantity'];
         if ($validated['type'] === 'in') {
@@ -493,8 +502,13 @@ class InventoryController extends Controller
 
     // â"€â"€ Private helpers â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
-    private function authorizeSchool(int $schoolId): void
+    private function authorizeSchool(?int $schoolId): void
     {
+        // A school's own database holds only that school's items (and its rows carry no school_id).
+        if (Tenant::active()) {
+            return;
+        }
+
         $mySchool = app()->bound('active_school')
             ? app('active_school')->id
             : auth()->user()->school_id;

@@ -1,0 +1,197 @@
+<template>
+  <div>
+    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+      <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="reload">
+        <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.payment.supplier') }}</option>
+        <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
+      </CFormSelect>
+      <CFormSelect v-model="filters.status" style="max-width:200px;min-height:40px;" @change="reload">
+        <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.common.status') }}</option>
+        <option v-for="st in statuses" :key="st" :value="st">{{ t('purchasing.payment.status.' + st) }}</option>
+      </CFormSelect>
+      <CButton color="success" class="ms-auto" style="min-height:40px;" @click="openNew()">
+        <CIcon icon="cilPlus" class="me-1" />{{ t('purchasing.payment.add') }}
+      </CButton>
+    </div>
+
+    <div v-if="note" class="alert alert-success py-2">{{ note }}</div>
+    <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
+    <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
+    <CCard v-else>
+      <CCardBody class="p-0">
+        <CTable responsive hover class="mb-0 align-middle">
+          <CTableHead class="table-light">
+            <CTableRow>
+              <CTableHeaderCell>{{ t('purchasing.common.date') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('purchasing.payment.supplier') }}</CTableHeaderCell>
+              <CTableHeaderCell class="d-none d-md-table-cell">{{ t('purchasing.payment.method') }}</CTableHeaderCell>
+              <CTableHeaderCell class="text-end">{{ t('purchasing.common.amount') }}</CTableHeaderCell>
+              <CTableHeaderCell class="d-none d-lg-table-cell">{{ t('purchasing.payment.bills') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('purchasing.common.status') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('purchasing.common.actions') }}</CTableHeaderCell>
+            </CTableRow>
+          </CTableHead>
+          <CTableBody>
+            <CTableRow v-for="p in rows" :key="p.id">
+              <CTableDataCell>{{ day(p.payment_date) }}</CTableDataCell>
+              <CTableDataCell>
+                {{ p.supplier?.name }}
+                <div class="small text-muted">{{ p.reference }}<span v-if="p.recorder"> · {{ p.recorder.name }}</span></div>
+              </CTableDataCell>
+              <CTableDataCell class="d-none d-md-table-cell">{{ t('purchasing.methods.' + p.method) }}</CTableDataCell>
+              <CTableDataCell class="text-end">
+                {{ formatMoney(p.amount_cents) }}
+                <div v-if="p.wht_cents > 0" class="small text-muted">− {{ formatMoney(p.wht_cents) }} {{ t('purchasing.reports.wht') }}</div>
+              </CTableDataCell>
+              <CTableDataCell class="d-none d-lg-table-cell small">{{ (p.allocations || []).map(a => a.bill?.bill_number).filter(Boolean).join(', ') || '—' }}</CTableDataCell>
+              <CTableDataCell><CBadge :color="color(p.status)">{{ t('purchasing.payment.status.' + p.status) }}</CBadge></CTableDataCell>
+              <CTableDataCell class="text-nowrap">
+                <template v-if="auth.isOwner">
+                  <template v-if="p.status === 'pending_approval'">
+                    <CButton size="sm" color="success" class="me-1" :disabled="busy" @click="approve(p)">{{ t('purchasing.payment.approve') }}</CButton>
+                    <CButton size="sm" color="danger" variant="outline" :disabled="busy" @click="askReason('reject', p)">{{ t('purchasing.payment.reject') }}</CButton>
+                  </template>
+                  <CButton v-else-if="p.status === 'approved'" size="sm" color="secondary" variant="outline" @click="askReason('void', p)">{{ t('purchasing.payment.void') }}</CButton>
+                </template>
+                <span v-else-if="p.status === 'pending_approval'" class="small text-muted">{{ t('purchasing.bill.waitingOwner') }}</span>
+              </CTableDataCell>
+            </CTableRow>
+            <CTableRow v-if="!rows.length"><CTableDataCell colspan="7" class="text-center text-muted py-4">{{ t('purchasing.payment.noPayments') }}</CTableDataCell></CTableRow>
+          </CTableBody>
+        </CTable>
+      </CCardBody>
+    </CCard>
+
+    <div v-if="meta.last_page > 1" class="d-flex justify-content-between align-items-center mt-3">
+      <small class="text-medium-emphasis">{{ meta.current_page }} / {{ meta.last_page }} · {{ meta.total }}</small>
+      <CPagination size="sm" class="mb-0">
+        <CPaginationItem :disabled="meta.current_page <= 1" @click="goPage(meta.current_page - 1)">‹</CPaginationItem>
+        <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="goPage(meta.current_page + 1)">›</CPaginationItem>
+      </CPagination>
+    </div>
+
+    <PaymentFormModal v-model:visible="showForm" :suppliers="suppliers" :preset-supplier-id="presetSupplierId" @saved="onSaved" />
+
+    <CModal :visible="!!reasonFor" @close="reasonFor = null">
+      <CModalHeader><CModalTitle>{{ reasonFor ? t('purchasing.payment.' + reasonFor.action) : '' }}</CModalTitle></CModalHeader>
+      <CModalBody>
+        <p v-if="reasonFor?.action === 'void'" class="small text-muted">{{ t('purchasing.payment.voidHelp') }}</p>
+        <label class="form-label fw-semibold">{{ t('purchasing.common.reason') }} *</label>
+        <CFormInput v-model="reason" :invalid="reasonError" />
+        <div v-if="reasonError" class="text-danger small">{{ t('purchasing.common.reasonRequired') }}</div>
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" @click="reasonFor = null">{{ t('purchasing.common.cancel') }}</CButton>
+        <CButton color="danger" :disabled="busy" @click="confirmReason">{{ t('purchasing.common.confirm') }}</CButton>
+      </CModalFooter>
+    </CModal>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { purchasing, formatMoney, apiError } from '@/services/purchasing'
+import { useAuthStore } from '@/stores/auth'
+import PaymentFormModal from './PaymentFormModal.vue'
+
+const props = defineProps({ preset: { type: Object, default: null } })
+const emit = defineEmits(['changed'])
+const { t } = useI18n()
+const auth = useAuthStore()
+
+const statuses = ['pending_approval', 'approved', 'rejected', 'void']
+const rows = ref([])
+const meta = ref({ current_page: 1, last_page: 1, total: 0 })
+const suppliers = ref([])
+const loading = ref(false)
+const error = ref('')
+const note = ref('')
+const busy = ref(false)
+const page = ref(1)
+const filters = reactive({ supplier_id: '', status: '' })
+const showForm = ref(false)
+const presetSupplierId = ref('')
+const reasonFor = ref(null)
+const reason = ref('')
+const reasonError = ref(false)
+
+const day = (d) => (d ? String(d).slice(0, 10) : '—')
+const color = (st) => ({ pending_approval: 'warning', approved: 'success', rejected: 'danger', void: 'secondary' }[st] || 'secondary')
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const res = await purchasing.payments({ page: page.value, supplier_id: filters.supplier_id || undefined, status: filters.status || undefined })
+    rows.value = res.data
+    meta.value = { current_page: res.current_page, last_page: res.last_page, total: res.total }
+  } catch (e) {
+    error.value = apiError(e, t('purchasing.common.loadFailed'))
+  } finally {
+    loading.value = false
+  }
+}
+
+function reload() { page.value = 1; load() }
+function goPage(p) { page.value = p; load() }
+function openNew(supplierId = '') { presetSupplierId.value = supplierId; showForm.value = true }
+
+async function refreshSuppliers() {
+  try { suppliers.value = (await purchasing.suppliers({ per_page: 500 })).data } catch { /* picker stays empty */ }
+}
+
+async function onSaved(payment) {
+  note.value = payment?.status === 'pending_approval' ? t('purchasing.payment.savedPending') : t('purchasing.payment.saved')
+  await Promise.all([load(), refreshSuppliers()])
+  emit('changed')
+}
+
+async function approve(p) {
+  busy.value = true
+  error.value = ''
+  try {
+    await purchasing.approvePayment(p.id)
+    note.value = t('purchasing.payment.saved')
+    await Promise.all([load(), refreshSuppliers()])
+    emit('changed')
+  } catch (e) {
+    error.value = apiError(e, t('purchasing.common.saveFailed'))
+  } finally {
+    busy.value = false
+  }
+}
+
+function askReason(action, payment) { reasonFor.value = { action, payment }; reason.value = ''; reasonError.value = false }
+
+async function confirmReason() {
+  if (!reason.value.trim()) { reasonError.value = true; return }
+  busy.value = true
+  error.value = ''
+  try {
+    const { action, payment } = reasonFor.value
+    if (action === 'reject') await purchasing.rejectPayment(payment.id, reason.value.trim())
+    else await purchasing.voidPayment(payment.id, reason.value.trim())
+    reasonFor.value = null
+    note.value = ''
+    await Promise.all([load(), refreshSuppliers()])
+    emit('changed')
+  } catch (e) {
+    error.value = apiError(e, t('purchasing.common.saveFailed'))
+    reasonFor.value = null
+  } finally {
+    busy.value = false
+  }
+}
+
+function applyPreset() {
+  if (props.preset?.openNew) openNew(props.preset.supplier?.id || '')
+}
+watch(() => props.preset, applyPreset)
+
+onMounted(async () => {
+  load()
+  await refreshSuppliers()
+  applyPreset()
+})
+</script>

@@ -8,6 +8,7 @@ use App\Http\Requests\Asset\UpdateAssetRequest;
 use App\Http\Resources\AssetResource;
 use App\Models\Asset;
 use App\Services\AuditLogger;
+use App\Services\Suppliers\SupplierSetup;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,7 @@ class AssetController extends Controller
     public function store(StoreAssetRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $link = SupplierSetup::linkFrom($request);
 
         // Handle photo upload
         $photoPath = null;
@@ -79,7 +81,8 @@ class AssetController extends Controller
             'photo' => $photoPath,
             'purchase_cost_cents' => isset($data['purchase_cost']) ? (int) round($data['purchase_cost'] * 100) : 0,
             'purchase_date' => $data['purchase_date'] ?? null,
-            'supplier_name' => $data['supplier_name'] ?? null,
+            'supplier_name' => $link['name'] ?? $data['supplier_name'] ?? null,
+            'supplier_id' => $link['id'] ?? null,
             'invoice_no' => $data['invoice_no'] ?? null,
             'funding_source' => $data['funding_source'] ?? null,
             'depreciation_method' => $data['depreciation_method'] ?? null,
@@ -110,6 +113,7 @@ class AssetController extends Controller
     public function update(UpdateAssetRequest $request, Asset $asset): JsonResponse
     {
         $data = $request->validated();
+        $link = SupplierSetup::linkFrom($request);
         $before = $asset->toArray();
 
         $updateData = array_filter([
@@ -120,7 +124,8 @@ class AssetController extends Controller
             'quantity' => $data['quantity'] ?? null,
             'serial_no' => $data['serial_no'] ?? null,
             'purchase_date' => $data['purchase_date'] ?? null,
-            'supplier_name' => $data['supplier_name'] ?? null,
+            'supplier_name' => $link['name'] ?? $data['supplier_name'] ?? null,
+            'supplier_id' => $link['id'] ?? null,
             'invoice_no' => $data['invoice_no'] ?? null,
             'funding_source' => $data['funding_source'] ?? null,
             'depreciation_method' => $data['depreciation_method'] ?? null,

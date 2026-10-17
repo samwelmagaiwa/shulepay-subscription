@@ -6,6 +6,7 @@ import { useSchoolsStore }    from '@/stores/schools'
 import { useSchoolStore }     from '@/stores/school'
 import { useAuthStore }       from '@/stores/auth'
 import { useEmployeesStore }  from '@/stores/employees'
+import SupplierPicker from '@/components/SupplierPicker.vue'
 
 const { t }        = useI18n()
 const store        = useInventoryStore()
@@ -117,7 +118,7 @@ const selectedItem     = ref(null)
 const showTxnPanel     = ref(false)
 const itemTransactions = ref([])
 const txnLoading       = ref(false)
-const txnForm = ref({ type: 'in', quantity: 1, issued_to_employee_id: '', notes: '', reference: '', transaction_date: new Date().toISOString().slice(0, 10) })
+const txnForm = ref({ type: 'in', quantity: 1, issued_to_employee_id: '', notes: '', reference: '', supplier_id: '', delivery_note_no: '', transaction_date: new Date().toISOString().slice(0, 10) })
 const txnSaving = ref(false)
 const txnError  = ref('')
 
@@ -150,7 +151,7 @@ async function openItemPanel(item) {
   selectedItem.value = item
   showTxnPanel.value = true
   txnLoading.value = true
-  txnForm.value = { type: 'in', quantity: 1, issued_to_employee_id: '', notes: '', reference: '', transaction_date: new Date().toISOString().slice(0, 10) }
+  txnForm.value = { type: 'in', quantity: 1, issued_to_employee_id: '', notes: '', reference: '', supplier_id: '', delivery_note_no: '', transaction_date: new Date().toISOString().slice(0, 10) }
   // Load active employees for this school so dropdown is ready
   empStore.fetchActiveEmployees(item.school_id || navSchool.activeSchoolId)
   try {
@@ -190,7 +191,7 @@ async function recordTransaction() {
     if (result.item) selectedItem.value = result.item
     itemTransactions.value = await store.fetchTransactions(selectedItem.value.id)
     await store.fetchSummary()
-    txnForm.value = { type: 'in', quantity: 1, issued_to_employee_id: '', notes: '', reference: '', transaction_date: new Date().toISOString().slice(0, 10) }
+    txnForm.value = { type: 'in', quantity: 1, issued_to_employee_id: '', notes: '', reference: '', supplier_id: '', delivery_note_no: '', transaction_date: new Date().toISOString().slice(0, 10) }
     txnFieldErrors.value = { quantity: '', transaction_date: '', issued_to_employee_id: '' }
   } catch (e) {
     txnError.value = e?.response?.data?.message || t('common.saveFailed')
@@ -269,7 +270,7 @@ const assetSummaryCards = computed(() => {
 function defaultForm() {
   return {
     asset_tag: '', name: '', category: '', school_id: navSchool.activeSchoolId || '', quantity: 1,
-    serial_no: '', purchase_cost: '', purchase_date: '', supplier_name: '',
+    serial_no: '', purchase_cost: '', purchase_date: '', supplier_name: '', supplier_id: '',
     invoice_no: '', funding_source: '', depreciation_method: '', useful_life_years: '',
     depreciation_rate: '', salvage_value: '', custodian: '', custodian_employee_id: '', location: '',
     condition: 'good', status: 'in_use', warranty_expiry: '', notes: '',
@@ -352,6 +353,7 @@ function openEdit(a) {
     purchase_cost:       Math.round((a.purchase_cost_cents || 0) / 100),
     purchase_date:       a.purchase_date || '',
     supplier_name:       a.supplier_name || '',
+    supplier_id:         a.supplier_id || '',
     invoice_no:          a.invoice_no || '',
     funding_source:      a.funding_source || '',
     depreciation_method: a.depreciation_method || '',
@@ -857,6 +859,15 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
                 <CFormLabel>{{ t('inventory.txnReference') }}</CFormLabel>
                 <CFormInput v-model="txnForm.reference" placeholder="LPO-001..." />
               </CCol>
+              <!-- Which supplier delivered it (stock-in only) -->
+              <CCol v-if="txnForm.type === 'in'" xs="12" md="6">
+                <CFormLabel>{{ t('purchasing.picker.label') }}</CFormLabel>
+                <SupplierPicker v-model="txnForm.supplier_id" :allow-name="false" />
+              </CCol>
+              <CCol v-if="txnForm.type === 'in'" xs="12" md="6">
+                <CFormLabel>{{ t('purchasing.receipt.deliveryNote') }}</CFormLabel>
+                <CFormInput v-model="txnForm.delivery_note_no" />
+              </CCol>
               <!-- Notes -->
               <CCol xs="12" md="6">
                 <CFormLabel>{{ t('inventory.txnNotes') }}</CFormLabel>
@@ -1102,7 +1113,7 @@ function canDelete(a)  { return ['disposed', 'lost', 'written_off'].includes(a.s
           <CRow class="g-3">
             <CCol xs="12" md="6"><label class="form-label fw-semibold">{{ t('assets.cost') }} (TZS)</label><CFormInput type="number" v-model.number="form.purchase_cost" min="0" style="min-height:44px;" @input="updateDepPreview" /></CCol>
             <CCol xs="12" md="6"><label class="form-label fw-semibold">{{ t('assets.purchaseDate') }}</label><CFormInput type="date" v-model="form.purchase_date" style="min-height:44px;" @change="updateDepPreview" /></CCol>
-            <CCol xs="12" md="6"><label class="form-label fw-semibold">{{ t('assets.supplier') }}</label><CFormInput v-model="form.supplier_name" style="min-height:44px;" /></CCol>
+            <CCol xs="12" md="6"><label class="form-label fw-semibold">{{ t('assets.supplier') }}</label><SupplierPicker v-model="form.supplier_id" v-model:name="form.supplier_name" /></CCol>
             <CCol xs="12" md="6"><label class="form-label fw-semibold">{{ t('assets.invoiceNo') }}</label><CFormInput v-model="form.invoice_no" style="min-height:44px;" /></CCol>
             <CCol xs="12" md="6">
               <label class="form-label fw-semibold">{{ t('assets.fundingSource') }}</label>

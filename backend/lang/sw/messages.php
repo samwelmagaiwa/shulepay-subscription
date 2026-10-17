@@ -40,6 +40,7 @@ return [
     'employee_deleted' => 'Mfanyakazi amefutwa.',
     'expense_deleted' => 'Matumizi yamefutwa.',
     'expense_is_not_pending' => 'Matumizi hayako kwenye hali ya kusubiri.',
+    'expense_from_supplier_bill' => 'Matumizi haya yametokana na ankara ya msambazaji. Ghairi ankara ili kuyaondoa.',
     'failed_to_generate_the_fee_statement' => 'Imeshindwa kutengeneza taarifa ya ada.',
     'financial_figures_are_locked_unlock_with_your' => 'Takwimu za fedha zimefungwa. Fungua kwa msimbo wako kwanza.',
     'forbidden' => 'Hairuhusiwi.',

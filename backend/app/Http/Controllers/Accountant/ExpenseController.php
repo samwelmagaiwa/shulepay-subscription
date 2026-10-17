@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ExpenseResource;
 use App\Models\AuditLog;
 use App\Models\Expense;
+use App\Services\Suppliers\SupplierSetup;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,10 @@ class ExpenseController extends Controller
 
         $data['recorded_by'] = Tenant::actorId();
         $data['status'] = 'pending';
+        if ($link = SupplierSetup::linkFrom($request)) {
+            $data['supplier_id'] = $link['id'];
+            $data['vendor'] = $link['name'];
+        }
 
         $expense = Expense::create($data);
         AuditLog::record('expense.created', $expense, [], $data);
@@ -76,6 +81,11 @@ class ExpenseController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        if ($link = SupplierSetup::linkFrom($request)) {
+            $data['supplier_id'] = $link['id'];
+            $data['vendor'] = $link['name'];
+        }
+
         $before = $expense->toArray();
         $expense->update($data);
         AuditLog::record('expense.updated', $expense, $before, $data);
@@ -85,6 +95,11 @@ class ExpenseController extends Controller
 
     public function destroy(Expense $expense): JsonResponse
     {
+        // An expense booked from a supplier bill goes away only by cancelling that bill.
+        if ($expense->supplier_bill_id) {
+            return response()->json(['message' => __('messages.expense_from_supplier_bill')], 422);
+        }
+
         // Approved spending is a financial record, so it is normally immutable —
         // an accountant cannot remove one after it has been signed off. A
         // superadmin can, because a genuine mistake that got approved otherwise

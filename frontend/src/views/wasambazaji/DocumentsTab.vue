@@ -1,0 +1,155 @@
+<template>
+  <div>
+    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+      <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="load">
+        <option value="">{{ t('purchasing.common.all') }}</option>
+        <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
+      </CFormSelect>
+      <CFormCheck v-model="filters.expiring" :label="t('purchasing.doc.expiringOnly')" @change="load" />
+      <CButton color="success" class="ms-auto" style="min-height:40px;" @click="openNew">
+        <CIcon icon="cilPlus" class="me-1" />{{ t('purchasing.doc.add') }}
+      </CButton>
+    </div>
+
+    <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
+    <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
+    <CCard v-else>
+      <CCardBody class="p-0">
+        <CTable responsive hover class="mb-0 align-middle">
+          <CTableHead class="table-light">
+            <CTableRow>
+              <CTableHeaderCell>{{ t('purchasing.bill.supplier') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('purchasing.doc.type') }}</CTableHeaderCell>
+              <CTableHeaderCell class="d-none d-md-table-cell">{{ t('purchasing.doc.reference') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('purchasing.doc.expiry') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('purchasing.common.status') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('purchasing.common.actions') }}</CTableHeaderCell>
+            </CTableRow>
+          </CTableHead>
+          <CTableBody>
+            <CTableRow v-for="d in rows" :key="d.id">
+              <CTableDataCell>{{ d.supplier?.name }}</CTableDataCell>
+              <CTableDataCell>{{ t('purchasing.doc.types.' + d.type) }}<div class="small text-muted">{{ d.title }}</div></CTableDataCell>
+              <CTableDataCell class="d-none d-md-table-cell">{{ d.reference_number || '—' }}</CTableDataCell>
+              <CTableDataCell>
+                {{ d.expiry_date ? String(d.expiry_date).slice(0, 10) : t('purchasing.doc.noExpiry') }}
+                <div v-if="d.days_left !== null" class="small" :class="d.days_left < 0 ? 'text-danger' : 'text-muted'">
+                  {{ d.days_left < 0 ? t('purchasing.doc.expiredAgo', { n: Math.abs(d.days_left) }) : t('purchasing.doc.daysLeft', { n: d.days_left }) }}
+                </div>
+              </CTableDataCell>
+              <CTableDataCell><CBadge :color="color(d.status)">{{ t('purchasing.doc.status.' + d.status) }}</CBadge></CTableDataCell>
+              <CTableDataCell class="text-nowrap">
+                <a v-if="d.file_url" class="btn btn-sm btn-outline-secondary me-1" :href="d.file_url" target="_blank" rel="noopener">{{ t('purchasing.doc.open') }}</a>
+                <CButton size="sm" color="danger" variant="ghost" @click="remove(d)">{{ t('purchasing.doc.delete') }}</CButton>
+              </CTableDataCell>
+            </CTableRow>
+            <CTableRow v-if="!rows.length"><CTableDataCell colspan="6" class="text-center text-muted py-4">{{ t('purchasing.doc.noDocs') }}</CTableDataCell></CTableRow>
+          </CTableBody>
+        </CTable>
+      </CCardBody>
+    </CCard>
+
+    <CModal :visible="showForm" scrollable backdrop="static" class="modal-fullscreen-sm-down" @close="showForm = false">
+      <CModalHeader><CModalTitle>{{ t('purchasing.doc.add') }}</CModalTitle></CModalHeader>
+      <CModalBody>
+        <div v-if="formError" class="alert alert-danger py-2">{{ formError }}</div>
+        <CRow class="g-3">
+          <CCol md="12">
+            <label class="form-label fw-semibold">{{ t('purchasing.bill.supplier') }} *</label>
+            <CFormSelect v-model="form.supplier_id" :invalid="!!errs.supplier_id">
+              <option value="">—</option>
+              <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
+            </CFormSelect>
+          </CCol>
+          <CCol md="6">
+            <label class="form-label fw-semibold">{{ t('purchasing.doc.type') }} *</label>
+            <CFormSelect v-model="form.type">
+              <option v-for="ty in types" :key="ty" :value="ty">{{ t('purchasing.doc.types.' + ty) }}</option>
+            </CFormSelect>
+          </CCol>
+          <CCol md="6"><label class="form-label">{{ t('purchasing.doc.reference') }}</label><CFormInput v-model="form.reference_number" /></CCol>
+          <CCol md="12"><label class="form-label">{{ t('purchasing.doc.title') }}</label><CFormInput v-model="form.title" /></CCol>
+          <CCol md="6"><label class="form-label">{{ t('purchasing.doc.issue') }}</label><CFormInput v-model="form.issue_date" type="date" /></CCol>
+          <CCol md="6"><label class="form-label">{{ t('purchasing.doc.expiry') }}</label><CFormInput v-model="form.expiry_date" type="date" /></CCol>
+          <CCol md="12"><label class="form-label">{{ t('purchasing.doc.file') }}</label>
+            <input type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" @change="file = $event.target.files[0] || null"></CCol>
+        </CRow>
+      </CModalBody>
+      <CModalFooter class="gap-2">
+        <CButton color="secondary" @click="showForm = false">{{ t('purchasing.common.cancel') }}</CButton>
+        <CButton color="primary" :disabled="saving" @click="save"><CSpinner v-if="saving" size="sm" class="me-1" />{{ t('purchasing.common.save') }}</CButton>
+      </CModalFooter>
+    </CModal>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { purchasing, apiError } from '@/services/purchasing'
+
+const { t } = useI18n()
+
+const types = ['tin_certificate', 'business_licence', 'tax_clearance', 'contract', 'insurance', 'other']
+const rows = ref([])
+const suppliers = ref([])
+const loading = ref(false)
+const error = ref('')
+const saving = ref(false)
+const showForm = ref(false)
+const formError = ref('')
+const file = ref(null)
+const filters = reactive({ supplier_id: '', expiring: false })
+const form = reactive({ supplier_id: '', type: 'tax_clearance', title: '', reference_number: '', issue_date: '', expiry_date: '' })
+const errs = reactive({})
+
+const color = (st) => ({ valid: 'success', expiring: 'warning', expired: 'danger' }[st] || 'secondary')
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    rows.value = await purchasing.documents({ supplier_id: filters.supplier_id || undefined, expiring: filters.expiring ? 1 : undefined })
+  } catch (e) {
+    error.value = apiError(e, t('purchasing.common.loadFailed'))
+  } finally {
+    loading.value = false
+  }
+}
+
+function openNew() {
+  Object.keys(errs).forEach(k => delete errs[k])
+  formError.value = ''
+  file.value = null
+  Object.assign(form, { supplier_id: filters.supplier_id || '', type: 'tax_clearance', title: '', reference_number: '', issue_date: '', expiry_date: '' })
+  showForm.value = true
+}
+
+async function save() {
+  Object.keys(errs).forEach(k => delete errs[k])
+  if (!form.supplier_id) { errs.supplier_id = t('purchasing.common.fixErrors'); return }
+  saving.value = true
+  formError.value = ''
+  const body = new FormData()
+  for (const [k, v] of Object.entries(form)) if (v !== '' && v !== null) body.append(k, v)
+  if (file.value) body.append('file', file.value)
+  try {
+    await purchasing.addDocument(body)
+    showForm.value = false
+    await load()
+  } catch (e) {
+    formError.value = apiError(e, t('purchasing.common.saveFailed'))
+  } finally {
+    saving.value = false
+  }
+}
+
+async function remove(d) {
+  try { await purchasing.deleteDocument(d.id); await load() } catch (e) { error.value = apiError(e, t('purchasing.common.saveFailed')) }
+}
+
+onMounted(async () => {
+  load()
+  try { suppliers.value = (await purchasing.suppliers({ per_page: 500 })).data } catch { /* picker stays empty */ }
+})
+</script>

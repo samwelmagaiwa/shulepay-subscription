@@ -61,6 +61,10 @@ return Application::configure(basePath: dirname(__DIR__))
             ThrottleRequests::class,
             ThrottleRequestsWithRedis::class,
             AuthenticatesSessions::class,
+            // The active school must be bound BEFORE route-model binding loads {record}, or the
+            // school scope is not applied yet and any staff user could open another school's
+            // record by id (central mode).
+            SetActiveSchool::class,
             SubstituteBindings::class,
             Authorize::class,
         ]);

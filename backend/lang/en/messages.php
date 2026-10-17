@@ -40,6 +40,7 @@ return [
     'employee_deleted' => 'Employee deleted.',
     'expense_deleted' => 'Expense deleted.',
     'expense_is_not_pending' => 'Expense is not pending.',
+    'expense_from_supplier_bill' => 'This expense comes from a supplier bill. Cancel the bill to remove it.',
     'failed_to_generate_the_fee_statement' => 'Failed to generate the fee statement.',
     'financial_figures_are_locked_unlock_with_your' => 'Financial figures are locked. Unlock with your code first.',
     'forbidden' => 'Forbidden.',
