@@ -126,6 +126,8 @@ onBeforeUnmount(() => {
   .sup-bar { position: static; }
 }
 .sup-tabs { border-bottom: 0; flex: 0 0 auto; }
+.sup-tabs .nav-link { padding: 0.45rem 0.7rem; font-size: 0.9rem; white-space: nowrap; }
+
 .sup-toolbar { flex: 1 1 auto; padding-bottom: 0.5rem; }
 </style>
 
@@ -166,6 +168,26 @@ onBeforeUnmount(() => {
 .sup-grid thead th:last-child,
 .sup-grid tbody td:last-child { border-right: none; }
 .sup-grid tbody tr:last-child td { border-bottom: 0; }
+
+/* Tabs + the tab's controls on ONE row: compact controls, and no wrapping from desktop width up
+   (below that the row wraps rather than overflowing). */
+.sup-toolbar .form-control,
+.sup-toolbar .form-select {
+  font-size: 0.85rem;
+  height: 34px;
+  min-height: 34px !important;
+  padding-top: 0.2rem;
+  padding-bottom: 0.2rem;
+  max-width: 170px !important;
+}
+.sup-toolbar .form-select { width: auto !important; min-width: 120px; }
+.sup-toolbar .btn { min-height: 34px !important; font-size: 0.85rem; padding: 0.2rem 0.75rem; white-space: nowrap; }
+.sup-toolbar .form-check-label,
+.sup-toolbar label { font-size: 0.85rem; white-space: nowrap; }
+@media (min-width: 1200px) {
+  .sup-bar { flex-wrap: nowrap !important; }
+  .sup-toolbar { flex-wrap: nowrap !important; flex: 0 1 auto !important; }
+}
 
 /* the "⋮" actions button: big enough to see and to tap */
 .sup-dots {
