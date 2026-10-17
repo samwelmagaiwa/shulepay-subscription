@@ -20,7 +20,7 @@
     <div v-else-if="error" class="alert alert-danger">{{ error }}</div>
     <CCard v-else>
       <CCardBody class="p-0">
-        <CTable responsive hover class="mb-0 align-middle">
+        <CTable responsive hover class="sup-grid mb-0 align-middle">
           <CTableHead class="table-light">
             <CTableRow>
               <CTableHeaderCell>{{ t('purchasing.supplier.name') }}</CTableHeaderCell>

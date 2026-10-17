@@ -21,7 +21,7 @@
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
     <CCard v-else>
       <CCardBody class="p-0">
-        <CTable responsive hover class="mb-0 align-middle">
+        <CTable responsive hover class="sup-grid mb-0 align-middle">
           <CTableHead class="table-light">
             <CTableRow>
               <CTableHeaderCell>{{ t('purchasing.bill.number') }}</CTableHeaderCell>
@@ -76,7 +76,7 @@
       <CModalHeader><CModalTitle>{{ viewing?.bill_number }} — {{ viewing?.supplier?.name }}</CModalTitle></CModalHeader>
       <CModalBody v-if="viewing">
         <CBadge :color="color(viewing.status)" class="mb-2">{{ t('purchasing.bill.status.' + viewing.status) }}</CBadge>
-        <CTable small responsive>
+        <CTable class="sup-grid" small responsive>
           <CTableHead class="table-light"><CTableRow>
             <CTableHeaderCell>{{ t('purchasing.bill.description') }}</CTableHeaderCell>
             <CTableHeaderCell class="text-end">{{ t('purchasing.bill.quantity') }}</CTableHeaderCell>

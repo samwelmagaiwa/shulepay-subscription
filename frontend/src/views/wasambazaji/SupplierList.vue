@@ -1,5 +1,5 @@
 <template>
-  <CContainer fluid class="p-2 p-md-3">
+  <CContainer fluid class="sup-page p-2 p-md-3">
     <!-- At-a-glance numbers -->
     <CRow class="g-2 mb-3">
       <CCol v-for="card in cards" :key="card.key" xs="6" md="4" xl="2">
@@ -127,4 +127,59 @@ onBeforeUnmount(() => {
 }
 .sup-tabs { border-bottom: 0; flex: 0 0 auto; }
 .sup-toolbar { flex: 1 1 auto; padding-bottom: 0.5rem; }
+</style>
+
+<!-- Not scoped: the tables also appear inside modals, which are teleported out of this component.
+     Same look as the students grid (/wanafunzi): blue header, cell borders, zebra rows, blue hover. -->
+<style>
+.sup-grid {
+  font-size: 13px;
+  margin-bottom: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.sup-grid thead th {
+  background: #dce8f5 !important;
+  color: #1a2a3a;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 5px 8px;
+  line-height: 1.3;
+  white-space: nowrap;
+  vertical-align: middle;
+  border-bottom: 2px solid #9cb8d8 !important;
+  border-right: 1px solid #c8d3e0;
+  box-shadow: none;
+}
+.sup-grid tbody td {
+  padding: 5px 8px;
+  line-height: 1.3;
+  vertical-align: middle;
+  background: #fff;
+  border-right: 1px solid #c8d3e0;
+  border-bottom: 1px solid #d0dae6;
+  box-shadow: none;
+}
+.sup-grid tbody tr:nth-child(even) td { background: #f2f6fb; }
+.sup-grid tbody tr:hover td { background: #dbeeff; }
+.sup-grid tbody tr.table-light td { background: #eef2f7; }
+.sup-grid thead th:last-child,
+.sup-grid tbody td:last-child { border-right: none; }
+.sup-grid tbody tr:last-child td { border-bottom: 0; }
+
+/* the frame around a table, like the students grid */
+.sup-page .card {
+  border: 1px solid #c8d3e0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.sup-page .card:hover { transform: none; box-shadow: none; }
+.sup-page .card .table-responsive { border-radius: 0; }
+
+[data-coreui-theme='dark'] .sup-grid thead th { background: #243447 !important; color: #e3ebf3; border-bottom-color: #3d5a7a !important; border-right-color: #34465a; }
+[data-coreui-theme='dark'] .sup-grid tbody td { background: #1c2530; border-color: #34465a; color: #e3ebf3; }
+[data-coreui-theme='dark'] .sup-grid tbody tr:nth-child(even) td { background: #212c39; }
+[data-coreui-theme='dark'] .sup-grid tbody tr:hover td { background: #2b3d52; }
+[data-coreui-theme='dark'] .sup-grid tbody tr.table-light td { background: #26323f; }
+[data-coreui-theme='dark'] .sup-page .card { border-color: #34465a; }
 </style>

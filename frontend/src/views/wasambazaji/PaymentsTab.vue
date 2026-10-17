@@ -19,7 +19,7 @@
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
     <CCard v-else>
       <CCardBody class="p-0">
-        <CTable responsive hover class="mb-0 align-middle">
+        <CTable responsive hover class="sup-grid mb-0 align-middle">
           <CTableHead class="table-light">
             <CTableRow>
               <CTableHeaderCell>{{ t('purchasing.common.date') }}</CTableHeaderCell>

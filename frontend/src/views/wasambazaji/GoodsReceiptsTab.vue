@@ -15,7 +15,7 @@
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
     <CCard v-else>
       <CCardBody class="p-0">
-        <CTable responsive hover class="mb-0 align-middle">
+        <CTable responsive hover class="sup-grid mb-0 align-middle">
           <CTableHead class="table-light">
             <CTableRow>
               <CTableHeaderCell>{{ t('purchasing.receipt.number') }}</CTableHeaderCell>
@@ -83,7 +83,7 @@
 
         <h6 class="text-uppercase text-muted small">{{ t('purchasing.receipt.items') }}</h6>
         <div v-if="errs.items" class="text-danger small mb-1">{{ errs.items }}</div>
-        <table class="table table-sm align-middle">
+        <table class="sup-grid table table-sm align-middle">
           <thead class="table-light"><tr>
             <th>{{ t('purchasing.receipt.item') }}</th><th style="width:100px">{{ t('purchasing.receipt.quantity') }}</th>
             <th style="width:160px">{{ t('purchasing.receipt.unitCost') }}</th><th style="width:40px"></th>
@@ -117,7 +117,7 @@
       <CModalHeader><CModalTitle>{{ viewing?.grn_number }} — {{ viewing?.supplier?.name }}</CModalTitle></CModalHeader>
       <CModalBody v-if="viewing">
         <div class="small text-muted mb-2">{{ String(viewing.receipt_date).slice(0, 10) }} · {{ viewing.delivery_note_no }}<span v-if="viewing.bill"> · {{ viewing.bill.bill_number }}</span></div>
-        <CTable small>
+        <CTable class="sup-grid" small>
           <CTableBody>
             <CTableRow v-for="i in viewing.items" :key="i.id">
               <CTableDataCell>{{ i.inventory_item?.name }}</CTableDataCell>

@@ -59,7 +59,7 @@
           <div class="fw-semibold">
             {{ importResult.dry_run ? t('purchasing.settings.wouldCreate', { n: importResult.to_create }) : t('purchasing.settings.imported', { n: importResult.created }) }}
           </div>
-          <CTable v-if="importResult.problems.length" small class="mt-2">
+          <CTable v-if="importResult.problems.length" small class="sup-grid mt-2">
             <CTableHead class="table-light"><CTableRow>
               <CTableHeaderCell style="width:70px">{{ t('purchasing.settings.row') }}</CTableHeaderCell>
               <CTableHeaderCell>{{ t('purchasing.supplier.name') }}</CTableHeaderCell>
@@ -80,7 +80,7 @@
       <CCardHeader class="fw-semibold">{{ t('purchasing.settings.vendorsTitle') }}</CCardHeader>
       <CCardBody>
         <p class="text-muted small">{{ t('purchasing.settings.vendorsHelp') }}</p>
-        <CTable v-if="vendors.length" small responsive class="align-middle">
+        <CTable v-if="vendors.length" small responsive class="sup-grid align-middle">
           <CTableHead class="table-light"><CTableRow>
             <CTableHeaderCell>{{ t('purchasing.settings.vendorName') }}</CTableHeaderCell>
             <CTableHeaderCell>{{ t('purchasing.settings.usedOn') }}</CTableHeaderCell>

@@ -18,7 +18,7 @@
     <!-- Aging -->
     <CCard v-else-if="active === 'aging' && data">
       <CCardBody class="p-0">
-        <CTable responsive class="mb-0 align-middle">
+        <CTable responsive class="sup-grid mb-0 align-middle">
           <CTableHead class="table-light"><CTableRow>
             <CTableHeaderCell>{{ t('purchasing.reports.supplier') }}</CTableHeaderCell>
             <CTableHeaderCell v-for="b in buckets" :key="b" class="text-end">{{ t('purchasing.reports.' + b) }}</CTableHeaderCell>
@@ -47,7 +47,7 @@
       <CRow class="g-3">
         <CCol lg="6">
           <CCard><CCardHeader>{{ t('purchasing.reports.bySupplier') }}</CCardHeader><CCardBody class="p-0">
-            <CTable small class="mb-0"><CTableBody>
+            <CTable small class="sup-grid mb-0"><CTableBody>
               <CTableRow v-for="r in data.by_supplier" :key="r.supplier_id">
                 <CTableDataCell>{{ r.supplier }}<div class="small text-muted">{{ r.bills }} {{ t('purchasing.reports.bills') }}</div></CTableDataCell>
                 <CTableDataCell class="text-end">{{ formatMoney(r.total_cents) }}</CTableDataCell>
@@ -58,7 +58,7 @@
         </CCol>
         <CCol lg="6">
           <CCard class="mb-3"><CCardHeader>{{ t('purchasing.reports.byCategory') }}</CCardHeader><CCardBody class="p-0">
-            <CTable small class="mb-0"><CTableBody>
+            <CTable small class="sup-grid mb-0"><CTableBody>
               <CTableRow v-for="r in data.by_category" :key="r.category">
                 <CTableDataCell>{{ r.category || t('purchasing.reports.uncategorised') }}</CTableDataCell>
                 <CTableDataCell class="text-end">{{ formatMoney(r.total_cents) }}</CTableDataCell>
@@ -66,7 +66,7 @@
             </CTableBody></CTable>
           </CCardBody></CCard>
           <CCard><CCardHeader>{{ t('purchasing.reports.byMonth') }}</CCardHeader><CCardBody class="p-0">
-            <CTable small class="mb-0"><CTableBody>
+            <CTable small class="sup-grid mb-0"><CTableBody>
               <CTableRow v-for="r in data.by_month" :key="r.month">
                 <CTableDataCell>{{ r.month }}</CTableDataCell>
                 <CTableDataCell class="text-end">{{ formatMoney(r.total_cents) }}</CTableDataCell>
@@ -82,7 +82,7 @@
       <CCard class="mb-3">
         <CCardHeader>{{ t('purchasing.reports.vatPaid') }} — {{ t('purchasing.reports.totalVat') }}: <strong>{{ formatMoney(data.total_vat_cents) }}</strong></CCardHeader>
         <CCardBody class="p-0">
-          <CTable small responsive class="mb-0">
+          <CTable small responsive class="sup-grid mb-0">
             <CTableHead class="table-light"><CTableRow>
               <CTableHeaderCell>{{ t('purchasing.common.date') }}</CTableHeaderCell>
               <CTableHeaderCell>{{ t('purchasing.reports.supplier') }}</CTableHeaderCell>
@@ -105,7 +105,7 @@
       <CCard>
         <CCardHeader>{{ t('purchasing.reports.whtWithheld') }} — {{ t('purchasing.reports.totalWht') }}: <strong>{{ formatMoney(data.total_wht_cents) }}</strong></CCardHeader>
         <CCardBody class="p-0">
-          <CTable small responsive class="mb-0">
+          <CTable small responsive class="sup-grid mb-0">
             <CTableHead class="table-light"><CTableRow>
               <CTableHeaderCell>{{ t('purchasing.common.date') }}</CTableHeaderCell>
               <CTableHeaderCell>{{ t('purchasing.reports.supplier') }}</CTableHeaderCell>

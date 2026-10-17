@@ -39,7 +39,7 @@
 
         <!-- Bills -->
         <div v-else-if="active === 'bills'">
-          <CTable small responsive hover class="align-middle">
+          <CTable small responsive hover class="sup-grid align-middle">
             <CTableHead class="table-light"><CTableRow>
               <CTableHeaderCell>{{ t('purchasing.bill.number') }}</CTableHeaderCell>
               <CTableHeaderCell>{{ t('purchasing.bill.billDate') }}</CTableHeaderCell>
@@ -64,7 +64,7 @@
 
         <!-- Payments -->
         <div v-else-if="active === 'payments'">
-          <CTable small responsive hover class="align-middle">
+          <CTable small responsive hover class="sup-grid align-middle">
             <CTableHead class="table-light"><CTableRow>
               <CTableHeaderCell>{{ t('purchasing.common.date') }}</CTableHeaderCell>
               <CTableHeaderCell>{{ t('purchasing.payment.method') }}</CTableHeaderCell>
@@ -92,7 +92,7 @@
             <div><label class="form-label small mb-0">{{ t('purchasing.common.to') }}</label><CFormInput v-model="stTo" type="date" size="sm" @change="loadStatement" /></div>
             <CButton size="sm" color="primary" variant="outline" :disabled="pdfBusy" @click="downloadPdf">{{ t('purchasing.supplier.detail.statementPdf') }}</CButton>
           </div>
-          <CTable small responsive class="align-middle">
+          <CTable small responsive class="sup-grid align-middle">
             <CTableHead class="table-light"><CTableRow>
               <CTableHeaderCell>{{ t('purchasing.common.date') }}</CTableHeaderCell>
               <CTableHeaderCell>{{ t('purchasing.common.reference') }}</CTableHeaderCell>
@@ -116,7 +116,7 @@
 
         <!-- Documents -->
         <div v-else-if="active === 'documents'">
-          <CTable small responsive class="align-middle">
+          <CTable small responsive class="sup-grid align-middle">
             <CTableBody>
               <CTableRow v-for="d in documents" :key="d.id">
                 <CTableDataCell>{{ t('purchasing.doc.types.' + d.type) }}<div class="small text-muted">{{ d.title || d.reference_number }}</div></CTableDataCell>

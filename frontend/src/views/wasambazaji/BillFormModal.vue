@@ -47,7 +47,7 @@
       <h6 class="text-uppercase text-muted small">{{ t('purchasing.bill.items') }}</h6>
       <div v-if="errs.items" class="text-danger small mb-1">{{ errs.items }}</div>
       <div class="table-responsive">
-        <table class="table table-sm align-middle">
+        <table class="sup-grid table table-sm align-middle">
           <thead class="table-light">
             <tr>
               <th style="min-width:200px">{{ t('purchasing.bill.description') }}</th>

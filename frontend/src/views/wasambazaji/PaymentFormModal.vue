@@ -56,7 +56,7 @@
           <div class="fw-semibold">{{ t('purchasing.payment.allocate') }}</div>
           <div class="small text-muted mb-1">{{ openBills.length ? t('purchasing.payment.allocateAuto') : t('purchasing.payment.noOpenBills') }}</div>
           <div v-if="errs.allocations" class="text-danger small">{{ errs.allocations }}</div>
-          <table v-if="openBills.length" class="table table-sm align-middle">
+          <table v-if="openBills.length" class="sup-grid table table-sm align-middle">
             <thead class="table-light"><tr>
               <th>{{ t('purchasing.bill.number') }}</th><th>{{ t('purchasing.bill.dueDate') }}</th>
               <th class="text-end">{{ t('purchasing.bill.balance') }}</th><th style="width:150px">{{ t('purchasing.payment.allocateAmount') }}</th>
