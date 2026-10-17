@@ -44,8 +44,12 @@ if ($school->is_provisioned) {
     app()->instance('active_school', $school);
 }
 // Rows record who made them; in a shared (non-tenant) database that column cannot be empty.
-$owner = User::role('admin')->where('school_id', $school->id)->first() ?? User::role('superadmin')->first();
-$accountant = User::role('accountant')->where('school_id', $school->id)->first();
+// (A school's own database has its own staff table; there the actor is simply left empty.)
+$owner = $accountant = null;
+if (! Tenant::active()) {
+    $owner = User::role('admin')->where('school_id', $school->id)->first() ?? User::role('superadmin')->first();
+    $accountant = User::role('accountant')->where('school_id', $school->id)->first();
+}
 if ($owner) {
     auth()->setUser($owner);
 }

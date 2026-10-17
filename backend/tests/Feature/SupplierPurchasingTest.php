@@ -85,6 +85,21 @@ class SupplierPurchasingTest extends TestCase
         $fixed = InventoryItem::create(['type' => 'fixed_asset', 'name' => 'Projector', 'quantity' => 1, 'is_active' => true]);
         $tenancy->end();
 
+        // Older school databases still carry a required expenses.spent_at next to expense_date. Simulate
+        // one and apply the fix migration; approving a bill (which books an expense) must still work.
+        $tenant = fn (callable $fn) => (function () use ($tenancy, $fn) {
+            $tenancy->initialize($this->school->fresh());
+            try {
+                return $fn();
+            } finally {
+                $tenancy->end();
+            }
+        })();
+        $tenant(function () {
+            DB::connection('tenant')->statement('ALTER TABLE `expenses` ADD `spent_at` DATE NOT NULL');
+            (require database_path('migrations/tenant/2026_10_17_110000_make_expenses_spent_at_nullable.php'))->up();
+        });
+
         $as = fn (User $u) => $this->actingAs($u)->withHeaders(['X-School-Slug' => $slug]);
         $tenant = fn (callable $fn) => (function () use ($tenancy, $fn) {
             $tenancy->initialize($this->school->fresh());
