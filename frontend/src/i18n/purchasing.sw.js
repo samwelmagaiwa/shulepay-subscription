@@ -58,7 +58,7 @@ export default {
     code: 'Msimbo',
     name: 'Jina la biashara',
     category: 'Kundi',
-    owingOnly: 'Wanaodaiwa tu',
+    owingOnly: 'Wanaotudai tu',
     allStatuses: 'Hali zote',
     allCategories: 'Makundi yote',
     balance: 'Deni',
@@ -297,7 +297,7 @@ export default {
     },
   },
   reports: {
-    aging: 'Tunaowadaiwa na kuchelewa kwake',
+    aging: 'Wanaotudai na kuchelewa kwa malipo',
     spend: 'Tulichonunua',
     tax: 'VAT na kodi ya zuio',
     current: 'Bado haijafika muda',

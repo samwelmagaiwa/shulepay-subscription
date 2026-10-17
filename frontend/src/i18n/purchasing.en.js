@@ -58,7 +58,7 @@ export default {
     code: 'Code',
     name: 'Business name',
     category: 'Category',
-    owingOnly: 'Owing only',
+    owingOnly: 'Only suppliers we owe',
     allStatuses: 'All statuses',
     allCategories: 'All categories',
     balance: 'Owed',
