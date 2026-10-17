@@ -1,0 +1,24 @@
+# =============================================================================
+# OPT-IN: SSH tunnel to the PRODUCTION database, for looking at live data from a SQL client.
+# Not part of the local stack and never started by it.
+#
+#   docker compose -f docker-compose.tunnel.yml up -d
+#   connect a SQL client to 127.0.0.1:3310 with the production DB credentials
+#   docker compose -f docker-compose.tunnel.yml down
+#
+# Do NOT point a local backend at this — the backend runs migrations on start and
+# would change the live database. Prefer read-only DB credentials here.
+# =============================================================================
+services:
+  db-tunnel:
+    build: ./tunnel
+    container_name: shulepay_db_tunnel
+    environment:
+      SSH_PORT: "22"
+    ports:
+      - "127.0.0.1:3310:3306"
+    volumes:
+      - type: bind
+        source: ${USERPROFILE:-~}/.ssh/id_rsa
+        target: /root/.ssh/id_rsa
+        read_only: true

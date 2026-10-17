@@ -18,6 +18,7 @@ use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\SupplierDocument;
 use App\Models\SupplierPayment;
+use App\Models\User;
 use App\Services\Suppliers\GoodsReceiptService;
 use App\Services\Suppliers\SupplierLedger;
 use App\Services\Suppliers\SupplierNotifier;
@@ -41,6 +42,12 @@ if ($school->is_provisioned) {
     app(TenancyManager::class)->initialize($school);
 } else {
     app()->instance('active_school', $school);
+}
+// Rows record who made them; in a shared (non-tenant) database that column cannot be empty.
+$owner = User::role('admin')->where('school_id', $school->id)->first() ?? User::role('superadmin')->first();
+$accountant = User::role('accountant')->where('school_id', $school->id)->first();
+if ($owner) {
+    auth()->setUser($owner);
 }
 $ledger = app(SupplierLedger::class);
 $grns = app(GoodsReceiptService::class);
@@ -459,6 +466,7 @@ foreach ($suppliers as $s) {
             'school_id' => $school->id, 'category_id' => $expCat[$cat]->id, 'amount_cents' => $cents($tzs),
             'description' => $desc, 'vendor' => $supplier->name, 'supplier_id' => $supplier->id, 'receipt_reference' => $ref,
             'expense_date' => $day($ago), 'status' => 'approved', 'approved_at' => now(), 'payment_mode' => 'paid',
+            'recorded_by' => Tenant::actorId(), 'approved_by' => Tenant::actorId(),
         ]));
     }
 
@@ -473,6 +481,10 @@ foreach ($suppliers as $s) {
 // ── a payment awaiting the owner, and final statuses ─────────────────────────
 SupplierSettings::save(['payment_approval_limit_cents' => $originalLimit]);
 
+// The waiting payment is recorded by the accountant, so it needs the owner's approval.
+if ($accountant) {
+    auth()->setUser($accountant);
+}
 $imara = Supplier::where('name', 'Imara Builders & Contractors')->first();
 if ($imara && ! $imara->payments()->where('status', 'pending_approval')->exists() && ! in_array($imara->name, $skipped, true)) {
     $open = SupplierBill::where('supplier_id', $imara->id)->whereIn('status', SupplierBill::OPEN)->orderBy('bill_date')->first();

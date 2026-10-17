@@ -1,0 +1,82 @@
+# =============================================================================
+# ShulePay — LOCAL stack. Everything here is local-only:
+#   * its own MySQL (container shulepay_local_db, data in the local_db_data volume)
+#   * no connection to the production server or the production database
+#   * mail goes to the log, SMS is off, APP_KEY is a throwaway key
+#
+#   docker compose -f docker-compose.local.yml up -d
+#   open http://localhost:3000        (API on http://localhost:8085)
+#
+# First run builds the schema by itself (the backend runs migrations on start).
+# Sample data (schools, students, invoices...):
+#   docker compose -f docker-compose.local.yml exec backend php artisan db:seed --force
+#
+# Production lives on the server (docker-compose.prod.yml + deploy.sh) and is untouched.
+# To look at the production DB from this machine, use docker-compose.tunnel.yml (opt-in).
+# =============================================================================
+services:
+
+  db:
+    image: mysql:8.0
+    container_name: shulepay_local_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: local_root_pw
+      MYSQL_DATABASE: shulepay_local
+    volumes:
+      - local_db_data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3309:3306"   # for a GUI client: user root / local_root_pw (local only)
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-plocal_root_pw"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: magaiwa/shulepay-subscription-backend:latest
+    container_name: shulepay_local_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: base64:MaqXyvHqFaX28fF4DWZ2JDxvlA5YiRHHN5Avp4U743A=
+      APP_URL: http://localhost:3000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: shulepay_local
+      # root, because provisioning a school creates a tenant_<slug> database
+      DB_USERNAME: root
+      DB_PASSWORD: local_root_pw
+      CACHE_STORE: file
+      QUEUE_CONNECTION: database
+      SESSION_DRIVER: database
+      MAIL_MAILER: log
+      SMS_ENABLED: "false"
+      CENTRAL_DOMAIN: localhost
+    ports:
+      - "8085:80"
+    volumes:
+      - local_backend_storage:/var/www/html/storage
+    command: >
+      sh -c "sed -i 's/;clear_env = no/clear_env = no/' /usr/local/etc/php-fpm.d/www.conf && /start.sh"
+
+  frontend:
+    image: magaiwa/shulepay-subscription-frontend:latest
+    container_name: shulepay_local_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      FRONTEND_SERVER_NAME: localhost
+      BACKEND_UPSTREAM: http://backend:80
+    ports:
+      - "3000:80"
+
+volumes:
+  local_db_data:
+  local_backend_storage:
