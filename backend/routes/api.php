@@ -31,6 +31,7 @@ use App\Http\Controllers\Accountant\SupplierImportController;
 use App\Http\Controllers\Accountant\SupplierPaymentController;
 use App\Http\Controllers\Accountant\SupplierReportController;
 use App\Http\Controllers\Accountant\SupplierSetupController;
+use App\Http\Controllers\Admin\AccessController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\Exam\ClassSubjectController;
 use App\Http\Controllers\Api\Exam\ExamController;
@@ -520,6 +521,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('users/{user}', [UserController::class, 'update']);
         Route::patch('users/{user}', [UserController::class, 'update']);
         Route::delete('users/{user}', [UserController::class, 'destroy']);
+
+        // Access control for this school's staff: what each role may do, and per-person grants / restrictions
+        Route::get('access/roles', [AccessController::class, 'roles']);
+        Route::put('access/roles/{role}/permissions', [AccessController::class, 'syncRolePermissions']);
+        Route::get('access/users', [AccessController::class, 'users']);
+        Route::put('access/users/{user}/permissions', [AccessController::class, 'syncUserPermissions']);
 
         // Multi-school access management
         Route::get('user-school-access/{user}', [UserSchoolAccessController::class, 'show']);

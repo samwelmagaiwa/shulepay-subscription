@@ -178,6 +178,12 @@ const routes = [
         meta: { requiresAuth: true, roles: ['admin', 'superadmin'] },
       },
       {
+        path: 'admin/access',
+        name: 'SchoolAccess',
+        component: () => import('@/views/superadmin/RolesPermissionsView.vue'),
+        meta: { requiresAuth: true, roles: ['admin', 'superadmin'] },
+      },
+      {
         path: 'superadmin/roles',
         name: 'RolesPermissions',
         component: () => import('@/views/superadmin/RolesPermissionsView.vue'),

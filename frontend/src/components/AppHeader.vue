@@ -28,7 +28,7 @@ const isFinanceActive   = computed(() => ['/ada-madeni', '/installments', '/mali
 const isExpensesActive  = computed(() => ['/matumizi', '/payroll', '/wasambazaji', '/mali', '/bajeti'].some(p => route.path.startsWith(p)))
 const isSchuleActive    = computed(() => ['/mahudhurio', '/mitihani', '/usafiri', '/inventory', '/stationary', '/my-payslips'].some(p => route.path.startsWith(p)))
 const showExams         = computed(() => sub.isPro && canEnterMarks(auth.role))
-const isAdminActive     = computed(() => ['/admin/schools', '/admin/wafanyakazi', '/admin/rollover', '/admin/academic-years', '/admin/terms', '/admin/branding', '/admin/session-timeout', '/audit', '/superadmin'].some(p => route.path.startsWith(p)))
+const isAdminActive     = computed(() => ['/admin/schools', '/admin/wafanyakazi', '/admin/access', '/admin/rollover', '/admin/academic-years', '/admin/terms', '/admin/branding', '/admin/session-timeout', '/audit', '/superadmin'].some(p => route.path.startsWith(p)))
 const { t, locale } = useI18n()
 const { colorMode, setColorMode } = useColorModes('shulepay-theme')
 
@@ -162,6 +162,7 @@ function go(path) {
           <div v-if="!(auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher)" class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.other') }}</div>
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/admin/schools" @click="mobileNavOpen=false">{{ t('nav.schools') }}</RouterLink>
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/admin/wafanyakazi" @click="mobileNavOpen=false">👥 {{ t('nav.staff') }}</RouterLink>
+          <RouterLink v-if="auth.isOwner && !auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/admin/access" @click="mobileNavOpen=false">🔐 {{ t('nav.rolesPermissions') }}</RouterLink>
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/audit" @click="mobileNavOpen=false">{{ t('nav.audit') }}</RouterLink>
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/admin/branding" @click="mobileNavOpen=false">🎨 {{ t('nav.branding') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/users" @click="mobileNavOpen=false">👤 {{ t('nav.userManagement') }}</RouterLink>
@@ -362,6 +363,9 @@ function go(path) {
             </CDropdownItem>
             <CDropdownItem v-if="auth.isOwner" @click="router.push('/admin/wafanyakazi')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/wafanyakazi') }">
               👥 {{ t('nav.staff') }}
+            </CDropdownItem>
+            <CDropdownItem v-if="auth.isOwner && !auth.isSuperAdmin" @click="router.push('/admin/access')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/access') }">
+              🔐 {{ t('nav.rolesPermissions') }}
             </CDropdownItem>
             <CDropdownDivider v-if="auth.isOwner" />
             <CDropdownItem v-if="auth.isOwner" @click="router.push('/bajeti')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/bajeti') }">

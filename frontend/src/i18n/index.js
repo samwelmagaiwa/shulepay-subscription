@@ -3,6 +3,8 @@ import en from './en.js'
 import sw from './sw.js'
 import purchasingEn from './purchasing.en.js'
 import purchasingSw from './purchasing.sw.js'
+import accessEn from './access.en.js'
+import accessSw from './access.sw.js'
 
 const saved = localStorage.getItem('shulepay_lang') || 'en'
 
@@ -11,8 +13,8 @@ export const i18n = createI18n({
   locale: saved,
   fallbackLocale: 'en',
   messages: {
-    en: { ...en, purchasing: purchasingEn },
-    sw: { ...sw, purchasing: purchasingSw },
+    en: { ...en, purchasing: purchasingEn, access: accessEn },
+    sw: { ...sw, purchasing: purchasingSw, access: accessSw },
   },
 })
 

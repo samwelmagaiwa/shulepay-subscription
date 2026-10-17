@@ -4,6 +4,12 @@
  * Messages the API returns to the app (errors, confirmations). Same keys in en and sw.
  */
 return [
+    'access_role_protected' => 'Jukumu hili ni la mfumo na haliwezi kubadilishwa hapa.',
+    'access_roles_shared' => 'Kwenye mpango huu majukumu yanashirikiwa na shule zote, kwa hiyo ni msimamizi mkuu wa mfumo pekee anayeweza kubadilisha jukumu linaweza kufanya nini. Bado unaweza kubadilisha mfanyakazi mmoja mmoja.',
+    'access_not_grantable' => 'Baadhi ya ruhusa hizi zinasimamiwa na mfumo na shule haiwezi kuzitoa.',
+    'access_not_yourself' => 'Huwezi kubadilisha ruhusa zako mwenyewe.',
+    'access_owner_protected' => 'Ni msimamizi mkuu wa mfumo pekee anayeweza kubadilisha ruhusa za mmiliki.',
+    'access_conflict' => 'Ruhusa haiwezi kutolewa na kuondolewa kwa wakati mmoja.',
     'unauthenticated' => 'Hujaingia. Tafadhali ingia tena.',
     'no_permission_for_this_action' => 'Huna jukumu linalohitajika kwa kitendo hiki.',
     'too_many_attempts' => 'Majaribio mengi mno. Tafadhali subiri kisha ujaribu tena.',

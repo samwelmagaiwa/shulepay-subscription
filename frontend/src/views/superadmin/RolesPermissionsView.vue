@@ -2,8 +2,17 @@
 import { ref, computed, onMounted } from 'vue'
 import api from '@/services/api'
 import { useI18n } from 'vue-i18n'
+import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
+const auth = useAuthStore()
+
+// The same screen serves two people. The platform superadmin works on every school's roles and users
+// (/superadmin/*, including multi-school access). A school owner reaches it from Administration and
+// only ever sees their own school's staff, limited to what a school may grant (/access/*).
+const isPlatform = computed(() => auth.isSuperAdmin)
+const base = computed(() => (isPlatform.value ? '/superadmin' : '/access'))
+const canEditRoles = ref(true)
 
 // ── State ─────────────────────────────────────────────────────────────────────
 const roles          = ref([])
@@ -56,7 +65,7 @@ const userGrantedSchools   = ref([])        // schools this user can already acc
 const schoolAccessLoading  = ref(false)
 const schoolGranting       = ref(null)      // schoolId currently being saved
 // Always show the school panel — let superadmin manage access directly
-const showSchoolPanel = computed(() => true)
+const showSchoolPanel = computed(() => isPlatform.value)
 
 // create role form
 const showCreate     = ref(false)
@@ -72,9 +81,10 @@ async function load() {
   loading.value = true
   error.value   = ''
   try {
-    const { data } = await api.get('/superadmin/roles')
+    const { data } = await api.get(`${base.value}/roles`)
     roles.value          = data.roles
     allPermissions.value = data.all_permissions
+    canEditRoles.value   = data.can_edit_roles !== false
   } catch (e) {
     error.value = e?.response?.data?.message || 'Failed to load roles'
   } finally {
@@ -96,7 +106,7 @@ async function loadRoleUsers(roleName) {
   roleUsersLoading.value = true
   roleUsers.value = []
   try {
-    const { data } = await api.get('/superadmin/users', { params: { role: roleName, per_page: 100 } })
+    const { data } = await api.get(`${base.value}/users`, { params: { role: roleName, per_page: 100 } })
     roleUsers.value = data.data ?? data
   } catch {
     roleUsers.value = []
@@ -131,8 +141,9 @@ function moduleState(perms) {
 async function savePermissions() {
   if (!activeRole.value) return
   savingPerms.value = true
+  error.value = ''
   try {
-    const { data } = await api.put(`/superadmin/roles/${activeRole.value.id}/permissions`, {
+    const { data } = await api.put(`${base.value}/roles/${activeRole.value.id}/permissions`, {
       permissions: [...activePerms.value],
     })
     const idx = roles.value.findIndex(r => r.id === activeRole.value.id)
@@ -166,7 +177,7 @@ function openUserPerms(user) {
     userForbiddenSnapshot.value = new Set(forbidNames)
 
     userPermModal.value = true
-    loadSchoolAccessData(user.id)
+    if (isPlatform.value) loadSchoolAccessData(user.id)
   } catch (e) {
     console.error('[openUserPerms] error:', e)
     userPermError.value = t('ui.rolesPermissionsView.failedToOpenTheWindow')
@@ -335,7 +346,7 @@ async function saveUserPermissions() {
         && !userPermsBase.value.has('multi_school'))
       || (userPermsBase.value.has('multi_school') && forbidToSave.includes('multi_school'))
 
-    const { data } = await api.put(`/superadmin/users/${selectedUser.value.id}/permissions`, {
+    const { data } = await api.put(`${base.value}/users/${selectedUser.value.id}/permissions`, {
       permissions: directToSave,
       forbidden_permissions: forbidToSave,
     })
@@ -457,16 +468,21 @@ function initials(name) {
   <!-- Full-height layout: header row + two-column body, each column scrolls independently -->
   <div class="d-flex flex-column" style="height:calc(100vh - 56px); padding:0.5rem 1rem 0.5rem;">
 
+    <CAlert v-if="!isPlatform" color="info" class="py-2 px-3 small flex-shrink-0 mb-2">
+      {{ $t('access.intro') }}
+      <span v-if="!canEditRoles" class="d-block mt-1">{{ $t('access.rolesShared') }}</span>
+    </CAlert>
+
     <!-- Header row: title + both action buttons -->
     <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0">
       <h6 class="mb-0 fw-bold">{{ $t('nav.rolesPermissions') }}</h6>
       <div class="d-flex align-items-center gap-2">
         <CAlert v-if="error" color="danger" class="mb-0 py-1 px-3 small" dismissible @close="error = ''">{{ error }}</CAlert>
-        <CButton color="success" size="sm" @click="showCreate = true; newRoleName = ''; createError = ''">
+        <CButton v-if="isPlatform" color="success" size="sm" @click="showCreate = true; newRoleName = ''; createError = ''">
           {{ $t('ui.rolesPermissionsView.createRole') }}
         </CButton>
         <CButton
-          v-if="activeRole"
+          v-if="activeRole && canEditRoles"
           color="success" size="sm"
           :disabled="savingPerms"
           @click="savePermissions"
@@ -513,7 +529,7 @@ function initials(name) {
                   {{ role.name }}
                 </CBadge>
                 <CButton
-                  v-if="!isSystem(role)"
+                  v-if="isPlatform && !isSystem(role)"
                   size="sm" color="danger" variant="ghost"
                   style="padding:2px 6px;"
                   @click.stop="confirmDelete = role"
@@ -587,7 +603,7 @@ function initials(name) {
             <CCardBody style="overflow-y:auto; flex:1 1 0;">
 
               <!-- Multi-School Access — always pinned first, full-width, prominent -->
-              <div class="mb-3 rounded-3 overflow-hidden" style="border:2px solid #0d6efd;">
+              <div v-if="isPlatform" class="mb-3 rounded-3 overflow-hidden" style="border:2px solid #0d6efd;">
                 <div class="d-flex align-items-center justify-content-between px-3 py-2"
                   style="background:linear-gradient(135deg,#0d6efd18,#0d6efd08);">
                   <div class="d-flex align-items-center gap-2">
@@ -734,7 +750,7 @@ function initials(name) {
         <div style="max-height:60vh; overflow-y:auto;" class="p-3">
 
           <!-- ── Multi-School Access Panel — always visible, full-width ─────── -->
-          <div class="mb-3 rounded-3 overflow-hidden" style="border:2px solid #0d6efd;">
+          <div v-if="isPlatform" class="mb-3 rounded-3 overflow-hidden" style="border:2px solid #0d6efd;">
             <div class="d-flex align-items-center justify-content-between px-3 py-2"
               style="background:linear-gradient(135deg,#0d6efd18,#0d6efd08);">
               <div>
@@ -818,7 +834,7 @@ function initials(name) {
                   <div class="d-flex align-items-center gap-2">
                     <small class="opacity-75">
                       {{ perms.filter(p => userHasPerm(p)).length }}/{{ perms.length }}
-                      <span v-if="perms.some(p => userForbidden.value.has(p))" class="text-danger ms-1">
+                      <span v-if="perms.some(p => userForbidden.has(p))" class="text-danger ms-1">
                         ({{ perms.filter(p => userForbidden.value.has(p)).length }} denied)
                       </span>
                     </small>
