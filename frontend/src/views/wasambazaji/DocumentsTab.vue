@@ -38,9 +38,14 @@
                 </div>
               </CTableDataCell>
               <CTableDataCell><CBadge :color="color(d.status)">{{ t('purchasing.doc.status.' + d.status) }}</CBadge></CTableDataCell>
-              <CTableDataCell class="text-nowrap">
-                <a v-if="d.file_url" class="btn btn-sm btn-outline-secondary me-1" :href="d.file_url" target="_blank" rel="noopener">{{ t('purchasing.doc.open') }}</a>
-                <CButton size="sm" color="danger" variant="ghost" @click="remove(d)">{{ t('purchasing.doc.delete') }}</CButton>
+              <CTableDataCell class="text-center sup-actions">
+                <CDropdown placement="bottom-end">
+                  <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
+                  <CDropdownMenu>
+                    <CDropdownItem v-if="d.file_url" :href="d.file_url" target="_blank" rel="noopener">{{ t('purchasing.doc.open') }}</CDropdownItem>
+                    <CDropdownItem @click="remove(d)">{{ t('purchasing.doc.delete') }}</CDropdownItem>
+                  </CDropdownMenu>
+                </CDropdown>
               </CTableDataCell>
             </CTableRow>
             <CTableRow v-if="!rows.length"><CTableDataCell colspan="6" class="text-center text-muted py-4">{{ t('purchasing.doc.noDocs') }}</CTableDataCell></CTableRow>

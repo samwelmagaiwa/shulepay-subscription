@@ -6,11 +6,14 @@
       </CNavItem>
     </CNav>
 
-    <div v-if="active !== 'aging'" class="d-flex flex-wrap gap-2 align-items-end mb-3">
-      <div><label class="form-label small mb-0">{{ t('purchasing.common.from') }}</label><CFormInput v-model="from" type="date" size="sm" /></div>
-      <div><label class="form-label small mb-0">{{ t('purchasing.common.to') }}</label><CFormInput v-model="to" type="date" size="sm" /></div>
+    <!-- the date range goes into the shared tab row, after Settings -->
+    <Teleport v-if="active !== 'aging'" to="#sup-toolbar" defer>
+      <label class="small mb-0 text-nowrap">{{ t('purchasing.common.from') }}</label>
+      <CFormInput v-model="from" type="date" size="sm" style="width:150px;" />
+      <label class="small mb-0 text-nowrap">{{ t('purchasing.common.to') }}</label>
+      <CFormInput v-model="to" type="date" size="sm" style="width:150px;" />
       <CButton size="sm" color="primary" @click="load">{{ t('purchasing.reports.run') }}</CButton>
-    </div>
+    </Teleport>
 
     <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>

@@ -44,14 +44,18 @@
               <CTableDataCell class="text-end">{{ formatMoney(b.total_cents) }}</CTableDataCell>
               <CTableDataCell class="text-end d-none d-md-table-cell">{{ formatMoney(b.total_cents - b.paid_cents) }}</CTableDataCell>
               <CTableDataCell><CBadge :color="color(b.status)">{{ t('purchasing.bill.status.' + b.status) }}</CBadge></CTableDataCell>
-              <CTableDataCell class="text-nowrap">
-                <template v-if="b.status === 'pending_approval' && auth.isOwner">
-                  <CButton size="sm" color="success" class="me-1" :disabled="busy" @click="confirmApprove = b">{{ t('purchasing.bill.approve') }}</CButton>
-                  <CButton size="sm" color="danger" variant="outline" class="me-1" :disabled="busy" @click="askReason('reject', b)">{{ t('purchasing.bill.reject') }}</CButton>
-                </template>
-                <span v-else-if="b.status === 'pending_approval'" class="small text-muted me-2">{{ t('purchasing.bill.waitingOwner') }}</span>
-                <CButton v-if="['pending_approval', 'rejected'].includes(b.status)" size="sm" color="secondary" variant="outline" class="me-1" @click="openEdit(b)">{{ t('purchasing.common.edit') }}</CButton>
-                <CButton v-if="['pending_approval', 'rejected', 'approved'].includes(b.status) && !b.paid_cents" size="sm" color="secondary" variant="ghost" @click="askReason('cancel', b)">{{ t('purchasing.bill.cancel') }}</CButton>
+              <CTableDataCell class="text-center sup-actions">
+                <CDropdown placement="bottom-end">
+                  <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
+                  <CDropdownMenu>
+                    <CDropdownItem @click="openView(b)">{{ t('purchasing.common.view') }}</CDropdownItem>
+                    <CDropdownItem v-if="b.status === 'pending_approval' && auth.isOwner" :disabled="busy" @click="confirmApprove = b">{{ t('purchasing.bill.approve') }}</CDropdownItem>
+                    <CDropdownItem v-if="b.status === 'pending_approval' && auth.isOwner" :disabled="busy" @click="askReason('reject', b)">{{ t('purchasing.bill.reject') }}</CDropdownItem>
+                    <CDropdownItem v-else-if="b.status === 'pending_approval'" disabled>{{ t('purchasing.bill.waitingOwner') }}</CDropdownItem>
+                    <CDropdownItem v-if="['pending_approval', 'rejected'].includes(b.status)" @click="openEdit(b)">{{ t('purchasing.common.edit') }}</CDropdownItem>
+                    <CDropdownItem v-if="['pending_approval', 'rejected', 'approved'].includes(b.status) && !b.paid_cents" @click="askReason('cancel', b)">{{ t('purchasing.bill.cancel') }}</CDropdownItem>
+                  </CDropdownMenu>
+                </CDropdown>
               </CTableDataCell>
             </CTableRow>
             <CTableRow v-if="!rows.length"><CTableDataCell colspan="7" class="text-center text-muted py-4">{{ t('purchasing.bill.noBills') }}</CTableDataCell></CTableRow>

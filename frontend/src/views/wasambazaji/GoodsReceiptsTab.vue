@@ -35,8 +35,14 @@
               <CTableDataCell class="d-none d-md-table-cell">{{ r.delivery_note_no || '—' }}</CTableDataCell>
               <CTableDataCell class="text-end">{{ r.items_count }}</CTableDataCell>
               <CTableDataCell><CBadge :color="r.status === 'received' ? 'success' : 'secondary'">{{ r.status === 'received' ? t('purchasing.receipt.received') : t('purchasing.receipt.voided') }}</CBadge></CTableDataCell>
-              <CTableDataCell>
-                <CButton v-if="r.status === 'received'" size="sm" color="secondary" variant="outline" @click="askVoid(r)">{{ t('purchasing.receipt.void') }}</CButton>
+              <CTableDataCell class="text-center sup-actions">
+                <CDropdown placement="bottom-end">
+                  <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
+                  <CDropdownMenu>
+                    <CDropdownItem @click="openView(r)">{{ t('purchasing.common.view') }}</CDropdownItem>
+                    <CDropdownItem v-if="r.status === 'received'" @click="askVoid(r)">{{ t('purchasing.receipt.void') }}</CDropdownItem>
+                  </CDropdownMenu>
+                </CDropdown>
               </CTableDataCell>
             </CTableRow>
             <CTableRow v-if="!rows.length"><CTableDataCell colspan="7" class="text-center text-muted py-4">{{ t('purchasing.receipt.noReceipts') }}</CTableDataCell></CTableRow>
