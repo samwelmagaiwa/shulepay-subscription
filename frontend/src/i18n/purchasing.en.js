@@ -274,6 +274,8 @@ export default {
     expiry: 'Expires',
     file: 'File (PDF or photo)',
     noDocs: 'No documents yet.',
+    confirmDeleteTitle: 'Delete this document?',
+    confirmDeleteBody: 'The document and its file will be removed. This cannot be undone.',
     expiringOnly: 'Expiring or expired only',
     daysLeft: '{n} day(s) left',
     expiredAgo: 'Expired {n} day(s) ago',

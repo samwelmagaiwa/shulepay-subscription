@@ -274,6 +274,8 @@ export default {
     expiry: 'Inaisha',
     file: 'Faili (PDF au picha)',
     noDocs: 'Hakuna hati bado.',
+    confirmDeleteTitle: 'Futa hati hii?',
+    confirmDeleteBody: 'Hati na faili yake vitaondolewa. Hili haliwezi kutenduliwa.',
     expiringOnly: 'Zinazoisha au zilizoisha tu',
     daysLeft: 'Siku {n} zimebaki',
     expiredAgo: 'Iliisha siku {n} zilizopita',

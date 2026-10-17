@@ -43,7 +43,7 @@
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem v-if="d.file_url" :href="d.file_url" target="_blank" rel="noopener">{{ t('purchasing.doc.open') }}</CDropdownItem>
-                    <CDropdownItem @click="remove(d)">{{ t('purchasing.doc.delete') }}</CDropdownItem>
+                    <CDropdownItem @click="confirmDelete = d">{{ t('purchasing.doc.delete') }}</CDropdownItem>
                   </CDropdownMenu>
                 </CDropdown>
               </CTableDataCell>
@@ -85,6 +85,26 @@
         <CButton color="primary" :disabled="saving" @click="save"><CSpinner v-if="saving" size="sm" class="me-1" />{{ t('purchasing.common.save') }}</CButton>
       </CModalFooter>
     </CModal>
+
+    <!-- Delete: ask first -->
+    <CModal :visible="!!confirmDelete" @close="confirmDelete = null">
+      <CModalHeader><CModalTitle>{{ t('purchasing.doc.confirmDeleteTitle') }}</CModalTitle></CModalHeader>
+      <CModalBody v-if="confirmDelete">
+        <p class="mb-2">{{ t('purchasing.doc.confirmDeleteBody') }}</p>
+        <div class="border rounded p-2 bg-light">
+          <div class="fw-semibold">{{ confirmDelete.supplier?.name }}</div>
+          <div class="small text-muted">
+            {{ t('purchasing.doc.types.' + confirmDelete.type) }}<span v-if="confirmDelete.title"> — {{ confirmDelete.title }}</span>
+          </div>
+        </div>
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" @click="confirmDelete = null">{{ t('purchasing.common.no') }}</CButton>
+        <CButton color="danger" :disabled="deleting" @click="doDelete">
+          <CSpinner v-if="deleting" size="sm" class="me-1" />{{ t('purchasing.common.yes') }}
+        </CButton>
+      </CModalFooter>
+    </CModal>
   </div>
 </template>
 
@@ -102,6 +122,8 @@ const loading = ref(false)
 const error = ref('')
 const saving = ref(false)
 const showForm = ref(false)
+const confirmDelete = ref(null)
+const deleting = ref(false)
 const formError = ref('')
 const file = ref(null)
 const filters = reactive({ supplier_id: '', expiring: false })
@@ -149,8 +171,19 @@ async function save() {
   }
 }
 
-async function remove(d) {
-  try { await purchasing.deleteDocument(d.id); await load() } catch (e) { error.value = apiError(e, t('purchasing.common.saveFailed')) }
+async function doDelete() {
+  const d = confirmDelete.value
+  if (!d) return
+  deleting.value = true
+  try {
+    await purchasing.deleteDocument(d.id)
+    await load()
+  } catch (e) {
+    error.value = apiError(e, t('purchasing.common.saveFailed'))
+  } finally {
+    deleting.value = false
+    confirmDelete.value = null
+  }
 }
 
 onMounted(async () => {
