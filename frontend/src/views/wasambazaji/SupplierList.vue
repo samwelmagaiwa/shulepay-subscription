@@ -167,6 +167,26 @@ onBeforeUnmount(() => {
 .sup-grid tbody td:last-child { border-right: none; }
 .sup-grid tbody tr:last-child td { border-bottom: 0; }
 
+/* the "⋮" actions button: big enough to see and to tap */
+.sup-dots {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  color: #1a2a3a;
+  border-color: #9cb8d8;
+  background: #fff;
+}
+.sup-dots:hover,
+.sup-dots.show { background: #dce8f5; border-color: #1565c0; color: #1565c0; }
+.sup-actions { width: 64px; }
+/* let the menu open over the table edge instead of being clipped (wide screens; small ones scroll sideways) */
+@media (min-width: 992px) {
+  .sup-page .table-responsive { overflow: visible; }
+}
+
 /* the frame around a table, like the students grid */
 .sup-page .card {
   border: 1px solid #c8d3e0;

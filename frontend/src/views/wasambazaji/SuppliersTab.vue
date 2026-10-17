@@ -48,14 +48,14 @@
               <CTableDataCell class="text-end d-none d-md-table-cell" :class="s.overdue_cents > 0 ? 'text-danger' : 'text-muted'">
                 {{ s.overdue_cents > 0 ? formatMoney(s.overdue_cents) : '—' }}
               </CTableDataCell>
-              <CTableDataCell class="text-nowrap">
-                <CButton size="sm" color="primary" variant="outline" class="me-1" :disabled="s.status !== 'active'" @click="$emit('open-bill', s)">{{ t('purchasing.supplier.newBill') }}</CButton>
-                <CButton v-if="s.balance_cents > 0" size="sm" color="success" variant="outline" class="me-1" @click="$emit('open-pay', s)">{{ t('purchasing.supplier.pay') }}</CButton>
+              <CTableDataCell class="text-center sup-actions">
                 <CDropdown placement="bottom-end">
-                  <CDropdownToggle size="sm" color="secondary" variant="ghost" :caret="false">⋮</CDropdownToggle>
+                  <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem @click="openDetail(s)">{{ t('purchasing.common.view') }}</CDropdownItem>
                     <CDropdownItem @click="openEdit(s)">{{ t('purchasing.common.edit') }}</CDropdownItem>
+                    <CDropdownItem :disabled="s.status !== 'active'" @click="$emit('open-bill', s)">{{ t('purchasing.supplier.newBill') }}</CDropdownItem>
+                    <CDropdownItem v-if="s.balance_cents > 0" @click="$emit('open-pay', s)">{{ t('purchasing.supplier.pay') }}</CDropdownItem>
                     <CDropdownItem @click="$emit('open-receive', s)">{{ t('purchasing.supplier.receive') }}</CDropdownItem>
                     <CDropdownItem v-if="s.status === 'active'" @click="setStatus(s, 'on_hold')">{{ t('purchasing.supplier.hold') }}</CDropdownItem>
                     <CDropdownItem v-if="s.status === 'active'" @click="setStatus(s, 'inactive')">{{ t('purchasing.supplier.deactivate') }}</CDropdownItem>
