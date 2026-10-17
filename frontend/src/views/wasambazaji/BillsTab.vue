@@ -46,7 +46,7 @@
               <CTableDataCell><CBadge :color="color(b.status)">{{ t('purchasing.bill.status.' + b.status) }}</CBadge></CTableDataCell>
               <CTableDataCell class="text-nowrap">
                 <template v-if="b.status === 'pending_approval' && auth.isOwner">
-                  <CButton size="sm" color="success" class="me-1" :disabled="busy" @click="approve(b)">{{ t('purchasing.bill.approve') }}</CButton>
+                  <CButton size="sm" color="success" class="me-1" :disabled="busy" @click="confirmApprove = b">{{ t('purchasing.bill.approve') }}</CButton>
                   <CButton size="sm" color="danger" variant="outline" class="me-1" :disabled="busy" @click="askReason('reject', b)">{{ t('purchasing.bill.reject') }}</CButton>
                 </template>
                 <span v-else-if="b.status === 'pending_approval'" class="small text-muted me-2">{{ t('purchasing.bill.waitingOwner') }}</span>
@@ -117,6 +117,25 @@
       <CModalFooter><CButton color="secondary" @click="viewing = null">{{ t('purchasing.common.close') }}</CButton></CModalFooter>
     </CModal>
 
+    <!-- Approve: ask first, the debt and the expense are booked on approval -->
+    <CModal :visible="!!confirmApprove" @close="confirmApprove = null">
+      <CModalHeader><CModalTitle>{{ t('purchasing.bill.confirmApproveTitle') }}</CModalTitle></CModalHeader>
+      <CModalBody v-if="confirmApprove">
+        <p class="mb-2">{{ t('purchasing.bill.confirmApproveBody') }}</p>
+        <div class="border rounded p-2 bg-light">
+          <div class="fw-semibold">{{ confirmApprove.supplier?.name }}</div>
+          <div class="small text-muted">{{ t('purchasing.bill.number') }}: {{ confirmApprove.bill_number }}</div>
+          <div class="fs-5 fw-bold mt-1">{{ formatMoney(confirmApprove.total_cents) }}</div>
+        </div>
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" @click="confirmApprove = null">{{ t('purchasing.common.cancel') }}</CButton>
+        <CButton color="success" :disabled="busy" @click="doApprove">
+          <CSpinner v-if="busy" size="sm" class="me-1" />{{ t('purchasing.bill.approve') }}
+        </CButton>
+      </CModalFooter>
+    </CModal>
+
     <!-- Reason (reject / cancel) -->
     <CModal :visible="!!reasonFor" @close="reasonFor = null">
       <CModalHeader><CModalTitle>{{ reasonFor?.action === 'reject' ? t('purchasing.bill.reject') : t('purchasing.bill.cancel') }} — {{ reasonFor?.bill.bill_number }}</CModalTitle></CModalHeader>
@@ -163,6 +182,7 @@ const editing = ref(null)
 const presetSupplierId = ref('')
 const viewing = ref(null)
 const reasonFor = ref(null)
+const confirmApprove = ref(null)
 const reason = ref('')
 const reasonError = ref(false)
 
@@ -204,6 +224,13 @@ function onSaved() {
   note.value = auth.isOwner ? '' : t('purchasing.bill.submittedNote')
   load()
   emit('changed')
+}
+
+async function doApprove() {
+  const b = confirmApprove.value
+  if (!b) return
+  await approve(b)
+  confirmApprove.value = null
 }
 
 async function approve(b) {

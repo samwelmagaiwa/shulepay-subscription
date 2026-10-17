@@ -48,7 +48,7 @@
               <CTableDataCell class="text-nowrap">
                 <template v-if="auth.isOwner">
                   <template v-if="p.status === 'pending_approval'">
-                    <CButton size="sm" color="success" class="me-1" :disabled="busy" @click="approve(p)">{{ t('purchasing.payment.approve') }}</CButton>
+                    <CButton size="sm" color="success" class="me-1" :disabled="busy" @click="confirmApprove = p">{{ t('purchasing.payment.approve') }}</CButton>
                     <CButton size="sm" color="danger" variant="outline" :disabled="busy" @click="askReason('reject', p)">{{ t('purchasing.payment.reject') }}</CButton>
                   </template>
                   <CButton v-else-if="p.status === 'approved'" size="sm" color="secondary" variant="outline" @click="askReason('void', p)">{{ t('purchasing.payment.void') }}</CButton>
@@ -71,6 +71,27 @@
     </div>
 
     <PaymentFormModal v-model:visible="showForm" :suppliers="suppliers" :preset-supplier-id="presetSupplierId" @saved="onSaved" />
+
+    <CModal :visible="!!confirmApprove" @close="confirmApprove = null">
+      <CModalHeader><CModalTitle>{{ t('purchasing.payment.confirmApproveTitle') }}</CModalTitle></CModalHeader>
+      <CModalBody v-if="confirmApprove">
+        <p class="mb-2">{{ t('purchasing.payment.confirmApproveBody') }}</p>
+        <div class="border rounded p-2 bg-light">
+          <div class="fw-semibold">{{ confirmApprove.supplier?.name }}</div>
+          <div class="small text-muted">{{ t('purchasing.methods.' + confirmApprove.method) }} · {{ String(confirmApprove.payment_date).slice(0, 10) }}</div>
+          <div class="fs-5 fw-bold mt-1">{{ formatMoney(confirmApprove.amount_cents) }}</div>
+          <div v-if="confirmApprove.wht_cents > 0" class="small text-muted">
+            {{ t('purchasing.payment.netPaid') }}: {{ formatMoney(confirmApprove.amount_cents - confirmApprove.wht_cents) }}
+          </div>
+        </div>
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" @click="confirmApprove = null">{{ t('purchasing.common.cancel') }}</CButton>
+        <CButton color="success" :disabled="busy" @click="doApprove">
+          <CSpinner v-if="busy" size="sm" class="me-1" />{{ t('purchasing.payment.approve') }}
+        </CButton>
+      </CModalFooter>
+    </CModal>
 
     <CModal :visible="!!reasonFor" @close="reasonFor = null">
       <CModalHeader><CModalTitle>{{ reasonFor ? t('purchasing.payment.' + reasonFor.action) : '' }}</CModalTitle></CModalHeader>
@@ -113,6 +134,7 @@ const filters = reactive({ supplier_id: '', status: '' })
 const showForm = ref(false)
 const presetSupplierId = ref('')
 const reasonFor = ref(null)
+const confirmApprove = ref(null)
 const reason = ref('')
 const reasonError = ref(false)
 
@@ -145,6 +167,13 @@ async function onSaved(payment) {
   note.value = payment?.status === 'pending_approval' ? t('purchasing.payment.savedPending') : t('purchasing.payment.saved')
   await Promise.all([load(), refreshSuppliers()])
   emit('changed')
+}
+
+async function doApprove() {
+  const p = confirmApprove.value
+  if (!p) return
+  await approve(p)
+  confirmApprove.value = null
 }
 
 async function approve(p) {
