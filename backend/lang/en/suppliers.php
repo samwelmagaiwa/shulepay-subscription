@@ -43,6 +43,7 @@ return [
     ],
 
     'err' => [
+        'not_allowed' => 'You do not have permission to do this. Ask the school owner.',
         'supplier_not_active' => 'This supplier is not active. Activate it before recording new bills.',
         'bill_locked' => 'Only a bill that is waiting for approval, or was rejected, can be edited.',
         'bill_not_pending' => 'This bill is not waiting for approval.',
@@ -59,5 +60,30 @@ return [
         'possible_duplicate' => 'A supplier with the same name, phone or TIN already exists.',
         'merge_same' => 'Choose a different supplier to merge.',
         'bill_number_taken' => 'This supplier already has a bill with that number.',
+    ],
+
+    'validation' => [
+        'name.required' => 'The business name is required.',
+        'name.min' => 'The business name is too short.',
+        'supplier_category_id.required' => 'Choose a category for this supplier.',
+        'contact_name.regex' => 'The contact person must be a name, not a number.',
+        'phone.required' => 'A phone number is required.',
+        'phone.regex' => 'Enter a valid phone number, e.g. +255712345678 or 0712345678.',
+        'alt_phone.regex' => 'Enter a valid phone number, e.g. +255712345678 or 0712345678.',
+        'email.email' => 'Enter a valid email address.',
+        'tin.required' => 'The TIN is required for a VAT-registered supplier or one we withhold tax from.',
+        'tin.regex' => 'The TIN must have 9 digits, e.g. 123-456-789.',
+        'vrn.required' => 'The VAT registration number is required for a VAT-registered supplier.',
+        'vrn.regex' => 'The VRN looks like 40-012345-X (2 digits, 6 digits, 1 letter).',
+        'wht_type.required' => 'Choose whether withholding applies to goods or services.',
+        'bank_name.required' => 'Enter the bank name for this bank account.',
+        'bank_account_number.required' => 'Enter the bank account number.',
+        'bank_account_number.regex' => 'The account number may contain digits only (6 or more).',
+        'mobile_money_provider.required' => 'Choose the mobile money network.',
+        'mobile_money_number.required' => 'Enter the mobile money number.',
+        'mobile_money_number.regex' => 'Enter a valid mobile money number, e.g. 0712345678.',
+        'payment_terms_days.integer' => 'Payment terms must be a whole number of days.',
+        'payment_terms_days.min' => 'Payment terms cannot be negative.',
+        'payment_terms_days.max' => 'Payment terms cannot be more than 365 days.',
     ],
 ];

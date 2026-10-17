@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Accountant;
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Services\Suppliers\SupplierAccess;
 use App\Services\Suppliers\SupplierLedger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,11 +59,14 @@ class SupplierPaymentController extends Controller
 
     public function approve(SupplierPayment $payment): JsonResponse
     {
+        SupplierAccess::authorize('payment_approve');
+
         return response()->json($this->ledger->approvePayment($payment));
     }
 
     public function reject(Request $request, SupplierPayment $payment): JsonResponse
     {
+        SupplierAccess::authorize('payment_approve');
         $reason = $request->validate(['reason' => 'required|string|max:255'])['reason'];
 
         return response()->json($this->ledger->rejectPayment($payment, $reason));
@@ -70,6 +74,7 @@ class SupplierPaymentController extends Controller
 
     public function void(Request $request, SupplierPayment $payment): JsonResponse
     {
+        SupplierAccess::authorize('payment_void');
         $reason = $request->validate(['reason' => 'required|string|max:255'])['reason'];
 
         return response()->json($this->ledger->voidPayment($payment, $reason));

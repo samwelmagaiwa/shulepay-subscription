@@ -24,14 +24,6 @@ use Illuminate\Validation\ValidationException;
  */
 class SupplierLedger
 {
-    /** The owner (or the platform superadmin acting inside a school) may approve. */
-    public static function actorIsOwner(): bool
-    {
-        $user = auth()->user();
-
-        return $user && ($user->hasRole('admin') || $user->hasRole('superadmin'));
-    }
-
     public function recompute(Supplier $supplier): Supplier
     {
         $owed = (int) SupplierBill::where('supplier_id', $supplier->id)->whereIn('status', SupplierBill::OWED)->sum('total_cents');
@@ -179,7 +171,7 @@ class SupplierLedger
 
             $plan = $allocations ? $this->checkAllocations($supplier, $amount, $allocations) : $this->autoAllocate($supplier, $amount);
 
-            $needsOwner = ! self::actorIsOwner() && $amount > (int) SupplierSettings::get('payment_approval_limit_cents');
+            $needsOwner = ! SupplierAccess::can('payment_approve') && $amount > (int) SupplierSettings::get('payment_approval_limit_cents');
 
             $payment = SupplierPayment::create(Tenant::stripSchoolId([
                 'school_id' => $supplier->school_id,

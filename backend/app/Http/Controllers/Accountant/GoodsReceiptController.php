@@ -7,6 +7,7 @@ use App\Models\GoodsReceipt;
 use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Services\Suppliers\GoodsReceiptService;
+use App\Services\Suppliers\SupplierAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -58,6 +59,7 @@ class GoodsReceiptController extends Controller
 
     public function void(Request $request, GoodsReceipt $goodsReceipt): JsonResponse
     {
+        SupplierAccess::authorize('grn_void');
         $reason = $request->validate(['reason' => 'required|string|max:255'])['reason'];
 
         return response()->json($this->service->void($goodsReceipt, $reason));

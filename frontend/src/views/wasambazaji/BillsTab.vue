@@ -49,11 +49,11 @@
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem @click="openView(b)">{{ t('purchasing.common.view') }}</CDropdownItem>
-                    <CDropdownItem v-if="b.status === 'pending_approval' && auth.isOwner" :disabled="busy" @click="confirmApprove = b">{{ t('purchasing.bill.approve') }}</CDropdownItem>
-                    <CDropdownItem v-if="b.status === 'pending_approval' && auth.isOwner" :disabled="busy" @click="askReason('reject', b)">{{ t('purchasing.bill.reject') }}</CDropdownItem>
+                    <CDropdownItem v-if="b.status === 'pending_approval' && access.can.bill_approve" :disabled="busy" @click="confirmApprove = b">{{ t('purchasing.bill.approve') }}</CDropdownItem>
+                    <CDropdownItem v-if="b.status === 'pending_approval' && access.can.bill_approve" :disabled="busy" @click="askReason('reject', b)">{{ t('purchasing.bill.reject') }}</CDropdownItem>
                     <CDropdownItem v-else-if="b.status === 'pending_approval'" disabled>{{ t('purchasing.bill.waitingOwner') }}</CDropdownItem>
                     <CDropdownItem v-if="['pending_approval', 'rejected'].includes(b.status)" @click="openEdit(b)">{{ t('purchasing.common.edit') }}</CDropdownItem>
-                    <CDropdownItem v-if="['pending_approval', 'rejected', 'approved'].includes(b.status) && !b.paid_cents" @click="askReason('cancel', b)">{{ t('purchasing.bill.cancel') }}</CDropdownItem>
+                    <CDropdownItem v-if="['pending_approval', 'rejected', 'approved'].includes(b.status) && !b.paid_cents && access.can.bill_cancel" @click="askReason('cancel', b)">{{ t('purchasing.bill.cancel') }}</CDropdownItem>
                   </CDropdownMenu>
                 </CDropdown>
               </CTableDataCell>
@@ -159,15 +159,13 @@
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { purchasing, formatMoney, apiError, today } from '@/services/purchasing'
-import { useAuthStore } from '@/stores/auth'
+import { purchasing, formatMoney, apiError, today, access } from '@/services/purchasing'
 import api from '@/services/api'
 import BillFormModal from './BillFormModal.vue'
 
 const props = defineProps({ preset: { type: Object, default: null } })
 const emit = defineEmits(['changed'])
 const { t } = useI18n()
-const auth = useAuthStore()
 
 const statuses = ['pending_approval', 'approved', 'part_paid', 'paid', 'rejected', 'cancelled']
 const rows = ref([])
@@ -225,7 +223,7 @@ async function openView(b) {
 }
 
 function onSaved() {
-  note.value = auth.isOwner ? '' : t('purchasing.bill.submittedNote')
+  note.value = access.can.bill_approve ? '' : t('purchasing.bill.submittedNote')
   load()
   emit('changed')
 }

@@ -385,6 +385,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('suppliers/categories/{category}', [SupplierSetupController::class, 'updateCategory']);
             Route::delete('suppliers/categories/{category}', [SupplierSetupController::class, 'destroyCategory']);
             Route::get('suppliers/settings', [SupplierSetupController::class, 'settings']);
+            Route::get('suppliers/permissions', [SupplierSetupController::class, 'permissions']);
             Route::put('suppliers/settings', [SupplierSetupController::class, 'updateSettings'])->middleware($owner);
             Route::get('suppliers/documents', [SupplierDocumentController::class, 'index']);
             Route::post('suppliers/documents', [SupplierDocumentController::class, 'store']);
@@ -393,7 +394,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('suppliers/{supplier}/statement/pdf', [SupplierController::class, 'statementPdf']);
             Route::get('suppliers/{supplier}/wht-suggestion', [SupplierController::class, 'whtSuggestion']);
             Route::post('suppliers/{supplier}/status', [SupplierController::class, 'setStatus']);
-            Route::post('suppliers/{supplier}/merge', [SupplierController::class, 'merge'])->middleware($owner);
+            Route::post('suppliers/{supplier}/merge', [SupplierController::class, 'merge']);
             Route::apiResource('suppliers', SupplierController::class);
 
             Route::get('supplier-bills', [SupplierBillController::class, 'index']);
@@ -402,14 +403,14 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('supplier-bills/{bill}', [SupplierBillController::class, 'update']);
             Route::post('supplier-bills/{bill}/attachment', [SupplierBillController::class, 'attach']);
             Route::post('supplier-bills/{bill}/cancel', [SupplierBillController::class, 'cancel']);
-            Route::post('supplier-bills/{bill}/approve', [SupplierBillController::class, 'approve'])->middleware($owner);
-            Route::post('supplier-bills/{bill}/reject', [SupplierBillController::class, 'reject'])->middleware($owner);
+            Route::post('supplier-bills/{bill}/approve', [SupplierBillController::class, 'approve']);
+            Route::post('supplier-bills/{bill}/reject', [SupplierBillController::class, 'reject']);
 
             Route::get('supplier-payments', [SupplierPaymentController::class, 'index']);
             Route::post('supplier-payments', [SupplierPaymentController::class, 'store']);
-            Route::post('supplier-payments/{payment}/approve', [SupplierPaymentController::class, 'approve'])->middleware($owner);
-            Route::post('supplier-payments/{payment}/reject', [SupplierPaymentController::class, 'reject'])->middleware($owner);
-            Route::post('supplier-payments/{payment}/void', [SupplierPaymentController::class, 'void'])->middleware($owner);
+            Route::post('supplier-payments/{payment}/approve', [SupplierPaymentController::class, 'approve']);
+            Route::post('supplier-payments/{payment}/reject', [SupplierPaymentController::class, 'reject']);
+            Route::post('supplier-payments/{payment}/void', [SupplierPaymentController::class, 'void']);
 
             Route::get('goods-receipts', [GoodsReceiptController::class, 'index']);
             Route::post('goods-receipts', [GoodsReceiptController::class, 'store']);

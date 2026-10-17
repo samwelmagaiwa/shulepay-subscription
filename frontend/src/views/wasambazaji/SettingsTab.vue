@@ -27,6 +27,34 @@
       </CCardBody>
     </CCard>
 
+    <!-- Who can do what -->
+    <CCard class="mb-3">
+      <CCardHeader class="fw-semibold">{{ t('purchasing.access.title') }}</CCardHeader>
+      <CCardBody>
+        <p class="text-muted small mb-2">{{ t('purchasing.access.help') }}</p>
+        <div v-if="!auth.isOwner" class="text-muted small mb-2">{{ t('purchasing.access.readOnly') }}</div>
+        <CTable responsive class="sup-grid align-middle mb-2">
+          <CTableHead>
+            <CTableRow>
+              <CTableHeaderCell>{{ t('purchasing.access.action') }}</CTableHeaderCell>
+              <CTableHeaderCell class="text-center" style="width:120px">{{ t('purchasing.access.owner') }}</CTableHeaderCell>
+              <CTableHeaderCell class="text-center" style="width:120px">{{ t('purchasing.access.accountant') }}</CTableHeaderCell>
+            </CTableRow>
+          </CTableHead>
+          <CTableBody>
+            <CTableRow v-for="a in accessActions" :key="a">
+              <CTableDataCell>{{ t('purchasing.access.actions.' + a) }}</CTableDataCell>
+              <CTableDataCell class="text-center"><CBadge color="success">{{ t('purchasing.access.always') }}</CBadge></CTableDataCell>
+              <CTableDataCell class="text-center">
+                <CFormSwitch v-model="accountantCan[a]" class="d-inline-block m-0" :disabled="!auth.isOwner" :aria-label="t('purchasing.access.actions.' + a)" />
+              </CTableDataCell>
+            </CTableRow>
+          </CTableBody>
+        </CTable>
+        <CButton v-if="auth.isOwner" color="primary" :disabled="savingAccess" @click="saveAccess">{{ t('purchasing.access.save') }}</CButton>
+      </CCardBody>
+    </CCard>
+
     <!-- Categories -->
     <CCard class="mb-3">
       <CCardHeader class="fw-semibold">{{ t('purchasing.settings.categories') }}</CCardHeader>
@@ -120,6 +148,10 @@ const auth = useAuthStore()
 const note = ref('')
 const error = ref('')
 const saving = ref(false)
+const savingAccess = ref(false)
+// Every sensitive action the accountant's access can be switched for (the server enforces them).
+const accessActions = ['bill_approve', 'payment_approve', 'payment_void', 'bill_cancel', 'grn_void', 'supplier_merge', 'supplier_deactivate', 'document_delete']
+const accountantCan = reactive({})
 const rules = reactive({ limit: '', threshold: '', vat: '', goods: '', services: '' })
 const categories = ref([])
 const newCategory = ref('')
@@ -133,6 +165,7 @@ async function loadAll() {
   try {
     const s = await purchasing.settings()
     Object.assign(rules, { limit: toTzs(s.payment_approval_limit_cents), threshold: toTzs(s.wht_threshold_cents), vat: s.vat_rate, goods: s.wht_goods_rate, services: s.wht_services_rate })
+    Object.assign(accountantCan, s.accountant_can || {})
     categories.value = await purchasing.categories()
     vendors.value = await purchasing.vendors()
   } catch (e) {
@@ -158,6 +191,22 @@ async function saveRules() {
     error.value = apiError(e, t('purchasing.common.saveFailed'))
   } finally {
     saving.value = false
+  }
+}
+
+async function saveAccess() {
+  savingAccess.value = true
+  error.value = ''
+  note.value = ''
+  try {
+    const saved = await purchasing.saveSettings({ accountant_can: { ...accountantCan } })
+    Object.assign(accountantCan, saved.accountant_can || {})
+    note.value = t('purchasing.access.saved')
+    emit('changed')
+  } catch (e) {
+    error.value = apiError(e, t('purchasing.common.saveFailed'))
+  } finally {
+    savingAccess.value = false
   }
 }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Accountant;
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
 use App\Models\SupplierBill;
+use App\Services\Suppliers\SupplierAccess;
 use App\Services\Suppliers\SupplierLedger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,11 +72,14 @@ class SupplierBillController extends Controller
 
     public function approve(SupplierBill $bill): JsonResponse
     {
+        SupplierAccess::authorize('bill_approve');
+
         return response()->json($this->ledger->approveBill($bill));
     }
 
     public function reject(Request $request, SupplierBill $bill): JsonResponse
     {
+        SupplierAccess::authorize('bill_approve');
         $reason = $request->validate(['reason' => 'required|string|max:255'])['reason'];
 
         return response()->json($this->ledger->rejectBill($bill, $reason));
@@ -83,6 +87,7 @@ class SupplierBillController extends Controller
 
     public function cancel(Request $request, SupplierBill $bill): JsonResponse
     {
+        SupplierAccess::authorize('bill_cancel');
         $reason = $request->validate(['reason' => 'required|string|max:255'])['reason'];
 
         return response()->json($this->ledger->cancelBill($bill, $reason));

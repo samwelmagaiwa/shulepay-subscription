@@ -186,7 +186,8 @@ class TenantModulesTest extends TestCase
         $expect('petty-cash.expense', $call()->postJson('/api/petty-cash', [
             'type' => 'expense', 'amount_cents' => 20000, 'description' => 'stationery', 'entry_date' => '2026-02-03',
         ]));
-        $supplier = $expect('supplier.create', $call()->postJson('/api/suppliers', ['name' => 'ABC Supplies', 'phone' => '0711111111']));
+        $supplierCats = $expect('supplier.categories', $call()->getJson('/api/suppliers/categories'));
+        $supplier = $expect('supplier.create', $call()->postJson('/api/suppliers', ['name' => 'ABC Supplies', 'phone' => '0711111111', 'supplier_category_id' => $supplierCats->json('0.id')]));
         $expect('supplier-payment.create', $call()->postJson('/api/supplier-payments', [
             'supplier_id' => $supplier->json('id') ?? $supplier->json('data.id'), 'amount_cents' => 5000, 'method' => 'cash',
             'payment_date' => '2026-02-02', 'notes' => 'deposit',

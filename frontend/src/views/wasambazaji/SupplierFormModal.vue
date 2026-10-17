@@ -15,101 +15,140 @@
       <h6 class="text-uppercase text-muted small">{{ t('purchasing.supplier.sections.identity') }}</h6>
       <CRow class="g-3 mb-3">
         <CCol md="8">
-          <label class="form-label fw-semibold">{{ t('purchasing.supplier.name') }} *</label>
+          <FieldLabel :text="t('purchasing.supplier.name')" required />
           <CFormInput v-model="form.name" :invalid="!!errs.name" />
           <div v-if="errs.name" class="text-danger small">{{ errs.name }}</div>
         </CCol>
         <CCol md="4">
-          <label class="form-label fw-semibold">{{ t('purchasing.supplier.category') }}</label>
-          <CFormSelect v-model="form.supplier_category_id">
-            <option value="">—</option>
-            <option v-for="c in categories.filter(c => c.is_active)" :key="c.id" :value="c.id">{{ c.label }}</option>
+          <FieldLabel :text="t('purchasing.supplier.category')" required />
+          <CFormSelect v-model="form.supplier_category_id" :invalid="!!errs.supplier_category_id">
+            <option value="">{{ t('purchasing.supplier.choose') }}</option>
+            <option v-for="c in categories.filter(c => c.is_active)" :key="c.id" :value="String(c.id)">{{ c.label }}</option>
           </CFormSelect>
+          <div v-if="errs.supplier_category_id" class="text-danger small">{{ errs.supplier_category_id }}</div>
         </CCol>
       </CRow>
 
       <h6 class="text-uppercase text-muted small">{{ t('purchasing.supplier.sections.contact') }}</h6>
       <CRow class="g-3 mb-3">
-        <CCol md="6"><label class="form-label">{{ t('purchasing.supplier.contactName') }}</label><CFormInput v-model="form.contact_name" /></CCol>
-        <CCol md="6"><label class="form-label">{{ t('purchasing.supplier.contactTitle') }}</label><CFormInput v-model="form.contact_title" /></CCol>
         <CCol md="6">
-          <label class="form-label">{{ t('purchasing.supplier.phone') }}</label>
+          <FieldLabel :text="t('purchasing.supplier.contactName')" />
+          <CFormInput v-model="form.contact_name" :invalid="!!errs.contact_name" />
+          <div v-if="errs.contact_name" class="text-danger small">{{ errs.contact_name }}</div>
+        </CCol>
+        <CCol md="6">
+          <FieldLabel :text="t('purchasing.supplier.phone')" required />
           <CFormInput v-model="form.phone" :invalid="!!errs.phone" placeholder="+255712345678" />
           <div v-if="errs.phone" class="text-danger small">{{ errs.phone }}</div>
         </CCol>
         <CCol md="6">
-          <label class="form-label">{{ t('purchasing.supplier.altPhone') }}</label>
-          <CFormInput v-model="form.alt_phone" :invalid="!!errs.alt_phone" />
-        </CCol>
-        <CCol md="6">
-          <label class="form-label">{{ t('purchasing.supplier.email') }}</label>
+          <FieldLabel :text="t('purchasing.supplier.email')" />
           <CFormInput v-model="form.email" type="email" :invalid="!!errs.email" />
           <div v-if="errs.email" class="text-danger small">{{ errs.email }}</div>
         </CCol>
-        <CCol md="6"><label class="form-label">{{ t('purchasing.supplier.address') }}</label><CFormInput v-model="form.address" /></CCol>
-        <CCol md="6"><label class="form-label">{{ t('purchasing.supplier.region') }}</label><CFormInput v-model="form.region" /></CCol>
-        <CCol md="6"><label class="form-label">{{ t('purchasing.supplier.district') }}</label><CFormInput v-model="form.district" /></CCol>
+        <CCol md="6">
+          <FieldLabel :text="t('purchasing.supplier.address')" />
+          <CFormInput v-model="form.address" />
+        </CCol>
+        <CCol md="6">
+          <FieldLabel :text="t('purchasing.supplier.region')" />
+          <CFormSelect v-if="regions.length" v-model="form.region" @change="onRegion">
+            <option value="">{{ t('purchasing.supplier.chooseRegion') }}</option>
+            <option v-for="r in regions" :key="r.id" :value="r.name">{{ r.name }}</option>
+          </CFormSelect>
+          <CFormInput v-else v-model="form.region" />
+        </CCol>
+        <CCol md="6">
+          <FieldLabel :text="t('purchasing.supplier.district')" />
+          <CFormSelect v-if="regions.length" v-model="form.district" :disabled="!districts.length">
+            <option value="">{{ t('purchasing.supplier.chooseDistrict') }}</option>
+            <option v-for="d in districts" :key="d.id" :value="d.name">{{ d.name }}</option>
+          </CFormSelect>
+          <CFormInput v-else v-model="form.district" />
+        </CCol>
       </CRow>
 
       <h6 class="text-uppercase text-muted small">{{ t('purchasing.supplier.sections.tax') }}</h6>
       <CRow class="g-3 mb-3">
-        <CCol md="4">
-          <label class="form-label">{{ t('purchasing.supplier.tin') }}</label>
-          <CFormInput v-model="form.tin" :invalid="!!errs.tin" placeholder="123-456-789" />
+        <CCol md="6">
+          <FieldLabel :text="t('purchasing.supplier.tin')" :required="taxed" />
+          <CFormInput v-model="form.tin" :invalid="!!errs.tin" :placeholder="t('purchasing.supplier.tinHint')" />
           <div v-if="errs.tin" class="text-danger small">{{ errs.tin }}</div>
         </CCol>
-        <CCol md="4"><label class="form-label">{{ t('purchasing.supplier.vrn') }}</label><CFormInput v-model="form.vrn" /></CCol>
-        <CCol md="4"><label class="form-label">{{ t('purchasing.supplier.businessRegNo') }}</label><CFormInput v-model="form.business_reg_no" /></CCol>
-        <CCol md="12"><CFormCheck v-model="form.vat_registered" :label="t('purchasing.supplier.vatRegistered')" /></CCol>
-        <CCol md="8"><CFormCheck v-model="form.wht_applicable" :label="t('purchasing.supplier.whtApplicable')" /></CCol>
-        <CCol v-if="form.wht_applicable" md="4">
-          <CFormSelect v-model="form.wht_type" :aria-label="t('purchasing.supplier.whtType')">
+        <CCol md="6" class="d-flex flex-column justify-content-end">
+          <CFormCheck v-model="form.vat_registered" :label="t('purchasing.supplier.vatRegistered')" />
+          <CFormCheck v-model="form.wht_applicable" :label="t('purchasing.supplier.whtApplicable')" />
+        </CCol>
+        <CCol v-if="form.vat_registered" md="6">
+          <FieldLabel :text="t('purchasing.supplier.vrn')" required />
+          <CFormInput v-model="form.vrn" :invalid="!!errs.vrn" :placeholder="t('purchasing.supplier.vrnHint')" />
+          <div v-if="errs.vrn" class="text-danger small">{{ errs.vrn }}</div>
+        </CCol>
+        <CCol v-if="form.wht_applicable" md="6">
+          <FieldLabel :text="t('purchasing.supplier.whtType')" required />
+          <CFormSelect v-model="form.wht_type" :invalid="!!errs.wht_type">
+            <option value="">{{ t('purchasing.supplier.choose') }}</option>
             <option value="goods">{{ t('purchasing.supplier.whtGoods') }}</option>
             <option value="services">{{ t('purchasing.supplier.whtServices') }}</option>
           </CFormSelect>
+          <div v-if="errs.wht_type" class="text-danger small">{{ errs.wht_type }}</div>
         </CCol>
       </CRow>
 
       <h6 class="text-uppercase text-muted small">{{ t('purchasing.supplier.sections.payment') }}</h6>
       <CRow class="g-3 mb-3">
-        <CCol md="4"><label class="form-label">{{ t('purchasing.supplier.bankName') }}</label><CFormInput v-model="form.bank_name" /></CCol>
-        <CCol md="4"><label class="form-label">{{ t('purchasing.supplier.bankAccountName') }}</label><CFormInput v-model="form.bank_account_name" /></CCol>
-        <CCol md="4"><label class="form-label">{{ t('purchasing.supplier.bankAccountNumber') }}</label><CFormInput v-model="form.bank_account_number" /></CCol>
-        <CCol md="4">
-          <label class="form-label">{{ t('purchasing.supplier.mobileProvider') }}</label>
-          <CFormSelect v-model="form.mobile_money_provider">
-            <option value="">—</option>
-            <option v-for="m in ['mpesa', 'tigo_pesa', 'airtel_money', 'halopesa', 'other']" :key="m" :value="m">{{ t('purchasing.methods.' + m) }}</option>
-          </CFormSelect>
-        </CCol>
-        <CCol md="4"><label class="form-label">{{ t('purchasing.supplier.mobileNumber') }}</label><CFormInput v-model="form.mobile_money_number" /></CCol>
-        <CCol md="4"><label class="form-label">{{ t('purchasing.supplier.mobileName') }}</label><CFormInput v-model="form.mobile_money_name" /></CCol>
-        <CCol md="6">
-          <label class="form-label">{{ t('purchasing.supplier.preferredMethod') }}</label>
+        <CCol md="12">
+          <FieldLabel :text="t('purchasing.supplier.preferredMethod')" />
           <CFormSelect v-model="form.preferred_method">
-            <option value="">—</option>
+            <option value="">{{ t('purchasing.supplier.choose') }}</option>
             <option v-for="m in methods" :key="m" :value="m">{{ t('purchasing.methods.' + m) }}</option>
           </CFormSelect>
+        </CCol>
+        <CCol md="4">
+          <FieldLabel :text="t('purchasing.supplier.bankName')" :required="bankNeeded" />
+          <CFormInput v-model="form.bank_name" :invalid="!!errs.bank_name" />
+          <div v-if="errs.bank_name" class="text-danger small">{{ errs.bank_name }}</div>
+        </CCol>
+        <CCol md="4">
+          <FieldLabel :text="t('purchasing.supplier.bankAccountName')" />
+          <CFormInput v-model="form.bank_account_name" />
+        </CCol>
+        <CCol md="4">
+          <FieldLabel :text="t('purchasing.supplier.bankAccountNumber')" :required="bankNeeded" />
+          <CFormInput v-model="form.bank_account_number" :invalid="!!errs.bank_account_number" inputmode="numeric" />
+          <div v-if="errs.bank_account_number" class="text-danger small">{{ errs.bank_account_number }}</div>
+        </CCol>
+        <CCol md="6">
+          <FieldLabel :text="t('purchasing.supplier.mobileProvider')" :required="mobileNeeded" />
+          <CFormSelect v-model="form.mobile_money_provider" :invalid="!!errs.mobile_money_provider">
+            <option value="">{{ t('purchasing.supplier.choose') }}</option>
+            <option v-for="m in ['mpesa', 'tigo_pesa', 'airtel_money', 'halopesa', 'other']" :key="m" :value="m">{{ t('purchasing.methods.' + m) }}</option>
+          </CFormSelect>
+          <div v-if="errs.mobile_money_provider" class="text-danger small">{{ errs.mobile_money_provider }}</div>
+        </CCol>
+        <CCol md="6">
+          <FieldLabel :text="t('purchasing.supplier.mobileNumber')" :required="mobileNeeded" />
+          <CFormInput v-model="form.mobile_money_number" :invalid="!!errs.mobile_money_number" placeholder="0712345678" />
+          <div v-if="errs.mobile_money_number" class="text-danger small">{{ errs.mobile_money_number }}</div>
         </CCol>
       </CRow>
 
       <h6 class="text-uppercase text-muted small">{{ t('purchasing.supplier.sections.terms') }}</h6>
       <CRow class="g-3">
-        <CCol md="4"><label class="form-label">{{ t('purchasing.supplier.paymentTermsDays') }}</label><CFormInput v-model="form.payment_terms_days" type="number" min="0" /></CCol>
-        <CCol md="4"><label class="form-label">{{ t('purchasing.supplier.creditLimit') }}</label><CFormInput v-model="form.credit_limit" type="number" min="0" /></CCol>
-        <CCol md="4">
-          <label class="form-label">{{ t('purchasing.supplier.rating') }}</label>
-          <CFormSelect v-model="form.rating">
-            <option value="">—</option>
-            <option v-for="n in 5" :key="n" :value="n">{{ '★'.repeat(n) }}</option>
-          </CFormSelect>
+        <CCol md="6">
+          <FieldLabel :text="t('purchasing.supplier.paymentTermsDays')" />
+          <CFormInput v-model="form.payment_terms_days" type="number" min="0" max="365" :invalid="!!errs.payment_terms_days" />
+          <div v-if="errs.payment_terms_days" class="text-danger small">{{ errs.payment_terms_days }}</div>
         </CCol>
-        <CCol v-if="!supplier" md="12">
-          <label class="form-label">{{ t('purchasing.supplier.openingBalance') }}</label>
+        <CCol v-if="!supplier" md="6">
+          <FieldLabel :text="t('purchasing.supplier.openingBalance')" />
           <CFormInput v-model="form.opening_balance" type="number" min="0" />
           <div class="form-text">{{ t('purchasing.supplier.openingBalanceHelp') }}</div>
         </CCol>
-        <CCol md="12"><label class="form-label">{{ t('purchasing.supplier.notes') }}</label><CFormTextarea v-model="form.notes" rows="2" /></CCol>
+        <CCol md="12">
+          <FieldLabel :text="t('purchasing.supplier.notes')" />
+          <CFormTextarea v-model="form.notes" rows="2" />
+        </CCol>
       </CRow>
     </CModalBody>
     <CModalFooter class="gap-2">
@@ -123,9 +162,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { purchasing, apiError, toCents, toTzs } from '@/services/purchasing'
+import { purchasing, apiError, toCents } from '@/services/purchasing'
+import FieldLabel from './FieldLabel.vue'
 
 const props = defineProps({
   visible: Boolean,
@@ -136,13 +176,14 @@ const emit = defineEmits(['update:visible', 'saved'])
 const { t } = useI18n()
 
 const methods = ['cash', 'bank', 'mpesa', 'tigo_pesa', 'airtel_money', 'halopesa', 'cheque', 'other']
+const mobileMethods = ['mpesa', 'tigo_pesa', 'airtel_money', 'halopesa']
 
+// Only what a school really needs to know about a supplier. Everything except name, category and phone is optional.
 const blank = () => ({
-  name: '', supplier_category_id: '', contact_name: '', contact_title: '', phone: '', alt_phone: '', email: '',
-  address: '', region: '', district: '', tin: '', vrn: '', business_reg_no: '', vat_registered: false,
-  wht_applicable: false, wht_type: 'goods', bank_name: '', bank_account_name: '', bank_account_number: '',
-  mobile_money_provider: '', mobile_money_number: '', mobile_money_name: '', preferred_method: '',
-  payment_terms_days: '', credit_limit: '', opening_balance: '', rating: '', notes: '',
+  name: '', supplier_category_id: '', contact_name: '', phone: '', email: '', address: '', region: '', district: '',
+  tin: '', vat_registered: false, vrn: '', wht_applicable: false, wht_type: '',
+  preferred_method: '', bank_name: '', bank_account_name: '', bank_account_number: '', mobile_money_provider: '', mobile_money_number: '',
+  payment_terms_days: '', opening_balance: '', notes: '',
 })
 
 const form = reactive(blank())
@@ -150,56 +191,104 @@ const errs = reactive({})
 const formError = ref('')
 const duplicates = ref([])
 const saving = ref(false)
+const regions = ref([])
+const districts = ref([])
 
-watch(() => props.visible, (open) => {
+const taxed = computed(() => form.vat_registered || form.wht_applicable)
+const bankNeeded = computed(() => form.preferred_method === 'bank' || !!form.bank_name.trim() || !!form.bank_account_number.trim())
+const mobileNeeded = computed(() => mobileMethods.includes(form.preferred_method) || !!form.mobile_money_provider || !!form.mobile_money_number.trim())
+
+async function loadDistricts(regionName) {
+  districts.value = []
+  const r = regions.value.find(x => x.name === regionName)
+  if (!r) return
+  try { districts.value = await purchasing.districts(r.id) } catch { /* the field stays empty */ }
+}
+function onRegion() { form.district = ''; loadDistricts(form.region) }
+
+onMounted(async () => {
+  try { regions.value = await purchasing.regions() } catch { regions.value = [] } // without the list, region/district are typed
+})
+
+watch(() => props.visible, async (open) => {
   if (!open) return
   Object.assign(form, blank())
   Object.keys(errs).forEach(k => delete errs[k])
   formError.value = ''
   duplicates.value = []
+  districts.value = []
   const s = props.supplier
   if (s) {
     for (const k of Object.keys(form)) {
       if (s[k] !== undefined && s[k] !== null) form[k] = s[k]
     }
     form.supplier_category_id = s.supplier_category_id ? String(s.supplier_category_id) : ''
-    form.credit_limit = s.credit_limit_cents ? toTzs(s.credit_limit_cents) : ''
     form.vat_registered = !!s.vat_registered
     form.wht_applicable = !!s.wht_applicable
-    form.wht_type = s.wht_type || 'goods'
+    form.wht_type = s.wht_type || ''
+    form.payment_terms_days = s.payment_terms_days || ''
+    if (form.region) await loadDistricts(form.region)
   }
 })
 
+// The same rules the server applies, so mistakes show before saving.
 function validate() {
   Object.keys(errs).forEach(k => delete errs[k])
-  if (!form.name.trim()) errs.name = t('purchasing.supplier.errors.nameRequired')
-  const phoneRx = /^\+?[0-9\s-]{7,20}$/
-  if (form.phone && !phoneRx.test(form.phone.trim())) errs.phone = t('purchasing.supplier.errors.phoneInvalid')
-  if (form.alt_phone && !phoneRx.test(form.alt_phone.trim())) errs.alt_phone = t('purchasing.supplier.errors.phoneInvalid')
-  if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = t('purchasing.supplier.errors.emailInvalid')
-  if (form.tin && !/^[0-9-]{9,15}$/.test(form.tin.trim())) errs.tin = t('purchasing.supplier.errors.tinInvalid')
+  const e = (k) => t('purchasing.supplier.errors.' + k)
+  const phoneRx = /^\+?[0-9\s-]{9,20}$/
+  const f = (k) => String(form[k] ?? '').trim()
+
+  if (f('name').length < 2) errs.name = e('nameRequired')
+  if (!form.supplier_category_id) errs.supplier_category_id = e('categoryRequired')
+  if (!f('phone')) errs.phone = e('phoneRequired')
+  else if (!phoneRx.test(f('phone'))) errs.phone = e('phoneInvalid')
+  if (f('contact_name') && !/\p{L}/u.test(f('contact_name'))) errs.contact_name = e('contactNameLetters')
+  if (f('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f('email'))) errs.email = e('emailInvalid')
+
+  if (!f('tin')) { if (taxed.value) errs.tin = e('tinRequired') } else if (!/^\d{3}-?\d{3}-?\d{3}$/.test(f('tin'))) errs.tin = e('tinInvalid')
+  if (form.vat_registered) {
+    if (!f('vrn')) errs.vrn = e('vrnRequired')
+    else if (!/^\d{2}-?\d{6}-?[A-Za-z]$/.test(f('vrn'))) errs.vrn = e('vrnInvalid')
+  }
+  if (form.wht_applicable && !form.wht_type) errs.wht_type = e('whtTypeRequired')
+
+  if (bankNeeded.value) {
+    if (!f('bank_name')) errs.bank_name = e('bankNameRequired')
+    if (!f('bank_account_number')) errs.bank_account_number = e('bankNumberRequired')
+    else if (!/^[0-9\s-]{6,40}$/.test(f('bank_account_number'))) errs.bank_account_number = e('bankNumberInvalid')
+  }
+  if (mobileNeeded.value) {
+    if (!form.mobile_money_provider) errs.mobile_money_provider = e('mobileProviderRequired')
+    if (!f('mobile_money_number')) errs.mobile_money_number = e('mobileNumberRequired')
+    else if (!phoneRx.test(f('mobile_money_number'))) errs.mobile_money_number = e('phoneInvalid')
+  }
+  if (f('payment_terms_days') !== '' && !(Number.isInteger(Number(form.payment_terms_days)) && Number(form.payment_terms_days) >= 0 && Number(form.payment_terms_days) <= 365)) {
+    errs.payment_terms_days = e('termsInvalid')
+  }
   return !Object.keys(errs).length
 }
 
 function payload(confirmDuplicate) {
   const body = {}
   for (const [k, v] of Object.entries(form)) {
-    if (['credit_limit', 'opening_balance'].includes(k)) continue
-    body[k] = v === '' ? null : v
+    if (k === 'opening_balance') continue
+    body[k] = typeof v === 'string' ? (v.trim() === '' ? null : v.trim()) : v
   }
-  body.name = form.name.trim()
   body.vat_registered = !!form.vat_registered
   body.wht_applicable = !!form.wht_applicable
-  body.wht_type = form.wht_applicable ? form.wht_type : null
-  body.credit_limit_cents = form.credit_limit === '' ? 0 : toCents(form.credit_limit)
-  if (!props.supplier) body.opening_balance_cents = form.opening_balance === '' ? 0 : toCents(form.opening_balance)
+  body.vrn = form.vat_registered ? body.vrn : null
+  body.wht_type = form.wht_applicable ? body.wht_type : null
+  if (!props.supplier) body.opening_balance_cents = String(form.opening_balance) === '' ? 0 : toCents(form.opening_balance)
   if (confirmDuplicate) body.confirm_duplicate = true
 
   return body
 }
 
 async function save(confirmDuplicate) {
-  if (!validate()) return
+  if (!validate()) {
+    formError.value = t('purchasing.common.fixErrors')
+    return
+  }
   formError.value = ''
   saving.value = true
   try {

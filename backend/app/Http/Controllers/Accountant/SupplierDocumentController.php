@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Accountant;
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
 use App\Models\SupplierDocument;
+use App\Services\Suppliers\SupplierAccess;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,6 +60,7 @@ class SupplierDocumentController extends Controller
 
     public function destroy(SupplierDocument $document): JsonResponse
     {
+        SupplierAccess::authorize('document_delete');
         if ($document->file_path) {
             Storage::disk('public')->delete($document->file_path);
         }

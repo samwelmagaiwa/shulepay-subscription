@@ -11,6 +11,7 @@ use App\Models\SupplierBill;
 use App\Models\SupplierCategory;
 use App\Models\SupplierDocument;
 use App\Models\SupplierPayment;
+use App\Services\Suppliers\SupplierAccess;
 use App\Services\Suppliers\SupplierLedger;
 use App\Services\Suppliers\SupplierNumbering;
 use App\Services\Suppliers\SupplierSetup;
@@ -62,8 +63,8 @@ class SupplierController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate($this->rules());
-        $data = $this->zeroBlankNumbers($data);
+        $data = $request->validate($this->rules($request), $this->messages());
+        $data = $this->normalise($this->zeroBlankNumbers($data));
 
         if (! $request->boolean('confirm_duplicate')) {
             $dupes = SupplierSetup::duplicatesOf($data);
@@ -106,8 +107,8 @@ class SupplierController extends Controller
 
     public function update(Request $request, Supplier $supplier): JsonResponse
     {
-        $data = $request->validate($this->rules(true));
-        $data = $this->zeroBlankNumbers($data);
+        $data = $request->validate($this->rules($request, true), $this->messages());
+        $data = $this->normalise($this->zeroBlankNumbers($data));
         // The opening balance is a starting figure; once the books move, only bills and payments change what is owed.
         unset($data['opening_balance_cents']);
 
@@ -128,6 +129,7 @@ class SupplierController extends Controller
     /** A supplier with any history is deactivated, never deleted: the old bills and payments still refer to it. */
     public function destroy(Supplier $supplier): JsonResponse
     {
+        SupplierAccess::authorize('supplier_deactivate');
         $hasHistory = $supplier->bills()->exists() || $supplier->payments()->exists() || $supplier->goodsReceipts()->exists()
             || (int) $supplier->balance_cents !== 0 || (int) $supplier->opening_balance_cents !== 0;
 
@@ -146,6 +148,7 @@ class SupplierController extends Controller
 
     public function setStatus(Request $request, Supplier $supplier): JsonResponse
     {
+        SupplierAccess::authorize('supplier_deactivate');
         $status = $request->validate(['status' => ['required', Rule::in(Supplier::STATUSES)]])['status'];
         $supplier->update([
             'status' => $status,
@@ -159,6 +162,7 @@ class SupplierController extends Controller
     /** Fold a duplicate supplier into this one: everything it owns moves across, then it is removed. */
     public function merge(Request $request, Supplier $supplier): JsonResponse
     {
+        SupplierAccess::authorize('supplier_merge');
         $request->validate(['from_id' => 'required|integer']);
         $from = Supplier::findOrFail($request->from_id);
         abort_if($from->id === $supplier->id, 422, __('suppliers.err.merge_same'));
@@ -223,33 +227,57 @@ class SupplierController extends Controller
         return $data;
     }
 
-    private function rules(bool $partial = false): array
+    /** TIN as 123-456-789 and VRN as 40-012345-X, whichever way they were typed. */
+    private function normalise(array $data): array
     {
-        $req = $partial ? 'sometimes|required' : 'required';
-        $mobile = ['nullable', Rule::in(Supplier::MOBILE_PROVIDERS)];
+        if (! empty($data['tin'])) {
+            $d = preg_replace('/\D/', '', $data['tin']);
+            $data['tin'] = substr($d, 0, 3).'-'.substr($d, 3, 3).'-'.substr($d, 6, 3);
+        }
+        if (! empty($data['vrn'])) {
+            $v = strtoupper(preg_replace('/[^0-9A-Za-z]/', '', $data['vrn']));
+            $data['vrn'] = substr($v, 0, 2).'-'.substr($v, 2, 6).'-'.substr($v, 8, 1);
+        }
+
+        return $data;
+    }
+
+    /**
+     * What a supplier record must contain. Everything beyond name, category and phone is optional,
+     * but groups hang together: a VAT-registered supplier needs its TIN and VRN, a bank account needs
+     * the bank and the number, mobile money needs the network and the number, and a preferred
+     * payment method needs the details to pay by it.
+     */
+    private function rules(Request $r, bool $update = false): array
+    {
+        $phone = ['regex:/^\+?[0-9\s\-]{9,20}$/'];
+        $taxed = fn () => $r->boolean('vat_registered') || $r->boolean('wht_applicable');
+        $pref = $r->input('preferred_method');
+        $payByBank = $pref === 'bank';
+        $payByMobile = in_array($pref, Supplier::MOBILE_PROVIDERS, true) && $pref !== 'other';
 
         return [
-            'name' => "$req|string|max:255",
-            'supplier_category_id' => ['nullable', 'integer', fn ($a, $v, $fail) => $v && ! SupplierCategory::whereKey($v)->exists() ? $fail(__('validation.exists', ['attribute' => $a])) : null],
-            'contact_name' => 'nullable|string|max:255',
+            'name' => [...($update ? ['sometimes'] : []), 'required', 'string', 'min:2', 'max:255'],
+            'supplier_category_id' => [$update ? 'nullable' : 'required', 'integer', fn ($a, $v, $fail) => $v && ! SupplierCategory::whereKey($v)->exists() ? $fail(__('validation.exists', ['attribute' => $a])) : null],
+            'contact_name' => ['nullable', 'string', 'max:255', 'regex:/\p{L}/u'],
             'contact_title' => 'nullable|string|max:100',
-            'phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-]{7,20}$/'],
-            'alt_phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-]{7,20}$/'],
+            'phone' => [$update ? 'nullable' : 'required', 'string', 'max:20', ...$phone],
+            'alt_phone' => ['nullable', 'string', 'max:20', ...$phone],
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string|max:500',
             'region' => 'nullable|string|max:100',
             'district' => 'nullable|string|max:100',
-            'tin' => ['nullable', 'string', 'max:20', 'regex:/^[0-9\-]{9,15}$/'],
-            'vrn' => 'nullable|string|max:30',
+            'tin' => [Rule::requiredIf($taxed), 'nullable', 'string', 'max:20', 'regex:/^\d{3}-?\d{3}-?\d{3}$/'],
+            'vrn' => [Rule::requiredIf(fn () => $r->boolean('vat_registered')), 'nullable', 'string', 'max:30', 'regex:/^\d{2}-?\d{6}-?[A-Za-z]$/'],
             'business_reg_no' => 'nullable|string|max:50',
             'vat_registered' => 'boolean',
             'wht_applicable' => 'boolean',
-            'wht_type' => ['nullable', Rule::in(SupplierTax::WHT_TYPES)],
-            'bank_name' => 'nullable|string|max:100',
+            'wht_type' => [Rule::requiredIf(fn () => $r->boolean('wht_applicable')), 'nullable', Rule::in(SupplierTax::WHT_TYPES)],
+            'bank_name' => [Rule::requiredIf(fn () => filled($r->input('bank_account_number')) || $payByBank), 'nullable', 'string', 'max:100'],
             'bank_account_name' => 'nullable|string|max:150',
-            'bank_account_number' => 'nullable|string|max:40',
-            'mobile_money_provider' => $mobile,
-            'mobile_money_number' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-]{7,20}$/'],
+            'bank_account_number' => [Rule::requiredIf(fn () => filled($r->input('bank_name')) || $payByBank), 'nullable', 'string', 'max:40', 'regex:/^[0-9\s\-]{6,40}$/'],
+            'mobile_money_provider' => [Rule::requiredIf(fn () => filled($r->input('mobile_money_number')) || $payByMobile), 'nullable', Rule::in(Supplier::MOBILE_PROVIDERS)],
+            'mobile_money_number' => [Rule::requiredIf(fn () => filled($r->input('mobile_money_provider')) || $payByMobile), 'nullable', 'string', 'max:20', ...$phone],
             'mobile_money_name' => 'nullable|string|max:150',
             'preferred_method' => ['nullable', Rule::in(Supplier::METHODS)],
             'payment_terms_days' => 'nullable|integer|min:0|max:365',
@@ -258,5 +286,16 @@ class SupplierController extends Controller
             'rating' => 'nullable|integer|min:1|max:5',
             'notes' => 'nullable|string|max:2000',
         ];
+    }
+
+    private function messages(): array
+    {
+        return collect([
+            'name.required', 'name.min', 'supplier_category_id.required', 'contact_name.regex', 'phone.required', 'phone.regex',
+            'alt_phone.regex', 'email.email', 'tin.required', 'tin.regex', 'vrn.required', 'vrn.regex', 'wht_type.required',
+            'bank_name.required', 'bank_account_number.required', 'bank_account_number.regex',
+            'mobile_money_provider.required', 'mobile_money_number.required', 'mobile_money_number.regex',
+            'payment_terms_days.integer', 'payment_terms_days.min', 'payment_terms_days.max',
+        ])->mapWithKeys(fn ($k) => [$k => __('suppliers.validation.'.$k)])->all();
     }
 }

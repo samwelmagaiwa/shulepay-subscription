@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import api from '@/services/api'
 
 // Thin wrappers over the supplier / purchasing API so views stay free of URLs.
@@ -7,8 +8,26 @@ const post = (url, body, config) => api.post(url, body, config).then(r => r.data
 const put = (url, body) => api.put(url, body).then(r => r.data)
 const del = (url) => api.delete(url).then(r => r.data)
 
+/** What the signed-in user may do in the supplier module (the server decides; screens just hide the rest). */
+export const access = reactive({ loaded: false, isOwner: false, can: {} })
+
+export async function loadAccess() {
+  try {
+    const d = await get('/suppliers/permissions')
+    access.isOwner = !!d.is_owner
+    access.can = d.can || {}
+    access.loaded = true
+  } catch {
+    // keep what we had; the server still refuses anything not allowed
+  }
+}
+
 export const purchasing = {
   overview: () => get('/suppliers/overview'),
+
+  // Tanzania regions and their districts (shared location data), for the supplier address
+  regions: () => get('/locations/regions').then(d => d.data || []),
+  districts: (stateId) => get('/locations/districts', { state_id: stateId }).then(d => d.data || []),
 
   suppliers: (params) => get('/suppliers', params),
   supplier: (id) => get(`/suppliers/${id}`),

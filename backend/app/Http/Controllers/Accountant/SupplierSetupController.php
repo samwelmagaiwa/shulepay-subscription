@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Accountant;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\SupplierCategory;
+use App\Services\Suppliers\SupplierAccess;
 use App\Services\Suppliers\SupplierSettings;
 use App\Services\Suppliers\SupplierSetup;
 use App\Support\Tenant;
@@ -60,6 +61,15 @@ class SupplierSetupController extends Controller
         return response()->json(SupplierSettings::all());
     }
 
+    /** What the signed-in user may do here; the screens hide or disable the rest. */
+    public function permissions(): JsonResponse
+    {
+        return response()->json([
+            'is_owner' => SupplierAccess::isOwner(),
+            'can' => SupplierAccess::map(),
+        ]);
+    }
+
     public function updateSettings(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -68,6 +78,8 @@ class SupplierSetupController extends Controller
             'wht_goods_rate' => 'sometimes|numeric|min:0|max:100',
             'wht_services_rate' => 'sometimes|numeric|min:0|max:100',
             'wht_threshold_cents' => 'sometimes|integer|min:0',
+            'accountant_can' => 'sometimes|array',
+            'accountant_can.*' => 'boolean',
         ]);
         $before = SupplierSettings::all();
         $after = SupplierSettings::save($data);

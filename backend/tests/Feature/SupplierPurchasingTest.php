@@ -120,15 +120,16 @@ class SupplierPurchasingTest extends TestCase
         // ── a supplier, with a duplicate warning ─────────────────────────────
         $supplier = $as($accountant)->postJson('/api/suppliers', [
             'name' => 'Kilimo Stationers', 'phone' => '0712345678', 'tin' => '123-456-789', 'supplier_category_id' => $cats[0]['id'],
-            'vat_registered' => true, 'wht_applicable' => true, 'wht_type' => 'goods', 'payment_terms_days' => 30,
+            'vat_registered' => true, 'vrn' => '40-012345-K', 'wht_applicable' => true, 'wht_type' => 'goods', 'payment_terms_days' => 30,
             'mobile_money_provider' => 'mpesa', 'mobile_money_number' => '0712345678',
         ])->assertCreated()->json();
         $this->assertSame('SUP-0001', $supplier['code']);
         $this->assertSame(0, $supplier['balance_cents']);
 
-        $as($accountant)->postJson('/api/suppliers', ['name' => 'kilimo stationers'])->assertStatus(409)->assertJsonCount(1, 'duplicates');
-        $as($accountant)->postJson('/api/suppliers', ['name' => 'kilimo stationers', 'confirm_duplicate' => true])->assertCreated();
-        $as($accountant)->postJson('/api/suppliers', ['name' => 'Bad Phone', 'phone' => 'abc'])->assertStatus(422);
+        $twin = ['name' => 'kilimo stationers', 'supplier_category_id' => $cats[0]['id'], 'phone' => '0712345678'];
+        $as($accountant)->postJson('/api/suppliers', $twin)->assertStatus(409)->assertJsonCount(1, 'duplicates');
+        $as($accountant)->postJson('/api/suppliers', $twin + ['confirm_duplicate' => true])->assertCreated();
+        $as($accountant)->postJson('/api/suppliers', ['name' => 'Bad Phone', 'phone' => 'abc', 'supplier_category_id' => $cats[0]['id']])->assertStatus(422);
         $sid = $supplier['id'];
 
         // ── rules: only the owner changes the approval limit ────────────────
@@ -318,9 +319,9 @@ class SupplierPurchasingTest extends TestCase
 
         // ── merge folds a duplicate's history into the kept supplier ────────
         // blank number boxes in the form arrive as null; the columns hold 0
-        $a = $as($owner)->postJson('/api/suppliers', ['name' => 'Merge Keep Ltd', 'payment_terms_days' => null, 'credit_limit_cents' => null, 'opening_balance_cents' => null])->assertCreated()->json();
+        $a = $as($owner)->postJson('/api/suppliers', ['name' => 'Merge Keep Ltd', 'supplier_category_id' => $cats[0]['id'], 'phone' => '0755000111', 'payment_terms_days' => null, 'credit_limit_cents' => null, 'opening_balance_cents' => null])->assertCreated()->json();
         $this->assertSame(0, $a['payment_terms_days']);
-        $b = $as($owner)->postJson('/api/suppliers', ['name' => 'Merge Dup Ltd', 'opening_balance_cents' => 1000000])->assertCreated()->json();
+        $b = $as($owner)->postJson('/api/suppliers', ['name' => 'Merge Dup Ltd', 'supplier_category_id' => $cats[0]['id'], 'phone' => '0755000222', 'opening_balance_cents' => 1000000])->assertCreated()->json();
         $this->assertSame(1000000, $b['balance_cents']);
         $as($owner)->postJson("/api/suppliers/{$a['id']}/merge", ['from_id' => $a['id']])->assertStatus(422);
         $as($accountant)->postJson("/api/suppliers/{$a['id']}/merge", ['from_id' => $b['id']])->assertForbidden();
@@ -390,6 +391,78 @@ class SupplierPurchasingTest extends TestCase
         $linked = $as($accountant)->postJson('/api/suppliers/vendors/link', ['name' => 'Mama Sam Shop'])->assertOk()->json();
         $this->assertSame(1, $linked['linked']);
         $this->assertNull(collect($as($accountant)->getJson('/api/suppliers/vendors')->json())->firstWhere('name', 'Mama Sam Shop'));
+
+        // ── a supplier record must be complete and consistent ───────────────
+        $base = ['name' => 'Valid Co', 'supplier_category_id' => $cats[0]['id'], 'phone' => '0743518193'];
+        $bad = fn (array $over, string $field) => $as($accountant)->postJson('/api/suppliers', array_merge($base, $over))
+            ->assertStatus(422)->assertJsonValidationErrors($field);
+        $bad(['supplier_category_id' => null], 'supplier_category_id');
+        $bad(['phone' => null], 'phone');
+        $bad(['phone' => '12'], 'phone');
+        $bad(['contact_name' => '0743518193'], 'contact_name');
+        $bad(['email' => 'nope'], 'email');
+        $bad(['tin' => '12345'], 'tin');
+        $bad(['vat_registered' => true, 'tin' => '123-456-789'], 'vrn');                    // VAT needs a VRN
+        $bad(['vat_registered' => true, 'tin' => '123-456-789', 'vrn' => '354676'], 'vrn'); // ... in the right shape
+        $bad(['vat_registered' => true, 'vrn' => '40-012345-K'], 'tin');                    // ... and a TIN
+        $bad(['wht_applicable' => true, 'tin' => '123456789'], 'wht_type');
+        $bad(['mobile_money_provider' => 'mpesa'], 'mobile_money_number');
+        $bad(['mobile_money_number' => '0712345678'], 'mobile_money_provider');
+        $bad(['bank_name' => 'NMB'], 'bank_account_number');
+        $bad(['bank_account_number' => '123456789087'], 'bank_name');
+        $bad(['bank_account_number' => '12ab', 'bank_name' => 'NMB'], 'bank_account_number');
+        $bad(['preferred_method' => 'bank'], 'bank_name');                                   // paying by bank needs the details
+        $bad(['preferred_method' => 'mpesa'], 'mobile_money_number');
+        $bad(['payment_terms_days' => 999], 'payment_terms_days');
+        $norm = $as($accountant)->postJson('/api/suppliers', array_merge($base, ['name' => 'Normalised Co', 'tin' => '546787634', 'vat_registered' => true, 'vrn' => '40012345k']))
+            ->assertCreated()->json();
+        $this->assertSame('546-787-634', $norm['tin'], 'a TIN is stored as 123-456-789');
+        $this->assertSame('40-012345-K', $norm['vrn'], 'a VRN is stored as 40-012345-X');
+        $as($accountant)->postJson('/api/suppliers', ['name' => 'Bare Minimum Co', 'supplier_category_id' => $cats[0]['id'], 'phone' => '+255 743 518 193'])->assertCreated(); // everything else optional
+
+        // ── who may do what: the owner decides what the accountant can do ──────
+        $perm = $as($accountant)->getJson('/api/suppliers/permissions')->assertOk()->json();
+        $this->assertFalse($perm['is_owner']);
+        $this->assertFalse($perm['can']['bill_approve']);
+        $this->assertFalse($perm['can']['payment_approve']);
+        $this->assertTrue($perm['can']['bill_cancel'], 'everyday actions are open to the accountant by default');
+        $this->assertTrue($as($owner)->getJson('/api/suppliers/permissions')->json('is_owner'));
+        $this->assertTrue($as($owner)->getJson('/api/suppliers/permissions')->json('can.supplier_merge'), 'the owner can always do everything');
+        $this->assertFalse($as($accountant)->getJson('/api/suppliers/settings')->assertOk()->json('accountant_can.bill_approve'));
+        $as($accountant)->putJson('/api/suppliers/settings', ['accountant_can' => ['bill_approve' => true]])->assertForbidden(); // only the owner changes access
+
+        $roleBill = fn (string $no) => $as($accountant)->postJson('/api/supplier-bills', $billBody([
+            'supplier_id' => $a['id'], 'bill_number' => $no, 'vat_cents' => 0,
+            'items' => [['description' => 'Role check', 'quantity' => 1, 'unit_price_cents' => 1000000]],
+        ]))->assertCreated()->json('id');
+
+        $r1 = $roleBill('INV-ROLE-1');
+        $as($accountant)->postJson("/api/supplier-bills/{$r1}/approve")->assertForbidden();
+        $as($owner)->putJson('/api/suppliers/settings', ['accountant_can' => ['bill_approve' => true]])->assertOk()
+            ->assertJsonPath('accountant_can.bill_approve', true)->assertJsonPath('accountant_can.payment_approve', false);
+        $as($accountant)->postJson("/api/supplier-bills/{$r1}/approve")->assertOk()->assertJsonPath('status', 'approved'); // now delegated
+        $as($owner)->putJson('/api/suppliers/settings', ['accountant_can' => ['bill_approve' => false]])->assertOk();
+        $r2 = $roleBill('INV-ROLE-2');
+        $as($accountant)->postJson("/api/supplier-bills/{$r2}/approve")->assertForbidden();                              // taken back
+        $as($accountant)->postJson("/api/supplier-bills/{$r2}/reject", ['reason' => 'x'])->assertForbidden();
+
+        // payment approval: without the right a big payment waits; with it, it does not
+        $big = ['supplier_id' => $a['id'], 'amount_cents' => 60000000, 'method' => 'bank', 'payment_date' => now()->toDateString()];
+        $held = $as($accountant)->postJson('/api/supplier-payments', $big)->assertCreated()->json();
+        $this->assertSame('pending_approval', $held['status']);
+        $as($owner)->putJson('/api/suppliers/settings', ['accountant_can' => ['payment_approve' => true, 'payment_void' => false]])->assertOk();
+        $as($accountant)->postJson("/api/supplier-payments/{$held['id']}/approve")->assertOk()->assertJsonPath('status', 'approved');
+        $free = $as($accountant)->postJson('/api/supplier-payments', $big)->assertCreated()->json();
+        $this->assertSame('approved', $free['status'], 'with payment-approval rights the limit does not hold a payment back');
+        $as($accountant)->postJson("/api/supplier-payments/{$free['id']}/void", ['reason' => 'x'])->assertForbidden();
+        $as($owner)->putJson('/api/suppliers/settings', ['accountant_can' => ['payment_void' => true]])->assertOk();
+        $as($accountant)->postJson("/api/supplier-payments/{$free['id']}/void", ['reason' => 'test'])->assertOk()->assertJsonPath('status', 'void');
+        $as($accountant)->postJson("/api/supplier-payments/{$held['id']}/void", ['reason' => 'test'])->assertOk();
+
+        // switching an everyday action off takes it from the accountant; merge can be handed over too
+        $as($owner)->putJson('/api/suppliers/settings', ['accountant_can' => ['document_delete' => false, 'supplier_merge' => true]])->assertOk();
+        $as($accountant)->deleteJson("/api/suppliers/documents/{$doc['id']}")->assertForbidden();
+        $as($owner)->putJson('/api/suppliers/settings', ['accountant_can' => ['document_delete' => true, 'supplier_merge' => false, 'payment_approve' => false, 'payment_void' => false]])->assertOk();
 
         // every action above left an audit trail
         $this->assertGreaterThan(10, $tenant(fn () => AuditLog::count()));

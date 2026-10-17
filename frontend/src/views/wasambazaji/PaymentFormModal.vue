@@ -92,8 +92,7 @@
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { purchasing, formatMoney, apiError, toCents, toTzs, today } from '@/services/purchasing'
-import { useAuthStore } from '@/stores/auth'
+import { purchasing, formatMoney, apiError, toCents, toTzs, today, access } from '@/services/purchasing'
 
 const props = defineProps({
   visible: Boolean,
@@ -102,7 +101,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:visible', 'saved'])
 const { t } = useI18n()
-const auth = useAuthStore()
 
 const methods = ['cash', 'bank', 'mpesa', 'tigo_pesa', 'airtel_money', 'halopesa', 'cheque', 'other']
 const todayStr = today()
@@ -116,7 +114,7 @@ const suggested = ref(0)
 const limitCents = ref(0)
 
 const supplier = computed(() => props.suppliers.find(s => s.id === Number(form.supplier_id)))
-const needsApproval = computed(() => !auth.isOwner && toCents(form.amount) > limitCents.value)
+const needsApproval = computed(() => !access.can.payment_approve && toCents(form.amount) > limitCents.value)
 const late = (b) => b.due_date && String(b.due_date).slice(0, 10) < todayStr
 
 watch(() => props.visible, async (open) => {

@@ -57,10 +57,10 @@
                     <CDropdownItem :disabled="s.status !== 'active'" @click="$emit('open-bill', s)">{{ t('purchasing.supplier.newBill') }}</CDropdownItem>
                     <CDropdownItem v-if="s.balance_cents > 0" @click="$emit('open-pay', s)">{{ t('purchasing.supplier.pay') }}</CDropdownItem>
                     <CDropdownItem @click="$emit('open-receive', s)">{{ t('purchasing.supplier.receive') }}</CDropdownItem>
-                    <CDropdownItem v-if="s.status === 'active'" @click="setStatus(s, 'on_hold')">{{ t('purchasing.supplier.hold') }}</CDropdownItem>
-                    <CDropdownItem v-if="s.status === 'active'" @click="setStatus(s, 'inactive')">{{ t('purchasing.supplier.deactivate') }}</CDropdownItem>
-                    <CDropdownItem v-else @click="setStatus(s, 'active')">{{ t('purchasing.supplier.reactivate') }}</CDropdownItem>
-                    <CDropdownItem v-if="auth.isOwner" @click="openMerge(s)">{{ t('purchasing.supplier.merge') }}</CDropdownItem>
+                    <CDropdownItem v-if="access.can.supplier_deactivate && s.status === 'active'" @click="setStatus(s, 'on_hold')">{{ t('purchasing.supplier.hold') }}</CDropdownItem>
+                    <CDropdownItem v-if="access.can.supplier_deactivate && s.status === 'active'" @click="setStatus(s, 'inactive')">{{ t('purchasing.supplier.deactivate') }}</CDropdownItem>
+                    <CDropdownItem v-else-if="access.can.supplier_deactivate" @click="setStatus(s, 'active')">{{ t('purchasing.supplier.reactivate') }}</CDropdownItem>
+                    <CDropdownItem v-if="access.can.supplier_merge" @click="openMerge(s)">{{ t('purchasing.supplier.merge') }}</CDropdownItem>
                   </CDropdownMenu>
                 </CDropdown>
               </CTableDataCell>
@@ -106,14 +106,12 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { purchasing, formatMoney, apiError } from '@/services/purchasing'
-import { useAuthStore } from '@/stores/auth'
+import { purchasing, formatMoney, apiError, access } from '@/services/purchasing'
 import SupplierFormModal from './SupplierFormModal.vue'
 import SupplierDetailModal from './SupplierDetailModal.vue'
 
 const emit = defineEmits(['changed', 'open-bill', 'open-pay', 'open-receive'])
 const { t } = useI18n()
-const auth = useAuthStore()
 
 const rows = ref([])
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })

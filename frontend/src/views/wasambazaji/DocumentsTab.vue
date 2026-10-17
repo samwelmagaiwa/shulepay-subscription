@@ -39,11 +39,11 @@
               </CTableDataCell>
               <CTableDataCell><CBadge :color="color(d.status)">{{ t('purchasing.doc.status.' + d.status) }}</CBadge></CTableDataCell>
               <CTableDataCell class="text-center sup-actions">
-                <CDropdown placement="bottom-end">
+                <CDropdown v-if="d.file_url || access.can.document_delete" placement="bottom-end">
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem v-if="d.file_url" :href="d.file_url" target="_blank" rel="noopener">{{ t('purchasing.doc.open') }}</CDropdownItem>
-                    <CDropdownItem @click="confirmDelete = d">{{ t('purchasing.doc.delete') }}</CDropdownItem>
+                    <CDropdownItem v-if="access.can.document_delete" @click="confirmDelete = d">{{ t('purchasing.doc.delete') }}</CDropdownItem>
                   </CDropdownMenu>
                 </CDropdown>
               </CTableDataCell>
@@ -111,7 +111,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { purchasing, apiError } from '@/services/purchasing'
+import { purchasing, apiError, access } from '@/services/purchasing'
 
 const { t } = useI18n()
 

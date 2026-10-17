@@ -46,13 +46,13 @@
               <CTableDataCell class="d-none d-lg-table-cell small">{{ (p.allocations || []).map(a => a.bill?.bill_number).filter(Boolean).join(', ') || '—' }}</CTableDataCell>
               <CTableDataCell><CBadge :color="color(p.status)">{{ t('purchasing.payment.status.' + p.status) }}</CBadge></CTableDataCell>
               <CTableDataCell class="text-center sup-actions">
-                <CDropdown v-if="p.status === 'pending_approval' || (auth.isOwner && p.status === 'approved')" placement="bottom-end">
+                <CDropdown v-if="p.status === 'pending_approval' || (access.can.payment_void && p.status === 'approved')" placement="bottom-end">
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
-                    <CDropdownItem v-if="auth.isOwner && p.status === 'pending_approval'" :disabled="busy" @click="confirmApprove = p">{{ t('purchasing.payment.approve') }}</CDropdownItem>
-                    <CDropdownItem v-if="auth.isOwner && p.status === 'pending_approval'" :disabled="busy" @click="askReason('reject', p)">{{ t('purchasing.payment.reject') }}</CDropdownItem>
-                    <CDropdownItem v-if="!auth.isOwner && p.status === 'pending_approval'" disabled>{{ t('purchasing.bill.waitingOwner') }}</CDropdownItem>
-                    <CDropdownItem v-if="auth.isOwner && p.status === 'approved'" @click="askReason('void', p)">{{ t('purchasing.payment.void') }}</CDropdownItem>
+                    <CDropdownItem v-if="access.can.payment_approve && p.status === 'pending_approval'" :disabled="busy" @click="confirmApprove = p">{{ t('purchasing.payment.approve') }}</CDropdownItem>
+                    <CDropdownItem v-if="access.can.payment_approve && p.status === 'pending_approval'" :disabled="busy" @click="askReason('reject', p)">{{ t('purchasing.payment.reject') }}</CDropdownItem>
+                    <CDropdownItem v-if="!access.can.payment_approve && p.status === 'pending_approval'" disabled>{{ t('purchasing.bill.waitingOwner') }}</CDropdownItem>
+                    <CDropdownItem v-if="access.can.payment_void && p.status === 'approved'" @click="askReason('void', p)">{{ t('purchasing.payment.void') }}</CDropdownItem>
                   </CDropdownMenu>
                 </CDropdown>
               </CTableDataCell>
@@ -113,14 +113,12 @@
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { purchasing, formatMoney, apiError } from '@/services/purchasing'
-import { useAuthStore } from '@/stores/auth'
+import { purchasing, formatMoney, apiError, access } from '@/services/purchasing'
 import PaymentFormModal from './PaymentFormModal.vue'
 
 const props = defineProps({ preset: { type: Object, default: null } })
 const emit = defineEmits(['changed'])
 const { t } = useI18n()
-const auth = useAuthStore()
 
 const statuses = ['pending_approval', 'approved', 'rejected', 'void']
 const rows = ref([])

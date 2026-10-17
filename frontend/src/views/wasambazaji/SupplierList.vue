@@ -31,14 +31,14 @@
     <GoodsReceiptsTab v-else-if="active === 'receipts'" :preset="preset" @changed="loadOverview" />
     <DocumentsTab v-else-if="active === 'documents'" />
     <ReportsTab v-else-if="active === 'reports'" />
-    <SettingsTab v-else-if="active === 'settings'" @changed="loadOverview" />
+    <SettingsTab v-else-if="active === 'settings'" @changed="onSettingsChanged" />
   </CContainer>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { purchasing, formatMoney } from '@/services/purchasing'
+import { purchasing, formatMoney, loadAccess } from '@/services/purchasing'
 import SuppliersTab from './SuppliersTab.vue'
 import BillsTab from './BillsTab.vue'
 import PaymentsTab from './PaymentsTab.vue'
@@ -70,6 +70,12 @@ function badge(tab) {
   return 0
 }
 
+// Access switches are part of the settings: reload both after a save so the menus follow at once.
+function onSettingsChanged() {
+  loadAccess()
+  loadOverview()
+}
+
 async function loadOverview() {
   try { overview.value = await purchasing.overview() } catch { /* the strip is optional */ }
 }
@@ -98,6 +104,7 @@ function measureHeader() {
 }
 
 onMounted(() => {
+  loadAccess()
   loadOverview()
   measureHeader()
   const header = document.querySelector('.header-sticky, .header')

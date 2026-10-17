@@ -60,8 +60,10 @@ class SupplierPurchasingCentralTest extends TestCase
     public function test_schools_stay_apart_and_large_amounts_fit(): void
     {
         // The same e-mail at two schools used to be refused (a global unique index).
-        $sa = $this->as($this->accountantA)->postJson('/api/suppliers', ['name' => 'Shared Name Ltd', 'email' => 'sales@shared.co.tz', 'vat_registered' => false])->assertCreated()->json();
-        $sb = $this->as($this->ownerB)->postJson('/api/suppliers', ['name' => 'Shared Name Ltd', 'email' => 'sales@shared.co.tz'])->assertCreated()->json();
+        $catA = $this->as($this->accountantA)->getJson('/api/suppliers/categories')->assertOk()->json('0.id');
+        $catB = $this->as($this->ownerB)->getJson('/api/suppliers/categories')->assertOk()->json('0.id');
+        $sa = $this->as($this->accountantA)->postJson('/api/suppliers', ['name' => 'Shared Name Ltd', 'email' => 'sales@shared.co.tz', 'vat_registered' => false, 'supplier_category_id' => $catA, 'phone' => '0712000111'])->assertCreated()->json();
+        $sb = $this->as($this->ownerB)->postJson('/api/suppliers', ['name' => 'Shared Name Ltd', 'email' => 'sales@shared.co.tz', 'supplier_category_id' => $catB, 'phone' => '0712000222'])->assertCreated()->json();
         $this->assertSame('SUP-0001', $sa['code']);
         $this->assertSame('SUP-0001', $sb['code'], 'numbering is per school');
         $this->assertSame($this->a->id, $sa['school_id']);

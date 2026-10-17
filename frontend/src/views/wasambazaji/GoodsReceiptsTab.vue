@@ -40,7 +40,7 @@
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem @click="openView(r)">{{ t('purchasing.common.view') }}</CDropdownItem>
-                    <CDropdownItem v-if="r.status === 'received'" @click="askVoid(r)">{{ t('purchasing.receipt.void') }}</CDropdownItem>
+                    <CDropdownItem v-if="r.status === 'received' && access.can.grn_void" @click="askVoid(r)">{{ t('purchasing.receipt.void') }}</CDropdownItem>
                   </CDropdownMenu>
                 </CDropdown>
               </CTableDataCell>
@@ -157,7 +157,7 @@
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { purchasing, formatMoney, apiError, toCents, today } from '@/services/purchasing'
+import { purchasing, formatMoney, apiError, toCents, today, access } from '@/services/purchasing'
 
 const props = defineProps({ preset: { type: Object, default: null } })
 const emit = defineEmits(['changed'])

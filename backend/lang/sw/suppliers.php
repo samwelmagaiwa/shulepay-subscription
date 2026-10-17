@@ -43,6 +43,7 @@ return [
     ],
 
     'err' => [
+        'not_allowed' => 'Huna ruhusa ya kufanya hivi. Mwombe mmiliki wa shule.',
         'supplier_not_active' => 'Msambazaji huyu hayuko hai. Mwezeshe kabla ya kurekodi ankara mpya.',
         'bill_locked' => 'Ni ankara inayosubiri idhini, au iliyokataliwa, pekee inayoweza kuhaririwa.',
         'bill_not_pending' => 'Ankara hii haisubiri idhini.',
@@ -59,5 +60,30 @@ return [
         'possible_duplicate' => 'Msambazaji mwenye jina, simu au TIN hiyo tayari yupo.',
         'merge_same' => 'Chagua msambazaji mwingine wa kuunganisha.',
         'bill_number_taken' => 'Msambazaji huyu tayari ana ankara yenye nambari hiyo.',
+    ],
+
+    'validation' => [
+        'name.required' => 'Jina la biashara linahitajika.',
+        'name.min' => 'Jina la biashara ni fupi sana.',
+        'supplier_category_id.required' => 'Chagua kundi la msambazaji huyu.',
+        'contact_name.regex' => 'Mtu wa mawasiliano lazima awe jina, si namba.',
+        'phone.required' => 'Namba ya simu inahitajika.',
+        'phone.regex' => 'Weka namba sahihi ya simu, mfano +255712345678 au 0712345678.',
+        'alt_phone.regex' => 'Weka namba sahihi ya simu, mfano +255712345678 au 0712345678.',
+        'email.email' => 'Weka barua pepe sahihi.',
+        'tin.required' => 'TIN inahitajika kwa msambazaji aliyesajiliwa VAT au tunayemzuia kodi.',
+        'tin.regex' => 'TIN lazima iwe na tarakimu 9, mfano 123-456-789.',
+        'vrn.required' => 'Namba ya usajili wa VAT inahitajika kwa msambazaji aliyesajiliwa VAT.',
+        'vrn.regex' => 'VRN inaonekana hivi: 40-012345-X (tarakimu 2, tarakimu 6, herufi 1).',
+        'wht_type.required' => 'Chagua kama kodi ya zuio ni ya bidhaa au huduma.',
+        'bank_name.required' => 'Weka jina la benki ya akaunti hii.',
+        'bank_account_number.required' => 'Weka namba ya akaunti ya benki.',
+        'bank_account_number.regex' => 'Namba ya akaunti iwe na tarakimu tu (6 au zaidi).',
+        'mobile_money_provider.required' => 'Chagua mtandao wa pesa za simu.',
+        'mobile_money_number.required' => 'Weka namba ya pesa za simu.',
+        'mobile_money_number.regex' => 'Weka namba sahihi ya pesa za simu, mfano 0712345678.',
+        'payment_terms_days.integer' => 'Muda wa kulipa lazima uwe idadi kamili ya siku.',
+        'payment_terms_days.min' => 'Muda wa kulipa hauwezi kuwa hasi.',
+        'payment_terms_days.max' => 'Muda wa kulipa hauwezi kuzidi siku 365.',
     ],
 ];
