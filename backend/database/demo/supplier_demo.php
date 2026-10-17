@@ -57,6 +57,10 @@ $cents = fn ($tzs) => (int) round($tzs * 100);
 
 // Payments are recorded as already-approved history; the approval limit is restored afterwards.
 $originalLimit = SupplierSettings::get('payment_approval_limit_cents');
+if ($originalLimit >= 10 ** 12) {
+    // left over from an interrupted earlier run
+    $originalLimit = SupplierSettings::DEFAULTS['payment_approval_limit_cents'];
+}
 SupplierSettings::save(['payment_approval_limit_cents' => 10 ** 12]);
 
 // ── helpers ──────────────────────────────────────────────────────────────────
