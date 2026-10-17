@@ -126,7 +126,7 @@ class RolePermissionController extends Controller
     public function syncPermissions(Request $request, Role $role): JsonResponse
     {
         $data = $request->validate([
-            'permissions' => ['required', 'array'],
+            'permissions' => ['present', 'array'],
             'permissions.*' => ['string'],
         ]);
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Actions\ProvisionSchool;
 use App\Http\Controllers\Admin\AccessController;
+use App\Models\InventoryItem;
 use App\Models\School;
 use App\Models\Subscription;
 use App\Models\User;
@@ -158,6 +159,42 @@ class AccessControlTest extends TestCase
         // an owner cannot touch another owner; the superadmin can
         $as($ownerA, $a)->putJson("/api/access/users/{$otherOwnerId}/permissions", ['permissions' => ['reports.view']])->assertForbidden();
         $as($super, $a)->putJson("/api/access/users/{$otherOwnerId}/permissions", ['permissions' => ['reports.view']])->assertOk();
+
+        // ── clearing everything must work (an empty list is a valid answer) ─────
+        $as($ownerA, $a)->putJson("/api/access/users/{$staffId}/permissions", ['permissions' => [], 'forbidden_permissions' => []])->assertOk();
+        $this->assertSame([], $tenant($a, fn () => User::find($staffId)->getDirectPermissions()->pluck('name')->all()));
+        $as($ownerA, $a)->putJson("/api/access/roles/{$accRole['id']}/permissions", ['permissions' => []])->assertOk();
+        foreach ($legacy as $old) {
+            $this->assertContains($old, $rolePerms($a), 'clearing the visible permissions still leaves the older names');
+        }
+        $as($ownerA, $a)->putJson("/api/access/roles/{$accRole['id']}/permissions", ['permissions' => ['suppliers.view', 'suppliers.create']])->assertOk();
+
+        // ── the owner (central) and staff (school database) can share an id; that is not "yourself" ──
+        $twinId = $tenant($a, function () use ($ownerA) {
+            $u = new User(['name' => 'Same Id', 'email' => 'twin.'.uniqid().'@access-test.local', 'password' => Hash::make('password'), 'is_active' => true]);
+            $u->id = $ownerA->id;
+            $u->save();
+            $u->syncRoles(['head_teacher']);
+
+            return $u->id;
+        });
+        $as($ownerA, $a)->putJson("/api/access/users/{$twinId}/permissions", ['permissions' => ['reports.view']])->assertOk();
+
+        // ── a permission that the application really enforces: stock adjustments ──
+        [$itemId, $clerkId] = $tenant($a, function () {
+            $item = InventoryItem::create(['type' => 'consumable', 'name' => 'Chalk', 'quantity' => 10, 'reorder_level' => 1, 'is_active' => true]);
+            $clerk = User::create(['name' => 'Clerk', 'email' => 'clerk.'.uniqid().'@access-test.local', 'password' => Hash::make('password'), 'is_active' => true]);
+            $clerk->syncRoles(['accountant']);
+
+            return [$item->id, $clerk->id];
+        });
+        $clerk = fn () => $tenant($a, fn () => User::find($clerkId));
+        $adjust = fn () => $this->actingAs($clerk())->withHeaders(['X-School-Slug' => $a->slug])
+            ->postJson("/api/inventory/items/{$itemId}/transaction", ['type' => 'adjustment', 'quantity' => 5, 'transaction_date' => now()->toDateString()])->getStatusCode();
+        $as($ownerA, $a)->putJson("/api/access/users/{$clerkId}/permissions", ['permissions' => [], 'forbidden_permissions' => ['inventory.adjustment']])->assertOk();
+        $this->assertSame(403, $adjust(), 'without inventory.adjustment the accountant cannot adjust stock');
+        $as($ownerA, $a)->putJson("/api/access/users/{$clerkId}/permissions", ['permissions' => ['inventory.adjustment'], 'forbidden_permissions' => []])->assertOk();
+        $this->assertSame(201, $adjust(), 'granted by the owner, the same accountant can');
 
         // ── the superadmin controls the school the same way, from outside ─────
         $as($super, $a)->getJson('/api/access/roles')->assertOk()->assertJsonPath('can_edit_roles', true);

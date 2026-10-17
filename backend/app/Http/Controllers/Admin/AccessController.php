@@ -105,7 +105,7 @@ class AccessController extends Controller
             return response()->json(['message' => __('messages.access_roles_shared')], 403);
         }
 
-        $data = $request->validate(['permissions' => ['required', 'array'], 'permissions.*' => ['string']]);
+        $data = $request->validate(['permissions' => ['present', 'array'], 'permissions.*' => ['string']]);
         $before = $role->permissions->pluck('name')->sort()->values()->all();
         $final = self::reconcile($data['permissions'], $before);
         if ($final === null) {
@@ -150,7 +150,9 @@ class AccessController extends Controller
     /** PUT /access/users/{user}/permissions — grants on top of the role, and things taken away from this one person */
     public function syncUserPermissions(Request $request, User $user): JsonResponse
     {
-        if (auth()->id() === $user->id) {
+        // Compared by e-mail, not id: the owner lives in the central database and staff in the school's own,
+        // so two different people can share an id.
+        if (strcasecmp((string) auth()->user()?->email, (string) $user->email) === 0) {
             return response()->json(['message' => __('messages.access_not_yourself')], 422);
         }
         if ($user->hasRole('superadmin') || ($user->hasRole('admin') && ! $this->actorIsSuperadmin())) {
@@ -161,7 +163,7 @@ class AccessController extends Controller
         }
 
         $data = $request->validate([
-            'permissions' => ['required', 'array'],
+            'permissions' => ['present', 'array'],
             'permissions.*' => ['string'],
             'forbidden_permissions' => ['nullable', 'array'],
             'forbidden_permissions.*' => ['string'],

@@ -211,7 +211,7 @@ class SuperadminUserController extends Controller
     public function syncPermissions(Request $request, User $user): JsonResponse
     {
         $data = $request->validate([
-            'permissions' => 'required|array',
+            'permissions' => 'present|array',
             'permissions.*' => 'string|exists:permissions,name',
             'forbidden_permissions' => 'nullable|array',
             'forbidden_permissions.*' => 'string|exists:permissions,name',
@@ -298,7 +298,7 @@ class SuperadminUserController extends Controller
         $this->guardSuperadmin($user);
 
         $data = $request->validate([
-            'forbidden_permissions' => 'required|array',
+            'forbidden_permissions' => 'present|array',
             'forbidden_permissions.*' => 'string|exists:permissions,name',
         ]);
 
