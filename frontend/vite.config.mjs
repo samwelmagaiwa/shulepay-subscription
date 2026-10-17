@@ -57,9 +57,15 @@ export default defineConfig(({ mode }) => {
           configure(proxy) {
             proxy.on('proxyReq', (proxyReq, req) => {
               // Extract subdomain from local host (e.g. stmarys.localhost → stmarys)
-              const host = req.headers.host || ''
-              const slug = host.split('.')[0]
-              if (slug && slug !== 'localhost' && slug !== 'www') {
+              // Only a <slug>.localhost host names a school. Drop the port first: "localhost:3001"
+              // used to become the slug "localhost:3001" and every API call 404'd with
+              // "School not found"; so did 127.0.0.1 (slug "127").
+              // changeOrigin rewrites Host to the target (127.0.0.1); keep the browser's, so the backend
+              // sees the same host the user typed.
+              proxyReq.setHeader('Host', req.headers.host || '')
+              const hostname = (req.headers.host || '').split(':')[0]
+              const slug = hostname.endsWith('.localhost') ? hostname.split('.')[0] : ''
+              if (slug && slug !== 'www') {
                 proxyReq.setHeader('X-School-Slug', slug)
               }
             })

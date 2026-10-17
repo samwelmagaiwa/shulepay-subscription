@@ -438,7 +438,10 @@ const form = reactive({
   registration_number: '', approx_students: '', preferred_plan: '', notes: '',
 })
 
-const baseUrl = import.meta.env.VITE_API_PUBLIC_URL || 'https://shulepay.nexoryatech.com/api'
+// Public endpoints (pricing, school registration). On a developer's machine they must hit the local
+// API — never production — so localhost uses the same-origin /api that the dev proxy / local nginx forwards.
+const onLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname) || window.location.hostname.endsWith('.localhost')
+const baseUrl = import.meta.env.VITE_API_PUBLIC_URL || (onLocalhost ? '/api' : 'https://shulepay.nexoryatech.com/api')
 
 function lowestTier(planKey) {
   const entry = tiersByPlan.value[planKey]

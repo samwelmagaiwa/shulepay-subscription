@@ -148,6 +148,12 @@ class InitializeTenancy
             return null;
         }
 
+        // An IP address (127.0.0.1, a server's own IP, a dev proxy rewriting Host) names no school;
+        // reading "127.0.0.1" as the slug "127" made every such request 404 "School not found".
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return null;
+        }
+
         $suffix = '.'.$baseDomain;
         if (! str_ends_with($host, $suffix)) {
             // Localhost: stmarys.localhost → "stmarys"
