@@ -1,15 +1,15 @@
 <template>
   <div>
-    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-      <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="load">
-        <option value="">{{ t('purchasing.common.all') }}</option>
-        <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
-      </CFormSelect>
-      <CFormCheck v-model="filters.expiring" :label="t('purchasing.doc.expiringOnly')" @change="load" />
-      <CButton color="success" class="ms-auto" style="min-height:40px;" @click="openNew">
-        <CIcon icon="cilPlus" class="me-1" />{{ t('purchasing.doc.add') }}
-      </CButton>
-    </div>
+    <Teleport to="#sup-toolbar" defer>
+        <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="load">
+          <option value="">{{ t('purchasing.common.all') }}</option>
+          <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
+        </CFormSelect>
+        <CFormCheck v-model="filters.expiring" :label="t('purchasing.doc.expiringOnly')" @change="load" />
+        <CButton color="success" style="min-height:40px;" @click="openNew">
+          <CIcon icon="cilPlus" class="me-1" />{{ t('purchasing.doc.add') }}
+        </CButton>
+    </Teleport>
 
     <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>

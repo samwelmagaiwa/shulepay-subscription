@@ -1,20 +1,20 @@
 <template>
   <div>
-    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-      <CFormInput v-model="filters.search" :placeholder="t('purchasing.common.search')" style="max-width:220px;min-height:40px;" @input="debouncedLoad" />
-      <CFormSelect v-model="filters.status" style="max-width:170px;min-height:40px;" @change="reload">
-        <option value="">{{ t('purchasing.supplier.allStatuses') }}</option>
-        <option v-for="s in ['active', 'on_hold', 'inactive']" :key="s" :value="s">{{ t('purchasing.supplier.status.' + s) }}</option>
-      </CFormSelect>
-      <CFormSelect v-model="filters.category_id" style="max-width:200px;min-height:40px;" @change="reload">
-        <option value="">{{ t('purchasing.supplier.allCategories') }}</option>
-        <option v-for="c in categories.filter(c => c.is_active)" :key="c.id" :value="c.id">{{ c.label }}</option>
-      </CFormSelect>
-      <CFormCheck v-model="filters.owing" :label="t('purchasing.supplier.owingOnly')" @change="reload" />
-      <CButton color="success" class="ms-auto" style="min-height:40px;" @click="openAdd">
-        <CIcon icon="cilPlus" class="me-1" />{{ t('purchasing.supplier.add') }}
-      </CButton>
-    </div>
+    <Teleport to="#sup-toolbar" defer>
+        <CFormInput v-model="filters.search" :placeholder="t('purchasing.common.search')" style="max-width:220px;min-height:40px;" @input="debouncedLoad" />
+        <CFormSelect v-model="filters.status" style="max-width:170px;min-height:40px;" @change="reload">
+          <option value="">{{ t('purchasing.supplier.allStatuses') }}</option>
+          <option v-for="s in ['active', 'on_hold', 'inactive']" :key="s" :value="s">{{ t('purchasing.supplier.status.' + s) }}</option>
+        </CFormSelect>
+        <CFormSelect v-model="filters.category_id" style="max-width:200px;min-height:40px;" @change="reload">
+          <option value="">{{ t('purchasing.supplier.allCategories') }}</option>
+          <option v-for="c in categories.filter(c => c.is_active)" :key="c.id" :value="c.id">{{ c.label }}</option>
+        </CFormSelect>
+        <CFormCheck v-model="filters.owing" :label="t('purchasing.supplier.owingOnly')" @change="reload" />
+        <CButton color="success" style="min-height:40px;" @click="openAdd">
+          <CIcon icon="cilPlus" class="me-1" />{{ t('purchasing.supplier.add') }}
+        </CButton>
+    </Teleport>
 
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
     <div v-else-if="error" class="alert alert-danger">{{ error }}</div>

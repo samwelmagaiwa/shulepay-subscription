@@ -1,18 +1,18 @@
 <template>
   <div>
-    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-      <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="reload">
-        <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.payment.supplier') }}</option>
-        <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
-      </CFormSelect>
-      <CFormSelect v-model="filters.status" style="max-width:200px;min-height:40px;" @change="reload">
-        <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.common.status') }}</option>
-        <option v-for="st in statuses" :key="st" :value="st">{{ t('purchasing.payment.status.' + st) }}</option>
-      </CFormSelect>
-      <CButton color="success" class="ms-auto" style="min-height:40px;" @click="openNew()">
-        <CIcon icon="cilPlus" class="me-1" />{{ t('purchasing.payment.add') }}
-      </CButton>
-    </div>
+    <Teleport to="#sup-toolbar" defer>
+        <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="reload">
+          <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.payment.supplier') }}</option>
+          <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
+        </CFormSelect>
+        <CFormSelect v-model="filters.status" style="max-width:200px;min-height:40px;" @change="reload">
+          <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.common.status') }}</option>
+          <option v-for="st in statuses" :key="st" :value="st">{{ t('purchasing.payment.status.' + st) }}</option>
+        </CFormSelect>
+        <CButton color="success" style="min-height:40px;" @click="openNew()">
+          <CIcon icon="cilPlus" class="me-1" />{{ t('purchasing.payment.add') }}
+        </CButton>
+    </Teleport>
 
     <div v-if="note" class="alert alert-success py-2">{{ note }}</div>
     <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>

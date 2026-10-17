@@ -10,14 +10,20 @@
       </CCol>
     </CRow>
 
-    <CNav variant="tabs" class="mb-3 flex-nowrap overflow-auto">
-      <CNavItem v-for="tab in tabs" :key="tab">
-        <CNavLink :active="active === tab" class="text-nowrap" @click="selectTab(tab)">
-          {{ t('purchasing.tabs.' + tab) }}
-          <CBadge v-if="badge(tab)" color="warning" class="ms-1">{{ badge(tab) }}</CBadge>
-        </CNavLink>
-      </CNavItem>
-    </CNav>
+    <!-- Tabs and the active tab's filters / action button share one row that stays put while the data scrolls -->
+    <div ref="barEl" class="sup-bar d-flex flex-wrap align-items-center gap-2" :style="{ top: barTop + 'px' }">
+      <CNav variant="tabs" class="flex-nowrap sup-tabs">
+        <CNavItem v-for="tab in tabs" :key="tab">
+          <CNavLink :active="active === tab" class="text-nowrap" @click="selectTab(tab)">
+            {{ t('purchasing.tabs.' + tab) }}
+            <CBadge v-if="badge(tab)" color="warning" class="ms-1">{{ badge(tab) }}</CBadge>
+          </CNavLink>
+        </CNavItem>
+      </CNav>
+      <!-- the active tab teleports its toolbar here -->
+      <div id="sup-toolbar" class="sup-toolbar ms-auto d-flex flex-wrap align-items-center justify-content-end gap-2"></div>
+    </div>
+    <div class="mb-3"></div>
 
     <SuppliersTab v-if="active === 'suppliers'" @changed="loadOverview" @open-bill="goBill" @open-pay="goPay" @open-receive="goReceive" />
     <BillsTab v-else-if="active === 'bills'" :preset="preset" @changed="loadOverview" />
@@ -30,7 +36,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney } from '@/services/purchasing'
 import SuppliersTab from './SuppliersTab.vue'
@@ -82,5 +88,43 @@ const goBill = (s) => go('bills', s)
 const goPay = (s) => go('payments', s)
 const goReceive = (s) => go('receipts', s)
 
-onMounted(loadOverview)
+// The app header is sticky too; the bar sticks just under it, whatever height the header has (it differs on phones).
+const barEl = ref(null)
+const barTop = ref(0)
+let headerObserver = null
+function measureHeader() {
+  const header = document.querySelector('.header-sticky, .header')
+  barTop.value = header ? Math.round(header.getBoundingClientRect().height) : 0
+}
+
+onMounted(() => {
+  loadOverview()
+  measureHeader()
+  const header = document.querySelector('.header-sticky, .header')
+  if (header && 'ResizeObserver' in window) {
+    headerObserver = new ResizeObserver(measureHeader)
+    headerObserver.observe(header)
+  }
+  window.addEventListener('resize', measureHeader)
+})
+onBeforeUnmount(() => {
+  headerObserver?.disconnect()
+  window.removeEventListener('resize', measureHeader)
+})
 </script>
+
+<style scoped>
+.sup-bar {
+  position: sticky;
+  z-index: 1030; /* under the app header (1040), over the page content */
+  background: var(--cui-body-bg, #fff);
+  padding-top: 0.5rem;
+  border-bottom: 1px solid var(--cui-border-color, #dee2e6);
+}
+/* On a phone the tabs + filters would fill the screen, so they scroll with the page there. */
+@media (max-width: 767.98px) {
+  .sup-bar { position: static; }
+}
+.sup-tabs { border-bottom: 0; flex: 0 0 auto; }
+.sup-toolbar { flex: 1 1 auto; padding-bottom: 0.5rem; }
+</style>
