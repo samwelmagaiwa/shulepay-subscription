@@ -14,7 +14,14 @@ use Illuminate\Support\Facades\Log;
 
 class AiChatController extends Controller
 {
-    private const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    private const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+
+    /** Models tried in order; next is used when the current one returns 429. */
+    private const MODEL_CHAIN = [
+        'gemini-2.5-flash',
+        'gemini-1.5-flash',
+        'gemini-1.5-flash-8b',
+    ];
 
     private const MAX_TURNS = 8;
 
@@ -69,7 +76,7 @@ class AiChatController extends Controller
 
             if ($response === null) {
                 if ($this->lastGeminiStatus === 429) {
-                    return response()->json(['error' => 'Daily AI quota reached. The free-tier limit of 1,500 requests per day has been exceeded. Please try again tomorrow.'], 429);
+                    return response()->json(['error' => 'Daily AI quota reached across all available models. Please try again tomorrow.'], 429);
                 }
 
                 return response()->json(['error' => 'AI service temporarily unavailable. Please try again in a moment.'], 502);
@@ -151,40 +158,55 @@ class AiChatController extends Controller
     }
 
     /**
-     * Call Gemini with up to 2 retries on transient failures (429 / 5xx).
-     * Returns the Response on success, or null. Sets $this->lastGeminiStatus on failure.
+     * Call Gemini, walking MODEL_CHAIN on quota exhaustion (429).
+     * Within each model: up to 2 retries on transient 5xx errors.
+     * Sets $this->lastGeminiStatus and $this->activeModel on exit.
      */
     private int $lastGeminiStatus = 0;
 
+    private string $activeModel = '';
+
     private function callGemini(string $apiKey, array $payload): ?Response
     {
-        $attempts = 3;
-        $delay = 1;
+        foreach (self::MODEL_CHAIN as $model) {
+            $url = self::GEMINI_BASE.$model.':generateContent';
+            $delay = 1;
 
-        for ($i = 0; $i < $attempts; $i++) {
-            $response = Http::withQueryParameters(['key' => $apiKey])
-                ->timeout(60)
-                ->post(self::GEMINI_URL, $payload);
+            for ($attempt = 0; $attempt < 3; $attempt++) {
+                $response = Http::withQueryParameters(['key' => $apiKey])
+                    ->timeout(60)
+                    ->post($url, $payload);
 
-            if ($response->successful()) {
-                return $response;
-            }
+                if ($response->successful()) {
+                    $this->activeModel = $model;
 
-            $status = $response->status();
-            $this->lastGeminiStatus = $status;
-            Log::error('Gemini API error', ['attempt' => $i + 1, 'status' => $status, 'body' => $response->body()]);
+                    return $response;
+                }
 
-            // Bail immediately on client errors
-            if (in_array($status, [400, 401, 403])) {
-                return null;
-            }
+                $status = $response->status();
+                $this->lastGeminiStatus = $status;
+                Log::warning('Gemini model error', ['model' => $model, 'attempt' => $attempt + 1, 'status' => $status]);
 
-            if ($i < $attempts - 1) {
-                sleep($delay);
-                $delay *= 2;
+                // Hard client errors: no point retrying any model
+                if (in_array($status, [400, 401, 403])) {
+                    return null;
+                }
+
+                // Quota exhausted on this model → break inner loop, try next model
+                if ($status === 429) {
+                    Log::info("Gemini quota exhausted on {$model}, trying next model.");
+                    break;
+                }
+
+                // Transient 5xx: wait and retry same model
+                if ($attempt < 2) {
+                    sleep($delay);
+                    $delay *= 2;
+                }
             }
         }
 
+        // All models exhausted
         return null;
     }
 
