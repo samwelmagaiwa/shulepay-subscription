@@ -19,9 +19,12 @@ use App\Models\Payment;
 use App\Models\Payroll;
 use App\Models\PettyCash;
 use App\Models\Refund;
+use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\Subscription;
+use App\Models\SubscriptionPayment;
 use App\Models\SupplierBill;
 use App\Models\SupplierPayment;
 use App\Models\Term;
@@ -74,6 +77,15 @@ class AiToolExecutor
                 'get_refund_summary' => $this->refundSummary($args),
                 'get_student_financial_summary' => $this->studentFinancialSummary($args),
                 'get_guardian_list' => $this->guardianList($args),
+                // Super admin — subscriptions & schools
+                'get_all_schools' => $this->allSchools($args),
+                'get_school_detail' => $this->schoolDetail($args),
+                'get_subscription_overview' => $this->subscriptionOverview(),
+                'get_expiring_subscriptions' => $this->expiringSubscriptions($args),
+                'get_expired_subscriptions' => $this->expiredSubscriptions(),
+                'get_subscription_payments' => $this->subscriptionPayments($args),
+                'get_trial_schools' => $this->trialSchools(),
+                'get_subscription_revenue_trend' => $this->subscriptionRevenueTrend($args),
                 default => ['error' => "Unknown tool: {$name}"],
             };
         } catch (\Throwable $e) {
@@ -929,5 +941,233 @@ class AiToolExecutor
         ])->toArray();
 
         return ['guardians' => $guardians, 'count' => count($guardians)];
+    }
+
+    // ─── Super Admin — Schools & Subscriptions ───────────────────────────────────
+
+    private function allSchools(array $a): array
+    {
+        $q = School::with('subscription')->where('is_provisioned', true);
+
+        if (! empty($a['status'])) {
+            $q->whereHas('subscription', fn ($s) => $s->where('status', $a['status']));
+        }
+        if (! empty($a['plan'])) {
+            $q->whereHas('subscription', fn ($s) => $s->where('plan', $a['plan']));
+        }
+
+        $schools = $q->orderBy('name')->get()->map(function ($s) {
+            $sub = $s->subscription;
+            $daysLeft = $sub?->daysLeft();
+
+            return [
+                'name' => $s->name,
+                'level' => $s->level?->value ?? 'N/A',
+                'region' => $s->region,
+                'plan' => $sub?->plan ?? 'none',
+                'status' => $sub?->status ?? 'no subscription',
+                'days_remaining' => $daysLeft !== null ? $daysLeft.' days' : 'N/A',
+                'expires_at' => optional($sub?->periodEndsAt())->format('d M Y') ?? 'N/A',
+                'is_active' => $sub?->isActive() ? 'Yes' : 'No',
+            ];
+        })->toArray();
+
+        return ['schools' => $schools, 'total' => count($schools)];
+    }
+
+    private function schoolDetail(array $a): array
+    {
+        $school = School::with(['subscription', 'subscription.payments'])
+            ->where('name', 'like', '%'.$a['school_name'].'%')
+            ->first();
+
+        if (! $school) {
+            return ['error' => 'School not found: '.$a['school_name']];
+        }
+
+        $sub = $school->subscription;
+        $payments = SubscriptionPayment::where('school_id', $school->id)
+            ->orderByDesc('created_at')->limit(10)->get()
+            ->map(fn ($p) => [
+                'date' => optional($p->created_at)->format('d M Y'),
+                'plan' => $p->plan,
+                'months' => $p->months,
+                'amount' => number_format($p->amount_cents / 100).' '.$p->currency,
+                'period' => optional($p->period_starts_at)->format('d M Y').' – '.optional($p->period_ends_at)->format('d M Y'),
+                'reference' => $p->payment_reference,
+            ])->toArray();
+
+        return [
+            'school' => [
+                'name' => $school->name,
+                'code' => $school->code,
+                'level' => $school->level?->value ?? 'N/A',
+                'region' => $school->region,
+                'district' => $school->district,
+                'phone' => $school->phone,
+                'email' => $school->email,
+                'owner' => $school->owner_name,
+                'is_active' => $school->is_active ? 'Yes' : 'No',
+                'established' => $school->established_year,
+            ],
+            'subscription' => $sub ? [
+                'plan' => $sub->plan,
+                'status' => $sub->status,
+                'days_remaining' => $sub->daysLeft() !== null ? $sub->daysLeft().' days' : 'N/A',
+                'expires_at' => optional($sub->periodEndsAt())->format('d M Y'),
+                'starts_at' => optional($sub->starts_at)->format('d M Y'),
+                'trial_ends_at' => optional($sub->trial_ends_at)->format('d M Y'),
+                'amount' => $sub->amount_cents ? number_format($sub->amount_cents / 100).' '.($sub->currency ?? 'TZS') : 'N/A',
+                'is_active' => $sub->isActive() ? 'Yes' : 'No',
+                'in_intro_offer' => $sub->inIntroOffer() ? 'Yes' : 'No',
+            ] : ['status' => 'No subscription record'],
+            'payment_history' => $payments,
+            'total_payments' => count($payments),
+        ];
+    }
+
+    private function subscriptionOverview(): array
+    {
+        $byStatus = Subscription::selectRaw('status, count(*) as count')
+            ->groupBy('status')->pluck('count', 'status')->toArray();
+
+        $byPlan = Subscription::selectRaw('plan, count(*) as count')
+            ->groupBy('plan')->pluck('count', 'plan')->toArray();
+
+        $totalRevenueCents = SubscriptionPayment::sum('amount_cents');
+        $revenueThisMonth = SubscriptionPayment::whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)->sum('amount_cents');
+
+        $activeCount = ($byStatus['active'] ?? 0) + ($byStatus['trial'] ?? 0) + ($byStatus['grace'] ?? 0);
+        $expiredCount = ($byStatus['expired'] ?? 0) + ($byStatus['suspended'] ?? 0);
+        $expiringIn7 = Subscription::expiringWithinDays(7)->count();
+        $expiringIn30 = Subscription::expiringWithinDays(30)->count();
+
+        return [
+            'total_schools' => School::where('is_provisioned', true)->count(),
+            'active_subscriptions' => $activeCount,
+            'expired_or_suspended' => $expiredCount,
+            'by_status' => $byStatus,
+            'by_plan' => $byPlan,
+            'expiring_within_7_days' => $expiringIn7,
+            'expiring_within_30_days' => $expiringIn30,
+            'total_revenue_all_time' => 'TZS '.number_format($totalRevenueCents / 100),
+            'revenue_this_month' => 'TZS '.number_format($revenueThisMonth / 100),
+        ];
+    }
+
+    private function expiringSubscriptions(array $a): array
+    {
+        $days = (int) ($a['days'] ?? 30);
+
+        $subs = Subscription::with('school')
+            ->expiringWithinDays($days)
+            ->get()
+            ->map(fn ($s) => [
+                'school' => $s->school?->name ?? 'N/A',
+                'plan' => $s->plan,
+                'status' => $s->status,
+                'expires_at' => optional($s->periodEndsAt())->format('d M Y'),
+                'days_left' => $s->daysLeft(),
+                'phone' => $s->school?->phone,
+                'email' => $s->school?->email,
+            ])
+            ->sortBy('days_left')
+            ->values()
+            ->toArray();
+
+        return [
+            'expiring_within_days' => $days,
+            'count' => count($subs),
+            'schools' => $subs,
+        ];
+    }
+
+    private function expiredSubscriptions(): array
+    {
+        $subs = Subscription::with('school')
+            ->whereIn('status', ['expired', 'suspended'])
+            ->orderByDesc('updated_at')
+            ->get()
+            ->map(fn ($s) => [
+                'school' => $s->school?->name ?? 'N/A',
+                'plan' => $s->plan,
+                'status' => $s->status,
+                'expired_at' => optional($s->periodEndsAt())->format('d M Y'),
+                'phone' => $s->school?->phone,
+                'email' => $s->school?->email,
+            ])->toArray();
+
+        return ['count' => count($subs), 'schools' => $subs];
+    }
+
+    private function subscriptionPayments(array $a): array
+    {
+        $months = (int) ($a['months'] ?? 6);
+        $q = SubscriptionPayment::with('school')
+            ->where('created_at', '>=', now()->subMonths($months))
+            ->orderByDesc('created_at');
+
+        if (! empty($a['school_name'])) {
+            $q->whereHas('school', fn ($s) => $s->where('name', 'like', '%'.$a['school_name'].'%'));
+        }
+
+        $payments = $q->get()->map(fn ($p) => [
+            'date' => optional($p->created_at)->format('d M Y'),
+            'school' => $p->school?->name ?? 'N/A',
+            'plan' => $p->plan,
+            'months' => $p->months,
+            'amount' => number_format($p->amount_cents / 100).' '.($p->currency ?? 'TZS'),
+            'period' => optional($p->period_starts_at)->format('d M Y').' – '.optional($p->period_ends_at)->format('d M Y'),
+            'reference' => $p->payment_reference,
+        ])->toArray();
+
+        $total = array_sum(array_column(
+            SubscriptionPayment::where('created_at', '>=', now()->subMonths($months))->get()->toArray(),
+            'amount_cents'
+        ));
+
+        return [
+            'period' => "Last {$months} months",
+            'total_collected' => 'TZS '.number_format($total / 100),
+            'payment_count' => count($payments),
+            'payments' => $payments,
+        ];
+    }
+
+    private function trialSchools(): array
+    {
+        $subs = Subscription::with('school')
+            ->where('status', 'trial')
+            ->orderBy('trial_ends_at')
+            ->get()
+            ->map(fn ($s) => [
+                'school' => $s->school?->name ?? 'N/A',
+                'trial_ends_at' => optional($s->trial_ends_at)->format('d M Y'),
+                'days_left' => $s->daysLeft(),
+                'is_expired' => $s->trial_ends_at && now()->isAfter($s->trial_ends_at) ? 'Yes' : 'No',
+                'phone' => $s->school?->phone,
+                'email' => $s->school?->email,
+            ])->toArray();
+
+        return ['trial_schools' => $subs, 'count' => count($subs)];
+    }
+
+    private function subscriptionRevenueTrend(array $a): array
+    {
+        $months = (int) ($a['months'] ?? 12);
+
+        $rows = SubscriptionPayment::selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(amount_cents) as total_cents, COUNT(*) as payments")
+            ->where('created_at', '>=', now()->subMonths($months))
+            ->groupByRaw("DATE_FORMAT(created_at, '%Y-%m')")
+            ->orderBy('month')
+            ->get()
+            ->map(fn ($r) => [
+                'month' => $r->month,
+                'revenue' => 'TZS '.number_format($r->total_cents / 100),
+                'payments' => $r->payments,
+            ])->toArray();
+
+        return ['months' => $months, 'trend' => $rows];
     }
 }

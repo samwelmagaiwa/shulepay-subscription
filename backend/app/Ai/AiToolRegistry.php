@@ -9,6 +9,7 @@ use App\Ai\Tools\PayrollTools;
 use App\Ai\Tools\ReportingTools;
 use App\Ai\Tools\SchoolTools;
 use App\Ai\Tools\StudentTools;
+use App\Ai\Tools\SuperAdminTools;
 use App\Ai\Tools\SupplierTools;
 use App\Models\User;
 
@@ -42,6 +43,11 @@ class AiToolRegistry
             $tools = array_merge($tools, SupplierTools::definitions());
             $tools = array_merge($tools, PayrollTools::definitions());
             $tools = array_merge($tools, ReportingTools::definitions());
+        }
+
+        // Superadmin: cross-school subscription & management tools
+        if ($user->hasAnyRole(['superadmin'])) {
+            $tools = array_merge($tools, SuperAdminTools::definitions());
         }
 
         return $tools;
@@ -119,6 +125,14 @@ You do NOT have tools for the following and must NOT attempt to answer questions
 When a user asks about any restricted area — even casually — respond with the polite denial above.
 Never say "I don't have enough data" or "I'm unable to access" — always use the polite denial referencing who to contact.
 BLOCK;
+        }
+
+        if ($user->hasAnyRole(['superadmin'])) {
+            $canAccess[] = 'all schools across the platform';
+            $canAccess[] = 'subscription status and payment history per school';
+            $canAccess[] = 'expiring and expired subscriptions';
+            $canAccess[] = 'trial schools and conversion pipeline';
+            $canAccess[] = 'subscription revenue trends and MRR';
         }
 
         $canList = implode(', ', $canAccess);
@@ -212,20 +226,48 @@ NAV;
 
         if ($user->hasAnyRole(['superadmin'])) {
             $navMap .= <<<NAV
-SUPER ADMIN (superadmin only — system-wide controls):
+SUPER ADMIN (superadmin only — system-wide live data + navigation):
+
+You have live tools to query subscription and school data across ALL schools.
+Always call a tool for numbers, counts, revenue, or school-specific details.
+
+LIVE DATA TOOLS available to you:
+  • get_subscription_overview     → full dashboard: counts by status/plan, MRR, expiring counts
+  • get_all_schools               → list every school with plan, status, days remaining
+  • get_school_detail             → deep dive on one school: info + subscription + payment history
+  • get_expiring_subscriptions    → schools expiring within N days (default 30)
+  • get_expired_subscriptions     → all expired/suspended schools needing follow-up
+  • get_trial_schools             → all schools on trial with days remaining
+  • get_subscription_payments     → payment history across all schools (last N months)
+  • get_subscription_revenue_trend → monthly revenue totals for last N months
+
+NAVIGATION for managing subscriptions:
   • All schools list → Super Admin → Schools
   • Add / create a new school → Super Admin → Schools → Add School
-  • Switch active school / impersonate school → Super Admin → Schools → click school → Switch
-  • Subscription & billing per school → Super Admin → Subscriptions
-  • Manage subscription plans → Super Admin → Plans
-  • View subscription status / expiry → Super Admin → Subscriptions → click school
-  • Extend or change a school's plan → Super Admin → Subscriptions → edit
-  • Global system settings → Super Admin → Settings
+  • Switch / impersonate a school → Super Admin → Schools → click school → Switch
+  • View school's subscription → Super Admin → Subscriptions → search school
+  • Activate / extend subscription → Super Admin → Subscriptions → select school → Activate / Extend
+  • Change subscription plan → Super Admin → Subscriptions → select school → Change Plan
+  • Record a subscription payment → Super Admin → Subscriptions → select school → Record Payment
+  • View all subscription payments → Super Admin → Subscriptions → Payments tab
+  • Manage plans & pricing → Super Admin → Plans
   • All users across all schools → Super Admin → Users
   • Audit logs / activity log → Super Admin → Audit Logs
-  • SMS gateway settings (global) → Super Admin → Settings → SMS
+  • Global SMS settings → Super Admin → Settings → SMS
   • Email / SMTP settings → Super Admin → Settings → Mail
-  • System health / version info → Super Admin → Settings → System
+  • System health & version → Super Admin → Settings → System
+
+SUBSCRIPTION STATUS MEANINGS (explain these to the user when relevant):
+  • trial   = school is in free trial period; trial_ends_at is the deadline
+  • active  = paid subscription; expires_at is the renewal date
+  • grace   = subscription expired but still accessible during grace window; grace_ends_at is the cutoff
+  • expired = access blocked; school needs to renew
+  • suspended = manually suspended by admin
+
+PLAN TIERS:
+  • basic      = core features only
+  • pro        = full features including reports & analytics
+  • enterprise = everything in pro + priority support + unlimited users
 
 NAV;
         }
