@@ -1,6 +1,15 @@
 // Strings of the attendance history page. Same keys as attendx.sw.js.
 export default {
   historyLink: 'History',
+  alreadyTaken: 'This register was already taken for {date} ({time}). You are changing it; parents are only alerted about pupils who are newly marked absent.',
+  seeHistory: 'See the history',
+  update: 'Update register',
+  nothingChanged: 'Nothing has changed since the register was taken.',
+  confirmTitle: 'Change the register?',
+  confirmText: 'The register of {date} was already submitted. Do you want to save your changes?',
+  confirmAction: 'Save changes',
+  cancel: 'Cancel',
+  updatedSuccess: 'Register updated! Present: {present}, Late: {late}, Absent: {absent}',
   register: 'Register',
   period: 'Period',
   from: 'From',

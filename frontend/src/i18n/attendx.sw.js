@@ -1,6 +1,15 @@
 // Maandishi ya ukurasa wa historia ya mahudhurio. Funguo ni zilezile kama attendx.en.js.
 export default {
   historyLink: 'Historia',
+  alreadyTaken: 'Rejista hii tayari ilichukuliwa kwa {date} ({time}). Unaibadilisha; wazazi wanaarifiwa tu kuhusu wanafunzi walioongezwa kuwa hawakuhudhuria.',
+  seeHistory: 'Tazama historia',
+  update: 'Sasisha rejista',
+  nothingChanged: 'Hakuna kilichobadilika tangu rejista ilipochukuliwa.',
+  confirmTitle: 'Badilisha rejista?',
+  confirmText: 'Rejista ya {date} tayari iliwasilishwa. Je, unataka kuhifadhi mabadiliko yako?',
+  confirmAction: 'Hifadhi mabadiliko',
+  cancel: 'Ghairi',
+  updatedSuccess: 'Rejista imesasishwa! Waliohudhuria: {present}, Waliochelewa: {late}, Wasiohudhuria: {absent}',
   register: 'Rejista',
   period: 'Kipindi',
   from: 'Kuanzia',
