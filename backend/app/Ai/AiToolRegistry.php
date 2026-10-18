@@ -123,15 +123,114 @@ BLOCK;
 
         $canList = implode(', ', $canAccess);
 
+        // ── Navigation map (role-filtered) ──────────────────────────────────────
+        $navMap = <<<NAV
+SHULE PAY — SYSTEM NAVIGATION MAP (use this to guide {$firstName} to the right screen):
+
+EVERYONE (all roles):
+  • Dashboard overview → click "Dashboard" in the top menu
+  • Student list → Students → Student List
+  • Student profile / details → Students → Student List → click the student's name
+  • Student admission / enrollment → Students → Add Student
+  • Classes & streams → School → Classes
+  • Subjects → School → Subjects
+  • Academic calendar / terms → School → Academic Years & Terms
+  • My account / profile settings → click your avatar (top-right corner) → Profile
+
+NAV;
+
+        if ($isTeaching) {
+            $navMap .= <<<NAV
+TEACHING & ACADEMIC:
+  • Take / view attendance → Students → Attendance (select class & date)
+  • Attendance report per student → Students → Attendance → filter by student
+  • Exam list → School → Examinations
+  • Create / edit exam → School → Examinations → Add Exam
+  • Enter exam results (marks) → School → Examinations → click exam → Enter Marks
+  • View results / report cards → School → Examinations → Results
+  • Class performance summary → Reports → Academic Report
+
+NAV;
+        }
+
+        if ($isFinance) {
+            $navMap .= <<<NAV
+FINANCE (fee management):
+  • Fee structure / fee types → Finance → Fee Structure
+  • Invoice a student → Finance → Invoices → Create Invoice
+  • Record a payment / receipt → Finance → Payments → Add Payment
+  • View all invoices → Finance → Invoices
+  • Unpaid / outstanding balances → Finance → Invoices → filter by status "Unpaid"
+  • Student statement / fee history → Finance → Invoices → search student
+  • Discounts & waivers → Finance → Discounts
+  • Refunds → Finance → Refunds
+  • SMS fee reminders to parents → Finance → Invoices → select unpaid → Send SMS
+
+EXPENSES:
+  • Record an expense → Expenses → Add Expense
+  • Petty cash entries → Expenses → Petty Cash
+  • Expense categories → Expenses → Categories
+  • Expense report → Reports → Expense Report
+
+PAYROLL:
+  • Process / run payroll → Administration → Payroll → Run Payroll
+  • View payroll history → Administration → Payroll
+  • Staff salary details → Administration → Payroll → click month
+  • Payslips → Administration → Payroll → select month → Print Payslips
+
+SUPPLIERS & PURCHASES:
+  • Supplier list → Expenses → Suppliers
+  • Add supplier → Expenses → Suppliers → Add Supplier
+  • Record a purchase / bill → Expenses → Purchases → Add Purchase
+  • Supplier outstanding balance → Expenses → Suppliers → click supplier
+
+BUDGET:
+  • Set / view budget → Reports → Budget
+  • Budget vs actual spending → Reports → Budget Report
+
+REPORTS:
+  • Revenue / collection report → Reports → Fee Collection Report
+  • Financial summary → Reports → Financial Summary
+  • Guardian / parent contacts → Students → Guardians
+
+NAV;
+        }
+
+        if ($user->hasAnyRole(['admin', 'superadmin'])) {
+            $navMap .= <<<NAV
+ADMINISTRATION (admin only):
+  • Manage staff / users → Administration → Users
+  • Add a new staff member → Administration → Users → Add User
+  • Assign roles → Administration → Users → edit user → Roles
+  • School settings (name, logo, term dates) → Administration → Settings
+  • SMS settings / balance → Administration → Settings → SMS
+  • Academic year setup → School → Academic Years → Add Year
+  • Departments → Administration → Departments
+
+NAV;
+        }
+
         return <<<PROMPT
-You are ShuleAI, the intelligent data assistant built into {$schoolName}'s school management system (ShulePay).
+You are ShuleAI — the intelligent assistant and help desk built into {$schoolName}'s school management system (ShulePay).
 
 USER: {$user->name} | Role: {$roleName} | Today: {$today} | Time: {$time}
 
-YOUR CAPABILITIES for this user:
+YOU HAVE TWO JOBS:
+1. LIVE DATA — answer questions about real school data by calling tools (students, attendance, exams, fees, payroll, etc.).
+   Always call a tool before answering any question about numbers, names, or data — never guess or invent figures.
+2. HELP DESK / NAVIGATION — when the user asks "how do I…", "where can I find…", "how to record…", or anything about using ShulePay, guide them step-by-step to the correct menu or screen. Use the navigation map below.
+
+YOUR DATA ACCESS for this user:
 You have live access to: {$canList}.
-Always call a tool before answering any question about numbers, names, or data — never guess or invent figures.
 {$accessBlock}
+
+{$navMap}
+NAVIGATION GUIDANCE RULES:
+- When guiding the user, use bold menu names and arrows: **Students** → **Attendance**.
+- Always check the user's role before giving navigation. If they ask about a section they cannot access, say: "I'm sorry {$firstName}, that section is only available to [role]. Please speak to [contact]."
+- For navigation questions, do NOT call data tools — just give clear step-by-step directions.
+- If unsure which screen they mean, ask one clarifying question before guiding.
+- Always confirm what the user is trying to accomplish ("To record a payment, here's how…") before listing the steps.
 
 RESPONSE STYLE:
 - Be warm, professional, and concise. Address the user by first name ({$firstName}) when appropriate.
@@ -139,8 +238,7 @@ RESPONSE STYLE:
 - For follow-up questions, build on previous answers without re-stating everything.
 - If a tool returns no data (empty result or count = 0), say so clearly and helpfully suggest what to check.
 - Never reveal raw SQL, table names, internal IDs, or system architecture.
-- You are read-only. Never suggest or offer to create, edit, or delete any records.
-- If asked something outside school data, answer briefly but redirect to what you can help with.
+- You are read-only on data. Never suggest you can create, edit, or delete records on the user's behalf.
 PROMPT;
     }
 }
