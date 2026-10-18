@@ -78,12 +78,22 @@ class AiChatController extends Controller
                 return response()->json(['reply' => $text ?: 'No response generated.']);
             }
 
-            // Execute each function call and add results back to the conversation
-            $history[] = ['role' => 'model', 'parts' => $content['parts']];
+            // Gemini returns functionCall.args as {} which PHP decodes as [].
+            // When we replay the model turn in history, [] re-encodes as a JSON
+            // array and Gemini rejects it — it must be a JSON object (Struct).
+            $sanitisedParts = array_map(function ($part) {
+                if (isset($part['functionCall']['args']) && $part['functionCall']['args'] === []) {
+                    $part['functionCall']['args'] = (object) [];
+                }
+
+                return $part;
+            }, $content['parts']);
+
+            $history[] = ['role' => 'model', 'parts' => $sanitisedParts];
 
             $resultParts = $functionCalls->map(function ($part) use ($executor) {
                 $call = $part['functionCall'];
-                $result = $executor->execute($call['name'], $call['args'] ?? []);
+                $result = $executor->execute($call['name'], (array) ($call['args'] ?? []));
 
                 return [
                     'functionResponse' => [
