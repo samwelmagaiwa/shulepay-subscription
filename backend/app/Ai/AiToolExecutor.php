@@ -93,7 +93,8 @@ class AiToolExecutor
             default => ['unpaid', 'partial'],
         };
 
-        $q = Invoice::with(['student', 'student.enrollments.schoolClass'])
+        // Eager-load payments so balanceDueCents() doesn't trigger N+1 queries
+        $q = Invoice::with(['student', 'student.enrollments.schoolClass', 'payments'])
             ->whereIn('status', $statuses)
             ->latest();
 
@@ -202,7 +203,8 @@ class AiToolExecutor
 
         $rows = $q->limit($a['limit'] ?? 10)->get()->map(fn ($p) => [
             'student' => optional($p->student)->first_name.' '.optional($p->student)->last_name,
-            'amount' => 'TZS '.number_format($p->amount_cents / 100),
+            // amount_cents is cast to Money object; call ->cents() before arithmetic
+            'amount' => 'TZS '.number_format($p->amount_cents->cents() / 100),
             'method' => $p->method instanceof \BackedEnum ? $p->method->value : $p->method,
             'date' => optional($p->paid_at)->format('d M Y H:i'),
         ])->toArray();
@@ -212,17 +214,18 @@ class AiToolExecutor
 
     private function feeStructures(array $a): array
     {
-        $q = FeeStructure::with('items.primaryCategory');
+        // Relationship is feeItems() not items(); amount_cents is Money-cast → use ->cents()
+        $q = FeeStructure::with('feeItems');
         if (! empty($a['term_id'])) {
             $q->where('term_id', $a['term_id']);
         }
 
         $structures = $q->get()->map(fn ($fs) => [
             'name' => $fs->name,
-            'total' => 'TZS '.number_format(($fs->items->sum('amount_cents')) / 100),
-            'fee_items' => $fs->items->map(fn ($i) => [
-                'name' => $i->name ?? $i->primaryCategory?->name,
-                'amount' => 'TZS '.number_format($i->amount_cents / 100),
+            'total' => 'TZS '.number_format($fs->feeItems->sum(fn ($i) => $i->amount_cents->cents()) / 100),
+            'fee_items' => $fs->feeItems->map(fn ($i) => [
+                'name' => $i->name,
+                'amount' => 'TZS '.number_format($i->amount_cents->cents() / 100),
             ])->toArray(),
         ])->toArray();
 
@@ -233,21 +236,27 @@ class AiToolExecutor
 
     private function studentStats(array $a): array
     {
-        $q = Enrollment::with('student');
+        // Clone from base query each time — never mutate $q between counts
+        $base = Enrollment::query();
         if (! empty($a['academic_year_id'])) {
-            $q->where('academic_year_id', $a['academic_year_id']);
+            $base->where('academic_year_id', $a['academic_year_id']);
         }
 
-        $total = $q->count();
-        $active = $q->where('status', 'active')->count();
-        $boys = (clone $q)->whereHas('student', fn ($s) => $s->where('gender', 'male'))->count();
-        $girls = (clone $q)->whereHas('student', fn ($s) => $s->where('gender', 'female'))->count();
+        $total = (clone $base)->count();
+        $active = (clone $base)->where('status', 'active')->count();
+        $boys = (clone $base)->whereHas('student', fn ($s) => $s->where('gender', 'male'))->count();
+        $girls = (clone $base)->whereHas('student', fn ($s) => $s->where('gender', 'female'))->count();
+        $activeBoys = (clone $base)->where('status', 'active')->whereHas('student', fn ($s) => $s->where('gender', 'male'))->count();
+        $activeGirls = (clone $base)->where('status', 'active')->whereHas('student', fn ($s) => $s->where('gender', 'female'))->count();
 
         return [
             'total_enrolled' => $total,
             'active' => $active,
-            'boys' => $boys,
-            'girls' => $girls,
+            'inactive' => $total - $active,
+            'boys_total' => $boys,
+            'girls_total' => $girls,
+            'active_boys' => $activeBoys,
+            'active_girls' => $activeGirls,
         ];
     }
 
@@ -333,20 +342,26 @@ class AiToolExecutor
 
     private function examList(array $a): array
     {
-        $q = Exam::with('schoolClass')->latest();
+        // Exam has no schoolClass BelongsTo; it has classes() BelongsToMany + all_classes bool
+        // Date fields are start_date / end_date, not exam_date
+        $q = Exam::with('classes')->latest('start_date');
         if (! empty($a['status']) && $a['status'] !== 'all') {
             $q->where('status', $a['status']);
         }
         if (! empty($a['class_name'])) {
-            $q->whereHas('schoolClass', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
+            $q->where('all_classes', false)
+                ->whereHas('classes', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
         }
 
         $exams = $q->limit($a['limit'] ?? 10)->get()->map(fn ($e) => [
             'id' => $e->id,
             'name' => $e->name,
-            'class' => $e->schoolClass?->name,
+            'type' => $e->type,
+            'classes' => $e->all_classes ? 'All Classes' : $e->classes->pluck('name')->join(', '),
             'status' => $e->status,
-            'date' => optional($e->exam_date)->format('d M Y'),
+            'out_of' => $e->out_of,
+            'start_date' => optional($e->start_date)->format('d M Y'),
+            'end_date' => optional($e->end_date)->format('d M Y'),
         ])->toArray();
 
         return ['exams' => $exams, 'count' => count($exams)];
@@ -469,16 +484,19 @@ class AiToolExecutor
 
     private function supplierOutstanding(array $a): array
     {
+        // SupplierBill open statuses: 'approved' and 'part_paid' (not 'unpaid'/'partial')
+        // Use balanceCents (total_cents - paid_cents) for actual amount owed
         $rows = SupplierBill::with('supplier')
-            ->whereIn('status', ['unpaid', 'partial'])
-            ->selectRaw('supplier_id, SUM(total_cents)/100 as total_owed, COUNT(*) as bill_count')
+            ->whereIn('status', SupplierBill::OPEN)
+            ->selectRaw('supplier_id, SUM(total_cents - paid_cents)/100 as balance_owed, SUM(total_cents)/100 as total_billed, COUNT(*) as bill_count')
             ->groupBy('supplier_id')
-            ->orderByDesc('total_owed')
+            ->orderByDesc('balance_owed')
             ->limit($a['limit'] ?? 10)
             ->get()
             ->map(fn ($r) => [
                 'supplier' => $r->supplier?->name,
-                'total_owed' => 'TZS '.number_format($r->total_owed),
+                'balance_owed' => 'TZS '.number_format($r->balance_owed),
+                'total_billed' => 'TZS '.number_format($r->total_billed),
                 'bill_count' => $r->bill_count,
             ])->toArray();
 
