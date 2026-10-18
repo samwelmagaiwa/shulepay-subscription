@@ -46,7 +46,7 @@ final class PermissionEnforcement
         'reports' => 'reports',
         'sms' => 'sms',
         'audit-logs' => 'audit',
-        'exams' => 'exams', 'subjects' => 'exams', 'grading-scale' => 'exams', 'class-subjects' => 'exams', 'teacher-assignments' => 'exams',
+        'exams' => 'exams', 'subjects' => 'exams', 'grading-scale' => 'exams', 'class-subjects' => 'exams', 'teacher-assignments' => 'exams', 'exam-comment-bands' => 'exams',
     ];
 
     /** Bump when new permissions join the vocabulary, so schools that already switched on get the new defaults too. */
@@ -93,7 +93,9 @@ final class PermissionEnforcement
     {
         return match (true) {
             str_ends_with($path, '/publish') || str_ends_with($path, '/unpublish') => 'exams.publish',
-            str_contains($path, '/marks/reopen') || str_ends_with($path, '/remind') => 'exams.manage',
+            str_contains($path, '/marks/reopen') || str_ends_with($path, '/remind') || str_ends_with($path, '/comments/reopen') => 'exams.manage',
+            $path === 'exam-comment-bands' && ! $read => 'exams.manage',
+            str_contains($path, '/comments/') && ! $read => 'exams.comment',
             str_contains($path, '/marks') && ! $read => 'exams.enter_marks',
             str_ends_with($path, '/comments') && ! $read => 'exams.comment',
             $read => 'exams.view',

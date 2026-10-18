@@ -43,6 +43,8 @@ async function loadSetup() {
     router.replace('/mitihani')
     return
   }
+  const qc = Number(route.query.class)
+  if (qc && classOptions.value.some((c) => c.id === qc)) classId.value = qc
   if (exam.value.status === 'draft') {
     guide({ title: t('examx.missing.notOpenResultsTitle'), text: t('examx.missing.notOpenResultsText'), to: '/mitihani', onNo: () => router.push('/mitihani') })
   }
@@ -157,7 +159,7 @@ onMounted(loadSetup)
     <div v-if="!classId" class="text-center text-body-secondary py-5">{{ t('exams.results.pickPrompt') }}</div>
 
     <ExamAnalysisPanel v-else-if="tab === 'analysis'" :exam-id="examId" :class-id="classId" />
-    <ExamCommentsPanel v-else-if="tab === 'comments'" :key="commentsKey" :exam-id="examId" :class-id="classId" @saved="classId && loadResults()" />
+    <ExamCommentsPanel v-else-if="tab === 'comments'" :key="commentsKey" :exam-id="examId" :class-id="classId" @saved="classId && loadResults()" @pick-class="classId = $event" />
 
     <div v-else-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
 

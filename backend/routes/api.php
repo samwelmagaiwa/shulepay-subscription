@@ -196,6 +196,10 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
             Route::get('exams/{exam}/analysis', [ExamAnalysisController::class, 'show']);
             Route::get('exams/{exam}/comments', [ExamCommentController::class, 'index']);
             Route::put('exams/{exam}/comments', [ExamCommentController::class, 'update']);
+            Route::get('exam-comment-bands', [ExamCommentController::class, 'bands']);
+            Route::get('exams/{exam}/comments/status', [ExamCommentController::class, 'status']);
+            Route::post('exams/{exam}/comments/apply', [ExamCommentController::class, 'apply']);
+            Route::post('exams/{exam}/comments/submit', [ExamCommentController::class, 'submit']);
             Route::get('students/{student}/exam-history', [ExamAnalysisController::class, 'history']);
             Route::get('exams/{exam}/class-results', [ExamResultController::class, 'classResults']);
             Route::get('exams/{exam}/students/{student}/report-card', [ExamResultController::class, 'reportCard']);
@@ -223,6 +227,8 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
             Route::delete('exams/{exam}', [ExamController::class, 'destroy']);
             Route::post('exams/{exam}/open', [ExamController::class, 'open']);
             Route::post('exams/{exam}/marks/reopen', [MarksController::class, 'reopen']);
+            Route::put('exam-comment-bands', [ExamCommentController::class, 'saveBands']);
+            Route::post('exams/{exam}/comments/reopen', [ExamCommentController::class, 'reopen']);
             Route::post('exams/{exam}/remind', [ExamController::class, 'remind']);
             Route::get('exams/{exam}/mark-changes', [ExamController::class, 'markChanges']);
         });

@@ -7,7 +7,6 @@ use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\Enrollment;
 use App\Models\Exam;
-use App\Models\ExamComment;
 use App\Models\Guardian;
 use App\Models\School;
 use App\Models\SchoolClass;
@@ -52,6 +51,7 @@ final class ExamDemoSeeder
         private readonly MarksService $marks,
         private readonly ExamWorkflowService $workflow,
         private readonly ExamResultsService $results,
+        private readonly ExamCommentService $comments,
     ) {}
 
     /** @return array<string, int> what was created */
@@ -84,11 +84,6 @@ final class ExamDemoSeeder
         ]);
         $this->exam($actor, $term2, 'Weekly Test — '.($this->secondary ? 'Mathematics' : 'Hisabati'), 'test', null, null, 'draft', 3, ['out_of' => 50]);
 
-        foreach ([$terminal1, $midterm] as $exam) {
-            if ($exam) {
-                $this->comments($exam, $classes);
-            }
-        }
         if ($terminal2) {
             $this->submitSome($terminal2, $classes, $subjects, $actor);
         }
@@ -327,6 +322,7 @@ final class ExamDemoSeeder
             'out_of' => $extra['out_of'] ?? 100,
             'marks_deadline' => $extra['marks_deadline'] ?? null,
             'next_term_opens' => $extra['next_term_opens'] ?? null,
+            'require_comments' => true,
         ], fn ($v) => $v !== null));
         $this->made['exams']++;
 
@@ -359,7 +355,25 @@ final class ExamDemoSeeder
         }
 
         if ($state === 'published') {
+            // The way a school does it: group comments from the score bands, the class teacher submits, the head approves.
+            $this->comments->apply($exam, null, 'teacher', true, $actor);
+            $this->comments->apply($exam, null, 'head', true, $actor);
+            // only classes with marked pupils take part (a class without subjects has nothing to comment on)
+            $marked = collect($this->comments->status($exam)['classes'])->pluck('id');
+            foreach ($classes->whereIn('id', $marked) as $class) {
+                $this->comments->submit($exam, $class, 'teacher', $actor);
+                $this->comments->submit($exam, $class, 'head', $actor);
+            }
             $this->workflow->publish($exam, $actor->id);
+        } elseif ($state === 'open' && $classes->isNotEmpty()) {
+            // The class teacher of the first class has finished; the head has not, so the exam waits for approval.
+            $first = $classes->first();
+            $this->comments->apply($exam, $first, 'teacher', true, $actor);
+            try {
+                $this->comments->submit($exam, $first, 'teacher', $actor);
+            } catch (ExamException) {
+                // marks still arriving for that class: nothing to sign yet
+            }
         }
 
         return $exam->refresh();
@@ -408,36 +422,6 @@ final class ExamDemoSeeder
                 } catch (ExamException) {
                     // incomplete subjects stay open, which is the point of the demo
                 }
-            }
-        }
-    }
-
-    private function comments(Exam $exam, $classes): void
-    {
-        $teacher = [
-            'A' => 'Amefanya vizuri sana. Aendelee kujituma namna hii.',
-            'B' => 'Ufaulu mzuri. Akiongeza juhudi atafika juu zaidi.',
-            'C' => 'Ufaulu wa wastani. Anahitaji kusoma zaidi masomo yake dhaifu.',
-            'D' => 'Anahitaji msaada wa karibu na mazoezi ya ziada nyumbani.',
-            'F' => 'Ufaulu uko chini. Tunamwomba mzazi tuzungumze kuhusu maendeleo yake.',
-        ];
-        $head = [
-            'A' => 'Hongera sana! Endelea kuwa mfano kwa wenzako.',
-            'D' => 'Tutashirikiana na wazazi kumsaidia ainue ufaulu wake.',
-            'F' => 'Tafadhali fika shuleni tujadili namna ya kumsaidia mtoto.',
-        ];
-
-        foreach ($classes as $class) {
-            foreach ($this->results->classResults($exam, $class)['rows'] as $row) {
-                $grade = $row['grade'] ?? null;
-                if (! $grade) {
-                    continue;
-                }
-                $grade = $grade === 'E' ? 'F' : $grade;
-                ExamComment::updateOrCreate(['exam_id' => $exam->id, 'student_id' => $row['student_id']], [
-                    'teacher_comment' => $teacher[$grade] ?? $teacher['C'],
-                    'head_comment' => $head[$grade] ?? null,
-                ]);
             }
         }
     }

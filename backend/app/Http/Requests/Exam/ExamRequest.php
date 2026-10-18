@@ -38,6 +38,7 @@ class ExamRequest extends ExamFormRequest
             'next_term_opens' => ['nullable', 'date'],
             'out_of' => ['nullable', 'integer', 'between:10,1000'],
             'hold_for_fees' => ['nullable', 'boolean'],
+            'require_comments' => ['nullable', 'boolean'],
         ];
     }
 

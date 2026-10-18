@@ -10,6 +10,7 @@ use App\Models\ExamMarkChange;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Term;
+use App\Services\Exam\ExamCommentService;
 use App\Services\Exam\ExamException;
 use App\Services\Exam\ExamProgressService;
 use App\Services\Exam\ExamReadinessService;
@@ -77,15 +78,18 @@ class ExamController extends Controller
         ], 201);
     }
 
-    public function show(string $exam): JsonResponse
+    public function show(string $exam, ExamCommentService $comments): JsonResponse
     {
         $exam = $this->find($exam);
         $completeness = $this->results->completeness($exam);
+        $commentStatus = $comments->status($exam);
 
         return response()->json([
             'data' => new ExamResource($exam->load(['term.academicYear', 'classes'])),
             'completeness' => $completeness,
-            'can_publish' => $exam->isOpen() && $completeness['entered'] > 0 && $completeness['missing'] === 0,
+            'comments' => $commentStatus,
+            'can_publish' => $exam->isOpen() && $completeness['entered'] > 0 && $completeness['missing'] === 0
+                && (! $exam->require_comments || $commentStatus['complete']),
         ]);
     }
 
@@ -220,6 +224,7 @@ class ExamController extends Controller
         $attributes = Arr::except($data, 'class_ids');
         $attributes['out_of'] = (int) ($data['out_of'] ?? $current?->out_of ?? 100);
         $attributes['hold_for_fees'] = (bool) ($data['hold_for_fees'] ?? $current?->hold_for_fees ?? false);
+        $attributes['require_comments'] = (bool) ($data['require_comments'] ?? $current?->require_comments ?? false);
 
         return $attributes;
     }

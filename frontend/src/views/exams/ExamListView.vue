@@ -105,7 +105,7 @@ const fieldErrors = ref({})
 
 const blankForm = () => ({
   name: '', type: 'midterm', term_id: '', start_date: '', end_date: '', all_classes: true, class_ids: [],
-  out_of: 100, marks_deadline: '', next_term_opens: '', hold_for_fees: false,
+  out_of: 100, marks_deadline: '', next_term_opens: '', hold_for_fees: false, require_comments: true,
 })
 
 function openForm(exam = null) {
@@ -116,7 +116,7 @@ function openForm(exam = null) {
         name: exam.name, type: exam.type, term_id: exam.term_id, start_date: exam.start_date ?? '', end_date: exam.end_date ?? '',
         all_classes: exam.all_classes, class_ids: [...(exam.class_ids ?? [])],
         out_of: exam.out_of ?? 100, marks_deadline: exam.marks_deadline ?? '', next_term_opens: exam.next_term_opens ?? '',
-        hold_for_fees: !!exam.hold_for_fees,
+        hold_for_fees: !!exam.hold_for_fees, require_comments: !!exam.require_comments,
       }
     : blankForm()
   formOpen.value = true
@@ -235,7 +235,18 @@ async function doPublish() {
     await load()
     offerResults(exam)
   } catch (e) {
-    await notify.fromError(e)
+    const pending = e.response?.data?.code === 'COMMENTS_PENDING' ? e.response.data.details?.classes : null
+    if (pending?.length) {
+      // The comments are not finished: say so and take the user to the class that is waiting.
+      publishFor.value = null
+      flow.ask({
+        trail: 'exam', current: 'comments', finished: false,
+        title: t('examx.flow.commentsPendingTitle'),
+        text: t('examx.flow.commentsPendingText', { classes: pending.map((c) => c.class).join(', ') }),
+      }, () => { flow.close(); router.push({ path: `/mitihani/${exam.id}/matokeo`, query: { tab: 'comments', class: pending[0].class_id } }) })
+    } else {
+      await notify.fromError(e)
+    }
   } finally {
     publishing.value = false
   }
@@ -470,6 +481,10 @@ onMounted(async () => {
           <div class="mt-3">
             <CFormSwitch v-model="form.hold_for_fees" :label="t('examx.form.holdFees')" />
             <div class="small text-body-secondary">{{ t('examx.form.holdFeesHint') }}</div>
+          </div>
+          <div class="mt-3">
+            <CFormSwitch v-model="form.require_comments" :label="t('examx.form.requireComments')" />
+            <div class="small text-body-secondary">{{ t('examx.form.requireCommentsHint') }}</div>
           </div>
         </div>
       </CModalBody>

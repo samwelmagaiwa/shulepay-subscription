@@ -25,7 +25,7 @@ class Exam extends Model
     protected $fillable = [
         'school_id', 'academic_year_id', 'term_id', 'name', 'type',
         'start_date', 'end_date', 'status', 'published_at', 'published_by', 'created_by', 'grading_snapshot', 'all_classes',
-        'out_of', 'marks_deadline', 'next_term_opens', 'hold_for_fees',
+        'out_of', 'marks_deadline', 'next_term_opens', 'hold_for_fees', 'require_comments',
     ];
 
     protected $casts = [
@@ -38,9 +38,10 @@ class Exam extends Model
         'marks_deadline' => 'date:Y-m-d',
         'next_term_opens' => 'date:Y-m-d',
         'hold_for_fees' => 'boolean',
+        'require_comments' => 'boolean',
     ];
 
-    protected $attributes = ['status' => self::STATUS_DRAFT, 'all_classes' => true, 'out_of' => 100, 'hold_for_fees' => false];
+    protected $attributes = ['status' => self::STATUS_DRAFT, 'all_classes' => true, 'out_of' => 100, 'hold_for_fees' => false, 'require_comments' => false];
 
     public function term(): BelongsTo
     {

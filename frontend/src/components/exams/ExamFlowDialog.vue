@@ -38,7 +38,7 @@ import { SETUP_STEPS } from '@/utils/examSetup'
 const flow = useExamFlowStore()
 const { t } = useI18n()
 
-const LIFE = ['create', 'open', 'marks', 'publish', 'cards']
+const LIFE = ['create', 'open', 'marks', 'comments', 'publish', 'cards']
 
 const keys = computed(() => (flow.card?.trail === 'exam' ? LIFE : flow.card?.trail === 'setup' ? SETUP_STEPS : []))
 const trail = computed(() => {

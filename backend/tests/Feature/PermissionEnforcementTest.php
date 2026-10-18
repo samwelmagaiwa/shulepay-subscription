@@ -69,6 +69,11 @@ class PermissionEnforcementTest extends TestCase
         $this->assertSame('exams.enter_marks', $need('PUT', 'exams/5/marks'));
         $this->assertSame('exams.publish', $need('POST', 'exams/5/publish'));
         $this->assertSame('exams.manage', $need('POST', 'subjects'));
+        $this->assertSame('exams.comment', $need('POST', 'exams/5/comments/apply'));
+        $this->assertSame('exams.comment', $need('POST', 'exams/5/comments/submit'));
+        $this->assertSame('exams.manage', $need('POST', 'exams/5/comments/reopen'));
+        $this->assertSame('exams.view', $need('GET', 'exam-comment-bands'));
+        $this->assertSame('exams.manage', $need('PUT', 'exam-comment-bands'));
         $this->assertSame('exams.view', $need('GET', 'students/5/exam-history'));
         $this->assertNull($need('GET', 'branding'));
     }

@@ -25,6 +25,7 @@ class ExamWorkflowService
     public function __construct(
         private readonly GradingService $grading,
         private readonly ExamResultsService $results,
+        private readonly ExamCommentService $comments,
     ) {}
 
     public function open(Exam $exam): Exam
@@ -77,6 +78,8 @@ class ExamWorkflowService
                 $completeness,
             );
         }
+
+        $this->comments->assertReadyToPublish($exam);
 
         DB::transaction(function () use ($exam, $userId) {
             $this->grading->bands();

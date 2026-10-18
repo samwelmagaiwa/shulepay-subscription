@@ -381,7 +381,12 @@ async function offerNext() {
   }
 
   const everythingIn = progress.total > 0 && progress.entered >= progress.total
-  if (everythingIn && canPublish.value) {
+  if (everythingIn && exam.value.require_comments) {
+    flow.ask({
+      trail: 'exam', current: 'marks', finished: true,
+      title: t('examx.flow.allMarksTitle'), text: t('examx.flow.toCommentsText', { name: exam.value.name }),
+    }, () => { flow.close(); router.push({ path: `/mitihani/${examId}/matokeo`, query: { tab: 'comments' } }) })
+  } else if (everythingIn && canPublish.value) {
     flow.ask({
       trail: 'exam', current: 'marks', finished: true,
       title: t('examx.flow.allMarksTitle'),

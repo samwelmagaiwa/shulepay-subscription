@@ -80,6 +80,12 @@ export const useExamsStore = defineStore('exams', () => {
   const getAnalysis = (examId, classId) => api.get(`/exams/${examId}/analysis`, { params: { school_class_id: classId } }).then(unwrap)
   const getCombined = (classId, exams) => api.get('/exams/combined', { params: { school_class_id: classId, exams } }).then(unwrap)
   const getStudentHistory = (studentId) => api.get(`/students/${studentId}/exam-history`).then(unwrap)
+  const getCommentBands = () => api.get('/exam-comment-bands').then(unwrap)
+  const saveCommentBands = (bands) => api.put('/exam-comment-bands', { bands }).then(unwrap)
+  const getCommentStatus = (examId) => api.get(`/exams/${examId}/comments/status`).then(unwrap)
+  const applyComments = (examId, payload) => api.post(`/exams/${examId}/comments/apply`, payload).then(unwrap)
+  const submitComments = (examId, classId, stage) => api.post(`/exams/${examId}/comments/submit`, { school_class_id: classId, stage }).then(unwrap)
+  const reopenComments = (examId, classId, stage) => api.post(`/exams/${examId}/comments/reopen`, { school_class_id: classId, stage }).then(unwrap)
   const getComments = (examId, classId) => api.get(`/exams/${examId}/comments`, { params: { school_class_id: classId } }).then(unwrap)
   const saveComments = (examId, classId, entries) => api.put(`/exams/${examId}/comments`, { school_class_id: classId, entries }).then(unwrap)
 
@@ -113,6 +119,7 @@ export const useExamsStore = defineStore('exams', () => {
     listExams, getReadiness, getExam, createExam, updateExam, deleteExam, openExam, publishExam, unpublishExam,
     getProgress, remindTeachers, getMarkChanges, submitMarks, reopenMarks, importMarks, downloadMarksTemplate,
     getAnalysis, getCombined, getStudentHistory, getComments, saveComments,
+    getCommentBands, saveCommentBands, getCommentStatus, applyComments, submitComments, reopenComments,
     createClass, updateClass, deleteClass,
     getMyAssignments, listTeachers, saveTeacherAssignments,
     listSubjects, createSubject, updateSubject, deleteSubject,

@@ -7,9 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Exam\ClassResultsRequest;
 use App\Models\Exam;
 use App\Models\ExamComment;
+use App\Models\ExamSignoff;
+use App\Models\TeacherAssignment;
+use App\Services\Exam\ExamCommentService;
 use App\Services\Exam\ExamException;
 use App\Services\Exam\ExamResultsService;
 use App\Services\Exam\ExamScope;
+use App\Services\Exam\TeacherAssignmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,7 +23,11 @@ use Illuminate\Http\Request;
  */
 class ExamCommentController extends Controller
 {
-    public function __construct(private readonly ExamResultsService $results) {}
+    public function __construct(
+        private readonly ExamResultsService $results,
+        private readonly ExamCommentService $comments,
+        private readonly TeacherAssignmentService $assignments,
+    ) {}
 
     public function index(ClassResultsRequest $request, string $exam): JsonResponse
     {
@@ -62,6 +70,7 @@ class ExamCommentController extends Controller
         }
         $class = ExamScope::classes()->findOrFail($data['school_class_id']);
         ExamScope::assertCovers($exam, $class);
+        $this->assertMayComment($request, $exam, $class);
 
         $enrolledIds = $this->results->enrolled($class)->pluck('student_id');
         $unknown = collect($data['entries'])->pluck('student_id')->diff($enrolledIds);
@@ -87,6 +96,113 @@ class ExamCommentController extends Controller
         }
 
         return response()->json(['message' => __('exams.comments.saved')]);
+    }
+
+    /** The score bands and their ready-made comments. */
+    public function bands(): JsonResponse
+    {
+        return response()->json(['data' => $this->comments->bands()]);
+    }
+
+    public function saveBands(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'bands' => ['required', 'array', 'min:1', 'max:8'],
+            'bands.*.from' => ['required', 'integer', 'between:0,99'],
+            'bands.*.teacher' => ['required', 'string', 'max:500'],
+            'bands.*.head' => ['required', 'string', 'max:500'],
+        ], [
+            'bands.*.teacher.required' => __('exams.err.bands_invalid'),
+            'bands.*.head.required' => __('exams.err.bands_invalid'),
+            'bands.*.from.required' => __('exams.err.bands_invalid'),
+        ]);
+
+        return response()->json(['message' => __('exams.comments.bands_saved'), 'data' => $this->comments->saveBands($data['bands'])]);
+    }
+
+    /** Where every class stands with its comments and sign-offs. */
+    public function status(string $exam): JsonResponse
+    {
+        return response()->json(['data' => $this->comments->status(Exam::findOrFail($exam))]);
+    }
+
+    /** Fill comments from the score bands, for one class or all of them. */
+    public function apply(Request $request, string $exam): JsonResponse
+    {
+        $data = $request->validate([
+            'role' => ['required', 'in:teacher,head'],
+            'school_class_id' => ['nullable', 'integer'],
+            'overwrite' => ['nullable', 'boolean'],
+        ]);
+        $exam = Exam::findOrFail($exam);
+        $class = ! empty($data['school_class_id']) ? ExamScope::classes()->findOrFail($data['school_class_id']) : null;
+
+        if ($data['role'] === 'head') {
+            abort_unless($this->mayWriteHeadComment($request), 403, __('exams.err.comments_class_not_yours'));
+        } elseif ($this->assignments->isRestricted($request->user())) {
+            // a classroom teacher fills their own class only
+            abort_unless($class, 422, __('exams.err.comments_class_not_yours'));
+            $this->assertMayComment($request, $exam, $class);
+        }
+
+        $out = $this->comments->apply($exam, $class, $data['role'], (bool) ($data['overwrite'] ?? false), $request->user());
+
+        return response()->json([
+            'message' => __('exams.comments.applied', ['count' => $out['applied'], 'kept' => $out['kept']]),
+            'data' => $out,
+        ]);
+    }
+
+    /** The class teacher submits their comments, or the head approves them. */
+    public function submit(Request $request, string $exam): JsonResponse
+    {
+        $data = $request->validate(['school_class_id' => ['required', 'integer'], 'stage' => ['required', 'in:teacher,head']]);
+        $exam = Exam::findOrFail($exam);
+        $class = ExamScope::classes()->findOrFail($data['school_class_id']);
+
+        if ($data['stage'] === ExamSignoff::HEAD) {
+            abort_unless($this->mayWriteHeadComment($request), 403, __('exams.err.comments_class_not_yours'));
+        } elseif ($this->assignments->isRestricted($request->user())) {
+            $this->assertAssigned($request, $class);
+        }
+
+        $this->comments->submit($exam, $class, $data['stage'], $request->user());
+
+        return response()->json([
+            'message' => __($data['stage'] === 'head' ? 'exams.comments.approved' : 'exams.comments.submitted', ['class' => ExamScope::classLabel($class)]),
+            'data' => $this->comments->status($exam),
+        ]);
+    }
+
+    /** A head or coordinator takes a sign-off back so the comments can be changed. */
+    public function reopen(Request $request, string $exam): JsonResponse
+    {
+        $data = $request->validate(['school_class_id' => ['required', 'integer'], 'stage' => ['required', 'in:teacher,head']]);
+        $exam = Exam::findOrFail($exam);
+        $class = ExamScope::classes()->findOrFail($data['school_class_id']);
+        $this->comments->reopen($exam, $class, $data['stage']);
+
+        return response()->json(['message' => __('exams.comments.reopened', ['class' => ExamScope::classLabel($class)]), 'data' => $this->comments->status($exam)]);
+    }
+
+    /** A classroom teacher comments only in their own classes, and not after submitting. */
+    private function assertMayComment(Request $request, Exam $exam, $class): void
+    {
+        if (! $this->assignments->isRestricted($request->user())) {
+            return;
+        }
+        $this->assertAssigned($request, $class);
+        if ($this->comments->isSigned($exam, $class, ExamSignoff::TEACHER)) {
+            throw ExamException::forbidden(__('exams.err.comments_locked'), 'COMMENTS_SUBMITTED');
+        }
+    }
+
+    private function assertAssigned(Request $request, $class): void
+    {
+        $assigned = TeacherAssignment::where('user_id', $request->user()->id)->where('school_class_id', $class->id)->exists();
+        if (! $assigned) {
+            throw ExamException::forbidden(__('exams.err.comments_class_not_yours'), 'COMMENTS_CLASS_NOT_YOURS');
+        }
     }
 
     private function mayWriteHeadComment(Request $request): bool

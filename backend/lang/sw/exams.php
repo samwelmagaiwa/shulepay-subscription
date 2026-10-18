@@ -23,6 +23,14 @@ return [
     ],
 
     'err' => [
+        'bands_invalid' => 'Makundi lazima yaanze na 0, kila mwanzo lazima uwe tofauti na kati ya 0 na 99, na kila kundi linahitaji maoni yote mawili.',
+        'comments_no_pupils' => 'Hakuna mwanafunzi wa darasa hili mwenye alama bado, kwa hiyo hakuna cha kutolea maoni.',
+        'comments_teacher_first' => 'Mwalimu wa darasa lazima awasilishe maoni yake kabla mwalimu mkuu hajaidhinisha.',
+        'comments_missing' => 'Wanafunzi :count bado hawana maoni. Tumia maoni ya kikundi au yaandike, kisha uwasilishe.',
+        'comments_not_signed' => 'Maoni haya hayajawasilishwa.',
+        'comments_pending' => 'Maoni ya :classes bado hayajakamilika. Mwalimu wa darasa huwasilisha kwanza, kisha mwalimu mkuu huidhinisha.',
+        'comments_locked' => 'Maoni ya mwalimu wa darasa yamewasilishwa. Mwombe mwalimu mkuu au mratibu wa taaluma ayafungue tena.',
+        'comments_class_not_yours' => 'Hujapangiwa kufundisha katika darasa hili.',
         'out_of_locked' => 'Alama kamili haziwezi kubadilishwa baada ya alama kuingizwa.',
         'import_problems' => 'Safu :count kwenye faili zina matatizo. Hakuna kilichoingizwa; zirekebishe kisha pakia tena.',
         'no_subjects' => 'Hakuna darasa katika mtihani huu lenye masomo bado. Kwanza weka masomo kwa madarasa katika Mipangilio ya mitihani.',
@@ -74,7 +82,29 @@ return [
     ],
     'teachers' => ['saved' => ':name sasa ana mgawanyo wa masomo :count.'],
 
-    'comments' => ['saved' => 'Maoni yamehifadhiwa.'],
+    'comments' => [
+        'saved' => 'Maoni yamehifadhiwa.',
+        'applied' => 'Maoni :count yamejazwa kutoka makundi ya alama (:kept yaliyokwisha andikwa yaliachwa).',
+        'submitted' => 'Maoni ya mwalimu wa darasa kwa :class yamewasilishwa.',
+        'approved' => 'Maoni ya mwalimu mkuu kwa :class yameidhinishwa.',
+        'reopened' => 'Maoni ya :class yamefunguliwa tena.',
+        'bands_saved' => 'Makundi ya maoni yamehifadhiwa.',
+    ],
+
+    'bands' => [
+        'low' => [
+            'teacher' => 'Ufaulu uko chini. Tafadhali ongeza juhudi kwa kiasi kikubwa na uombe msaada katika masomo yanayokusumbua.',
+            'head' => 'Jitahidi zaidi. Shule itashirikiana na wazazi wako kukusaidia.',
+        ],
+        'mid' => [
+            'teacher' => 'Ufaulu wa wastani. Ukiongeza juhudi na kurudia masomo mara kwa mara utaweza zaidi.',
+            'head' => 'Endelea kujituma na ulenge juu zaidi wakati ujao.',
+        ],
+        'high' => [
+            'teacher' => 'Kazi nzuri sana. Endelea na juhudi hizo.',
+            'head' => 'Hongera! Endelea kuwa mfano mzuri kwa wengine.',
+        ],
+    ],
 
     'remind' => [
         'title' => 'Alama zinasubiriwa: :exam',

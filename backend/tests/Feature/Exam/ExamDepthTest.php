@@ -8,6 +8,7 @@ use App\Models\Exam;
 use App\Models\ExamComment;
 use App\Models\ExamMarkChange;
 use App\Models\ExamResult;
+use App\Models\ExamSignoff;
 use App\Models\ExamSubmission;
 use App\Models\Invoice;
 use App\Models\SchoolClass;
@@ -450,6 +451,129 @@ class ExamDepthTest extends ExamTestCase
         $this->assertStringContainsString('Enter every mark', $this->postJson("/api/exams/{$exam->id}/marks/submit", ['school_class_id' => $this->class->id, 'subject_id' => $this->english->id])->json('message'));
     }
 
+    // ── group comments and sign-off ──────────────────────────────────────────
+
+    public function test_comment_bands_start_with_three_defaults_and_can_be_edited_by_a_manager_only(): void
+    {
+        $this->actingAsRole('teacher_pri');
+        $bands = $this->getJson('/api/exam-comment-bands')->assertOk()->json('data');
+        $this->assertSame([0, 40, 70], array_column($bands, 'from'));
+        $this->assertSame([39, 69, 100], array_column($bands, 'to'));
+        $this->assertStringContainsString('Pull up your socks', $bands[0]['head']);
+        $this->assertFalse($bands[0]['custom']);
+
+        $new = [['from' => 0, 'teacher' => 'Low T', 'head' => 'Low H'], ['from' => 50, 'teacher' => 'High T', 'head' => 'High H']];
+        $this->putJson('/api/exam-comment-bands', ['bands' => $new])->assertForbidden();
+
+        $this->actingAsRole('head_teacher');
+        $this->putJson('/api/exam-comment-bands', ['bands' => $new])->assertOk();
+        $saved = $this->getJson('/api/exam-comment-bands')->json('data');
+        $this->assertSame([0, 50], array_column($saved, 'from'));
+        $this->assertSame([49, 100], array_column($saved, 'to'));
+        $this->assertTrue($saved[0]['custom']);
+
+        // a band set that does not start at 0, repeats a start, or leaves a comment empty is refused
+        foreach ([
+            [['from' => 10, 'teacher' => 'a', 'head' => 'b']],
+            [['from' => 0, 'teacher' => 'a', 'head' => 'b'], ['from' => 0, 'teacher' => 'c', 'head' => 'd']],
+            [['from' => 0, 'teacher' => 'a', 'head' => '']],
+        ] as $bad) {
+            $this->putJson('/api/exam-comment-bands', ['bands' => $bad])->assertUnprocessable();
+        }
+    }
+
+    public function test_one_click_fills_every_pupil_by_their_band_and_keeps_what_was_written(): void
+    {
+        $exam = $this->completeExam();   // ali ~65, baraka ~52, chausiku ~42 -> bands: mid, mid, mid; use known averages below
+        $ali = $this->students['ali']->id;
+        // Marks: ali 70/60 = 65, baraka 55/50 = 52.5, chausiku 40/45 = 42.5 -> all in the 40-69 band. Make one low and one high.
+        $this->fillAll($exam, $this->math, ['ali' => 90, 'baraka' => 55, 'chausiku' => 10]);
+        $this->fillAll($exam, $this->english, ['ali' => 80, 'baraka' => 50, 'chausiku' => 20]);
+
+        $this->putJson("/api/exams/{$exam->id}/comments", ['school_class_id' => $this->class->id, 'entries' => [
+            ['student_id' => $this->students['baraka']->id, 'teacher_comment' => 'Written by hand'],
+        ]])->assertOk();
+
+        $bands = $this->getJson('/api/exam-comment-bands')->json('data');
+        $result = $this->postJson("/api/exams/{$exam->id}/comments/apply", ['role' => 'teacher', 'school_class_id' => $this->class->id])
+            ->assertOk()->json('data');
+        $this->assertSame(2, $result['applied']);
+        $this->assertSame(1, $result['kept'], 'the hand-written comment stays unless overwrite is asked for');
+        $this->assertSame([0 => 1, 40 => 0, 70 => 1], $result['by_band']);
+
+        $this->assertSame($bands[2]['teacher'], ExamComment::where('student_id', $ali)->value('teacher_comment'));
+        $this->assertSame($bands[0]['teacher'], ExamComment::where('student_id', $this->students['chausiku']->id)->value('teacher_comment'));
+        $this->assertSame('Written by hand', ExamComment::where('student_id', $this->students['baraka']->id)->value('teacher_comment'));
+
+        $this->postJson("/api/exams/{$exam->id}/comments/apply", ['role' => 'teacher', 'school_class_id' => $this->class->id, 'overwrite' => true])
+            ->assertOk()->assertJsonPath('data.applied', 3);
+        $this->assertSame($bands[1]['teacher'], ExamComment::where('student_id', $this->students['baraka']->id)->value('teacher_comment'));
+
+        // the head's comments are a separate field
+        $this->postJson("/api/exams/{$exam->id}/comments/apply", ['role' => 'head'])->assertOk()->assertJsonPath('data.applied', 3);
+        $this->assertSame($bands[0]['head'], ExamComment::where('student_id', $this->students['chausiku']->id)->value('head_comment'));
+    }
+
+    public function test_class_teacher_submits_then_the_head_approves_and_only_then_can_it_be_published(): void
+    {
+        $exam = $this->completeExam(['require_comments' => true]);
+        $head = $this->actingAsRole('head_teacher');
+        $teacher = $this->actingAsRole('teacher_pri');
+        $target = ['school_class_id' => $this->class->id];
+
+        // the head cannot publish: nothing has been commented or signed
+        $head = $this->actingAsRole('head_teacher');
+        $this->postJson("/api/exams/{$exam->id}/publish")->assertUnprocessable()->assertJsonPath('code', 'COMMENTS_PENDING')
+            ->assertJsonPath('details.classes.0.waiting_for', 'teacher');
+        $this->getJson("/api/exams/{$exam->id}")->assertJsonPath('can_publish', false);
+
+        // the class teacher: cannot submit with comments missing, cannot write the head's, can group-fill their own
+        $this->actingAsRole('teacher_pri');
+        $this->postJson("/api/exams/{$exam->id}/comments/submit", $target + ['stage' => 'teacher'])->assertUnprocessable()->assertJsonPath('code', 'COMMENTS_MISSING');
+        $this->postJson("/api/exams/{$exam->id}/comments/apply", ['role' => 'head', 'school_class_id' => $this->class->id])->assertForbidden();
+        $this->postJson("/api/exams/{$exam->id}/comments/apply", ['role' => 'teacher'])->assertUnprocessable();   // a teacher must name a class
+        $this->postJson("/api/exams/{$exam->id}/comments/apply", ['role' => 'teacher'] + $target)->assertOk();
+        $this->postJson("/api/exams/{$exam->id}/comments/submit", $target + ['stage' => 'head'])->assertForbidden();
+        $this->postJson("/api/exams/{$exam->id}/comments/submit", $target + ['stage' => 'teacher'])->assertOk();
+
+        // once submitted the class teacher can no longer change them
+        $this->putJson("/api/exams/{$exam->id}/comments", $target + ['entries' => [['student_id' => $this->students['ali']->id, 'teacher_comment' => 'Late edit']]])
+            ->assertForbidden()->assertJsonPath('code', 'COMMENTS_SUBMITTED');
+        $this->postJson("/api/exams/{$exam->id}/comments/reopen", $target + ['stage' => 'teacher'])->assertForbidden();
+
+        // the head cannot approve with their own comments missing, then can
+        $this->actingAsRole('head_teacher');
+        $this->postJson("/api/exams/{$exam->id}/comments/submit", $target + ['stage' => 'head'])->assertUnprocessable()->assertJsonPath('code', 'COMMENTS_MISSING');
+        $this->postJson("/api/exams/{$exam->id}/comments/apply", ['role' => 'head'])->assertOk();
+        $this->postJson("/api/exams/{$exam->id}/publish")->assertUnprocessable()->assertJsonPath('details.classes.0.waiting_for', 'head');
+        $this->postJson("/api/exams/{$exam->id}/comments/submit", $target + ['stage' => 'head'])->assertOk();
+
+        $status = $this->getJson("/api/exams/{$exam->id}/comments/status")->assertOk()->json('data');
+        $this->assertTrue($status['complete']);
+        $this->assertNotNull($status['classes'][0]['head_signed']['by']);
+        $this->getJson("/api/exams/{$exam->id}")->assertJsonPath('can_publish', true);
+        $this->postJson("/api/exams/{$exam->id}/publish")->assertOk();
+
+        // a head can take the class teacher's sign-off back (which also withdraws the approval)
+        $this->postJson("/api/exams/{$exam->id}/unpublish", ['reason' => 'Correct a comment'])->assertOk();
+        $this->postJson("/api/exams/{$exam->id}/comments/reopen", $target + ['stage' => 'teacher'])->assertOk();
+        $this->assertSame(0, ExamSignoff::count());
+        $this->postJson("/api/exams/{$exam->id}/comments/reopen", $target + ['stage' => 'head'])->assertStatus(409)->assertJsonPath('code', 'NOT_SIGNED');
+    }
+
+    public function test_the_head_stage_needs_the_class_teacher_first_and_exams_without_the_rule_publish_as_before(): void
+    {
+        $exam = $this->completeExam(['require_comments' => true]);
+        $this->actingAsRole('head_teacher');
+        $this->postJson("/api/exams/{$exam->id}/comments/apply", ['role' => 'head'])->assertOk();
+        $this->postJson("/api/exams/{$exam->id}/comments/submit", ['school_class_id' => $this->class->id, 'stage' => 'head'])
+            ->assertStatus(409)->assertJsonPath('code', 'TEACHER_STAGE_FIRST');
+
+        $plain = $this->completeExam(['name' => 'No comment rule']);
+        $this->actingAsRole('head_teacher');
+        $this->postJson("/api/exams/{$plain->id}/publish")->assertOk();
+    }
+
     // ── presentation data ────────────────────────────────────────────────────
 
     public function test_the_demo_data_is_believable_complete_and_safe_to_run_twice(): void
@@ -478,10 +602,14 @@ class ExamDepthTest extends ExamTestCase
         $this->assertGreaterThan(0, $completeness['entered']);
         $this->assertGreaterThan(0, ExamSubmission::where('exam_id', $open->id)->count());
         $this->assertNotNull($open->marks_deadline);
+        $this->assertTrue((bool) $open->require_comments);
+        $this->assertSame(1, ExamSignoff::where('exam_id', $open->id)->where('stage', 'teacher')->count(), 'one class has its teacher comments in, the head has not approved');
+        $this->assertSame(0, ExamSignoff::where('exam_id', $open->id)->where('stage', 'head')->count());
 
         // published exams have comments, absentees and a spread of grades
         $published = $exams['Term 2 Mid-term Test'];
         $this->assertGreaterThan(20, ExamComment::where('exam_id', $published->id)->count());
+        $this->assertSame(2 * 3, ExamSignoff::where('exam_id', $published->id)->count(), 'three classes, each signed by the class teacher and the head');
         $this->assertGreaterThan(0, ExamResult::where('exam_id', $published->id)->where('is_absent', true)->count());
         $grades = ExamResult::where('exam_id', $published->id)->whereNotNull('grade')->pluck('grade')->unique();
         $this->assertGreaterThanOrEqual(3, $grades->count(), 'marks should spread over several grades');

@@ -26,6 +26,7 @@ class ExamResource extends JsonResource
             'marks_deadline' => $this->marks_deadline?->toDateString(),
             'next_term_opens' => $this->next_term_opens?->toDateString(),
             'hold_for_fees' => (bool) $this->hold_for_fees,
+            'require_comments' => (bool) $this->require_comments,
             'all_classes' => (bool) $this->all_classes,
             'class_ids' => $this->whenLoaded('classes', fn () => $this->classes->pluck('id')->all()),
             'classes' => $this->whenLoaded('classes', fn () => $this->classes->map(fn ($c) => ExamScope::classLabel($c))->all()),

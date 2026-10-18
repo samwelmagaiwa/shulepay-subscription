@@ -23,6 +23,14 @@ return [
     ],
 
     'err' => [
+        'bands_invalid' => 'The bands must start at 0, every start must be different and between 0 and 99, and each band needs both comments.',
+        'comments_no_pupils' => 'No pupil of this class has marks yet, so there is nothing to comment on.',
+        'comments_teacher_first' => 'The class teacher must submit their comments before the head can approve.',
+        'comments_missing' => ':count pupil(s) still have no comment. Apply the group comments or write them, then submit.',
+        'comments_not_signed' => 'These comments have not been submitted.',
+        'comments_pending' => 'The comments of :classes are not complete yet. The class teacher submits first, then the head approves.',
+        'comments_locked' => 'The class teacher’s comments were submitted. Ask the head or the academic coordinator to reopen them.',
+        'comments_class_not_yours' => 'You are not assigned to teach in this class.',
         'out_of_locked' => 'The total marks cannot be changed once marks have been entered.',
         'import_problems' => ':count row(s) in the file have problems. Nothing was imported; correct them and upload again.',
         'no_subjects' => 'None of the classes in this exam has subjects yet. Assign subjects to the classes in Exam setup first.',
@@ -74,7 +82,29 @@ return [
     ],
     'teachers' => ['saved' => ':name now has :count assignment(s).'],
 
-    'comments' => ['saved' => 'Comments saved.'],
+    'comments' => [
+        'saved' => 'Comments saved.',
+        'applied' => ':count comment(s) filled in from the score bands (:kept already written were kept).',
+        'submitted' => 'The class teacher’s comments for :class were submitted.',
+        'approved' => 'The head’s comments for :class were approved.',
+        'reopened' => 'The comments for :class were reopened.',
+        'bands_saved' => 'The comment bands were saved.',
+    ],
+
+    'bands' => [
+        'low' => [
+            'teacher' => 'Performance is low. Please put in much more effort and ask for help in the subjects you find difficult.',
+            'head' => 'Pull up your socks. The school will work with your parents to support you.',
+        ],
+        'mid' => [
+            'teacher' => 'Fair performance. With more effort and regular revision you can do better.',
+            'head' => 'Keep working hard and aim higher next time.',
+        ],
+        'high' => [
+            'teacher' => 'Excellent work. Keep up the good effort.',
+            'head' => 'Congratulations! Continue to be a good example to others.',
+        ],
+    ],
 
     'remind' => [
         'title' => 'Marks are waiting: :exam',
