@@ -53,7 +53,15 @@ class ExamController extends Controller
             ->latest('id')
             ->paginate(20);
 
-        return ExamResource::collection($exams);
+        // How many exams there are in each state (for the cards at the top), whatever the filters say.
+        $counts = Exam::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return ExamResource::collection($exams)->additional(['counts' => [
+            'all' => (int) $counts->sum(),
+            'draft' => (int) ($counts['draft'] ?? 0),
+            'open' => (int) ($counts['open'] ?? 0),
+            'published' => (int) ($counts['published'] ?? 0),
+        ]]);
     }
 
     public function store(ExamRequest $request): JsonResponse

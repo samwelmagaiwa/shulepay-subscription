@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ExamClassesTab from '@/components/exams/ExamClassesTab.vue'
+import SupBar from '@/components/SupBar.vue'
+import SupCards from '@/components/SupCards.vue'
 import ExamTeachersTab from '@/components/exams/ExamTeachersTab.vue'
 import { useI18n } from 'vue-i18n'
 import { useExamsStore } from '@/stores/exams'
@@ -162,6 +164,14 @@ async function saveScale() {
   }
 }
 
+const tabList = computed(() => TABS.map((k) => ({ key: k, label: t(`exams.settings.${k}`) })))
+const cards = computed(() => [
+  { label: t('exams.settings.classes'), value: classes.value.length },
+  { label: t('exams.settings.subjects'), value: activeSubjects.value.length, hint: t('examx.settings.activeOf', { total: subjects.value.length }) },
+  { label: t('exams.settings.classSubjects'), value: `${classes.value.filter((c) => (c.subject_ids ?? []).length).length} / ${classes.value.length}`, warn: classes.value.some((c) => !(c.subject_ids ?? []).length), hint: t('examx.settings.withSubjects') },
+  { label: t('exams.settings.grading'), value: bands.value.length, hint: t('examx.settings.bands') },
+])
+
 // Each tab says out loud what it still needs and offers to jump there (inside this page).
 function checkTab() {
   if (loading.value) return
@@ -191,14 +201,12 @@ onMounted(async () => {
 </script>
 
 <template>
-  <CContainer fluid class="p-2 p-md-3">
-    <CButton color="link" class="p-0 mb-2" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
+  <CContainer fluid class="p-2 p-md-3 sup-page">
+    <SupCards :cards="cards" />
 
-    <CNav variant="tabs" class="mb-3">
-      <CNavItem v-for="key in TABS" :key="key">
-        <CNavLink :active="tab === key" style="cursor:pointer;" @click="tab = key">{{ t(`exams.settings.${key}`) }}</CNavLink>
-      </CNavItem>
-    </CNav>
+    <SupBar v-model="tab" :tabs="tabList">
+      <CButton color="secondary" variant="outline" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
+    </SupBar>
 
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
 

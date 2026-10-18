@@ -6,6 +6,8 @@ import api from '@/services/api'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
 import { useExamFlow } from '@/stores/examFlow'
+import SupBar from '@/components/SupBar.vue'
+import SupCards from '@/components/SupCards.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -28,6 +30,19 @@ const fmt = (n) => (n === null || n === undefined ? '—' : Number(Number(n).toF
 // Only exams that have marks to combine, and only those covering the chosen class.
 const options = computed(() => exams.value.filter((e) => e.status !== 'draft'
   && (!classId.value || e.all_classes || (e.class_ids ?? []).includes(Number(classId.value)))))
+
+const cards = computed(() => {
+  const r = result.value
+  const top = r?.rows?.[0]
+  return [
+    { label: t('exams.results.class'), value: r ? r.class.label : '—' },
+    { label: t('examx.combined.exams'), value: r ? r.exams.length : '—', hint: r ? r.exams.map((e) => `${e.name} ${fmt(e.weight)}%`).join(' + ') : '' },
+    { label: t('exams.results.classSize'), value: r ? r.rows.length : '—' },
+    { label: t('examx.combined.topPupil'), value: top ? top.full_name : '—', hint: top ? `${fmt(top.average)}%` : '', cls: 'text-success' },
+    { label: t('examx.combined.classAverage'), value: r && r.rows.length ? fmt(r.rows.reduce((a, x) => a + (x.average ?? 0), 0) / r.rows.length) : '—' },
+    { label: t('examx.combined.weightsTotal'), value: `${fmt(total.value)}%`, warn: Math.abs(total.value - 100) > 0.01 },
+  ]
+})
 
 const total = computed(() => picks.value.reduce((sum, p) => sum + (Number(p.weight) || 0), 0))
 const valid = computed(() => classId.value && picks.value.length >= 2 && picks.value.every((p) => p.id && Number(p.weight) > 0)
@@ -83,12 +98,13 @@ async function openSetup() {
 
 <template>
   <CContainer fluid class="p-2 p-md-3 sup-page">
-    <!-- No page title: just the way back, what this does, and the button to change the choice -->
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-      <CButton color="link" class="p-0" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
-      <span class="small text-body-secondary flex-grow-1">{{ t('examx.combined.hint') }}</span>
-      <CButton color="primary" size="sm" @click="openSetup">⚙ {{ t('examx.combined.change') }}</CButton>
-    </div>
+    <SupCards :cards="cards" />
+
+    <SupBar :tabs="[{ key: 'combined', label: t('examx.combined.menu') }]" model-value="combined">
+      <span class="small text-body-secondary d-none d-lg-inline me-2">{{ t('examx.combined.hint') }}</span>
+      <CButton color="secondary" variant="outline" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
+      <CButton color="primary" @click="openSetup">⚙ {{ t('examx.combined.change') }}</CButton>
+    </SupBar>
 
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
 

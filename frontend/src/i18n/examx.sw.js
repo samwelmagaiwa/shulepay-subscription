@@ -45,6 +45,12 @@ export default {
   },
 
   list: {
+    tabAll: 'Yote',
+    cardAll: 'Mitihani',
+    cardOpen: 'Inaingizwa alama',
+    cardSetup: 'Maandalizi',
+    cardSetupTodo: 'Yanasubiri',
+    cardClasses: 'Madarasa',
     finishSetup: 'Kwanza kamilisha hatua za maandalizi hapo juu. Ni za haraka, na mfumo utakuongoza kutoka moja hadi nyingine.',
     deadline: 'Tarehe ya mwisho ya alama',
     outOf: 'kati ya {total}',
@@ -103,6 +109,9 @@ export default {
 
   marks: {
     errRange: 'Alama lazima ziwe kati ya 0 na {max}.',
+    tabMarks: 'Alama',
+    cardEntered: 'Alama zilizoingizwa',
+    cardSubmitted: 'Imewasilishwa',
     column: 'Alama',
     noClasses: 'Hakuna darasa la mtihani huu lenye masomo bado. Kwanza yape madarasa masomo yake katika Mipangilio ya mitihani.',
     submit: 'Wasilisha alama',
@@ -186,6 +195,12 @@ export default {
     locked: 'Matokeo yametangazwa, kwa hiyo maoni hayawezi kubadilishwa. Ondoa tangazo la mtihani ili uyasahihishe.',
   },
 
+  settings: {
+    activeOf: 'kati ya {total} kwa jumla',
+    withSubjects: 'madarasa yenye masomo',
+    bands: 'makundi ya madaraja',
+  },
+
   missing: {
     stayHere: 'Sio sasa',
     goExams: 'Nenda kwenye mitihani',
@@ -220,6 +235,9 @@ export default {
   },
 
   combined: {
+    topPupil: 'Mwanafunzi bora',
+    classAverage: 'Wastani wa darasa',
+    weightsTotal: 'Jumla ya uzito',
     change: 'Badilisha',
     start: 'Chagua darasa na mitihani',
     setupTitle: 'Unganisha mitihani',

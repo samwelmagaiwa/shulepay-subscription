@@ -45,6 +45,12 @@ export default {
   },
 
   list: {
+    tabAll: 'All',
+    cardAll: 'Exams',
+    cardOpen: 'Being marked',
+    cardSetup: 'Set-up',
+    cardSetupTodo: 'To finish',
+    cardClasses: 'Classes',
     finishSetup: 'Finish the set-up steps above first. They are quick, and the system will guide you from one to the next.',
     deadline: 'Marks deadline',
     outOf: 'out of {total}',
@@ -103,6 +109,9 @@ export default {
 
   marks: {
     errRange: 'Marks must be between 0 and {max}.',
+    tabMarks: 'Marks',
+    cardEntered: 'Marks entered',
+    cardSubmitted: 'Submitted',
     column: 'Marks',
     noClasses: 'None of this exam’s classes has subjects yet. Give each class its subjects under Exam setup first.',
     submit: 'Submit marks',
@@ -186,6 +195,12 @@ export default {
     locked: 'The results are published, so comments cannot be changed. Unpublish the exam to correct them.',
   },
 
+  settings: {
+    activeOf: 'of {total} in total',
+    withSubjects: 'classes with subjects',
+    bands: 'grade bands',
+  },
+
   missing: {
     stayHere: 'Not now',
     goExams: 'Go to exams',
@@ -220,6 +235,9 @@ export default {
   },
 
   combined: {
+    topPupil: 'Top pupil',
+    classAverage: 'Class average',
+    weightsTotal: 'Weights added up',
     change: 'Change',
     start: 'Choose a class and exams',
     setupTitle: 'Combine exams',

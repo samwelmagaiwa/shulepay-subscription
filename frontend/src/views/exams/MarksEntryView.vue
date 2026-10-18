@@ -1,9 +1,11 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import ExamProgressPanel from '@/components/exams/ExamProgressPanel.vue'
+import SupBar from '@/components/SupBar.vue'
+import SupCards from '@/components/SupCards.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useExamsStore } from '@/stores/exams'
 import { useExamFlowStore, useExamFlow } from '@/stores/examFlow'
@@ -438,15 +440,30 @@ const problemText = (p) => p.problem === 'student'
   ? t('examx.marks.problemStudent', { line: p.line, value: p.value })
   : t('examx.marks.problemMarks', { line: p.line, value: p.value, max: p.max })
 
-// ── Overview and change history ─────────────────────────────────────────────
-const showProgress = ref(false)
+// ── Tabs: the marks, the progress of every class and subject, and who changed which mark ──
+const tab = ref('marks')
 const progressKey = ref(0)
-const showHistory = ref(false)
 const changes = ref([])
 const loadingChanges = ref(false)
 
+const tabList = computed(() => [
+  { key: 'marks', label: t('examx.marks.tabMarks') },
+  { key: 'progress', label: t('examx.list.progress') },
+  ...(canManage.value ? [{ key: 'history', label: t('examx.marks.history') }] : []),
+])
+
+// The numbers across the top.
+const cards = computed(() => [
+  { label: t('exams.list.name'), value: exam.value?.name ?? '—', hint: exam.value?.term },
+  { label: t('exams.list.status'), value: exam.value ? t(`exams.status.${exam.value.status}`) : '—', hint: exam.value?.out_of && exam.value.out_of !== 100 ? t('examx.list.outOf', { total: exam.value.out_of }) : '' },
+  { label: t('examx.marks.cardEntered'), value: grid.value ? `${entered.value} / ${rows.value.length}` : '—', hint: grid.value ? `${grid.value.subject.name} · ${grid.value.class.label}` : '' },
+  { label: t('examx.marks.cardSubmitted'), value: grid.value ? (grid.value.submitted ? '✓' : '—') : '—', cls: grid.value?.submitted ? 'text-success' : '' },
+  { label: t('examx.list.deadline'), value: exam.value?.marks_deadline || '—', warn: !!grid.value?.lock_reason, cls: grid.value?.lock_reason ? 'text-danger' : '' },
+  { label: t('examx.marks.column'), value: `/ ${outOf.value}` },
+])
+
 function pickFromProgress({ classId: c, subjectId: s }) {
-  showProgress.value = false
+  tab.value = 'marks'
   classId.value = c
   nextTick(async () => {
     subjectId.value = s
@@ -454,18 +471,21 @@ function pickFromProgress({ classId: c, subjectId: s }) {
   })
 }
 
-async function openHistory() {
-  showHistory.value = true
+async function loadHistory() {
   loadingChanges.value = true
   try {
     changes.value = (await store.getMarkChanges(examId, subjectId.value)).data
   } catch (e) {
-    showHistory.value = false
     await notify.fromError(e)
   } finally {
     loadingChanges.value = false
   }
 }
+
+watch(tab, (now) => {
+  if (now === 'history') loadHistory()
+  if (now === 'progress') progressKey.value++
+})
 
 const markText = (marks, absent) => (absent ? t('exams.results.absentShort') : marks === null ? '—' : Number(marks))
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '')
@@ -475,32 +495,23 @@ onMounted(loadSetup)
 
 <template>
   <CContainer fluid class="p-2 p-md-3 sup-page">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-      <div>
-        <CButton color="link" class="p-0 mb-1" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
-        <div v-if="exam" class="fw-semibold fs-5">{{ exam.name }}</div>
-        <div v-if="exam" class="small text-body-secondary">
-          {{ exam.term }} <CBadge :color="STATUS_COLOR[exam.status]" class="ms-1">{{ t(`exams.status.${exam.status}`) }}</CBadge>
-          <CBadge v-if="exam.out_of && exam.out_of !== 100" color="info" class="ms-1">{{ t('examx.list.outOf', { total: exam.out_of }) }}</CBadge>
-          <CBadge v-if="exam.marks_deadline" :color="grid?.lock_reason ? 'danger' : 'secondary'" class="ms-1">
-            {{ t('examx.progress.deadline', { date: exam.marks_deadline }) }}
-          </CBadge>
-        </div>
-      </div>
-      <CButton color="secondary" variant="outline" size="sm" @click="showProgress = true; progressKey++">📋 {{ t('examx.list.progress') }}</CButton>
-    </div>
+    <SupCards :cards="cards" />
 
-    <!-- class and subject on one compact row, so the page starts with the marks -->
-    <div class="sup-toolbar d-flex flex-wrap align-items-center gap-2 mb-3">
-      <CFormSelect v-model="classId" :aria-label="t('exams.marks.class')" @change="onSelectionChange">
-        <option value="">{{ t('exams.marks.selectClass') }}</option>
-        <option v-for="c in classOptions" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
-      </CFormSelect>
-      <CFormSelect v-model="subjectId" :disabled="!classId" :aria-label="t('exams.marks.subject')" @change="onSelectionChange">
-        <option value="">{{ t('exams.marks.selectSubject') }}</option>
-        <option v-for="s in subjectOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
-      </CFormSelect>
-    </div>
+    <SupBar v-model="tab" :tabs="tabList">
+      <CButton color="secondary" variant="outline" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
+      <template v-if="tab === 'marks'">
+        <CFormSelect v-model="classId" :aria-label="t('exams.marks.class')" @change="onSelectionChange">
+          <option value="">{{ t('exams.marks.selectClass') }}</option>
+          <option v-for="c in classOptions" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
+        </CFormSelect>
+        <CFormSelect v-model="subjectId" :disabled="!classId" :aria-label="t('exams.marks.subject')" @change="onSelectionChange">
+          <option value="">{{ t('exams.marks.selectSubject') }}</option>
+          <option v-for="s in subjectOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
+        </CFormSelect>
+      </template>
+    </SupBar>
+
+    <template v-if="tab === 'marks'">
     <div v-if="exam && !classOptions.length" class="alert alert-warning small">{{ t('examx.marks.noClasses') }}</div>
     <div v-else-if="classId && !subjectOptions.length" class="alert alert-warning small">{{ t('exams.marks.noSubjects') }}</div>
 
@@ -535,7 +546,6 @@ onMounted(loadSetup)
               <CButton color="secondary" variant="outline" size="sm" :disabled="!editable || busy" @click="fileInput.click()">⬆ {{ t('examx.marks.import') }}</CButton>
               <input ref="fileInput" type="file" accept=".csv,.xlsx,.xls,.txt" class="d-none" @change="onFile" />
             </template>
-            <CButton v-if="canManage" color="secondary" variant="outline" size="sm" @click="openHistory">🕘 {{ t('examx.marks.history') }}</CButton>
           </div>
         </div>
 
@@ -593,20 +603,15 @@ onMounted(loadSetup)
       </CCardBody>
     </CCard>
 
-    <!-- Overview of every class and subject -->
-    <CModal :visible="showProgress" size="xl" scrollable alignment="center" @close="showProgress = false">
-      <CModalHeader><CModalTitle>{{ t('examx.list.progress') }}</CModalTitle></CModalHeader>
-      <CModalBody>
-        <ExamProgressPanel :exam-id="examId" :refresh-key="progressKey" :can-remind="canManage && exam?.status === 'open'"
-                           :selectable="exam?.status === 'open'" @select="pickFromProgress" />
-      </CModalBody>
-      <CModalFooter><CButton color="secondary" variant="outline" @click="showProgress = false">{{ t('examx.flow.ok') }}</CButton></CModalFooter>
-    </CModal>
+    </template>
+
+    <!-- Progress of every class and subject -->
+    <ExamProgressPanel v-else-if="tab === 'progress'" :exam-id="examId" :refresh-key="progressKey" :can-remind="canManage && exam?.status === 'open'"
+                       :selectable="exam?.status === 'open'" @select="pickFromProgress" />
 
     <!-- Who changed which mark -->
-    <CModal :visible="showHistory" size="lg" scrollable alignment="center" @close="showHistory = false">
-      <CModalHeader><CModalTitle>{{ t('examx.marks.history') }}</CModalTitle></CModalHeader>
-      <CModalBody class="sup-page">
+    <CCard v-else-if="tab === 'history'">
+      <CCardBody class="p-0 sup-page">
         <div v-if="loadingChanges" class="text-center py-4"><CSpinner color="primary" /></div>
         <div v-else-if="!changes.length" class="text-center text-body-secondary py-4">{{ t('examx.marks.noChanges') }}</div>
         <CTable v-else responsive class="sup-grid mb-0">
@@ -631,8 +636,7 @@ onMounted(loadSetup)
             </CTableRow>
           </CTableBody>
         </CTable>
-      </CModalBody>
-      <CModalFooter><CButton color="secondary" variant="outline" @click="showHistory = false">{{ t('examx.flow.ok') }}</CButton></CModalFooter>
-    </CModal>
+      </CCardBody>
+    </CCard>
   </CContainer>
 </template>

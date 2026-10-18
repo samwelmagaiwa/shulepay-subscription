@@ -3,6 +3,8 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ExamSetupGuide from '@/components/exams/ExamSetupGuide.vue'
 import ExamProgressPanel from '@/components/exams/ExamProgressPanel.vue'
+import SupBar from '@/components/SupBar.vue'
+import SupCards from '@/components/SupCards.vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -34,6 +36,27 @@ const ready = computed(() => readiness.value?.ready !== false)
 const filters = ref({ search: '', status: '', term_id: '' })
 const page = ref(1)
 
+const counts = ref({ all: 0, draft: 0, open: 0, published: 0 })
+
+// The status tabs drive the status filter ('' = all).
+const statusTab = computed({
+  get: () => filters.value.status || 'all',
+  set: (v) => { filters.value.status = v === 'all' ? '' : v },
+})
+const tabList = computed(() => ['all', 'draft', 'open', 'published'].map((k) => ({
+  key: k,
+  label: k === 'all' ? t('examx.list.tabAll') : t(`exams.status.${k}`),
+  badge: k === 'open' && counts.value.open ? counts.value.open : 0,
+})))
+const cards = computed(() => [
+  { label: t('examx.list.cardAll'), value: counts.value.all },
+  { label: t('exams.status.draft'), value: counts.value.draft },
+  { label: t('examx.list.cardOpen'), value: counts.value.open, warn: true },
+  { label: t('exams.status.published'), value: counts.value.published, cls: 'text-success' },
+  { label: t('examx.list.cardSetup'), value: readiness.value ? (readiness.value.complete ? '✓' : t('examx.list.cardSetupTodo')) : '—', warn: !!readiness.value && !readiness.value.complete, cls: readiness.value?.complete ? 'text-success' : '' },
+  { label: t('examx.list.cardClasses'), value: classes.value.length },
+])
+
 const asRows = (d) => (Array.isArray(d) ? d : d?.data ?? [])
 const termLabel = (term) => [term.name, term.academic_year?.name ?? term.academicYear?.name].filter(Boolean).join(' · ')
 
@@ -44,6 +67,7 @@ async function load() {
     for (const [key, value] of Object.entries(filters.value)) if (value) params[key] = value
     const res = await store.listExams(params)
     exams.value = res.data
+    if (res.counts) counts.value = res.counts
     meta.value = res.meta ?? { current_page: 1, last_page: 1, total: res.data.length }
   } catch (e) {
     await notify.fromError(e)
@@ -308,33 +332,20 @@ onMounted(async () => {
 
 <template>
   <CContainer fluid class="p-2 p-md-3 sup-page">
+    <SupCards :cards="cards" />
     <ExamSetupGuide v-if="canManage" :readiness="readiness" />
 
-    <!-- One row: filters on the left, actions on the right (same compact look as the supplier page) -->
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 sup-toolbar-row">
-      <div class="sup-toolbar d-flex flex-wrap align-items-center gap-2">
-        <CFormInput v-model="filters.search" :placeholder="t('exams.list.search')" style="max-width:220px !important;" />
-        <CFormSelect v-model="filters.status">
-          <option value="">{{ t('exams.list.allStatuses') }}</option>
-          <option v-for="s in ['draft', 'open', 'published']" :key="s" :value="s">{{ t(`exams.status.${s}`) }}</option>
-        </CFormSelect>
-        <CFormSelect v-model="filters.term_id">
-          <option value="">{{ t('exams.list.allTerms') }}</option>
-          <option v-for="term in terms" :key="term.id" :value="term.id">{{ termLabel(term) }}</option>
-        </CFormSelect>
-      </div>
-      <div class="sup-toolbar ms-auto d-flex flex-wrap align-items-center gap-2">
-        <CButton v-if="canManage" color="secondary" variant="outline" @click="router.push('/mitihani/mipangilio')">
-          ⚙️ {{ t('exams.setup') }}
-        </CButton>
-        <CButton color="secondary" variant="outline" @click="router.push('/mitihani/mchanganyiko')">
-          🧮 {{ t('examx.combined.menu') }}
-        </CButton>
-        <CButton v-if="canManage" color="success" @click="newExam">
-          ＋ {{ t('exams.list.newExam') }}
-        </CButton>
-      </div>
-    </div>
+    <!-- Tabs by state, and the page's controls, on one row (same bar as /wasambazaji) -->
+    <SupBar v-model="statusTab" :tabs="tabList">
+      <CFormInput v-model="filters.search" :placeholder="t('exams.list.search')" style="max-width:200px !important;" />
+      <CFormSelect v-model="filters.term_id">
+        <option value="">{{ t('exams.list.allTerms') }}</option>
+        <option v-for="term in terms" :key="term.id" :value="term.id">{{ termLabel(term) }}</option>
+      </CFormSelect>
+      <CButton v-if="canManage" color="secondary" variant="outline" @click="router.push('/mitihani/mipangilio')">⚙️ {{ t('exams.setup') }}</CButton>
+      <CButton color="secondary" variant="outline" @click="router.push('/mitihani/mchanganyiko')">🧮 {{ t('examx.combined.menu') }}</CButton>
+      <CButton v-if="canManage" color="success" @click="newExam">＋ {{ t('exams.list.newExam') }}</CButton>
+    </SupBar>
     <div v-if="canManage && readiness && !ready" class="alert alert-info py-2 small">{{ t('examx.list.finishSetup') }}</div>
 
     <CCard>

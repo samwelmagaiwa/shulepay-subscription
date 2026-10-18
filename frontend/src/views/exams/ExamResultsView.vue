@@ -10,6 +10,8 @@ import { STATUS_COLOR } from '@/utils/examRoles'
 import ReportCardView from '@/components/exams/ReportCardView.vue'
 import ExamAnalysisPanel from '@/components/exams/ExamAnalysisPanel.vue'
 import ExamCommentsPanel from '@/components/exams/ExamCommentsPanel.vue'
+import SupBar from '@/components/SupBar.vue'
+import SupCards from '@/components/SupCards.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -75,6 +77,23 @@ const classOptions = computed(() => classes.value.filter(
   (c) => !exam.value || exam.value.all_classes || (exam.value.class_ids ?? []).includes(c.id),
 ))
 
+const tabList = computed(() => ['results', 'analysis', 'comments'].map((k) => ({ key: k, label: t(`examx.results.tabs.${k}`) })))
+
+// The numbers across the top: the exam, then the chosen class.
+const cards = computed(() => {
+  const sum = results.value?.summary
+  return [
+    { label: t('exams.list.name'), value: exam.value?.name ?? '—', hint: exam.value?.term },
+    { label: t('exams.list.status'), value: exam.value ? t(`exams.status.${exam.value.status}`) : '—', hint: exam.value?.out_of && exam.value.out_of !== 100 ? t('examx.results.percentNote', { total: exam.value.out_of }) : '' },
+    { label: t('exams.results.classSize'), value: sum ? sum.class_size : '—' },
+    { label: t('exams.results.ranked'), value: sum ? sum.ranked : '—' },
+    { label: t('exams.results.classAverage'), value: sum ? fmt(sum.class_average) : '—' },
+    sum && !sum.complete
+      ? { label: t('exams.results.complete'), value: t('exams.results.incomplete', { count: sum.missing_cells }), warn: true, cls: 'text-warning' }
+      : { label: t('exams.results.complete'), value: sum ? '✓' : '—', cls: sum ? 'text-success' : '' },
+  ]
+})
+
 const hasAnyMarks = computed(() => results.value?.rows.some((r) => r.total !== null))
 const hasDivision = computed(() => results.value?.rows.some((r) => r.division))
 
@@ -126,35 +145,23 @@ onMounted(loadSetup)
 
 <template>
   <CContainer fluid class="p-2 p-md-3 sup-page">
-    <div class="mb-3">
-      <CButton color="link" class="p-0 mb-1" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
-      <div v-if="exam" class="fw-semibold fs-5">{{ exam.name }}</div>
-      <div v-if="exam" class="small text-body-secondary">
-        {{ exam.term }} <CBadge :color="STATUS_COLOR[exam.status]" class="ms-1">{{ t(`exams.status.${exam.status}`) }}</CBadge>
-        <CBadge v-if="exam.out_of && exam.out_of !== 100" color="info" class="ms-1">{{ t('examx.results.percentNote', { total: exam.out_of }) }}</CBadge>
-      </div>
-    </div>
+    <SupCards :cards="cards" />
 
-    <div class="sup-toolbar d-flex flex-wrap align-items-center gap-2 mb-3">
+    <SupBar v-model="tab" :tabs="tabList">
+      <CButton color="secondary" variant="outline" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
       <CFormSelect v-model="classId" :aria-label="t('exams.results.class')">
         <option value="">{{ t('exams.results.selectClass') }}</option>
         <option v-for="c in classOptions" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
       </CFormSelect>
-      <div class="ms-auto d-flex flex-wrap gap-2">
+      <template v-if="tab === 'results'">
         <CButton color="secondary" variant="outline" :disabled="!results || !hasAnyMarks || !!downloading" @click="classPdf">
           <CSpinner v-if="downloading === 'class'" size="sm" class="me-1" />📄 {{ t('exams.results.classPdf') }}
         </CButton>
         <CButton color="secondary" variant="outline" :disabled="!results || !results.rows.length || !!downloading" @click="cardsPdf">
           <CSpinner v-if="downloading === 'cards'" size="sm" class="me-1" />🖨️ {{ t('exams.results.cardsPdf') }}
         </CButton>
-      </div>
-    </div>
-
-    <CNav variant="tabs" class="mb-3">
-      <CNavItem v-for="k in ['results', 'analysis', 'comments']" :key="k">
-        <CNavLink :active="tab === k" style="cursor:pointer;" @click="tab = k">{{ t(`examx.results.tabs.${k}`) }}</CNavLink>
-      </CNavItem>
-    </CNav>
+      </template>
+    </SupBar>
 
     <div v-if="!classId" class="text-center text-body-secondary py-5">{{ t('exams.results.pickPrompt') }}</div>
 
@@ -167,26 +174,6 @@ onMounted(loadSetup)
       <div v-if="exam && exam.status !== 'published'" class="alert alert-info small">
         {{ t('exams.results.statusNote', { status: t(`exams.status.${exam.status}`) }) }}
       </div>
-
-      <CRow class="g-2 mb-3">
-        <CCol xs="6" md="3"><CCard class="text-center"><CCardBody class="p-2">
-          <div class="fs-4 fw-bold">{{ results.summary.class_size }}</div>
-          <div class="small text-body-secondary">{{ t('exams.results.classSize') }}</div>
-        </CCardBody></CCard></CCol>
-        <CCol xs="6" md="3"><CCard class="text-center"><CCardBody class="p-2">
-          <div class="fs-4 fw-bold">{{ results.summary.ranked }}</div>
-          <div class="small text-body-secondary">{{ t('exams.results.ranked') }}</div>
-        </CCardBody></CCard></CCol>
-        <CCol xs="6" md="3"><CCard class="text-center"><CCardBody class="p-2">
-          <div class="fs-4 fw-bold">{{ fmt(results.summary.class_average) }}</div>
-          <div class="small text-body-secondary">{{ t('exams.results.classAverage') }}</div>
-        </CCardBody></CCard></CCol>
-        <CCol xs="6" md="3"><CCard class="text-center" :class="results.summary.complete ? 'border-success' : 'border-warning'"><CCardBody class="p-2">
-          <div class="fw-bold" :class="results.summary.complete ? 'text-success' : 'text-warning'" style="line-height:2rem;">
-            {{ results.summary.complete ? '✓ ' + t('exams.results.complete') : t('exams.results.incomplete', { count: results.summary.missing_cells }) }}
-          </div>
-        </CCardBody></CCard></CCol>
-      </CRow>
 
       <CCard>
         <CCardBody class="p-0">
