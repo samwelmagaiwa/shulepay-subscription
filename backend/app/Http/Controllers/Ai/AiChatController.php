@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class AiChatController extends Controller
 {
-    private const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
+    private const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
     private const MAX_TURNS = 8;
 
@@ -68,6 +68,10 @@ class AiChatController extends Controller
             $response = $this->callGemini($apiKey, $payload);
 
             if ($response === null) {
+                if ($this->lastGeminiStatus === 429) {
+                    return response()->json(['error' => 'Daily AI quota reached. The free-tier limit of 1,500 requests per day has been exceeded. Please try again tomorrow.'], 429);
+                }
+
                 return response()->json(['error' => 'AI service temporarily unavailable. Please try again in a moment.'], 502);
             }
 
@@ -148,7 +152,10 @@ class AiChatController extends Controller
 
     /**
      * Call Gemini with up to 2 retries on transient failures (429 / 5xx).
+     * Returns the Response on success, or null. Sets $this->lastGeminiStatus on failure.
      */
+    private int $lastGeminiStatus = 0;
+
     private function callGemini(string $apiKey, array $payload): ?Response
     {
         $attempts = 3;
@@ -164,10 +171,11 @@ class AiChatController extends Controller
             }
 
             $status = $response->status();
+            $this->lastGeminiStatus = $status;
             Log::error('Gemini API error', ['attempt' => $i + 1, 'status' => $status, 'body' => $response->body()]);
 
-            // Retry on rate-limit or server errors; bail immediately on bad requests
-            if ($status === 400 || $status === 401 || $status === 403) {
+            // Bail immediately on client errors
+            if (in_array($status, [400, 401, 403])) {
                 return null;
             }
 
