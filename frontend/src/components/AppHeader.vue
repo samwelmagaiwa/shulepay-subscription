@@ -531,28 +531,15 @@ function go(path) {
       <!-- Right controls -->
       <CHeaderNav class="header-controls ms-auto d-flex align-items-center gap-2">
 
-        <!-- User greeting -->
-        <div v-if="auth.user" class="d-none d-md-flex align-items-center gap-2 me-1">
-          <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white"
-               style="width:32px;height:32px;font-size:.75rem;flex-shrink:0;background:#16a34a;">
-            {{ auth.user.name?.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase() }}
-          </div>
-          <div style="line-height:1.2;">
-            <div class="fw-semibold" style="font-size:.8rem;">{{ auth.user.name }}</div>
-            <div class="text-muted" style="font-size:.7rem;">{{ new Date().toLocaleDateString('en-TZ', { weekday: 'short', day: 'numeric', month: 'short' }) }}</div>
-          </div>
-        </div>
-
         <!-- ShuleAI button (hidden from parents) -->
         <RouterLink
           v-if="!auth.isParent"
           to="/ai"
-          class="nav-link px-2 d-flex align-items-center gap-1"
+          class="ai-nav-btn nav-link d-flex align-items-center gap-1"
           :title="'ShuleAI — ask anything'"
-          style="font-size:.82rem; font-weight:600; color:#007f3e;"
         >
-          <span style="font-size:1rem;">🤖</span>
-          <span class="d-none d-lg-inline">AI</span>
+          <span class="ai-nav-icon">🤖</span>
+          <span class="ai-nav-label">AI</span>
         </RouterLink>
 
         <!-- Notification Bell -->
@@ -698,6 +685,30 @@ function go(path) {
   .header-controls :deep(.dropdown-toggle) { padding-left: .3rem; padding-right: .3rem; }
   .header-controls .vr { display: none; }
 }
+
+/* ── ShuleAI nav button ────────────────────────────────────── */
+.ai-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: rgba(0, 127, 62, 0.1);
+  border: 1.5px solid rgba(0, 127, 62, 0.25);
+  color: #007f3e !important;
+  font-weight: 700;
+  font-size: .82rem;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+  text-decoration: none;
+}
+.ai-nav-btn:hover,
+.ai-nav-btn.router-link-active {
+  background: rgba(0, 127, 62, 0.18);
+  border-color: rgba(0, 127, 62, 0.5);
+  box-shadow: 0 0 0 3px rgba(0, 127, 62, 0.12);
+}
+.ai-nav-icon { font-size: 1.1rem; line-height: 1; }
+.ai-nav-label { font-size: .82rem; font-weight: 700; }
 
 /* ── Desktop nav container ─────────────────────────────────── */
 .desktop-nav {
