@@ -6,6 +6,9 @@ export default {
   printedOn: 'Imechapishwa tarehe {date}',
   noRows: 'Hakuna cha kuchapisha.',
   rowsCount: 'Safu {count}',
+  orientation: 'Mpangilio wa ukurasa',
+  portrait: 'Wima',
+  landscape: 'Mlalo',
   button: 'Chapisha',
   page: 'Orodha ya sasa',
 }

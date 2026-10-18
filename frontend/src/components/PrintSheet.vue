@@ -4,16 +4,20 @@
     <div v-if="modelValue" class="print-root">
       <div class="print-toolbar no-print">
         <div class="fw-semibold">{{ t('printing.preview') }}</div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <div class="btn-group" role="group" :aria-label="t('printing.orientation')">
+            <button type="button" class="btn btn-sm" :class="mode === 'portrait' ? 'btn-secondary' : 'btn-outline-secondary'" @click="mode = 'portrait'">▯ {{ t('printing.portrait') }}</button>
+            <button type="button" class="btn btn-sm" :class="mode === 'landscape' ? 'btn-secondary' : 'btn-outline-secondary'" @click="mode = 'landscape'">▭ {{ t('printing.landscape') }}</button>
+          </div>
           <button type="button" class="btn btn-primary" @click="print">🖨 {{ t('printing.print') }}</button>
           <button type="button" class="btn btn-outline-secondary" @click="$emit('update:modelValue', false)">{{ t('printing.close') }}</button>
         </div>
       </div>
 
-      <component :is="'style'" v-if="landscape">@media print { @page { size: A4 landscape; margin: 10mm; } }</component>
-      <component :is="'style'" v-else>@media print { @page { size: A4 portrait; margin: 12mm; } }</component>
+      <component :is="'style'" v-if="mode === 'landscape'">@media print { @page { size: A4 landscape; margin: 10mm; } }</component>
+      <component :is="'style'" v-else>@media print { @page { size: A4 portrait; margin: 10mm; } }</component>
 
-      <div class="print-paper">
+      <div class="print-paper" :class="[`is-${mode}`, { 'is-compact': mode === 'portrait' && columns.length > 8 }]">
         <header class="print-header">
           <img v-if="branding.logoUrl" :src="branding.logoUrl" alt="" class="print-logo" />
           <div class="flex-grow-1">
@@ -50,7 +54,7 @@
 </template>
 
 <script setup>
-import { computed, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBrandingStore } from '@/stores/branding'
 
@@ -72,6 +76,8 @@ defineEmits(['update:modelValue'])
 
 const { t } = useI18n()
 const branding = useBrandingStore()
+// Landscape suits wide tables and portrait suits lists; the user can switch, and a wide table in portrait is set smaller.
+const mode = ref(props.landscape ? 'landscape' : 'portrait')
 const today = computed(() => new Date().toLocaleString())
 
 const cell = (c, row, i) => {
@@ -84,6 +90,9 @@ function print() {
 }
 
 // While the sheet is open the page behind it must not scroll.
-watch(() => props.modelValue, (open) => { document.body.classList.toggle('print-open', open) })
+watch(() => props.modelValue, (open) => {
+  document.body.classList.toggle('print-open', open)
+  if (open) mode.value = props.landscape ? 'landscape' : 'portrait'
+})
 onBeforeUnmount(() => document.body.classList.remove('print-open'))
 </script>

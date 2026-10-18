@@ -137,6 +137,12 @@ body.print-open { overflow: hidden; }
 .print-table tfoot td { background: #f3f5f8; }
 .print-foot { margin-top: 8px; font-size: 11px; color: #555; }
 
+.print-paper.is-portrait { max-width: 794px; }
+/* many columns on a portrait page: smaller type and tighter cells so everything still fits across */
+.print-paper.is-compact .print-table { font-size: 9px; }
+.print-paper.is-compact .print-table th, .print-paper.is-compact .print-table td { padding: 2px 3px; }
+.print-paper.is-compact .print-header { margin-bottom: 6px; }
+
 @media print {
   body > *:not(.print-root) { display: none !important; }
   body.print-open { overflow: visible; }

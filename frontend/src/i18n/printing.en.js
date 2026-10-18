@@ -6,6 +6,9 @@ export default {
   printedOn: 'Printed on {date}',
   noRows: 'There is nothing to print.',
   rowsCount: '{count} row(s)',
+  orientation: 'Page layout',
+  portrait: 'Portrait',
+  landscape: 'Landscape',
   button: 'Print',
   page: 'Current list',
 }
