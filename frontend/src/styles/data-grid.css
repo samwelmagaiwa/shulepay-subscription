@@ -82,6 +82,8 @@
   border-radius: 4px;
   box-shadow: none;
 }
+/* the app's cards clip their content; a table's "⋮" menu must be able to open past the card's bottom edge */
+.sup-page .card { overflow: visible; }
 .sup-page .card:hover { transform: none; box-shadow: none; }
 .sup-page .card .table-responsive { border-radius: 0; }
 
