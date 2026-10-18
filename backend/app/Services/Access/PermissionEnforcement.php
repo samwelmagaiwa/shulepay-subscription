@@ -50,7 +50,7 @@ final class PermissionEnforcement
     ];
 
     /** Bump when new permissions join the vocabulary, so schools that already switched on get the new defaults too. */
-    private const SEED_VERSION = 2;
+    private const SEED_VERSION = 3;
 
     public static function enabled(): bool
     {
