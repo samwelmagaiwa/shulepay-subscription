@@ -6,7 +6,7 @@ import api from '@/services/api'
 import ExamProgressPanel from '@/components/exams/ExamProgressPanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useExamsStore } from '@/stores/exams'
-import { useExamFlowStore } from '@/stores/examFlow'
+import { useExamFlowStore, useExamFlow } from '@/stores/examFlow'
 import { useNotify } from '@/composables/useNotify'
 import { STATUS_COLOR, canManageExams, canPublishExams } from '@/utils/examRoles'
 
@@ -16,6 +16,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const store = useExamsStore()
 const flow = useExamFlowStore()
+const { guide } = useExamFlow()
 const notify = useNotify()
 
 const examId = route.params.id
@@ -64,12 +65,15 @@ async function loadSetup() {
     router.replace('/mitihani')
     return
   }
-  // The progress screen sends us here with a class and subject already chosen.
+  if (checkMissing()) return
+  // The progress screen sends us here with a class (and maybe a subject) already chosen.
   const qc = Number(route.query.class)
   const qs = Number(route.query.subject)
-  if (qc && qs && classOptions.value.some((c) => c.id === qc)) {
+  if (qc && classOptions.value.some((c) => c.id === qc)) {
     classId.value = qc
-    if (subjectOptions.value.some((s) => s.id === qs)) {
+    lastClass = classId.value
+    pickOnlySubject()
+    if (qs && subjectOptions.value.some((s) => s.id === qs)) {
       subjectId.value = qs
       lastClass = classId.value
       lastSubject = subjectId.value
@@ -90,6 +94,35 @@ function pickOnlySubject() {
     subjectId.value = subjectOptions.value[0].id
     lastSubject = subjectId.value
   }
+}
+
+// What is missing before marks can be entered, said out loud with a way to fix it. True when a card was shown.
+function checkMissing() {
+  if (exam.value.status === 'draft') {
+    if (canManage.value) {
+      flow.ask({ title: t('examx.missing.notOpenTitle'), text: t('examx.missing.notOpenManage'), yesLabel: t('exams.list.open') }, async () => {
+        await store.openExam(examId)
+        exam.value = (await store.getExam(examId)).data
+        flow.close()
+        if (classOptions.value.length === 1) { classId.value = classOptions.value[0].id; lastClass = classId.value; pickOnlySubject(); await loadGrid() }
+      }, () => router.push('/mitihani'))
+    } else {
+      guide({ title: t('examx.missing.notOpenTitle'), text: t('examx.missing.notOpenOther'), onNo: () => router.push('/mitihani') })
+    }
+    return true
+  }
+  if (mine.value.restricted && !mine.value.assignments.length) {
+    guide({ title: t('examx.missing.noAssignmentsTitle'), text: t('examx.missing.noAssignmentsText'), onNo: () => router.push('/mitihani') })
+    return true
+  }
+  if (!classOptions.value.length && exam.value.status === 'open') {
+    guide({
+      title: t('examx.missing.noSubjectsTitle'), text: t('examx.missing.noSubjectsText'),
+      to: canManage.value ? '/mitihani/mipangilio?tab=classSubjects' : null, onNo: () => router.push('/mitihani'),
+    })
+    return true
+  }
+  return false
 }
 
 // A classroom teacher only sees the classes and subjects they are assigned to.
@@ -146,6 +179,7 @@ async function loadGrid() {
   loadingGrid.value = true
   try {
     applyGrid((await store.getMarksGrid(examId, classId.value, subjectId.value)).data)
+    if (!rows.value.length) offerPupils()
   } catch (e) {
     grid.value = null
     rows.value = []
@@ -153,6 +187,12 @@ async function loadGrid() {
   } finally {
     loadingGrid.value = false
   }
+}
+
+// A class with nobody in it: offer to register pupils (only for roles that can open that page).
+function offerPupils() {
+  const mayRegister = ['admin', 'superadmin', 'accountant'].includes(auth.role)
+  guide({ title: t('examx.missing.noPupilsTitle'), text: t('examx.missing.noPupilsText'), to: mayRegister ? '/wanafunzi' : null })
 }
 
 let lastClass = ''

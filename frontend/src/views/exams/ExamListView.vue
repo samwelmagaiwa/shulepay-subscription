@@ -10,6 +10,7 @@ import { useExamsStore } from '@/stores/exams'
 import { useExamFlowStore } from '@/stores/examFlow'
 import { useNotify } from '@/composables/useNotify'
 import { canManageExams, canPublishExams, EXAM_TYPES, STATUS_COLOR } from '@/utils/examRoles'
+import { targetFor } from '@/utils/examSetup'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -82,6 +83,18 @@ watch(() => filters.value.search, () => {
 watch(() => [filters.value.status, filters.value.term_id], () => { page.value = 1; load() })
 
 const goToPage = (p) => { page.value = p; load() }
+
+// "New exam": when the set-up is not finished, say which step is missing and offer to go and do it.
+function newExam() {
+  if (ready.value) return openForm()
+  const next = readiness.value?.next
+  const to = next ? targetFor(next, auth.role) : null
+  flow.ask({
+    title: t('examx.missing.finishSetupTitle'),
+    text: t('examx.missing.finishSetupText', { step: next ? t(`exams.guide.steps.${next}.name`) : '', hint: next ? t(`exams.guide.steps.${next}.hint`) : '' }),
+    info: !to,
+  }, () => { flow.close(); flow.startSetup(); router.push(to) })
+}
 
 // ── Create / edit ───────────────────────────────────────────────────────────
 const formOpen = ref(false)
@@ -306,7 +319,7 @@ onMounted(async () => {
         <CButton color="secondary" variant="outline" @click="router.push('/mitihani/mchanganyiko')">
           🧮 {{ t('examx.combined.menu') }}
         </CButton>
-        <CButton v-if="canManage" color="success" :disabled="!ready" :title="ready ? '' : t('examx.list.finishSetup')" @click="openForm()">
+        <CButton v-if="canManage" color="success" @click="newExam">
           ＋ {{ t('exams.list.newExam') }}
         </CButton>
       </div>

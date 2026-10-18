@@ -121,8 +121,19 @@ export function useExamFlow() {
   const router = useRouter()
   const flow = useExamFlowStore()
 
+  /**
+   * "Something is missing here": explain it in a card and offer to go where it is fixed.
+   * config: { title, text, to, yesLabel?, noLabel?, onNo?, info? }; an info card has no destination.
+   */
+  function guide({ title, text, to, yesLabel, noLabel, onNo, info }) {
+    flow.ask({ title, text, yesLabel, noLabel, info: info || !to },
+      () => { flow.close(); router.push(to) },
+      onNo)
+  }
+
   return {
     flow,
+    guide,
     afterSetupStep: (step) => flow.afterSetupStep(step, router),
   }
 }

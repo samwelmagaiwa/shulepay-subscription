@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
+import { useExamFlow } from '@/stores/examFlow'
 import { STATUS_COLOR } from '@/utils/examRoles'
 import ReportCardView from '@/components/exams/ReportCardView.vue'
 import ExamAnalysisPanel from '@/components/exams/ExamAnalysisPanel.vue'
@@ -15,6 +16,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useExamsStore()
 const notify = useNotify()
+const { guide } = useExamFlow()
 
 const examId = route.params.id
 
@@ -39,6 +41,10 @@ async function loadSetup() {
   } catch (e) {
     await notify.fromError(e)
     router.replace('/mitihani')
+    return
+  }
+  if (exam.value.status === 'draft') {
+    guide({ title: t('examx.missing.notOpenResultsTitle'), text: t('examx.missing.notOpenResultsText'), to: '/mitihani', onNo: () => router.push('/mitihani') })
   }
 }
 
@@ -48,6 +54,9 @@ async function loadResults() {
   loading.value = true
   try {
     results.value = (await store.getClassResults(examId, classId.value)).data
+    if (!results.value.rows.some((r) => r.total !== null) && exam.value?.status === 'open') {
+      guide({ title: t('examx.missing.noMarksTitle'), text: t('examx.missing.noMarksText'), to: { path: `/mitihani/${examId}/alama`, query: { class: classId.value } } })
+    }
   } catch (e) {
     await notify.fromError(e)
   } finally {

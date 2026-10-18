@@ -5,7 +5,7 @@
     </CModalHeader>
     <CModalBody v-if="flow.card">
       <!-- where the user is in the journey -->
-      <div class="d-flex align-items-center flex-wrap gap-1 mb-3 small">
+      <div v-if="trail.length" class="d-flex align-items-center flex-wrap gap-1 mb-3 small">
         <template v-for="(s, i) in trail" :key="s.key">
           <span class="badge rounded-pill" :class="badgeClass(s)">
             <span v-if="s.state === 'done'">✓ </span>{{ label(s.key) }}
@@ -40,7 +40,7 @@ const { t } = useI18n()
 
 const LIFE = ['create', 'open', 'marks', 'publish', 'cards']
 
-const keys = computed(() => (flow.card?.trail === 'exam' ? LIFE : SETUP_STEPS))
+const keys = computed(() => (flow.card?.trail === 'exam' ? LIFE : flow.card?.trail === 'setup' ? SETUP_STEPS : []))
 const trail = computed(() => {
   const at = keys.value.indexOf(flow.card?.current)
   return keys.value.map((key, i) => ({ key, state: i < at || (flow.card?.finished && i <= at) ? 'done' : i === at ? 'now' : 'todo' }))

@@ -1,15 +1,17 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
+import { useExamFlow } from '@/stores/examFlow'
 
 const { t } = useI18n()
 const router = useRouter()
 const store = useExamsStore()
 const notify = useNotify()
+const { guide } = useExamFlow()
 
 const classes = ref([])
 const exams = ref([])
@@ -17,7 +19,7 @@ const classId = ref('')
 const picks = ref([{ id: '', weight: 40 }, { id: '', weight: 60 }])
 const result = ref(null)
 const loading = ref(false)
-const showSetup = ref(true)
+const showSetup = ref(false)
 
 const asRows = (d) => (Array.isArray(d) ? d : d?.data ?? [])
 const classLabel = (c) => [c.name, c.stream].filter(Boolean).join(' ')
@@ -60,8 +62,23 @@ onMounted(async () => {
     exams.value = e.data
   } catch (e) {
     await notify.fromError(e)
+    return
   }
+
+  await openSetup()
 })
+
+// Open the choices card, or say what is missing and take the user to where it is fixed.
+async function openSetup() {
+  if (!classes.value.length) {
+    return guide({ title: t('examx.missing.noClassesTitle'), text: t('examx.missing.noClassesText'), to: '/mitihani/mipangilio?tab=classes', noLabel: t('examx.missing.stayHere') })
+  }
+  if (exams.value.filter((e) => e.status !== 'draft').length < 2) {
+    return guide({ title: t('examx.missing.fewExamsTitle'), text: t('examx.missing.fewExamsText'), to: '/mitihani', yesLabel: t('examx.missing.goExams'), noLabel: t('examx.missing.stayHere') })
+  }
+  await nextTick()
+  showSetup.value = true // opened after the page is drawn, so the card always appears
+}
 </script>
 
 <template>
@@ -70,7 +87,7 @@ onMounted(async () => {
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       <CButton color="link" class="p-0" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
       <span class="small text-body-secondary flex-grow-1">{{ t('examx.combined.hint') }}</span>
-      <CButton color="primary" size="sm" @click="showSetup = true">⚙ {{ t('examx.combined.change') }}</CButton>
+      <CButton color="primary" size="sm" @click="openSetup">⚙ {{ t('examx.combined.change') }}</CButton>
     </div>
 
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
@@ -111,7 +128,7 @@ onMounted(async () => {
     </CCard>
 
     <div v-else class="text-center text-body-secondary py-5">
-      <CButton color="primary" @click="showSetup = true">{{ t('examx.combined.start') }}</CButton>
+      <CButton color="primary" @click="openSetup">{{ t('examx.combined.start') }}</CButton>
     </div>
 
     <!-- The choices live in a card, so the page is not left half empty -->
