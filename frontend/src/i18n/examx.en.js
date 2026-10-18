@@ -126,6 +126,12 @@ export default {
   },
 
   analysis: {
+    examN: 'Exam {n}',
+    whichExam: 'Exam',
+    weight: 'Weight',
+    pickN: 'Choose exam {n}',
+    remove: 'Remove this exam',
+    examsHint: 'Pick the exams to join and say how much each one counts. The weights must add up to 100%.',
     pick: 'Choose a class to see its analysis.',
     passRate: 'Pass rate',
     passMark: 'Pass mark',

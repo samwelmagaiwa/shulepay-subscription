@@ -126,6 +126,12 @@ export default {
   },
 
   analysis: {
+    examN: 'Mtihani wa {n}',
+    whichExam: 'Mtihani',
+    weight: 'Uzito',
+    pickN: 'Chagua mtihani wa {n}',
+    remove: 'Ondoa mtihani huu',
+    examsHint: 'Chagua mitihani ya kuunganisha na useme kila mmoja una uzito kiasi gani. Uzito wote lazima ujumlishe 100%.',
     pick: 'Chagua darasa uone uchambuzi wake.',
     passRate: 'Kiwango cha ufaulu',
     passMark: 'Alama ya kufaulu',

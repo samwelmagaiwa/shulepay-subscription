@@ -142,16 +142,28 @@ async function openSetup() {
         </CFormSelect>
 
         <div class="fw-semibold mb-1">{{ t('examx.combined.exams') }}</div>
-        <div v-for="(p, i) in picks" :key="i" class="d-flex gap-2 align-items-center mb-2">
-          <CFormSelect v-model="p.id" class="flex-grow-1">
-            <option value="">{{ t('examx.combined.pick') }}</option>
-            <option v-for="e in options" :key="e.id" :value="e.id">{{ e.name }} — {{ e.term }}</option>
-          </CFormSelect>
-          <div class="input-group" style="width:120px; flex:0 0 120px;">
-            <CFormInput v-model="p.weight" type="number" min="1" max="100" step="0.5" />
-            <span class="input-group-text">%</span>
+        <div class="small text-body-secondary mb-2">{{ t('examx.combined.examsHint') }}</div>
+        <div v-for="(p, i) in picks" :key="i" class="border rounded p-2 mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge bg-primary">{{ t('examx.combined.examN', { n: i + 1 }) }}</span>
+            <CButton v-if="picks.length > 2" size="sm" color="secondary" variant="ghost" :aria-label="t('examx.combined.remove')" @click="removePick(i)">✕</CButton>
           </div>
-          <CButton v-if="picks.length > 2" size="sm" color="secondary" variant="ghost" @click="removePick(i)">✕</CButton>
+          <div class="d-flex gap-2 align-items-end">
+            <div class="flex-grow-1">
+              <label class="form-label small mb-1">{{ t('examx.combined.whichExam') }}</label>
+              <CFormSelect v-model="p.id">
+                <option value="">{{ t('examx.combined.pickN', { n: i + 1 }) }}</option>
+                <option v-for="e in options" :key="e.id" :value="e.id">{{ e.name }} — {{ e.term }}</option>
+              </CFormSelect>
+            </div>
+            <div style="width:120px; flex:0 0 120px;">
+              <label class="form-label small mb-1">{{ t('examx.combined.weight') }}</label>
+              <div class="input-group">
+                <CFormInput v-model="p.weight" type="number" min="1" max="100" step="0.5" />
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
