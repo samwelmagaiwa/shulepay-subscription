@@ -654,3 +654,7 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         });
     });
 });
+
+// ShuleAI — authenticated users only, 30 requests/minute to control API costs
+Route::middleware(['auth:sanctum', EnforcePermissions::class, 'throttle:30,1'])
+    ->post('ai/chat', [\App\Http\Controllers\Ai\AiChatController::class, 'chat']);

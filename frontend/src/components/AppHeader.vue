@@ -145,6 +145,12 @@ function go(path) {
           <RouterLink v-if="auth.isAccountant || auth.isOwner" class="btn btn-ghost-secondary text-start" to="/ada/msingi" @click="mobileNavOpen=false">💵 {{ t('nav.primaryFees') }}</RouterLink>
         </template>
 
+        <!-- ShuleAI: all non-parent roles -->
+        <RouterLink v-if="!auth.isParent" class="btn btn-ghost-secondary text-start d-flex align-items-center gap-2" to="/ai" @click="mobileNavOpen=false"
+          style="color:#007f3e; font-weight:600;">
+          🤖 ShuleAI
+        </RouterLink>
+
         <!-- Notifications: all roles -->
         <RouterLink class="btn btn-ghost-secondary text-start position-relative" to="/arifa" @click="mobileNavOpen=false">
           🔔 {{ t('nav.notifications') }}
@@ -458,6 +464,18 @@ function go(path) {
             <div class="text-muted" style="font-size:.7rem;">{{ new Date().toLocaleDateString('en-TZ', { weekday: 'short', day: 'numeric', month: 'short' }) }}</div>
           </div>
         </div>
+
+        <!-- ShuleAI button (hidden from parents) -->
+        <RouterLink
+          v-if="!auth.isParent"
+          to="/ai"
+          class="nav-link px-2 d-flex align-items-center gap-1"
+          :title="'ShuleAI — ask anything'"
+          style="font-size:.82rem; font-weight:600; color:#007f3e;"
+        >
+          <span style="font-size:1rem;">🤖</span>
+          <span class="d-none d-lg-inline">AI</span>
+        </RouterLink>
 
         <!-- Notification Bell -->
         <RouterLink to="/arifa" class="nav-link position-relative px-2" :title="t('nav.notifications')">

@@ -46,4 +46,8 @@ return [
         'key' => env('AAPANEL_KEY', ''),
     ],
 
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY', ''),
+    ],
+
 ];
