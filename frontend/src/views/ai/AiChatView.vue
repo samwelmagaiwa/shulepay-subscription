@@ -711,8 +711,19 @@ onUnmounted(() => {
 }
 </style>
 
-<!-- Global: fix parent container height chain so .ai-page height:100% resolves to viewport height -->
+<!-- Global: lock the full layout chain to viewport height so .ai-page can be constrained -->
 <style>
+/* 1. Wrapper: change min-vh-100 to exact 100vh so flex children get a real height */
+body.ai-chat-active .wrapper {
+  height: 100vh !important;
+  overflow: hidden !important;
+}
+/* 2. Body (flex-grow-1): must not overflow — its computed height is now viewport minus header/footer */
+body.ai-chat-active .body {
+  overflow: hidden !important;
+  min-height: 0 !important;
+}
+/* 3. CContainer: pass that height down, strip default padding so the chat fills edge-to-edge */
 body.ai-chat-active .dashboard-shell {
   height: 100% !important;
   overflow: hidden !important;
