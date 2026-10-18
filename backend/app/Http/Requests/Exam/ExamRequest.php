@@ -34,28 +34,37 @@ class ExamRequest extends ExamFormRequest
             ],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'marks_deadline' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'next_term_opens' => ['nullable', 'date'],
+            'out_of' => ['nullable', 'integer', 'between:10,1000'],
+            'hold_for_fees' => ['nullable', 'boolean'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'name.required' => 'Enter the exam name (for example "Term 1 Mid-term").',
-            'name.max' => 'The exam name may not be longer than 255 characters.',
-            'name.unique' => 'An exam with this name already exists in the selected term.',
-            'type.required' => 'Choose the exam type.',
-            'type.in' => 'The exam type must be one of: '.implode(', ', Exam::TYPES).'.',
-            'term_id.required' => 'Choose the term this exam belongs to.',
-            'term_id.integer' => 'The term is not valid.',
-            'term_id.exists' => 'The selected term does not exist.',
-            'all_classes.required' => 'Choose whether the exam is for the whole school or for specific classes.',
-            'class_ids.required' => 'Select at least one class, or switch the exam to the whole school.',
-            'class_ids.min' => 'Select at least one class, or switch the exam to the whole school.',
-            'class_ids.*.exists' => 'One of the selected classes does not exist.',
-            'class_ids.*.distinct' => 'A class was selected twice.',
-            'start_date.date' => 'The start date is not a valid date.',
-            'end_date.date' => 'The end date is not a valid date.',
-            'end_date.after_or_equal' => 'The end date cannot be before the start date.',
+            'name.required' => __('exams.validation.name_required'),
+            'name.max' => __('exams.validation.name_max'),
+            'name.unique' => __('exams.validation.name_unique'),
+            'type.required' => __('exams.validation.type_required'),
+            'type.in' => __('exams.validation.type_in', ['types' => implode(', ', Exam::TYPES)]),
+            'term_id.required' => __('exams.validation.term_required'),
+            'term_id.integer' => __('exams.validation.term_invalid'),
+            'term_id.exists' => __('exams.validation.term_invalid'),
+            'all_classes.required' => __('exams.validation.all_classes_required'),
+            'class_ids.required' => __('exams.validation.classes_required'),
+            'class_ids.min' => __('exams.validation.classes_required'),
+            'class_ids.*.exists' => __('exams.validation.class_invalid'),
+            'class_ids.*.distinct' => __('exams.validation.class_distinct'),
+            'start_date.date' => __('exams.validation.date_invalid'),
+            'end_date.date' => __('exams.validation.date_invalid'),
+            'end_date.after_or_equal' => __('exams.validation.end_before_start'),
+            'marks_deadline.date' => __('exams.validation.date_invalid'),
+            'marks_deadline.after_or_equal' => __('exams.validation.deadline_before'),
+            'next_term_opens.date' => __('exams.validation.date_invalid'),
+            'out_of.integer' => __('exams.validation.out_of'),
+            'out_of.between' => __('exams.validation.out_of'),
         ];
     }
 
@@ -72,7 +81,7 @@ class ExamRequest extends ExamFormRequest
             // Terms carry no school_id of their own; they belong to a school through
             // their academic year. Reject a term from someone else's school.
             if ($term && $schoolId && (int) $term->academicYear?->school_id !== $schoolId) {
-                $validator->errors()->add('term_id', 'The selected term does not exist.');
+                $validator->errors()->add('term_id', __('exams.validation.term_invalid'));
             }
         }];
     }

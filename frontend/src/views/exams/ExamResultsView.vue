@@ -7,6 +7,8 @@ import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
 import { STATUS_COLOR } from '@/utils/examRoles'
 import ReportCardView from '@/components/exams/ReportCardView.vue'
+import ExamAnalysisPanel from '@/components/exams/ExamAnalysisPanel.vue'
+import ExamCommentsPanel from '@/components/exams/ExamCommentsPanel.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -22,6 +24,8 @@ const classId = ref('')
 const results = ref(null)
 const loading = ref(false)
 const downloading = ref('')
+const tab = ref(['results', 'analysis', 'comments'].includes(route.query.tab) ? route.query.tab : 'results')
+const commentsKey = ref(0)
 
 const asRows = (d) => (Array.isArray(d) ? d : d?.data ?? [])
 const classLabel = (c) => [c.name, c.stream].filter(Boolean).join(' ')
@@ -61,6 +65,7 @@ const classOptions = computed(() => classes.value.filter(
 ))
 
 const hasAnyMarks = computed(() => results.value?.rows.some((r) => r.total !== null))
+const hasDivision = computed(() => results.value?.rows.some((r) => r.division))
 
 // ── PDFs ────────────────────────────────────────────────────────────────────
 async function download(kind, url, params, fallback) {
@@ -80,16 +85,20 @@ const cardsPdf = () => download('cards', `/exams/${examId}/report-cards/pdf`, { 
 // ── Report card preview ─────────────────────────────────────────────────────
 const cardOpen = ref(false)
 const card = ref(null)
+const history = ref([])
 const cardStudentId = ref(null)
 const cardLoading = ref(false)
 
 async function openCard(row) {
   cardStudentId.value = row.student_id
   card.value = null
+  history.value = []
   cardOpen.value = true
   cardLoading.value = true
   try {
     card.value = (await store.getReportCard(examId, row.student_id)).data
+    // The pupil's path across exams is a bonus; the card works without it.
+    store.getStudentHistory(row.student_id).then((r) => { history.value = r.data.history }).catch(() => {})
   } catch (e) {
     cardOpen.value = false
     await notify.fromError(e)
@@ -105,38 +114,42 @@ onMounted(loadSetup)
 </script>
 
 <template>
-  <CContainer fluid class="p-2 p-md-3">
+  <CContainer fluid class="p-2 p-md-3 sup-page">
     <div class="mb-3">
       <CButton color="link" class="p-0 mb-1" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
-      <h4 class="mb-0">📊 {{ t('exams.results.title') }}<template v-if="exam"> — {{ exam.name }}</template></h4>
+      <div v-if="exam" class="fw-semibold fs-5">{{ exam.name }}</div>
       <div v-if="exam" class="small text-body-secondary">
         {{ exam.term }} <CBadge :color="STATUS_COLOR[exam.status]" class="ms-1">{{ t(`exams.status.${exam.status}`) }}</CBadge>
+        <CBadge v-if="exam.out_of && exam.out_of !== 100" color="info" class="ms-1">{{ t('examx.results.percentNote', { total: exam.out_of }) }}</CBadge>
       </div>
     </div>
 
-    <CCard class="mb-3">
-      <CCardBody>
-        <CRow class="g-3 align-items-end">
-          <CCol md="6">
-            <label class="form-label fw-semibold">{{ t('exams.results.class') }}</label>
-            <CFormSelect v-model="classId">
-              <option value="">{{ t('exams.results.selectClass') }}</option>
-              <option v-for="c in classOptions" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
-            </CFormSelect>
-          </CCol>
-          <CCol md="6" class="d-flex flex-wrap gap-2 justify-content-md-end">
-            <CButton color="secondary" variant="outline" :disabled="!results || !hasAnyMarks || !!downloading" @click="classPdf">
-              <CSpinner v-if="downloading === 'class'" size="sm" class="me-1" />📄 {{ t('exams.results.classPdf') }}
-            </CButton>
-            <CButton color="secondary" variant="outline" :disabled="!results || !results.rows.length || !!downloading" @click="cardsPdf">
-              <CSpinner v-if="downloading === 'cards'" size="sm" class="me-1" />🖨️ {{ t('exams.results.cardsPdf') }}
-            </CButton>
-          </CCol>
-        </CRow>
-      </CCardBody>
-    </CCard>
+    <div class="sup-toolbar d-flex flex-wrap align-items-center gap-2 mb-3">
+      <CFormSelect v-model="classId" :aria-label="t('exams.results.class')">
+        <option value="">{{ t('exams.results.selectClass') }}</option>
+        <option v-for="c in classOptions" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
+      </CFormSelect>
+      <div class="ms-auto d-flex flex-wrap gap-2">
+        <CButton color="secondary" variant="outline" :disabled="!results || !hasAnyMarks || !!downloading" @click="classPdf">
+          <CSpinner v-if="downloading === 'class'" size="sm" class="me-1" />📄 {{ t('exams.results.classPdf') }}
+        </CButton>
+        <CButton color="secondary" variant="outline" :disabled="!results || !results.rows.length || !!downloading" @click="cardsPdf">
+          <CSpinner v-if="downloading === 'cards'" size="sm" class="me-1" />🖨️ {{ t('exams.results.cardsPdf') }}
+        </CButton>
+      </div>
+    </div>
+
+    <CNav variant="tabs" class="mb-3">
+      <CNavItem v-for="k in ['results', 'analysis', 'comments']" :key="k">
+        <CNavLink :active="tab === k" style="cursor:pointer;" @click="tab = k">{{ t(`examx.results.tabs.${k}`) }}</CNavLink>
+      </CNavItem>
+    </CNav>
 
     <div v-if="!classId" class="text-center text-body-secondary py-5">{{ t('exams.results.pickPrompt') }}</div>
+
+    <ExamAnalysisPanel v-else-if="tab === 'analysis'" :exam-id="examId" :class-id="classId" />
+    <ExamCommentsPanel v-else-if="tab === 'comments'" :key="commentsKey" :exam-id="examId" :class-id="classId" @saved="classId && loadResults()" />
+
     <div v-else-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
 
     <template v-else-if="results">
@@ -165,8 +178,8 @@ onMounted(loadSetup)
       </CRow>
 
       <CCard>
-        <CCardBody>
-          <div class="small text-body-secondary mb-2">
+        <CCardBody class="p-0">
+          <div class="small text-body-secondary px-3 py-2 border-bottom">
             <strong>{{ t('exams.results.distribution') }}:</strong>
             <span v-for="(count, grade) in results.summary.grade_distribution" :key="grade" class="ms-2">
               <strong>{{ grade }}</strong> {{ count }}
@@ -177,8 +190,8 @@ onMounted(loadSetup)
             {{ t('exams.results.noResults') }}
           </div>
 
-          <CTable v-else responsive hover align="middle" small class="mb-0">
-            <CTableHead>
+          <CTable v-else responsive hover align="middle" class="sup-grid mb-0">
+            <CTableHead class="table-light">
               <CTableRow>
                 <CTableHeaderCell class="text-center">{{ t('exams.results.position') }}</CTableHeaderCell>
                 <CTableHeaderCell>{{ t('exams.results.student') }}</CTableHeaderCell>
@@ -186,7 +199,8 @@ onMounted(loadSetup)
                 <CTableHeaderCell class="text-center">{{ t('exams.results.total') }}</CTableHeaderCell>
                 <CTableHeaderCell class="text-center">{{ t('exams.results.average') }}</CTableHeaderCell>
                 <CTableHeaderCell class="text-center">{{ t('exams.results.grade') }}</CTableHeaderCell>
-                <CTableHeaderCell></CTableHeaderCell>
+                <CTableHeaderCell v-if="hasDivision" class="text-center">{{ t('examx.results.division') }}</CTableHeaderCell>
+                <CTableHeaderCell class="text-center sup-actions">{{ t('exams.list.actions') }}</CTableHeaderCell>
               </CTableRow>
             </CTableHead>
             <CTableBody>
@@ -206,16 +220,20 @@ onMounted(loadSetup)
                 <CTableDataCell class="text-center fw-semibold">{{ fmt(row.total) }}</CTableDataCell>
                 <CTableDataCell class="text-center">{{ fmt(row.average) }}</CTableDataCell>
                 <CTableDataCell class="text-center fw-bold">{{ row.grade ?? '—' }}</CTableDataCell>
-                <CTableDataCell class="text-end">
-                  <CButton size="sm" color="info" variant="outline" :disabled="row.total === null && !row.missing" @click="openCard(row)">
-                    {{ t('exams.results.reportCard') }}
-                  </CButton>
+                <CTableDataCell v-if="hasDivision" class="text-center fw-semibold" :title="row.division?.label">{{ row.division ? `${row.division.code} · ${row.division.points}` : '—' }}</CTableDataCell>
+                <CTableDataCell class="text-center sup-actions">
+                  <CDropdown placement="bottom-end">
+                    <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('exams.list.actions')">⋮</CDropdownToggle>
+                    <CDropdownMenu>
+                      <CDropdownItem :disabled="row.total === null && !row.missing" @click="openCard(row)">{{ t('exams.results.reportCard') }}</CDropdownItem>
+                    </CDropdownMenu>
+                  </CDropdown>
                 </CTableDataCell>
               </CTableRow>
               <CTableRow class="table-light">
                 <CTableDataCell colspan="2" class="fw-semibold">{{ t('exams.results.subjectAverage') }}</CTableDataCell>
                 <CTableDataCell v-for="s in results.subjects" :key="s.id" class="text-center fw-semibold">{{ fmt(s.average) }}</CTableDataCell>
-                <CTableDataCell colspan="4"></CTableDataCell>
+                <CTableDataCell :colspan="hasDivision ? 5 : 4"></CTableDataCell>
               </CTableRow>
             </CTableBody>
           </CTable>
@@ -227,7 +245,30 @@ onMounted(loadSetup)
       <CModalHeader><CModalTitle>{{ t('exams.results.reportCard') }}</CModalTitle></CModalHeader>
       <CModalBody>
         <div v-if="cardLoading" class="text-center py-5"><CSpinner color="primary" /></div>
-        <ReportCardView v-else-if="card" :card="card" />
+        <template v-else-if="card">
+          <ReportCardView :card="card" />
+          <div v-if="history.length > 1" class="mt-3">
+            <div class="fw-semibold mb-1">{{ t('examx.results.history') }}</div>
+            <CTable small class="sup-grid mb-0">
+              <CTableHead class="table-light">
+                <CTableRow>
+                  <CTableHeaderCell>{{ t('exams.results.title') }}</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">{{ t('exams.results.average') }}</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">{{ t('exams.results.grade') }}</CTableHeaderCell>
+                  <CTableHeaderCell class="text-center">{{ t('exams.results.position') }}</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                <CTableRow v-for="h in history" :key="h.exam_id" :class="{ 'table-light': String(h.exam_id) === String(examId) }">
+                  <CTableDataCell>{{ h.name }}<span v-if="h.term" class="small text-body-secondary"> · {{ h.term }}</span></CTableDataCell>
+                  <CTableDataCell class="text-center">{{ fmt(h.average) }}</CTableDataCell>
+                  <CTableDataCell class="text-center fw-bold">{{ h.grade ?? '—' }}</CTableDataCell>
+                  <CTableDataCell class="text-center">{{ h.position ? `${h.position} / ${h.class_size}` : '—' }}</CTableDataCell>
+                </CTableRow>
+              </CTableBody>
+            </CTable>
+          </div>
+        </template>
       </CModalBody>
       <CModalFooter>
         <CButton color="secondary" variant="outline" @click="cardOpen = false">{{ t('exams.notify.ok') }}</CButton>

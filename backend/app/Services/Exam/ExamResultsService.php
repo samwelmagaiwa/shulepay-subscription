@@ -2,13 +2,19 @@
 
 namespace App\Services\Exam;
 
+use App\Enums\SchoolLevel;
+use App\Models\Attendance;
 use App\Models\Enrollment;
 use App\Models\Exam;
+use App\Models\ExamComment;
 use App\Models\ExamResult;
+use App\Models\Invoice;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 
 /**
  * Turns raw marks into what people read: per-subject and overall grades,
@@ -63,13 +69,20 @@ class ExamResultsService
 
         $rows = $enrolled
             ->map(fn (Enrollment $enrollment) => $this->buildRow(
-                $enrollment, $subjects, $stored->get($enrollment->student_id, collect()), $grader
+                $exam, $enrollment, $subjects, $stored->get($enrollment->student_id, collect()), $grader
             ))
             ->keyBy('student_id')
             ->all();
 
         $subjectStats = $this->applySubjectPositions($rows, $subjects);
         $this->applyOverallPositions($rows);
+
+        $comments = ExamComment::where('exam_id', $exam->id)->whereIn('student_id', array_keys($rows))->get()->keyBy('student_id');
+        foreach ($rows as $studentId => &$row) {
+            $row['teacher_comment'] = $comments->get($studentId)?->teacher_comment;
+            $row['head_comment'] = $comments->get($studentId)?->head_comment;
+        }
+        unset($row);
 
         $ordered = collect($rows)
             ->sortBy([
@@ -106,7 +119,7 @@ class ExamResultsService
 
         if (! $enrollment?->schoolClass) {
             throw ExamException::invalid(
-                'This student is not currently enrolled in any class.',
+                __('exams.err.not_enrolled'),
                 'STUDENT_NOT_ENROLLED',
             );
         }
@@ -193,7 +206,103 @@ class ExamResultsService
             'academic_year' => $exam->academicYear?->name ?? $exam->term?->academicYear?->name,
             'start_date' => $exam->start_date?->toDateString(),
             'end_date' => $exam->end_date?->toDateString(),
+            'out_of' => (int) ($exam->out_of ?? 100),
+            'marks_deadline' => $exam->marks_deadline?->toDateString(),
+            'next_term_opens' => $exam->next_term_opens?->toDateString(),
+            'hold_for_fees' => (bool) $exam->hold_for_fees,
         ];
+    }
+
+    /** Marks as a percentage of the exam's total, which is what grades, averages and positions use. */
+    public function percent(Exam $exam, ?float $marks): ?float
+    {
+        if ($marks === null) {
+            return null;
+        }
+        $outOf = max(1, (int) ($exam->out_of ?? 100));
+
+        return $outOf === 100 ? $marks : round($marks / $outOf * 100, 2);
+    }
+
+    /** A grade remark in the language of the reader (the scale stores the English wording). */
+    public function remarkLabel(?string $remark): ?string
+    {
+        if ($remark === null) {
+            return null;
+        }
+        $key = 'exams.remarks.'.Str::snake(Str::lower($remark));
+
+        return Lang::has($key) ? __($key) : $remark;
+    }
+
+    /**
+     * Secondary-school division from the best seven subjects (NECTA style): 7-17 I, 18-21 II, 22-25 III,
+     * 26-33 IV, 34-35 is 0. Primary schools have none, and a pupil with fewer than seven subjects has none.
+     *
+     * @param  array<int, int>  $points  grade points of every subject the pupil sat
+     * @return array{code: string, label: string, points: int}|null
+     */
+    public function division(array $points): ?array
+    {
+        if (! in_array(ExamScope::school()?->level, [SchoolLevel::Secondary, SchoolLevel::Sekondari], true) || count($points) < 7) {
+            return null;
+        }
+        sort($points);
+        $sum = array_sum(array_slice($points, 0, 7));
+        $code = match (true) {
+            $sum <= 17 => 'I',
+            $sum <= 21 => 'II',
+            $sum <= 25 => 'III',
+            $sum <= 33 => 'IV',
+            default => '0',
+        };
+
+        return ['code' => $code, 'label' => __('exams.division.'.$code), 'points' => $sum];
+    }
+
+    /** Days present, absent and late in the exam's term, for the report card. */
+    private function attendanceFor(Exam $exam, int $studentId): ?array
+    {
+        $exam->loadMissing('term');
+        $term = $exam->term;
+        if (! $term?->start_date || ! $term?->end_date) {
+            return null;
+        }
+
+        $counts = Attendance::query()
+            ->where('student_id', $studentId)
+            ->whereBetween('date', [$term->start_date->toDateString(), $term->end_date->toDateString()])
+            ->selectRaw('status, count(*) as days')->groupBy('status')->pluck('days', 'status');
+
+        $total = (int) $counts->sum();
+        if ($total === 0) {
+            return null;
+        }
+        $present = (int) ($counts['present'] ?? 0) + (int) ($counts['late'] ?? 0);
+
+        return [
+            'days' => $total,
+            'present' => (int) ($counts['present'] ?? 0),
+            'late' => (int) ($counts['late'] ?? 0),
+            'absent' => (int) ($counts['absent'] ?? 0),
+            'percent' => round($present / $total * 100),
+        ];
+    }
+
+    /** Fees still owed for the exam's academic year, and whether the school holds results back for them. */
+    public function feesFor(Exam $exam, int $studentId): array
+    {
+        if (! $exam->hold_for_fees) {
+            return ['hold' => false, 'outstanding_cents' => 0];
+        }
+
+        $due = Invoice::allSchools()
+            ->where('student_id', $studentId)
+            ->where('academic_year_id', $exam->academic_year_id)
+            ->get()
+            ->sum(fn ($invoice) => $invoice->balanceDueCents());
+
+        return ['hold' => $due > 0, 'outstanding_cents' => (int) $due];
     }
 
     // ── internals ────────────────────────────────────────────────────────────
@@ -207,6 +316,8 @@ class ExamResultsService
             'class_average' => $subject['average'],
             ...$row['cells'][$subject['id']],
         ])->values()->all();
+
+        $studentId = $row['student_id'];
 
         return [
             'exam' => $results['exam'],
@@ -228,22 +339,29 @@ class ExamResultsService
                 'subjects_count' => $row['subjects_count'],
                 'total_points' => $row['total_points'],
                 'missing' => $row['missing'],
+                'division' => $row['division'],
             ],
-            'legend' => $this->grading->forExam($exam)->ranges(),
+            'comments' => ['teacher' => $row['teacher_comment'] ?? null, 'head' => $row['head_comment'] ?? null],
+            'attendance' => $this->attendanceFor($exam, $studentId),
+            'fees' => $this->feesFor($exam, $studentId),
+            'legend' => collect($this->grading->forExam($exam)->ranges())
+                ->map(fn (array $band) => [...$band, 'remark' => $this->remarkLabel($band['remark'])])->all(),
         ];
     }
 
-    private function buildRow(Enrollment $enrollment, Collection $subjects, Collection $results, GradingService $grader): array
+    private function buildRow(Exam $exam, Enrollment $enrollment, Collection $subjects, Collection $results, GradingService $grader): array
     {
         $cells = [];
         $total = 0.0;
         $sat = $missing = $points = 0;
         $pointsKnown = true;
+        $pointList = [];
 
         foreach ($subjects as $subject) {
             /** @var ExamResult|null $result */
             $result = $results->get($subject->id);
-            $marks = $result?->marks;
+            $raw = $result?->marks;
+            $marks = $this->percent($exam, $raw);
             $absent = (bool) $result?->is_absent;
             $band = $grader->gradeFor($marks);
 
@@ -254,6 +372,7 @@ class ExamResultsService
                     $pointsKnown = false;
                 } else {
                     $points += $band->points;
+                    $pointList[] = $band->points;
                 }
             } elseif (! $absent) {
                 $missing++;
@@ -261,9 +380,10 @@ class ExamResultsService
 
             $cells[$subject->id] = [
                 'marks' => $marks,
+                'raw' => $raw,
                 'absent' => $absent,
                 'grade' => $band?->grade,
-                'remark' => $band?->remark,
+                'remark' => $this->remarkLabel($band?->remark),
                 'position' => null,
             ];
         }
@@ -279,9 +399,10 @@ class ExamResultsService
             'total' => $sat > 0 ? round($total, 2) : null,
             'average' => $average,
             'grade' => $overall?->grade,
-            'remark' => $overall?->remark,
+            'remark' => $this->remarkLabel($overall?->remark),
             'subjects_count' => $sat,
             'total_points' => $sat > 0 && $pointsKnown ? $points : null,
+            'division' => $pointsKnown ? $this->division($pointList) : null,
             'missing' => $missing,
             'position' => null,
         ];

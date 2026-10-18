@@ -168,7 +168,7 @@ abstract class ExamTestCase extends TestCase
         $user = User::factory()->create(['school_id' => $this->school->id]);
         $user->assignRole(UserRole::Parent->value);
 
-        $guardian = Guardian::create(['first_name' => 'Mzazi', 'last_name' => 'Wa Watoto', 'phone' => '0700000000', 'user_id' => $user->id]);
+        $guardian = Guardian::create(['first_name' => 'Mzazi', 'last_name' => 'Wa Watoto', 'phone' => '07'.str_pad((string) $user->id, 8, '0', STR_PAD_LEFT), 'user_id' => $user->id]);
         $guardian->students()->attach(collect($children)->pluck('id')->all());
 
         return $user;

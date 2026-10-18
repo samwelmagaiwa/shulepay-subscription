@@ -1,0 +1,156 @@
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import api from '@/services/api'
+import { useExamsStore } from '@/stores/exams'
+import { useNotify } from '@/composables/useNotify'
+
+const { t } = useI18n()
+const router = useRouter()
+const store = useExamsStore()
+const notify = useNotify()
+
+const classes = ref([])
+const exams = ref([])
+const classId = ref('')
+const picks = ref([{ id: '', weight: 40 }, { id: '', weight: 60 }])
+const result = ref(null)
+const loading = ref(false)
+const showSetup = ref(true)
+
+const asRows = (d) => (Array.isArray(d) ? d : d?.data ?? [])
+const classLabel = (c) => [c.name, c.stream].filter(Boolean).join(' ')
+const fmt = (n) => (n === null || n === undefined ? '—' : Number(Number(n).toFixed(2)))
+
+// Only exams that have marks to combine, and only those covering the chosen class.
+const options = computed(() => exams.value.filter((e) => e.status !== 'draft'
+  && (!classId.value || e.all_classes || (e.class_ids ?? []).includes(Number(classId.value)))))
+
+const total = computed(() => picks.value.reduce((sum, p) => sum + (Number(p.weight) || 0), 0))
+const valid = computed(() => classId.value && picks.value.length >= 2 && picks.value.every((p) => p.id && Number(p.weight) > 0)
+  && new Set(picks.value.map((p) => p.id)).size === picks.value.length && Math.abs(total.value - 100) < 0.01)
+
+const addPick = () => { if (picks.value.length < 6) picks.value.push({ id: '', weight: 0 }) }
+const removePick = (i) => { if (picks.value.length > 2) picks.value.splice(i, 1) }
+function evenWeights() {
+  const n = picks.value.length
+  const base = Math.floor((100 / n) * 100) / 100
+  picks.value.forEach((p, i) => { p.weight = i === n - 1 ? Number((100 - base * (n - 1)).toFixed(2)) : base })
+}
+
+async function calculate() {
+  loading.value = true
+  result.value = null
+  showSetup.value = false
+  try {
+    result.value = (await store.getCombined(classId.value, picks.value.map((p) => ({ id: p.id, weight: p.weight })))).data
+  } catch (e) {
+    showSetup.value = true
+    await notify.fromError(e)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(async () => {
+  try {
+    const [c, e] = await Promise.all([api.get('/school-classes'), store.listExams({ page: 1 })])
+    classes.value = asRows(c.data)
+    exams.value = e.data
+  } catch (e) {
+    await notify.fromError(e)
+  }
+})
+</script>
+
+<template>
+  <CContainer fluid class="p-2 p-md-3 sup-page">
+    <!-- No page title: just the way back, what this does, and the button to change the choice -->
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <CButton color="link" class="p-0" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
+      <span class="small text-body-secondary flex-grow-1">{{ t('examx.combined.hint') }}</span>
+      <CButton color="primary" size="sm" @click="showSetup = true">⚙ {{ t('examx.combined.change') }}</CButton>
+    </div>
+
+    <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
+
+    <CCard v-else-if="result">
+      <CCardBody class="p-0">
+        <div class="px-3 py-2 border-bottom small">
+          <strong>{{ result.class.label }}</strong> ·
+          <span v-for="(e, i) in result.exams" :key="e.id">{{ e.name }} ({{ fmt(e.weight) }}%)<span v-if="i < result.exams.length - 1"> + </span></span>
+        </div>
+        <CTable responsive hover align="middle" class="sup-grid mb-0">
+          <CTableHead class="table-light">
+            <CTableRow>
+              <CTableHeaderCell class="text-center">{{ t('exams.results.position') }}</CTableHeaderCell>
+              <CTableHeaderCell>{{ t('exams.results.student') }}</CTableHeaderCell>
+              <CTableHeaderCell v-for="e in result.exams" :key="e.id" class="text-center">{{ e.name }}</CTableHeaderCell>
+              <CTableHeaderCell v-for="s in result.subjects" :key="s.id" class="text-center">{{ s.name }}</CTableHeaderCell>
+              <CTableHeaderCell class="text-center">{{ t('examx.combined.final') }}</CTableHeaderCell>
+              <CTableHeaderCell class="text-center">{{ t('exams.results.grade') }}</CTableHeaderCell>
+              <CTableHeaderCell v-if="result.rows.some((r) => r.division)" class="text-center">{{ t('examx.results.division') }}</CTableHeaderCell>
+            </CTableRow>
+          </CTableHead>
+          <CTableBody>
+            <CTableRow v-for="r in result.rows" :key="r.student_id">
+              <CTableDataCell class="text-center fw-bold">{{ r.position ?? '—' }}</CTableDataCell>
+              <CTableDataCell class="fw-semibold">{{ r.full_name }}</CTableDataCell>
+              <CTableDataCell v-for="e in result.exams" :key="e.id" class="text-center text-body-secondary">{{ fmt(r.per_exam[e.id]) }}</CTableDataCell>
+              <CTableDataCell v-for="s in result.subjects" :key="s.id" class="text-center">
+                {{ fmt(r.cells[s.id].marks) }} <small class="text-body-secondary">{{ r.cells[s.id].grade }}</small>
+              </CTableDataCell>
+              <CTableDataCell class="text-center fw-semibold">{{ fmt(r.average) }}</CTableDataCell>
+              <CTableDataCell class="text-center fw-bold">{{ r.grade ?? '—' }}</CTableDataCell>
+              <CTableDataCell v-if="result.rows.some((x) => x.division)" class="text-center">{{ r.division ? `${r.division.code} · ${r.division.points}` : '—' }}</CTableDataCell>
+            </CTableRow>
+          </CTableBody>
+        </CTable>
+      </CCardBody>
+    </CCard>
+
+    <div v-else class="text-center text-body-secondary py-5">
+      <CButton color="primary" @click="showSetup = true">{{ t('examx.combined.start') }}</CButton>
+    </div>
+
+    <!-- The choices live in a card, so the page is not left half empty -->
+    <CModal :visible="showSetup" alignment="center" backdrop="static" @close="showSetup = false">
+      <CModalHeader><CModalTitle>{{ t('examx.combined.setupTitle') }}</CModalTitle></CModalHeader>
+      <CModalBody>
+        <label class="form-label fw-semibold">{{ t('exams.results.class') }}</label>
+        <CFormSelect v-model="classId" class="mb-3">
+          <option value="">{{ t('exams.results.selectClass') }}</option>
+          <option v-for="c in classes" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
+        </CFormSelect>
+
+        <div class="fw-semibold mb-1">{{ t('examx.combined.exams') }}</div>
+        <div v-for="(p, i) in picks" :key="i" class="d-flex gap-2 align-items-center mb-2">
+          <CFormSelect v-model="p.id" class="flex-grow-1">
+            <option value="">{{ t('examx.combined.pick') }}</option>
+            <option v-for="e in options" :key="e.id" :value="e.id">{{ e.name }} — {{ e.term }}</option>
+          </CFormSelect>
+          <div class="input-group" style="width:120px; flex:0 0 120px;">
+            <CFormInput v-model="p.weight" type="number" min="1" max="100" step="0.5" />
+            <span class="input-group-text">%</span>
+          </div>
+          <CButton v-if="picks.length > 2" size="sm" color="secondary" variant="ghost" @click="removePick(i)">✕</CButton>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <CButton size="sm" color="secondary" variant="outline" :disabled="picks.length >= 6" @click="addPick">＋ {{ t('examx.combined.add') }}</CButton>
+          <CButton size="sm" color="secondary" variant="outline" @click="evenWeights">{{ t('examx.combined.even') }}</CButton>
+          <span class="small" :class="Math.abs(total - 100) < 0.01 ? 'text-success' : 'text-danger'">
+            {{ t('examx.combined.total', { total: fmt(total) }) }}
+          </span>
+        </div>
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" variant="outline" @click="router.push('/mitihani')">{{ t('exams.confirm.cancel') }}</CButton>
+        <CButton color="primary" :disabled="!valid || loading" @click="calculate">
+          <CSpinner v-if="loading" size="sm" class="me-1" />{{ t('examx.combined.calculate') }}
+        </CButton>
+      </CModalFooter>
+    </CModal>
+  </CContainer>
+</template>

@@ -107,13 +107,11 @@ class AccessController extends Controller
             return response()->json(['message' => __('messages.access_enforce_unavailable')], 422);
         }
 
-        $settings = $school->settings ?? [];
-        $access = (array) ($settings['access'] ?? []);
-        if ($data['enforce'] && empty($access['seeded'])) {
-            PermissionEnforcement::seedDefaults();
-            $access['seeded'] = true;
+        if ($data['enforce']) {
+            PermissionEnforcement::ensureSeeded();
         }
-        $settings['access'] = array_merge($access, ['enforce' => (bool) $data['enforce']]);
+        $settings = $school->fresh()->settings ?? [];
+        $settings['access'] = array_merge((array) ($settings['access'] ?? []), ['enforce' => (bool) $data['enforce']]);
         $school->update(['settings' => $settings]);
 
         AuditLogger::log('permission_enforcement_changed', null, [

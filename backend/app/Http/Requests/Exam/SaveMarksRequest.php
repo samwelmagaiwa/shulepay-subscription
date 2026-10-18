@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Exam;
 
+use App\Models\Exam;
 use App\Services\Exam\ExamScope;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -21,7 +22,7 @@ class SaveMarksRequest extends ExamFormRequest
             'subject_id' => ['required', 'integer', Rule::exists('subjects', 'id')->where(fn ($q) => ExamScope::whereSchool($q))],
             'entries' => ['required', 'array', 'min:1', 'max:500'],
             'entries.*.student_id' => ['required', 'integer'],
-            'entries.*.marks' => ['nullable', 'numeric', 'between:0,100', 'decimal:0,2'],
+            'entries.*.marks' => ['nullable', 'numeric', 'min:0', 'max:1000', 'decimal:0,2'],
             'entries.*.absent' => ['nullable', 'boolean'],
             'entries.*.remarks' => ['nullable', 'string', 'max:255'],
         ];
@@ -30,31 +31,38 @@ class SaveMarksRequest extends ExamFormRequest
     public function messages(): array
     {
         return [
-            'school_class_id.required' => 'Choose the class.',
-            'school_class_id.exists' => 'The selected class does not exist.',
-            'subject_id.required' => 'Choose the subject.',
-            'subject_id.exists' => 'The selected subject does not exist.',
-            'entries.required' => 'There are no marks to save.',
-            'entries.min' => 'There are no marks to save.',
-            'entries.max' => 'You can save at most 500 students at a time.',
-            'entries.*.student_id.required' => 'Row :position: the student is missing.',
-            'entries.*.student_id.integer' => 'Row :position: the student is not valid.',
-            'entries.*.marks.numeric' => 'Row :position: marks must be a number.',
-            'entries.*.marks.between' => 'Row :position: marks must be between 0 and 100.',
-            'entries.*.marks.decimal' => 'Row :position: use at most 2 decimal places.',
-            'entries.*.absent.boolean' => 'Row :position: absent must be true or false.',
-            'entries.*.remarks.max' => 'Row :position: the remark may not be longer than 255 characters.',
+            'school_class_id.required' => __('exams.validation.class_required'),
+            'school_class_id.exists' => __('exams.validation.class_missing'),
+            'subject_id.required' => __('exams.validation.subject_required'),
+            'subject_id.exists' => __('exams.validation.subject_invalid'),
+            'entries.required' => __('exams.validation.no_marks'),
+            'entries.min' => __('exams.validation.no_marks'),
+            'entries.max' => __('exams.validation.entries_max'),
+            'entries.*.student_id.required' => __('exams.validation.student_missing'),
+            'entries.*.student_id.integer' => __('exams.validation.student_missing'),
+            'entries.*.marks.numeric' => __('exams.validation.marks_numeric'),
+            'entries.*.marks.min' => __('exams.validation.marks_negative'),
+            'entries.*.marks.max' => __('exams.validation.marks_numeric'),
+            'entries.*.marks.decimal' => __('exams.validation.marks_decimals'),
+            'entries.*.absent.boolean' => __('exams.validation.absent_boolean'),
+            'entries.*.remarks.max' => __('exams.validation.remark_max'),
         ];
     }
 
     public function after(): array
     {
         return [function (Validator $validator) {
+            // Marks are out of the exam's total, which can be more or less than 100.
+            $max = (int) (Exam::query()->find($this->route('exam'))?->out_of ?? 100);
             foreach ($this->input('entries', []) as $index => $entry) {
+                $raw = $entry['marks'] ?? null;
+                if (is_numeric($raw) && (float) $raw > $max && ! filter_var($entry['absent'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                    $validator->errors()->add("entries.{$index}.marks", __('exams.err.marks_over', ['position' => $index + 1, 'max' => $max]));
+                }
                 if (filter_var($entry['absent'] ?? false, FILTER_VALIDATE_BOOLEAN) && filled($entry['marks'] ?? null)) {
                     $validator->errors()->add(
                         "entries.{$index}.marks",
-                        'Row '.($index + 1).': a student marked absent cannot also have marks. Clear the marks or untick absent.',
+                        __('exams.validation.absent_with_marks', ['position' => $index + 1]),
                     );
                 }
             }

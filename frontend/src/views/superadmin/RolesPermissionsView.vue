@@ -4,7 +4,7 @@ import api from '@/services/api'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const auth = useAuthStore()
 
 // The same screen serves two people. The platform superadmin works on every school's roles and users
@@ -52,12 +52,20 @@ const isRestriction = (perm) => String(perm).endsWith('_restricted')
 // reads as a state rather than an instruction. 'restrict editing' is the action
 // the tick actually performs.
 function permLabel(perm) {
-  if (perm === 'multi_school') return 'Multi-School Access'
+  if (perm === 'multi_school') return te('access.verbs.multi_school') ? t('access.verbs.multi_school') : 'Multi-School Access'
   const tail = String(perm).split('.')[1] ?? perm
+  // Translated when the screen knows the action; otherwise the old readable fallback.
+  if (te(`access.verbs.${tail}`)) return t(`access.verbs.${tail}`)
   if (isRestriction(perm)) {
     return '🔒 restrict ' + tail.replace('_restricted', '') + 'ing'
   }
   return tail.replace(/_/g, ' ')
+}
+
+// A module's heading in the reader's language (the server sends the English names).
+function moduleLabel(module) {
+  const key = `access.groups.${String(module).toLowerCase().replace(/ /g, '_')}`
+  return te(key) ? t(key) : module
 }
 const savingPerms    = ref(false)
 const permSaved      = ref(false)
@@ -684,7 +692,7 @@ function initials(name) {
                       style="cursor:pointer;"
                       @click="toggleModule(perms)"
                     >
-                      <span class="fw-semibold small">{{ module }}</span>
+                      <span class="fw-semibold small">{{ moduleLabel(module) }}</span>
                       <div class="d-flex align-items-center gap-1">
                         <small class="opacity-75">{{ perms.filter(p => activePerms.has(p)).length }}/{{ perms.length }}</small>
                       </div>
@@ -862,7 +870,7 @@ function initials(name) {
                       : 'background:#f8f9fa;'"
                   @click="toggleUserModule(perms)"
                 >
-                  <span class="fw-semibold small">{{ module }}</span>
+                  <span class="fw-semibold small">{{ moduleLabel(module) }}</span>
                   <div class="d-flex align-items-center gap-2">
                     <small class="opacity-75">
                       {{ perms.filter(p => userHasPerm(p)).length }}/{{ perms.length }}

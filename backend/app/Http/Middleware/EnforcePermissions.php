@@ -14,6 +14,7 @@ class EnforcePermissions
         $user = $request->user();
 
         if ($user && PermissionEnforcement::enabled() && ! $user->hasAnyRole(['admin', 'superadmin'])) {
+            PermissionEnforcement::ensureSeeded();
             $needed = PermissionEnforcement::required($request);
             if ($needed !== null && ! $user->hasPermissionTo($needed)) {
                 return response()->json(['message' => __('messages.access_denied_permission')], 403);

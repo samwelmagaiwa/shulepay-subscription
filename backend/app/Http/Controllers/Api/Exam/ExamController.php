@@ -6,9 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Exam\ExamRequest;
 use App\Http\Resources\Exam\ExamResource;
 use App\Models\Exam;
+use App\Models\ExamMarkChange;
+use App\Models\Student;
+use App\Models\Subject;
 use App\Models\Term;
+use App\Services\Exam\ExamException;
+use App\Services\Exam\ExamProgressService;
 use App\Services\Exam\ExamReadinessService;
 use App\Services\Exam\ExamResultsService;
+use App\Services\Exam\ExamScope;
 use App\Services\Exam\ExamWorkflowService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,7 +61,7 @@ class ExamController extends Controller
         $term = Term::findOrFail($data['term_id']);
 
         $exam = DB::transaction(function () use ($data, $term, $request) {
-            $exam = Exam::create(Arr::except($data, 'class_ids') + [
+            $exam = Exam::create($this->attributes($data) + [
                 'academic_year_id' => $term->academic_year_id,
                 'status' => Exam::STATUS_DRAFT,
                 'created_by' => $request->user()->id,
@@ -66,7 +72,7 @@ class ExamController extends Controller
         });
 
         return response()->json([
-            'message' => "Exam \"{$exam->name}\" was created. Open it when you are ready for teachers to enter marks.",
+            'message' => __('exams.created', ['name' => $exam->name]),
             'data' => new ExamResource($exam->load(['term.academicYear', 'classes'])),
         ], 201);
     }
@@ -91,16 +97,21 @@ class ExamController extends Controller
         $data = $request->validated();
         $term = Term::findOrFail($data['term_id']);
 
+        $outOf = (int) ($data['out_of'] ?? $exam->out_of ?? 100);
+        if ($outOf !== (int) $exam->out_of && $exam->results()->exists()) {
+            throw ExamException::invalid(__('exams.err.out_of_locked'), 'OUT_OF_LOCKED');
+        }
+
         DB::transaction(function () use ($exam, $data, $term) {
             $classIds = $data['all_classes'] ? [] : $data['class_ids'];
             $this->workflow->assertClassesCanBeDropped($exam, $data['all_classes'], $classIds);
 
-            $exam->update(Arr::except($data, 'class_ids') + ['academic_year_id' => $term->academic_year_id]);
+            $exam->update($this->attributes($data, $exam) + ['academic_year_id' => $term->academic_year_id]);
             $exam->classes()->sync($classIds);
         });
 
         return response()->json([
-            'message' => "Exam \"{$exam->name}\" was updated.",
+            'message' => __('exams.updated', ['name' => $exam->name]),
             'data' => new ExamResource($exam->load(['term.academicYear', 'classes'])),
         ]);
     }
@@ -113,28 +124,85 @@ class ExamController extends Controller
         $name = $exam->name;
         $exam->delete();
 
-        return response()->json(['message' => "Exam \"{$name}\" and its marks were deleted."]);
+        return response()->json(['message' => __('exams.deleted', ['name' => $name])]);
     }
 
     public function open(string $exam): JsonResponse
     {
-        return $this->transition($this->workflow->open($this->find($exam)), 'is now open. Teachers can enter marks.');
+        $exam = $this->workflow->open($this->find($exam));
+
+        return response()->json([
+            'message' => __('exams.opened', ['name' => $exam->name]),
+            'data' => new ExamResource($exam->load('term.academicYear')),
+        ]);
     }
 
     public function publish(Request $request, string $exam): JsonResponse
     {
-        return $this->transition(
-            $this->workflow->publish($this->find($exam), $request->user()->id),
-            'was published. Parents can now see the results.',
-        );
+        $data = $request->validate(['sms_parents' => ['nullable', 'boolean']]);
+        $published = $this->workflow->publish($this->find($exam), $request->user()->id, (bool) ($data['sms_parents'] ?? false));
+
+        return response()->json([
+            'message' => __('exams.published', ['name' => $published->name]),
+            'sms_sent' => $this->workflow->smsSent,
+            'data' => new ExamResource($published->load('term.academicYear')),
+        ]);
     }
 
-    public function unpublish(string $exam): JsonResponse
+    public function unpublish(Request $request, string $exam): JsonResponse
     {
-        return $this->transition(
-            $this->workflow->unpublish($this->find($exam)),
-            'was unpublished. Parents can no longer see the results and marks can be corrected.',
-        );
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']], [
+            'reason.required' => __('exams.validation.reason_required'),
+            'reason.min' => __('exams.validation.reason_required'),
+        ]);
+        $unpublished = $this->workflow->unpublish($this->find($exam), $data['reason'], $request->user()->id);
+
+        return response()->json([
+            'message' => __('exams.unpublished', ['name' => $unpublished->name]),
+            'data' => new ExamResource($unpublished->load('term.academicYear')),
+        ]);
+    }
+
+    /** Class-by-subject marks progress, with who teaches what and who has submitted. */
+    public function progress(ExamProgressService $progress, string $exam): JsonResponse
+    {
+        return response()->json(['data' => $progress->grid($this->find($exam))]);
+    }
+
+    /** Remind the teachers who still owe marks. */
+    public function remind(ExamProgressService $progress, string $exam): JsonResponse
+    {
+        $exam = $this->find($exam);
+        $count = $progress->remind($exam);
+
+        return response()->json([
+            'sent' => $count,
+            'message' => $count ? __('exams.remind.sent', ['count' => $count]) : __('exams.remind.none'),
+        ]);
+    }
+
+    /** The audit trail of changed marks, newest first. */
+    public function markChanges(Request $request, string $exam): JsonResponse
+    {
+        $exam = $this->find($exam);
+        $changes = ExamMarkChange::where('exam_id', $exam->id)
+            ->when($request->filled('subject_id'), fn ($q) => $q->where('subject_id', $request->integer('subject_id')))
+            ->latest('id')->limit(200)->get();
+
+        $students = Student::whereIn('id', $changes->pluck('student_id'))->get()->keyBy('id');
+        $subjects = Subject::whereIn('id', $changes->pluck('subject_id'))->get()->keyBy('id');
+
+        return response()->json(['data' => $changes->map(fn ($c) => [
+            'id' => $c->id,
+            'student' => $students->get($c->student_id) ? ExamScope::personName($students->get($c->student_id)) : '—',
+            'subject' => $subjects->get($c->subject_id)?->name ?? '—',
+            'old_marks' => $c->old_marks,
+            'new_marks' => $c->new_marks,
+            'old_absent' => $c->old_absent,
+            'new_absent' => $c->new_absent,
+            'changed_by' => $c->changed_by_name,
+            'at' => $c->created_at?->toIso8601String(),
+        ])->values()]);
     }
 
     /**
@@ -146,11 +214,13 @@ class ExamController extends Controller
         return Exam::findOrFail($id);
     }
 
-    private function transition(Exam $exam, string $outcome): JsonResponse
+    /** The columns of an exam from validated input; optional ones keep their value (or default) when left out. */
+    private function attributes(array $data, ?Exam $current = null): array
     {
-        return response()->json([
-            'message' => "Exam \"{$exam->name}\" {$outcome}",
-            'data' => new ExamResource($exam->load('term.academicYear')),
-        ]);
+        $attributes = Arr::except($data, 'class_ids');
+        $attributes['out_of'] = (int) ($data['out_of'] ?? $current?->out_of ?? 100);
+        $attributes['hold_for_fees'] = (bool) ($data['hold_for_fees'] ?? $current?->hold_for_fees ?? false);
+
+        return $attributes;
     }
 }

@@ -72,7 +72,7 @@ final class ExamScope
     {
         if (! $exam->coversClass($class)) {
             throw ExamException::invalid(
-                '"'.$exam->name.'" is not set for '.self::classLabel($class).'. Add the class to the exam first.',
+                __('exams.err.class_not_in_exam', ['exam' => $exam->name, 'class' => self::classLabel($class)]),
                 'CLASS_NOT_IN_EXAM',
             );
         }

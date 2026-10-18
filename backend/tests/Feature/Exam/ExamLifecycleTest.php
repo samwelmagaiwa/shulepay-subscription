@@ -290,12 +290,14 @@ class ExamLifecycleTest extends ExamTestCase
         $this->actingAsRole('head_teacher');
         $this->postJson("/api/exams/{$exam->id}/publish")->assertOk();
 
-        $this->postJson("/api/exams/{$exam->id}/unpublish")->assertOk()->assertJsonPath('data.status', 'open');
+        // a reason is required, and goes into the audit log
+        $this->postJson("/api/exams/{$exam->id}/unpublish")->assertUnprocessable();
+        $this->postJson("/api/exams/{$exam->id}/unpublish", ['reason' => 'A wrong mark was found'])->assertOk()->assertJsonPath('data.status', 'open');
 
         $exam->refresh();
         $this->assertNull($exam->published_at);
         $this->assertNull($exam->grading_snapshot);
-        $this->postJson("/api/exams/{$exam->id}/unpublish")->assertStatus(409);
+        $this->postJson("/api/exams/{$exam->id}/unpublish", ['reason' => 'A wrong mark was found'])->assertStatus(409);
     }
 
     public function test_an_unpublished_exam_can_be_edited_and_deleted_by_a_manager(): void

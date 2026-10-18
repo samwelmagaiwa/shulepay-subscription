@@ -9,6 +9,8 @@ import { useI18n } from 'vue-i18n'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
 
+const emit = defineEmits(['saved'])
+
 const props = defineProps({
   /** [{ id, label, subject_ids }] from GET /class-subjects */
   classes: { type: Array, required: true },
@@ -58,6 +60,7 @@ async function save(teacher) {
     const res = await store.saveTeacherAssignments(teacher.id, assignments)
     saved.value[teacher.id] = [...selection.value[teacher.id]]
     notify.success(res.message)
+    emit('saved')
   } catch (e) {
     await notify.fromError(e)
   } finally {

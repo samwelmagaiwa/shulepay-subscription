@@ -11,6 +11,7 @@ import { useSchoolStore } from '@/stores/school'
 import { useSubscriptionStore } from '@/stores/subscription'
 import { i18n } from '@/i18n'
 import { installModalGuard } from '@/utils/modalGuard'
+import '@/styles/data-grid.css'
 
 const app = createApp(App)
 const pinia = createPinia()

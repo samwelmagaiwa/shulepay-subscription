@@ -63,10 +63,33 @@
     @if($s['total_points'] !== null)
       <td><div class="lbl">{{ __('pdf.exam.points') }}</div><div class="val">{{ $s['total_points'] }}</div></td>
     @endif
+    @if(!empty($s['division']))
+      <td><div class="lbl">{{ __('pdf.exam.division') }}</div><div class="val">{{ $s['division']['code'] }}</div></td>
+    @endif
   </tr>
 </table>
 @if($s['remark'])
-  <div style="margin-top:6px; font-size:11px;"><b>{{ __('pdf.exam.overall_remark') }}</b> {{ $s['remark'] }}</div>
+  <div style="margin-top:6px; font-size:11px;"><b>{{ __('pdf.exam.overall_remark') }}</b> {{ $s['remark'] }}@if(!empty($s['division'])) &nbsp;·&nbsp; {{ __('pdf.exam.division_line', ['label' => $s['division']['label'], 'points' => $s['division']['points']]) }}@endif</div>
+@endif
+@if(($card['exam']['out_of'] ?? 100) != 100)
+  <div style="margin-top:4px; font-size:10px; color:#555;">{{ __('pdf.exam.percent_note', ['total' => $card['exam']['out_of']]) }}</div>
+@endif
+@if(!empty($card['attendance']))
+  <div style="margin-top:6px; font-size:11px;"><b>{{ __('pdf.exam.attendance') }}</b>
+    {{ __('pdf.exam.attendance_line', ['present' => $card['attendance']['present'] + $card['attendance']['late'], 'days' => $card['attendance']['days'], 'absent' => $card['attendance']['absent'], 'percent' => $card['attendance']['percent']]) }}</div>
+@endif
+@if(!empty($card['comments']['teacher']) || !empty($card['comments']['head']))
+  <table style="width:100%; margin-top:8px; border-collapse:collapse; font-size:11px;">
+    @if(!empty($card['comments']['teacher']))
+      <tr><td style="width:28%; padding:3px 0; vertical-align:top;"><b>{{ __('pdf.exam.teacher_comment') }}</b></td><td style="padding:3px 0;">{{ $card['comments']['teacher'] }}</td></tr>
+    @endif
+    @if(!empty($card['comments']['head']))
+      <tr><td style="width:28%; padding:3px 0; vertical-align:top;"><b>{{ __('pdf.exam.head_comment') }}</b></td><td style="padding:3px 0;">{{ $card['comments']['head'] }}</td></tr>
+    @endif
+  </table>
+@endif
+@if(!empty($card['exam']['next_term_opens']))
+  <div style="margin-top:6px; font-size:11px;"><b>{{ __('pdf.exam.next_term') }}</b> {{ \Illuminate\Support\Carbon::parse($card['exam']['next_term_opens'])->translatedFormat('d F Y') }}</div>
 @endif
 
 <table class="legend">

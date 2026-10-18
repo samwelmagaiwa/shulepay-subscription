@@ -46,7 +46,11 @@ final class PermissionEnforcement
         'reports' => 'reports',
         'sms' => 'sms',
         'audit-logs' => 'audit',
+        'exams' => 'exams', 'subjects' => 'exams', 'grading-scale' => 'exams', 'class-subjects' => 'exams', 'teacher-assignments' => 'exams',
     ];
+
+    /** Bump when new permissions join the vocabulary, so schools that already switched on get the new defaults too. */
+    private const SEED_VERSION = 2;
 
     public static function enabled(): bool
     {
@@ -65,9 +69,15 @@ final class PermissionEnforcement
         $method = $request->method();
         $read = in_array($method, ['GET', 'HEAD'], true);
 
+        // A pupil's exam history is part of the exam module, though it hangs off /students.
+        if (str_contains($path, 'exam-history')) {
+            return 'exams.view';
+        }
+
         $permission = match ($module) {
             'sms' => 'sms.send',
             'audit' => 'audit.view',
+            'exams' => self::examPermission($path, $method, $read),
             'reports' => $read && ! preg_match('#/(pdf|excel|xlsx)$#', $path) ? 'reports.view' : 'reports.export',
             'attendance' => $read ? 'attendance.view' : 'attendance.mark',
             'transport' => $read ? 'transport.view' : 'transport.manage',
@@ -76,6 +86,19 @@ final class PermissionEnforcement
         };
 
         return in_array($permission, self::vocabulary(), true) ? $permission : null;
+    }
+
+    /** Exams: reading, entering marks, commenting, managing the set-up, publishing. */
+    private static function examPermission(string $path, string $method, bool $read): string
+    {
+        return match (true) {
+            str_ends_with($path, '/publish') || str_ends_with($path, '/unpublish') => 'exams.publish',
+            str_contains($path, '/marks/reopen') || str_ends_with($path, '/remind') => 'exams.manage',
+            str_contains($path, '/marks') && ! $read => 'exams.enter_marks',
+            str_ends_with($path, '/comments') && ! $read => 'exams.comment',
+            $read => 'exams.view',
+            default => 'exams.manage',
+        };
     }
 
     private static function action(string $path, string $method, bool $read): string
@@ -121,11 +144,32 @@ final class PermissionEnforcement
         if ($role === 'accountant') {
             return array_values(array_filter(self::governed(), fn ($p) => ! $held($p)));
         }
-        if (in_array($role, ['teacher_pri', 'teacher_sec', 'academic_pri', 'academic_sec', 'head_teacher', 'headmaster'], true)) {
-            return ['dashboard.view', 'attendance.view', 'attendance.mark'];
+        if (in_array($role, ['academic_pri', 'academic_sec', 'head_teacher', 'headmaster'], true)) {
+            return ['dashboard.view', 'attendance.view', 'attendance.mark', 'exams.view', 'exams.enter_marks', 'exams.comment', 'exams.manage', 'exams.publish'];
+        }
+        if (in_array($role, ['teacher_pri', 'teacher_sec'], true)) {
+            return ['dashboard.view', 'attendance.view', 'attendance.mark', 'exams.view', 'exams.enter_marks', 'exams.comment'];
         }
 
         return [];
+    }
+
+    /** Run the one-off default seeding for this school if it has not been done for the current vocabulary. */
+    public static function ensureSeeded(): void
+    {
+        $school = Tenant::school();
+        if (! Tenant::active() || ! $school) {
+            return;
+        }
+        $settings = $school->settings ?? [];
+        $access = (array) ($settings['access'] ?? []);
+        if ((int) ($access['seeded'] ?? 0) >= self::SEED_VERSION) {
+            return;
+        }
+
+        self::seedDefaults();
+        $settings['access'] = array_merge($access, ['seeded' => self::SEED_VERSION]);
+        $school->update(['settings' => $settings]);
     }
 
     /**

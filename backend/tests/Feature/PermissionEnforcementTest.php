@@ -65,7 +65,12 @@ class PermissionEnforcementTest extends TestCase
         $this->assertNull($need('PUT', 'invoices/5'));
         $this->assertNull($need('PUT', 'payments/5'));
         $this->assertNull($need('GET', 'branding'));
-        $this->assertNull($need('GET', 'exams'));
+        $this->assertSame('exams.view', $need('GET', 'exams'));
+        $this->assertSame('exams.enter_marks', $need('PUT', 'exams/5/marks'));
+        $this->assertSame('exams.publish', $need('POST', 'exams/5/publish'));
+        $this->assertSame('exams.manage', $need('POST', 'subjects'));
+        $this->assertSame('exams.view', $need('GET', 'students/5/exam-history'));
+        $this->assertNull($need('GET', 'branding'));
     }
 
     public function test_switch_is_off_by_default_and_then_makes_the_ticks_real(): void
@@ -145,8 +150,30 @@ class PermissionEnforcementTest extends TestCase
         $as($owner)->putJson("/api/access/users/{$clerkId}/permissions", ['permissions' => [], 'forbidden_permissions' => []])->assertOk();
         $this->assertSame(403, $status('GET', 'guardians'), 'removed from the role, stays removed');
 
+        // ── the exam module: switching on gave teachers and heads what their roles do today ──
+        $roles = $as($owner)->getJson('/api/access/roles')->assertOk();
+        $this->assertArrayHasKey('Exams', $roles->json('all_permissions'), 'the access screen lists the exam permissions');
+        $held = fn (string $role) => collect($roles->json('roles'))->firstWhere('name', $role)['permissions'] ?? [];
+        $this->assertEqualsCanonicalizing(['exams.view', 'exams.enter_marks', 'exams.comment'], array_values(array_filter($held('teacher_pri'), fn ($p) => str_starts_with($p, 'exams.') && in_array($p, ['exams.view', 'exams.enter_marks', 'exams.comment', 'exams.manage', 'exams.publish'], true))));
+        $this->assertContains('exams.publish', $held('head_teacher'));
+        $this->assertNotContains('exams.publish', $held('teacher_pri'));
+
+        $teacherId = $tenant(function () {
+            $u = User::create(['name' => 'Teacher', 'email' => 'teacher.'.uniqid().'@enforce-test.local', 'password' => Hash::make('password'), 'is_active' => true]);
+            $u->syncRoles(['teacher_pri']);
+
+            return $u->id;
+        });
+        $teacher = fn () => $tenant(fn () => User::find($teacherId));
+        $teacherStatus = fn (string $method, string $uri) => $as($teacher())->json($method, '/api/'.$uri)->getStatusCode();
+        $this->assertSame(200, $teacherStatus('GET', 'exams'), 'a teacher can read exams');
+        $as($owner)->putJson("/api/access/users/{$teacherId}/permissions", ['permissions' => [], 'forbidden_permissions' => ['exams.view']])->assertOk();
+        $this->assertSame(403, $teacherStatus('GET', 'exams'), 'taking the tick away closes the module for this person');
+        $this->assertSame(403, $teacherStatus('POST', 'exams/1/publish'), 'and publishing was never theirs');
+
         // ── OFF again: back to exactly the old behaviour ──
         $as($owner)->putJson('/api/access/enforcement', ['enforce' => false])->assertOk();
         $this->assertSame(200, $status('GET', 'guardians'));
+        $this->assertSame(200, $teacherStatus('GET', 'exams'), 'with the switch off the tick means nothing again');
     }
 }

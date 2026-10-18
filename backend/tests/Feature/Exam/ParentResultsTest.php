@@ -93,7 +93,7 @@ class ParentResultsTest extends ExamTestCase
 
     public function test_unpublishing_hides_results_from_parents_again(): void
     {
-        $this->actingAsRole('head_teacher')->postJson("/api/exams/{$this->published->id}/unpublish")->assertOk();
+        $this->actingAsRole('head_teacher')->postJson("/api/exams/{$this->published->id}/unpublish", ['reason' => 'A wrong mark was found'])->assertOk();
 
         $this->assertSame([], $this->list('ali')->json('data'));
     }

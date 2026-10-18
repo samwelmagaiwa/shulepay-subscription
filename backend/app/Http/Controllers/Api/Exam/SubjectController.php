@@ -27,7 +27,7 @@ class SubjectController extends Controller
         $subject = Subject::create($request->validated() + ['is_active' => true]);
 
         return response()->json([
-            'message' => "Subject \"{$subject->name}\" was added.",
+            'message' => __('exams.subject.added', ['name' => $subject->name]),
             'data' => $subject->loadCount('classes'),
         ], 201);
     }
@@ -39,7 +39,7 @@ class SubjectController extends Controller
         $subject->update($request->validated());
 
         return response()->json([
-            'message' => "Subject \"{$subject->name}\" was updated.",
+            'message' => __('exams.subject.updated', ['name' => $subject->name]),
             'data' => $subject->loadCount('classes'),
         ]);
     }
@@ -49,13 +49,13 @@ class SubjectController extends Controller
         $subject = Subject::findOrFail($subject);
         if (ExamResult::where('subject_id', $subject->id)->exists()) {
             return response()->json([
-                'message' => "\"{$subject->name}\" has recorded exam results, so it cannot be deleted. Mark it inactive instead.",
+                'message' => __('exams.subject.has_results', ['name' => $subject->name]),
                 'code' => 'SUBJECT_IN_USE',
             ], 409);
         }
 
         $subject->delete();
 
-        return response()->json(['message' => "Subject \"{$subject->name}\" was deleted."]);
+        return response()->json(['message' => __('exams.subject.deleted', ['name' => $subject->name])]);
     }
 }

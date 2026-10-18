@@ -34,6 +34,8 @@ use App\Http\Controllers\Accountant\SupplierSetupController;
 use App\Http\Controllers\Admin\AccessController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\Exam\ClassSubjectController;
+use App\Http\Controllers\Api\Exam\ExamAnalysisController;
+use App\Http\Controllers\Api\Exam\ExamCommentController;
 use App\Http\Controllers\Api\Exam\ExamController;
 use App\Http\Controllers\Api\Exam\ExamResultController;
 use App\Http\Controllers\Api\Exam\GradingScaleController;
@@ -182,10 +184,19 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
 
             Route::get('exams/readiness', [ExamController::class, 'readiness']);
             Route::get('exams/my-assignments', [TeacherAssignmentController::class, 'mine']);
+            Route::get('exams/combined', [ExamAnalysisController::class, 'combined']);
             Route::get('exams', [ExamController::class, 'index']);
             Route::get('exams/{exam}', [ExamController::class, 'show']);
             Route::get('exams/{exam}/marks', [MarksController::class, 'show']);
             Route::put('exams/{exam}/marks', [MarksController::class, 'update']);
+            Route::post('exams/{exam}/marks/submit', [MarksController::class, 'submit']);
+            Route::get('exams/{exam}/marks/template', [MarksController::class, 'template']);
+            Route::post('exams/{exam}/marks/import', [MarksController::class, 'import']);
+            Route::get('exams/{exam}/progress', [ExamController::class, 'progress']);
+            Route::get('exams/{exam}/analysis', [ExamAnalysisController::class, 'show']);
+            Route::get('exams/{exam}/comments', [ExamCommentController::class, 'index']);
+            Route::put('exams/{exam}/comments', [ExamCommentController::class, 'update']);
+            Route::get('students/{student}/exam-history', [ExamAnalysisController::class, 'history']);
             Route::get('exams/{exam}/class-results', [ExamResultController::class, 'classResults']);
             Route::get('exams/{exam}/students/{student}/report-card', [ExamResultController::class, 'reportCard']);
 
@@ -211,6 +222,9 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
             Route::put('exams/{exam}', [ExamController::class, 'update']);
             Route::delete('exams/{exam}', [ExamController::class, 'destroy']);
             Route::post('exams/{exam}/open', [ExamController::class, 'open']);
+            Route::post('exams/{exam}/marks/reopen', [MarksController::class, 'reopen']);
+            Route::post('exams/{exam}/remind', [ExamController::class, 'remind']);
+            Route::get('exams/{exam}/mark-changes', [ExamController::class, 'markChanges']);
         });
 
         // Only heads of school (and the owner) approve results for parents.

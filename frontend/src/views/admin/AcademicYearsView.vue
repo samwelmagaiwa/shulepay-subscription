@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useSchoolStore } from '@/stores/school'
+import { useExamFlow } from '@/stores/examFlow'
 
 const { t } = useI18n()
+const { afterSetupStep } = useExamFlow()
 const auth = useAuthStore()
 const schoolStore = useSchoolStore()
 
@@ -86,6 +88,7 @@ async function save() {
     const payload = { ...form.value }
     if (!isSuperAdmin.value) payload.school_id = schoolStore.activeSchoolId
 
+    const wasNew = !editTarget.value
     if (editTarget.value) {
       await api.put(`/academic-years/${editTarget.value.id}`, payload)
     } else {
@@ -93,6 +96,7 @@ async function save() {
     }
     showForm.value = false
     await load()
+    if (wasNew) afterSetupStep('academic_year')
   } catch (e) {
     formError.value = e?.response?.data?.message || t('common.saveFailed')
     if (e?.response?.data?.errors) {

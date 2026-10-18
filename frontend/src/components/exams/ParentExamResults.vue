@@ -87,7 +87,8 @@ watch(() => props.visible, (open) => { if (open && props.child) loadList() })
             <div class="fw-semibold">{{ e.name }}</div>
             <div class="small text-body-secondary">{{ [e.term, e.academic_year].filter(Boolean).join(' · ') }}</div>
           </div>
-          <CButton size="sm" color="primary" variant="outline" @click="openCard(e)">{{ t('exams.parent.view') }}</CButton>
+          <CBadge v-if="e.held" color="warning" :title="t('examx.parent.heldHint')">💰 {{ t('examx.parent.held') }}</CBadge>
+          <CButton v-else size="sm" color="primary" variant="outline" @click="openCard(e)">{{ t('exams.parent.view') }}</CButton>
         </CListGroupItem>
       </CListGroup>
     </CModalBody>

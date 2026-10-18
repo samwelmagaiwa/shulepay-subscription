@@ -3,8 +3,10 @@ import { ref, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useSchoolStore } from '@/stores/school'
+import { useExamFlow } from '@/stores/examFlow'
 
 const { t } = useI18n()
+const { afterSetupStep } = useExamFlow()
 const schoolStore = useSchoolStore()
 
 const terms        = ref([])
@@ -78,6 +80,7 @@ async function saveTerm() {
   formError.value = ''
   try {
     const payload = { ...form.value, number: parseInt(form.value.number) }
+    const wasNew = !editTarget.value
     if (editTarget.value) {
       await api.put(`/terms/${editTarget.value.id}`, payload)
     } else {
@@ -85,6 +88,7 @@ async function saveTerm() {
     }
     showForm.value = false
     await load()
+    if (wasNew) afterSetupStep('term')
   } catch (e) {
     const errs = e?.response?.data?.errors
     formError.value = errs

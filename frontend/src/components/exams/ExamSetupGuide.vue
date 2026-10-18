@@ -9,6 +9,8 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
+import { useExamFlowStore } from '@/stores/examFlow'
+import { targetFor } from '@/utils/examSetup'
 
 const props = defineProps({
   /** { steps: [{ key, done, count, locked }], next, ready } from GET /exams/readiness */
@@ -19,36 +21,30 @@ const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 
-const CALENDAR_ROLES = ['accountant', 'admin', 'superadmin', 'academic_pri', 'academic_sec']
-const CLASS_KEEPERS = ['admin', 'superadmin', 'academic_pri', 'academic_sec']
-
-// Where each step is done; `roles` limits who can open the page.
-const TARGETS = {
-  academic_year: { to: '/admin/academic-years', roles: CALENDAR_ROLES },
-  term: { to: '/admin/terms', roles: CALENDAR_ROLES },
-  classes: { to: '/mitihani/mipangilio?tab=classes', roles: CLASS_KEEPERS },
-  subjects: { to: '/mitihani/mipangilio?tab=subjects' },
-  class_subjects: { to: '/mitihani/mipangilio?tab=classSubjects' },
-}
+const flow = useExamFlowStore()
 
 const steps = computed(() => (props.readiness?.steps ?? []).map((step, index) => {
-  const target = TARGETS[step.key]
-  const allowed = target && (!target.roles || target.roles.includes(auth.role))
+  const to = targetFor(step.key, auth.role)
   const isNext = step.key === props.readiness.next
   return {
     ...step,
     index: index + 1,
     isNext,
-    to: allowed ? target.to : null,
+    to,
     // Finished steps and the next step are open; anything further is locked.
-    clickable: allowed && (step.done || isNext),
+    clickable: !!to && (step.done || isNext),
   }
 }))
 
 const current = computed(() => steps.value.find((s) => s.isNext))
-const visible = computed(() => props.readiness && !props.readiness.ready)
+// Stays until the recommended teacher step is done too; once the core steps are done it says so and is optional.
+const visible = computed(() => props.readiness && props.readiness.complete !== true && !(props.readiness.ready && !current.value))
 
-const go = (step) => { if (step.clickable) router.push(step.to) }
+function go(step) {
+  if (!step.clickable) return
+  flow.startSetup()
+  router.push(step.to)
+}
 </script>
 
 <template>

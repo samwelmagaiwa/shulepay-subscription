@@ -90,8 +90,25 @@ const fmt = (n) => (n === null || n === undefined ? '—' : Number(Number(n).toF
       </CTableBody>
     </CTable>
 
-    <div v-if="card.summary.remark" class="mb-3 small">
-      <strong>{{ t('exams.results.remark') }}:</strong> {{ card.summary.remark }}
+    <div v-if="card.summary.remark || card.summary.division" class="mb-2 small">
+      <template v-if="card.summary.remark"><strong>{{ t('exams.results.remark') }}:</strong> {{ card.summary.remark }}</template>
+      <span v-if="card.summary.division" class="ms-2">
+        · <strong>{{ card.summary.division.label }}</strong> ({{ t('examx.card.points', { count: card.summary.division.points }) }})
+      </span>
+    </div>
+    <div v-if="card.exam.out_of && card.exam.out_of !== 100" class="mb-2 small text-body-secondary">
+      {{ t('examx.results.percentNote', { total: card.exam.out_of }) }}
+    </div>
+    <div v-if="card.attendance" class="mb-2 small">
+      <strong>{{ t('examx.card.attendance') }}:</strong>
+      {{ t('examx.card.attendanceLine', { present: card.attendance.present + card.attendance.late, days: card.attendance.days, absent: card.attendance.absent, percent: card.attendance.percent }) }}
+    </div>
+    <div v-if="card.comments && (card.comments.teacher || card.comments.head)" class="mb-3 small">
+      <div v-if="card.comments.teacher"><strong>{{ t('examx.comments.teacher') }}:</strong> {{ card.comments.teacher }}</div>
+      <div v-if="card.comments.head"><strong>{{ t('examx.comments.head') }}:</strong> {{ card.comments.head }}</div>
+    </div>
+    <div v-if="card.exam.next_term_opens" class="mb-3 small">
+      <strong>{{ t('examx.card.nextTerm') }}:</strong> {{ card.exam.next_term_opens }}
     </div>
 
     <div class="d-flex flex-wrap gap-2 small text-body-secondary">

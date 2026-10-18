@@ -1293,6 +1293,7 @@ export default {
         classes:        { name: 'Classes',         hint: 'The school needs at least one class.' },
         subjects:       { name: 'Subjects',        hint: 'List the subjects the school teaches.' },
         class_subjects: { name: 'Class subjects',  hint: 'Choose which subjects each class sits.' },
+        teachers:       { name: 'Teachers',        hint: 'Assign each teacher to their subjects and classes.' },
       },
     },
     confirm: {

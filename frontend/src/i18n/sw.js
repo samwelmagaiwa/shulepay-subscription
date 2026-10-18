@@ -1234,7 +1234,7 @@ export default {
       status:        'Hali',
       marksEntered:  'Alama zilizoingizwa',
       actions:       'Vitendo',
-      open:          'Fungua alama',
+      open:          'Fungua mtihani',
       enterMarks:    'Ingiza alama',
       results:       'Matokeo',
       publish:       'Tangaza',
@@ -1269,7 +1269,7 @@ export default {
       noSubjects: 'Lipe darasa hili masomo kwanza (kichupo cha Masomo ya darasa).',
     },
     guide: {
-      title:    'Weka kwa mpangilio huu',
+      title:    'Fanya maandalizi kwa mpangilio huu',
       done:     'Imekamilika',
       locked:   'Kamilisha hatua ya juu kwanza',
       go:       'Fanya hatua hii',
@@ -1281,6 +1281,7 @@ export default {
         classes:        { name: 'Madarasa',        hint: 'Shule inahitaji angalau darasa moja.' },
         subjects:       { name: 'Masomo',          hint: 'Orodhesha masomo yanayofundishwa shuleni.' },
         class_subjects: { name: 'Masomo ya darasa', hint: 'Chagua masomo ambayo kila darasa hufanya.' },
+        teachers:       { name: 'Walimu',          hint: 'Mpangie kila mwalimu masomo na madarasa yake.' },
       },
     },
     confirm: {

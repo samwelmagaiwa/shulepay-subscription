@@ -39,7 +39,10 @@ class ParentResultController extends Controller
 
         return response()->json([
             'student' => ['id' => $student->id, 'name' => ExamScope::personName($student)],
-            'data' => ExamResource::collection($exams),
+            'data' => $exams->map(fn (Exam $exam) => [
+                ...(new ExamResource($exam))->resolve(),
+                'held' => $this->results->feesFor($exam, $student->id)['hold'],
+            ])->values(),
         ]);
     }
 
@@ -69,8 +72,9 @@ class ParentResultController extends Controller
         abort_unless(
             $exam->results()->where('student_id', $student->id)->exists(),
             404,
-            'There are no results for this child in this exam.',
+            __('exams.parent.no_results'),
         );
+        abort_if($this->results->feesFor($exam, $student->id)['hold'], 403, __('exams.err.fees_hold'));
 
         return $this->results->reportCard($exam, $student);
     }

@@ -1,18 +1,22 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ExamSetupGuide from '@/components/exams/ExamSetupGuide.vue'
+import ExamProgressPanel from '@/components/exams/ExamProgressPanel.vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useExamsStore } from '@/stores/exams'
+import { useExamFlowStore } from '@/stores/examFlow'
 import { useNotify } from '@/composables/useNotify'
 import { canManageExams, canPublishExams, EXAM_TYPES, STATUS_COLOR } from '@/utils/examRoles'
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const store = useExamsStore()
+const flow = useExamFlowStore()
 const notify = useNotify()
 
 const canManage = computed(() => canManageExams(auth.role))
@@ -86,14 +90,21 @@ const saving = ref(false)
 const form = ref({})
 const fieldErrors = ref({})
 
-const blankForm = () => ({ name: '', type: 'midterm', term_id: '', start_date: '', end_date: '', all_classes: true, class_ids: [] })
+const blankForm = () => ({
+  name: '', type: 'midterm', term_id: '', start_date: '', end_date: '', all_classes: true, class_ids: [],
+  out_of: 100, marks_deadline: '', next_term_opens: '', hold_for_fees: false,
+})
 
 function openForm(exam = null) {
   editing.value = exam
   fieldErrors.value = {}
   form.value = exam
-    ? { name: exam.name, type: exam.type, term_id: exam.term_id, start_date: exam.start_date ?? '', end_date: exam.end_date ?? '',
-        all_classes: exam.all_classes, class_ids: [...(exam.class_ids ?? [])] }
+    ? {
+        name: exam.name, type: exam.type, term_id: exam.term_id, start_date: exam.start_date ?? '', end_date: exam.end_date ?? '',
+        all_classes: exam.all_classes, class_ids: [...(exam.class_ids ?? [])],
+        out_of: exam.out_of ?? 100, marks_deadline: exam.marks_deadline ?? '', next_term_opens: exam.next_term_opens ?? '',
+        hold_for_fees: !!exam.hold_for_fees,
+      }
     : blankForm()
   formOpen.value = true
 }
@@ -103,12 +114,21 @@ const firstError = (field) => fieldErrors.value[field]?.[0]
 async function saveForm() {
   saving.value = true
   fieldErrors.value = {}
-  const payload = { ...form.value, start_date: form.value.start_date || null, end_date: form.value.end_date || null }
+  const payload = {
+    ...form.value,
+    start_date: form.value.start_date || null,
+    end_date: form.value.end_date || null,
+    marks_deadline: form.value.marks_deadline || null,
+    next_term_opens: form.value.next_term_opens || null,
+    out_of: Number(form.value.out_of) || 100,
+  }
+  const wasNew = !editing.value
   try {
     const res = editing.value ? await store.updateExam(editing.value.id, payload) : await store.createExam(payload)
     formOpen.value = false
     notify.success(res.message)
     await load()
+    if (wasNew) offerOpen(res.data)
   } catch (e) {
     if (e.response?.status === 422 && e.response.data?.errors) {
       // Shown next to the fields, so no pop-up on top of the form.
@@ -121,6 +141,35 @@ async function saveForm() {
   }
 }
 
+// ── Guided journey: create -> open -> enter marks -> publish -> report cards ──
+function offerOpen(exam) {
+  flow.ask({
+    trail: 'exam', current: 'create', finished: true,
+    title: t('examx.flow.createdTitle'),
+    text: t('examx.flow.createdText', { name: exam.name }),
+  }, async () => {
+    await store.openExam(exam.id)
+    await load()
+    offerMarks({ ...exam, status: 'open' })
+  })
+}
+
+function offerMarks(exam) {
+  flow.ask({
+    trail: 'exam', current: 'open', finished: true,
+    title: t('examx.flow.openedTitle'),
+    text: t('examx.flow.openedText', { name: exam.name }),
+  }, () => { flow.close(); router.push(`/mitihani/${exam.id}/alama`) })
+}
+
+function offerResults(exam) {
+  flow.ask({
+    trail: 'exam', current: 'publish', finished: true,
+    title: t('examx.flow.publishedTitle'),
+    text: t('examx.flow.publishedText', { name: exam.name }),
+  }, () => { flow.close(); router.push(`/mitihani/${exam.id}/matokeo`) })
+}
+
 // ── Workflow actions ────────────────────────────────────────────────────────
 const busyId = ref(null)
 
@@ -130,130 +179,208 @@ async function run(exam, action, confirmKey) {
     message: t(`exams.confirm.${confirmKey}Message`, { name: exam.name }),
     confirmText: t(`exams.confirm.${confirmKey}Action`),
     cancelText: t('exams.confirm.cancel'),
-    danger: confirmKey === 'delete' || confirmKey === 'unpublish',
+    danger: confirmKey === 'delete',
   })
-  if (!confirmed) return
+  if (!confirmed) return null
 
   busyId.value = exam.id
   try {
     const res = await action(exam.id)
     notify.success(res.message)
     await load()
+    return res
   } catch (e) {
     await notify.fromError(e)
+    return null
   } finally {
     busyId.value = null
   }
 }
 
-const openExam = (exam) => run(exam, store.openExam, 'open')
-const publishExam = (exam) => run(exam, store.publishExam, 'publish')
-const unpublishExam = (exam) => run(exam, store.unpublishExam, 'unpublish')
+async function openExam(exam) {
+  if (await run(exam, store.openExam, 'open')) offerMarks(exam)
+}
 const deleteExam = (exam) => run(exam, store.deleteExam, 'delete')
+
+// Publish: a card with the option to text the parents
+const publishFor = ref(null)
+const smsParents = ref(false)
+const publishing = ref(false)
+
+function askPublish(exam) {
+  smsParents.value = false
+  publishFor.value = exam
+}
+
+async function doPublish() {
+  const exam = publishFor.value
+  publishing.value = true
+  try {
+    const res = await store.publishExam(exam.id, { sms_parents: smsParents.value })
+    publishFor.value = null
+    notify.success(res.sms_sent ? `${res.message} ${t('examx.publish.smsSent', { count: res.sms_sent })}` : res.message)
+    await load()
+    offerResults(exam)
+  } catch (e) {
+    await notify.fromError(e)
+  } finally {
+    publishing.value = false
+  }
+}
+
+// Unpublish: always with a reason, which goes into the audit log
+const unpublishFor = ref(null)
+const reason = ref('')
+const reasonError = ref('')
+
+function askUnpublish(exam) {
+  reason.value = ''
+  reasonError.value = ''
+  unpublishFor.value = exam
+}
+
+async function doUnpublish() {
+  if (reason.value.trim().length < 5) {
+    reasonError.value = t('examx.unpublish.reasonRequired')
+    return
+  }
+  publishing.value = true
+  try {
+    const res = await store.unpublishExam(unpublishFor.value.id, reason.value.trim())
+    unpublishFor.value = null
+    notify.success(res.message)
+    await load()
+  } catch (e) {
+    await notify.fromError(e)
+  } finally {
+    publishing.value = false
+  }
+}
+
+// Progress of one exam
+const progressFor = ref(null)
+const openProgress = (exam) => { progressFor.value = exam }
+function goMarks({ classId, subjectId }) {
+  const id = progressFor.value.id
+  progressFor.value = null
+  router.push({ path: `/mitihani/${id}/alama`, query: { class: classId, subject: subjectId } })
+}
 
 const dates = (exam) => [exam.start_date, exam.end_date].filter(Boolean).join(' → ') || '—'
 
-onMounted(() => { load(); loadLookups() })
+onMounted(async () => {
+  await Promise.all([load(), loadLookups()])
+  // Links from the guided flow: ?new=1 opens the form, ?publish=<id> opens the publish card.
+  if (route.query.new && canManage.value && ready.value) {
+    openForm()
+    router.replace({ path: route.path })
+  } else if (route.query.publish) {
+    const exam = exams.value.find((e) => String(e.id) === String(route.query.publish))
+    if (exam && exam.status === 'open' && canPublish.value) askPublish(exam)
+    router.replace({ path: route.path })
+  }
+})
 </script>
 
 <template>
-  <CContainer fluid class="p-2 p-md-3">
-    <div class="d-flex justify-content-end mb-2">
-      <div class="d-flex gap-2">
+  <CContainer fluid class="p-2 p-md-3 sup-page">
+    <ExamSetupGuide v-if="canManage" :readiness="readiness" />
+
+    <!-- One row: filters on the left, actions on the right (same compact look as the supplier page) -->
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 sup-toolbar-row">
+      <div class="sup-toolbar d-flex flex-wrap align-items-center gap-2">
+        <CFormInput v-model="filters.search" :placeholder="t('exams.list.search')" style="max-width:220px !important;" />
+        <CFormSelect v-model="filters.status">
+          <option value="">{{ t('exams.list.allStatuses') }}</option>
+          <option v-for="s in ['draft', 'open', 'published']" :key="s" :value="s">{{ t(`exams.status.${s}`) }}</option>
+        </CFormSelect>
+        <CFormSelect v-model="filters.term_id">
+          <option value="">{{ t('exams.list.allTerms') }}</option>
+          <option v-for="term in terms" :key="term.id" :value="term.id">{{ termLabel(term) }}</option>
+        </CFormSelect>
+      </div>
+      <div class="sup-toolbar ms-auto d-flex flex-wrap align-items-center gap-2">
         <CButton v-if="canManage" color="secondary" variant="outline" @click="router.push('/mitihani/mipangilio')">
           ⚙️ {{ t('exams.setup') }}
         </CButton>
-        <CButton v-if="canManage" color="primary" :disabled="!ready" @click="openForm()">＋ {{ t('exams.list.newExam') }}</CButton>
+        <CButton color="secondary" variant="outline" @click="router.push('/mitihani/mchanganyiko')">
+          🧮 {{ t('examx.combined.menu') }}
+        </CButton>
+        <CButton v-if="canManage" color="success" :disabled="!ready" :title="ready ? '' : t('examx.list.finishSetup')" @click="openForm()">
+          ＋ {{ t('exams.list.newExam') }}
+        </CButton>
       </div>
     </div>
-
-    <ExamSetupGuide v-if="canManage" :readiness="readiness" />
+    <div v-if="canManage && readiness && !ready" class="alert alert-info py-2 small">{{ t('examx.list.finishSetup') }}</div>
 
     <CCard>
-      <CCardBody>
-        <CRow class="g-2 mb-3">
-          <CCol md="5">
-            <CFormInput v-model="filters.search" :placeholder="t('exams.list.search')" />
-          </CCol>
-          <CCol sm="6" md="3">
-            <CFormSelect v-model="filters.status">
-              <option value="">{{ t('exams.list.allStatuses') }}</option>
-              <option v-for="s in ['draft', 'open', 'published']" :key="s" :value="s">{{ t(`exams.status.${s}`) }}</option>
-            </CFormSelect>
-          </CCol>
-          <CCol sm="6" md="4">
-            <CFormSelect v-model="filters.term_id">
-              <option value="">{{ t('exams.list.allTerms') }}</option>
-              <option v-for="term in terms" :key="term.id" :value="term.id">{{ termLabel(term) }}</option>
-            </CFormSelect>
-          </CCol>
-        </CRow>
-
+      <CCardBody class="p-0">
         <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
-
-        <div v-else-if="!exams.length" class="text-center text-body-secondary py-5">{{ t('exams.list.noExams') }}</div>
-
-        <CTable v-else responsive hover align="middle" class="mb-0">
-          <CTableHead>
+        <CTable v-else responsive hover align="middle" class="sup-grid mb-0">
+          <CTableHead class="table-light">
             <CTableRow>
               <CTableHeaderCell>{{ t('exams.list.name') }}</CTableHeaderCell>
               <CTableHeaderCell class="d-none d-md-table-cell">{{ t('exams.list.term') }}</CTableHeaderCell>
               <CTableHeaderCell class="d-none d-lg-table-cell">{{ t('exams.list.dates') }}</CTableHeaderCell>
+              <CTableHeaderCell class="d-none d-xl-table-cell">{{ t('examx.list.deadline') }}</CTableHeaderCell>
               <CTableHeaderCell>{{ t('exams.list.status') }}</CTableHeaderCell>
               <CTableHeaderCell class="d-none d-sm-table-cell text-center">{{ t('exams.list.marksEntered') }}</CTableHeaderCell>
-              <CTableHeaderCell class="text-end">{{ t('exams.list.actions') }}</CTableHeaderCell>
+              <CTableHeaderCell class="text-center sup-actions">{{ t('exams.list.actions') }}</CTableHeaderCell>
             </CTableRow>
           </CTableHead>
           <CTableBody>
             <CTableRow v-for="exam in exams" :key="exam.id">
               <CTableDataCell>
                 <div class="fw-semibold">{{ exam.name }}</div>
-                <div class="small text-body-secondary">{{ t(`exams.types.${exam.type}`) }} · {{ scopeLabel(exam) }}</div>
+                <div class="small text-body-secondary">
+                  {{ t(`exams.types.${exam.type}`) }} · {{ scopeLabel(exam) }}
+                  <template v-if="exam.out_of && exam.out_of !== 100"> · {{ t('examx.list.outOf', { total: exam.out_of }) }}</template>
+                </div>
               </CTableDataCell>
               <CTableDataCell class="d-none d-md-table-cell">
                 {{ exam.term }}<div class="small text-body-secondary">{{ exam.academic_year }}</div>
               </CTableDataCell>
               <CTableDataCell class="d-none d-lg-table-cell small">{{ dates(exam) }}</CTableDataCell>
+              <CTableDataCell class="d-none d-xl-table-cell small">{{ exam.marks_deadline || '—' }}</CTableDataCell>
               <CTableDataCell>
                 <CBadge :color="STATUS_COLOR[exam.status]">{{ t(`exams.status.${exam.status}`) }}</CBadge>
+                <CBadge v-if="exam.hold_for_fees" color="warning" class="ms-1" :title="t('examx.list.holdHint')">💰</CBadge>
               </CTableDataCell>
               <CTableDataCell class="d-none d-sm-table-cell text-center">{{ exam.results_count ?? 0 }}</CTableDataCell>
-              <CTableDataCell class="text-end">
-                <div class="d-flex flex-wrap justify-content-end gap-1">
-                  <CButton v-if="exam.status === 'draft' && canManage" size="sm" color="primary"
-                           :disabled="busyId === exam.id" @click="openExam(exam)">{{ t('exams.list.open') }}</CButton>
-                  <CButton v-if="exam.status === 'open'" size="sm" color="primary"
-                           @click="router.push(`/mitihani/${exam.id}/alama`)">{{ t('exams.list.enterMarks') }}</CButton>
-                  <CButton v-if="exam.status !== 'draft'" size="sm" color="info" variant="outline"
-                           @click="router.push(`/mitihani/${exam.id}/matokeo`)">{{ t('exams.list.results') }}</CButton>
-                  <CButton v-if="exam.status === 'open' && canPublish" size="sm" color="success"
-                           :disabled="busyId === exam.id" @click="publishExam(exam)">{{ t('exams.list.publish') }}</CButton>
-                  <CButton v-if="exam.status === 'published' && canPublish" size="sm" color="warning" variant="outline"
-                           :disabled="busyId === exam.id" @click="unpublishExam(exam)">{{ t('exams.list.unpublish') }}</CButton>
-                  <CButton v-if="exam.status !== 'published' && canManage" size="sm" color="secondary" variant="ghost"
-                           @click="openForm(exam)">✏️</CButton>
-                  <CButton v-if="exam.status !== 'published' && canManage" size="sm" color="danger" variant="ghost"
-                           :disabled="busyId === exam.id" @click="deleteExam(exam)">🗑️</CButton>
-                </div>
+              <CTableDataCell class="text-center sup-actions">
+                <CDropdown placement="bottom-end">
+                  <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('exams.list.actions')" :disabled="busyId === exam.id">⋮</CDropdownToggle>
+                  <CDropdownMenu>
+                    <CDropdownItem v-if="exam.status === 'draft' && canManage" @click="openExam(exam)">{{ t('exams.list.open') }}</CDropdownItem>
+                    <CDropdownItem v-if="exam.status === 'open'" @click="router.push(`/mitihani/${exam.id}/alama`)">{{ t('exams.list.enterMarks') }}</CDropdownItem>
+                    <CDropdownItem v-if="exam.status !== 'draft'" @click="openProgress(exam)">{{ t('examx.list.progress') }}</CDropdownItem>
+                    <CDropdownItem v-if="exam.status !== 'draft'" @click="router.push(`/mitihani/${exam.id}/matokeo`)">{{ t('exams.list.results') }}</CDropdownItem>
+                    <CDropdownItem v-if="exam.status === 'open' && canPublish" @click="askPublish(exam)">{{ t('exams.list.publish') }}</CDropdownItem>
+                    <CDropdownItem v-if="exam.status === 'published' && canPublish" @click="askUnpublish(exam)">{{ t('exams.list.unpublish') }}</CDropdownItem>
+                    <CDropdownItem v-if="exam.status !== 'published' && canManage" @click="openForm(exam)">{{ t('examx.list.edit') }}</CDropdownItem>
+                    <CDropdownItem v-if="exam.status !== 'published' && canManage" class="text-danger" @click="deleteExam(exam)">{{ t('examx.list.delete') }}</CDropdownItem>
+                  </CDropdownMenu>
+                </CDropdown>
               </CTableDataCell>
+            </CTableRow>
+            <CTableRow v-if="!exams.length">
+              <CTableDataCell colspan="7" class="text-center text-body-secondary py-4">{{ t('exams.list.noExams') }}</CTableDataCell>
             </CTableRow>
           </CTableBody>
         </CTable>
-
-        <div v-if="meta.last_page > 1" class="d-flex justify-content-between align-items-center mt-3">
-          <span class="small text-body-secondary">{{ meta.current_page }} / {{ meta.last_page }} · {{ meta.total }}</span>
-          <div class="d-flex gap-1">
-            <CButton size="sm" color="secondary" variant="outline" :disabled="meta.current_page <= 1"
-                     @click="goToPage(meta.current_page - 1)">‹</CButton>
-            <CButton size="sm" color="secondary" variant="outline" :disabled="meta.current_page >= meta.last_page"
-                     @click="goToPage(meta.current_page + 1)">›</CButton>
-          </div>
-        </div>
       </CCardBody>
     </CCard>
 
+    <div v-if="meta.last_page > 1" class="d-flex justify-content-between align-items-center mt-3">
+      <small class="text-medium-emphasis">{{ meta.current_page }} / {{ meta.last_page }} · {{ meta.total }}</small>
+      <CPagination size="sm" class="mb-0">
+        <CPaginationItem :disabled="meta.current_page <= 1" @click="goToPage(meta.current_page - 1)">‹</CPaginationItem>
+        <CPaginationItem :disabled="meta.current_page >= meta.last_page" @click="goToPage(meta.current_page + 1)">›</CPaginationItem>
+      </CPagination>
+    </div>
+
     <!-- Create / edit -->
-    <CModal :visible="formOpen" alignment="center" backdrop="static" @close="formOpen = false">
+    <CModal :visible="formOpen" alignment="center" backdrop="static" size="lg" scrollable @close="formOpen = false">
       <CModalHeader>
         <CModalTitle>{{ editing ? t('exams.form.editTitle') : t('exams.form.addTitle') }}</CModalTitle>
       </CModalHeader>
@@ -293,25 +420,97 @@ onMounted(() => { load(); loadLookups() })
             </div>
           </div>
         </div>
-        <CRow class="g-3">
+        <CRow class="g-3 mb-3">
           <CCol sm="6">
-            <label class="form-label fw-semibold">{{ t('exams.form.startDate') }}</label>
+            <label class="form-label fw-semibold">{{ t('exams.form.startDate') }} <span class="text-body-secondary fw-normal">({{ t('examx.form.optional') }})</span></label>
             <CFormInput v-model="form.start_date" type="date" :invalid="!!firstError('start_date')" />
             <div v-if="firstError('start_date')" class="invalid-feedback d-block">{{ firstError('start_date') }}</div>
           </CCol>
           <CCol sm="6">
-            <label class="form-label fw-semibold">{{ t('exams.form.endDate') }}</label>
+            <label class="form-label fw-semibold">{{ t('exams.form.endDate') }} <span class="text-body-secondary fw-normal">({{ t('examx.form.optional') }})</span></label>
             <CFormInput v-model="form.end_date" type="date" :invalid="!!firstError('end_date')" />
             <div v-if="firstError('end_date')" class="invalid-feedback d-block">{{ firstError('end_date') }}</div>
           </CCol>
         </CRow>
+
+        <div class="border rounded p-3">
+          <div class="fw-semibold mb-2">{{ t('examx.form.moreTitle') }}</div>
+          <CRow class="g-3">
+            <CCol sm="4">
+              <label class="form-label">{{ t('examx.form.outOf') }}</label>
+              <CFormInput v-model="form.out_of" type="number" min="10" max="1000" :disabled="!!editing && (editing.results_count ?? 0) > 0" :invalid="!!firstError('out_of')" />
+              <div class="form-text">{{ t('examx.form.outOfHint') }}</div>
+              <div v-if="firstError('out_of')" class="invalid-feedback d-block">{{ firstError('out_of') }}</div>
+            </CCol>
+            <CCol sm="4">
+              <label class="form-label">{{ t('examx.form.deadline') }} <span class="text-body-secondary">({{ t('examx.form.optional') }})</span></label>
+              <CFormInput v-model="form.marks_deadline" type="date" :invalid="!!firstError('marks_deadline')" />
+              <div class="form-text">{{ t('examx.form.deadlineHint') }}</div>
+              <div v-if="firstError('marks_deadline')" class="invalid-feedback d-block">{{ firstError('marks_deadline') }}</div>
+            </CCol>
+            <CCol sm="4">
+              <label class="form-label">{{ t('examx.form.nextTerm') }} <span class="text-body-secondary">({{ t('examx.form.optional') }})</span></label>
+              <CFormInput v-model="form.next_term_opens" type="date" :invalid="!!firstError('next_term_opens')" />
+              <div class="form-text">{{ t('examx.form.nextTermHint') }}</div>
+            </CCol>
+          </CRow>
+          <div class="mt-3">
+            <CFormSwitch v-model="form.hold_for_fees" :label="t('examx.form.holdFees')" />
+            <div class="small text-body-secondary">{{ t('examx.form.holdFeesHint') }}</div>
+          </div>
+        </div>
       </CModalBody>
       <CModalFooter>
-        <CButton color="secondary" variant="outline" @click="formOpen = false">{{ t('exams.confirm.cancel') }}</CButton>
+        <CButton color="secondary" variant="outline" :disabled="saving" @click="formOpen = false">{{ t('exams.confirm.cancel') }}</CButton>
         <CButton color="primary" :disabled="saving" @click="saveForm">
           <CSpinner v-if="saving" size="sm" class="me-1" />{{ t('exams.form.save') }}
         </CButton>
       </CModalFooter>
+    </CModal>
+
+    <!-- Publish -->
+    <CModal :visible="!!publishFor" alignment="center" backdrop="static" @close="publishFor = null">
+      <CModalHeader><CModalTitle>{{ t('exams.confirm.publishTitle') }}</CModalTitle></CModalHeader>
+      <CModalBody v-if="publishFor">
+        <p>{{ t('exams.confirm.publishMessage', { name: publishFor.name }) }}</p>
+        <CFormSwitch v-model="smsParents" :label="t('examx.publish.sms')" />
+        <div class="small text-body-secondary">{{ t('examx.publish.smsHint') }}</div>
+        <div v-if="publishFor.hold_for_fees" class="small text-warning mt-2">💰 {{ t('examx.publish.holdNote') }}</div>
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" variant="outline" :disabled="publishing" @click="publishFor = null">{{ t('exams.confirm.cancel') }}</CButton>
+        <CButton color="success" :disabled="publishing" @click="doPublish">
+          <CSpinner v-if="publishing" size="sm" class="me-1" />{{ t('exams.confirm.publishAction') }}
+        </CButton>
+      </CModalFooter>
+    </CModal>
+
+    <!-- Unpublish needs a reason -->
+    <CModal :visible="!!unpublishFor" alignment="center" backdrop="static" @close="unpublishFor = null">
+      <CModalHeader><CModalTitle>{{ t('exams.confirm.unpublishTitle') }}</CModalTitle></CModalHeader>
+      <CModalBody v-if="unpublishFor">
+        <p>{{ t('exams.confirm.unpublishMessage', { name: unpublishFor.name }) }}</p>
+        <label class="form-label fw-semibold">{{ t('examx.unpublish.reason') }} <span class="text-danger">*</span></label>
+        <CFormTextarea v-model="reason" rows="3" maxlength="500" :invalid="!!reasonError" :placeholder="t('examx.unpublish.placeholder')" />
+        <div v-if="reasonError" class="invalid-feedback d-block">{{ reasonError }}</div>
+        <div class="form-text">{{ t('examx.unpublish.hint') }}</div>
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" variant="outline" :disabled="publishing" @click="unpublishFor = null">{{ t('exams.confirm.cancel') }}</CButton>
+        <CButton color="warning" :disabled="publishing" @click="doUnpublish">
+          <CSpinner v-if="publishing" size="sm" class="me-1" />{{ t('exams.confirm.unpublishAction') }}
+        </CButton>
+      </CModalFooter>
+    </CModal>
+
+    <!-- Progress -->
+    <CModal :visible="!!progressFor" size="xl" scrollable alignment="center" @close="progressFor = null">
+      <CModalHeader><CModalTitle>{{ t('examx.list.progress') }} — {{ progressFor?.name }}</CModalTitle></CModalHeader>
+      <CModalBody v-if="progressFor">
+        <ExamProgressPanel :exam-id="progressFor.id" :can-remind="canManage && progressFor.status === 'open'"
+                           :selectable="progressFor.status === 'open'" @select="goMarks" />
+      </CModalBody>
+      <CModalFooter><CButton color="secondary" variant="outline" @click="progressFor = null">{{ t('examx.flow.ok') }}</CButton></CModalFooter>
     </CModal>
   </CContainer>
 </template>

@@ -25,6 +25,7 @@ class Exam extends Model
     protected $fillable = [
         'school_id', 'academic_year_id', 'term_id', 'name', 'type',
         'start_date', 'end_date', 'status', 'published_at', 'published_by', 'created_by', 'grading_snapshot', 'all_classes',
+        'out_of', 'marks_deadline', 'next_term_opens', 'hold_for_fees',
     ];
 
     protected $casts = [
@@ -33,9 +34,13 @@ class Exam extends Model
         'published_at' => 'datetime',
         'grading_snapshot' => 'array',
         'all_classes' => 'boolean',
+        'out_of' => 'integer',
+        'marks_deadline' => 'date:Y-m-d',
+        'next_term_opens' => 'date:Y-m-d',
+        'hold_for_fees' => 'boolean',
     ];
 
-    protected $attributes = ['status' => self::STATUS_DRAFT, 'all_classes' => true];
+    protected $attributes = ['status' => self::STATUS_DRAFT, 'all_classes' => true, 'out_of' => 100, 'hold_for_fees' => false];
 
     public function term(): BelongsTo
     {
@@ -61,6 +66,12 @@ class Exam extends Model
     public function results(): HasMany
     {
         return $this->hasMany(ExamResult::class);
+    }
+
+    /** True once the marks deadline day is over (the deadline day itself is still open). */
+    public function deadlinePassed(): bool
+    {
+        return $this->marks_deadline !== null && now()->startOfDay()->gt($this->marks_deadline);
     }
 
     public function isDraft(): bool

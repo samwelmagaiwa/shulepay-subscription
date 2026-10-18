@@ -198,7 +198,7 @@ class MarksEntryTest extends ExamTestCase
         $this->save([$this->entry('ali', 50), $this->entry('baraka', 101), $this->entry('chausiku', 'abc')])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
-                'entries.1.marks' => 'Row 2: marks must be between 0 and 100.',
+                'entries.1.marks' => 'Row 2: marks cannot be more than 100.',
                 'entries.2.marks' => 'Row 3: marks must be a number.',
             ]);
 
@@ -212,8 +212,8 @@ class MarksEntryTest extends ExamTestCase
         $this->save([$this->entry('ali', -1), $this->entry('baraka', 50.123)])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
-                'entries.0.marks' => 'Row 1: marks must be between 0 and 100.',
-                'entries.1.marks' => 'Row 2: use at most 2 decimal places.',
+                'entries.0.marks' => 'Row 1: marks cannot be negative.',
+                'entries.1.marks' => 'Row 2: use at most two decimal places.',
             ]);
     }
 

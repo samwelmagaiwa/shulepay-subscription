@@ -6,12 +6,14 @@ import ExamTeachersTab from '@/components/exams/ExamTeachersTab.vue'
 import { useI18n } from 'vue-i18n'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
+import { useExamFlow } from '@/stores/examFlow'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useExamsStore()
 const notify = useNotify()
+const { afterSetupStep } = useExamFlow()
 
 // ?tab= lets the setup guide on the exam list open the step that comes next.
 const TABS = ['classes', 'subjects', 'classSubjects', 'teachers', 'grading']
@@ -51,6 +53,7 @@ async function saveSubject() {
     subjectFormOpen.value = false
     notify.success(res.message)
     await Promise.all([loadSubjects(), loadClassSubjects()])
+    if (!editingSubject.value) afterSetupStep('subjects')
   } catch (e) {
     if (e.response?.status === 422 && e.response.data?.errors) subjectErrors.value = e.response.data.errors
     else await notify.fromError(e)
@@ -105,11 +108,17 @@ async function saveClass(c) {
     saved.value[c.id] = [...res.data.subject_ids]
     selection.value[c.id] = [...res.data.subject_ids]
     notify.success(res.message)
+    afterSetupStep('class_subjects')
   } catch (e) {
     await notify.fromError(e)
   } finally {
     savingClass.value = null
   }
+}
+
+async function onClassesChanged() {
+  await loadClassSubjects()
+  afterSetupStep('classes')
 }
 
 // ── Grading scale ───────────────────────────────────────────────────────────
@@ -177,10 +186,10 @@ onMounted(async () => {
     <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
 
     <!-- Classes -->
-    <ExamClassesTab v-else-if="tab === 'classes'" @changed="loadClassSubjects" />
+    <ExamClassesTab v-else-if="tab === 'classes'" @changed="onClassesChanged" />
 
     <!-- Teachers -->
-    <ExamTeachersTab v-else-if="tab === 'teachers'" :classes="classes" :subjects="activeSubjects" />
+    <ExamTeachersTab v-else-if="tab === 'teachers'" :classes="classes" :subjects="activeSubjects" @saved="afterSetupStep('teachers')" />
 
     <!-- Subjects -->
     <CCard v-else-if="tab === 'subjects'">
