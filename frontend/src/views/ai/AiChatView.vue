@@ -94,14 +94,37 @@ function scrollToBottom() {
 
 function renderMarkdown(text) {
   if (!text) return ''
-  return text
+
+  // Escape HTML first
+  let out = text
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+  // Tables: detect blocks of pipe-rows (header | separator | rows)
+  out = out.replace(
+    /^(\|.+\|\n\|[-| :]+\|\n(?:\|.+\|\n?)+)/gm,
+    (block) => {
+      const rows = block.trim().split('\n')
+      const headers = rows[0].split('|').filter((_, i, a) => i > 0 && i < a.length - 1).map(h => h.trim())
+      const body = rows.slice(2) // skip separator
+      const thead = '<thead><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead>'
+      const tbody = '<tbody>' + body.map(row => {
+        const cells = row.split('|').filter((_, i, a) => i > 0 && i < a.length - 1).map(c => c.trim())
+        return '<tr>' + cells.map(c => `<td>${c}</td>`).join('') + '</tr>'
+      }).join('') + '</tbody>'
+      return `<div class="ai-table-wrap"><table class="ai-table">${thead}${tbody}</table></div>\n`
+    }
+  )
+
+  // Headings, bold, lists
+  out = out
     .replace(/^### (.+)$/gm, '<h6 class="mb-1 mt-2 fw-bold">$1</h6>')
     .replace(/^## (.+)$/gm,  '<h5 class="mb-1 mt-2 fw-semibold">$1</h5>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/^\s*[-*] (.+)$/gm, '<li>$1</li>')
     .replace(/(<li>.*<\/li>)+/gs, '<ul class="mb-1 ps-3">$&</ul>')
     .replace(/\n/g, '<br>')
+
+  return out
 }
 
 function formatTime(ts) {
@@ -544,6 +567,26 @@ onUnmounted(() => {
   color: var(--cui-secondary-color, #aaa);
   margin-top: 3px; padding: 0 4px;
 }
+
+/* Tables inside AI bubbles */
+.ai-table-wrap { overflow-x: auto; margin: 6px 0; border-radius: 6px; }
+.ai-table {
+  border-collapse: collapse; width: 100%; font-size: .8rem;
+  border: 1px solid var(--cui-border-color, #dee2e6);
+}
+.ai-table th {
+  background: rgba(0,127,62,.1); color: #007f3e;
+  font-weight: 700; padding: 7px 12px; text-align: left;
+  border-bottom: 2px solid rgba(0,127,62,.25);
+  white-space: nowrap;
+}
+.ai-table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--cui-border-color, #eee);
+  vertical-align: top;
+}
+.ai-table tr:last-child td { border-bottom: none; }
+.ai-table tr:nth-child(even) td { background: rgba(0,0,0,.02); }
 
 /* Thinking */
 .ai-thinking { display: flex; align-items: center; gap: 5px; padding: 14px 18px; }
