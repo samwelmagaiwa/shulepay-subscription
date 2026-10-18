@@ -32,6 +32,7 @@ use App\Http\Controllers\Accountant\SupplierPaymentController;
 use App\Http\Controllers\Accountant\SupplierReportController;
 use App\Http\Controllers\Accountant\SupplierSetupController;
 use App\Http\Controllers\Admin\AccessController;
+use App\Http\Controllers\Ai\AiChatController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\Exam\ClassSubjectController;
 use App\Http\Controllers\Api\Exam\ExamAnalysisController;
@@ -657,4 +658,4 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
 
 // ShuleAI — authenticated users only, 30 requests/minute to control API costs
 Route::middleware(['auth:sanctum', EnforcePermissions::class, 'throttle:30,1'])
-    ->post('ai/chat', [\App\Http\Controllers\Ai\AiChatController::class, 'chat']);
+    ->post('ai/chat', [AiChatController::class, 'chat']);
