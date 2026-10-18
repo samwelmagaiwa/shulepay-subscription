@@ -364,6 +364,7 @@ class AiToolExecutor
             ->get()
             ->map(fn ($e) => [
                 'student' => optional($e->student)->first_name.' '.optional($e->student)->last_name,
+                'admission_number' => $e->admission_number ?? 'N/A',
                 'class' => $e->schoolClass?->name,
                 'admitted_at' => optional($e->admitted_at)->format('d M Y'),
             ])->toArray();
@@ -539,6 +540,8 @@ class AiToolExecutor
             'role' => $e->role,
             'department' => $e->department,
             'status' => $e->status,
+            'email' => $e->email ?? null,
+            'phone' => $e->phone ?? null,
         ])->toArray();
 
         return ['employees' => $employees, 'count' => count($employees)];
