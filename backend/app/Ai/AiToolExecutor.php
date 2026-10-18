@@ -214,7 +214,7 @@ class AiToolExecutor
             $q->where('term_id', $a['term_id']);
         }
 
-        return $q->get()->map(fn ($fs) => [
+        $structures = $q->get()->map(fn ($fs) => [
             'name' => $fs->name,
             'total' => 'TZS '.number_format(($fs->items->sum('amount_cents')) / 100),
             'fee_items' => $fs->items->map(fn ($i) => [
@@ -222,6 +222,8 @@ class AiToolExecutor
                 'amount' => 'TZS '.number_format($i->amount_cents / 100),
             ])->toArray(),
         ])->toArray();
+
+        return ['fee_structures' => $structures, 'count' => count($structures)];
     }
 
     // ─── Students ───────────────────────────────────────────────────────────────
@@ -256,10 +258,12 @@ class AiToolExecutor
             $q->where('academic_year_id', $a['academic_year_id']);
         }
 
-        return $q->get()->map(fn ($r) => [
+        $classes = $q->get()->map(fn ($r) => [
             'class' => $r->schoolClass?->name ?? 'Unknown',
             'count' => $r->count,
         ])->sortByDesc('count')->values()->toArray();
+
+        return ['classes' => $classes, 'total_classes' => count($classes)];
     }
 
     private function studentList(array $a): array
@@ -277,12 +281,14 @@ class AiToolExecutor
             $q->whereHas('enrollments.schoolClass', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
         }
 
-        return $q->limit($a['limit'] ?? 15)->get()->map(fn ($s) => [
+        $students = $q->limit($a['limit'] ?? 15)->get()->map(fn ($s) => [
             'name' => $s->first_name.' '.$s->last_name,
             'class' => $s->enrollments->last()?->schoolClass?->name,
             'gender' => $s->gender,
             'status' => $s->status,
         ])->toArray();
+
+        return ['students' => $students, 'count' => count($students)];
     }
 
     private function newEnrollments(array $a): array
@@ -306,7 +312,7 @@ class AiToolExecutor
 
     private function academicYears(): array
     {
-        return AcademicYear::with('terms')->orderByDesc('start_date')->get()->map(fn ($y) => [
+        $years = AcademicYear::with('terms')->orderByDesc('start_date')->get()->map(fn ($y) => [
             'name' => $y->name,
             'is_current' => (bool) $y->is_current,
             'terms' => $y->terms->map(fn ($t) => [
@@ -316,6 +322,8 @@ class AiToolExecutor
                 'end' => optional($t->end_date)->format('d M Y'),
             ])->toArray(),
         ])->toArray();
+
+        return ['academic_years' => $years, 'count' => count($years)];
     }
 
     // ─── Exams ──────────────────────────────────────────────────────────────────
@@ -330,13 +338,15 @@ class AiToolExecutor
             $q->whereHas('schoolClass', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
         }
 
-        return $q->limit($a['limit'] ?? 10)->get()->map(fn ($e) => [
+        $exams = $q->limit($a['limit'] ?? 10)->get()->map(fn ($e) => [
             'id' => $e->id,
             'name' => $e->name,
             'class' => $e->schoolClass?->name,
             'status' => $e->status,
             'date' => optional($e->exam_date)->format('d M Y'),
         ])->toArray();
+
+        return ['exams' => $exams, 'count' => count($exams)];
     }
 
     private function examResultsSummary(array $a): array
@@ -371,7 +381,7 @@ class AiToolExecutor
 
     private function topStudents(array $a): array
     {
-        return ExamResult::with('student')
+        $students = ExamResult::with('student')
             ->where('exam_id', $a['exam_id'])
             ->orderByDesc('total_marks')
             ->limit($a['limit'] ?? 10)
@@ -385,6 +395,8 @@ class AiToolExecutor
             ->values()
             ->map(fn ($r, $i) => array_merge($r, ['rank' => $i + 1]))
             ->toArray();
+
+        return ['top_students' => $students, 'count' => count($students)];
     }
 
     private function subjectAverages(array $a): array
@@ -439,12 +451,14 @@ class AiToolExecutor
             $q->where('department', 'like', '%'.$a['department'].'%');
         }
 
-        return $q->limit($a['limit'] ?? 20)->get()->map(fn ($e) => [
+        $employees = $q->limit($a['limit'] ?? 20)->get()->map(fn ($e) => [
             'name' => $e->name,
             'department' => $e->department,
             'employment_type' => $e->employment_type,
             'position' => $e->position,
         ])->toArray();
+
+        return ['employees' => $employees, 'count' => count($employees)];
     }
 
     // ─── Suppliers ──────────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ai;
 use App\Ai\AiToolExecutor;
 use App\Ai\AiToolRegistry;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -14,7 +15,9 @@ class AiChatController extends Controller
 {
     private const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
 
-    private const MAX_TURNS = 6;
+    private const MAX_TURNS = 8;
+
+    private const MAX_HISTORY_MESSAGES = 20;
 
     public function chat(Request $request): JsonResponse
     {
@@ -32,8 +35,11 @@ class AiChatController extends Controller
         $systemPrompt = AiToolRegistry::systemPrompt($user, $school);
         $executor = new AiToolExecutor($user);
 
+        // Keep only the last N user/assistant messages to avoid token bloat on long conversations
+        $incoming = collect($request->input('messages'))->takeLast(self::MAX_HISTORY_MESSAGES);
+
         // Convert frontend messages [{role, content}] to Gemini format [{role, parts:[{text}]}]
-        $history = collect($request->input('messages'))->map(fn ($m) => [
+        $history = $incoming->map(fn ($m) => [
             'role' => $m['role'] === 'assistant' ? 'model' : 'user',
             'parts' => [['text' => $m['content']]],
         ])->toArray();
@@ -44,17 +50,13 @@ class AiChatController extends Controller
                 'systemInstruction' => ['parts' => [['text' => $systemPrompt]]],
                 'contents' => $history,
                 'tools' => [['functionDeclarations' => $tools]],
-                'generationConfig' => ['maxOutputTokens' => 1024, 'temperature' => 0.3],
+                'generationConfig' => ['maxOutputTokens' => 2048, 'temperature' => 0.2],
             ];
 
-            $response = Http::withQueryParameters(['key' => $apiKey])
-                ->timeout(30)
-                ->post(self::GEMINI_URL, $payload);
+            $response = $this->callGemini($apiKey, $payload);
 
-            if ($response->failed()) {
-                Log::error('Gemini API error', ['status' => $response->status(), 'body' => $response->body()]);
-
-                return response()->json(['error' => 'AI service temporarily unavailable. Please try again.'], 502);
+            if ($response === null) {
+                return response()->json(['error' => 'AI service temporarily unavailable. Please try again in a moment.'], 502);
             }
 
             $body = $response->json();
@@ -62,6 +64,9 @@ class AiChatController extends Controller
             $content = $candidate['content'] ?? null;
 
             if (! $content) {
+                $finishReason = $candidate['finishReason'] ?? 'UNKNOWN';
+                Log::warning('Gemini empty content', ['finishReason' => $finishReason, 'candidate' => $candidate]);
+
                 return response()->json(['reply' => 'I could not generate a response. Please try rephrasing your question.']);
             }
 
@@ -98,7 +103,9 @@ class AiChatController extends Controller
                 return [
                     'functionResponse' => [
                         'name' => $call['name'],
-                        'response' => $result,
+                        // Gemini requires response to be a JSON object (Struct), never an array.
+                        // Indexed PHP arrays encode as JSON arrays and Gemini rejects them.
+                        'response' => $this->toJsonObject($result),
                     ],
                 ];
             })->values()->toArray();
@@ -107,5 +114,59 @@ class AiChatController extends Controller
         }
 
         return response()->json(['reply' => 'I reached the limit while processing your request. Please try a simpler question.']);
+    }
+
+    /**
+     * Call Gemini with up to 2 retries on transient failures (429 / 5xx).
+     */
+    private function callGemini(string $apiKey, array $payload): ?Response
+    {
+        $attempts = 3;
+        $delay = 1;
+
+        for ($i = 0; $i < $attempts; $i++) {
+            $response = Http::withQueryParameters(['key' => $apiKey])
+                ->timeout(60)
+                ->post(self::GEMINI_URL, $payload);
+
+            if ($response->successful()) {
+                return $response;
+            }
+
+            $status = $response->status();
+            Log::error('Gemini API error', ['attempt' => $i + 1, 'status' => $status, 'body' => $response->body()]);
+
+            // Retry on rate-limit or server errors; bail immediately on bad requests
+            if ($status === 400 || $status === 401 || $status === 403) {
+                return null;
+            }
+
+            if ($i < $attempts - 1) {
+                sleep($delay);
+                $delay *= 2;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Ensure a tool result is always a JSON object when serialised.
+     * Gemini's functionResponse.response must be a Struct (JSON object {}),
+     * never a JSON array []. Indexed PHP arrays become JSON arrays, so we
+     * wrap them under a "data" key to make them objects.
+     */
+    private function toJsonObject(array $result): array|object
+    {
+        if (empty($result)) {
+            return (object) [];
+        }
+
+        // If the array has sequential integer keys it's a list → wrap it
+        if (array_is_list($result)) {
+            return ['data' => $result];
+        }
+
+        return $result;
     }
 }
