@@ -16,11 +16,13 @@ class AiChatController extends Controller
 {
     private const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
-    /** Models tried in order; next is used when the current one returns 429. */
+    /** Models tried in order; next is used when the current one returns 429 or 404. */
     private const MODEL_CHAIN = [
-        'gemini-2.5-flash',
-        'gemini-1.5-flash',
-        'gemini-1.5-flash-8b',
+        'gemini-3.8-flash',   // most capable — try first
+        'gemini-3.7-flash',   // fallback 1
+        'gemini-3.6-flash',   // fallback 2
+        'gemini-3.5-flash',   // fallback 3
+        'gemini-3.1-flash-lite', // fallback 4 — lightest, highest quota
     ];
 
     private const MAX_TURNS = 8;
@@ -187,14 +189,14 @@ class AiChatController extends Controller
                 $this->lastGeminiStatus = $status;
                 Log::warning('Gemini model error', ['model' => $model, 'attempt' => $attempt + 1, 'status' => $status]);
 
-                // Hard client errors: no point retrying any model
+                // Hard auth/bad-request errors: no point retrying any model
                 if (in_array($status, [400, 401, 403])) {
                     return null;
                 }
 
-                // Quota exhausted on this model → break inner loop, try next model
-                if ($status === 429) {
-                    Log::info("Gemini quota exhausted on {$model}, trying next model.");
+                // Quota exhausted or model not found → skip to next model immediately
+                if ($status === 429 || $status === 404) {
+                    Log::info("Gemini skipping model {$model} (status {$status}), trying next.");
                     break;
                 }
 
