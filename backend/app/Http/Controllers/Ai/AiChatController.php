@@ -49,6 +49,8 @@ class AiChatController extends Controller
         $tools = AiToolRegistry::toolsFor($user);
         $systemPrompt = AiToolRegistry::systemPrompt($user, $school);
         $executor = new AiToolExecutor($user);
+        // A tool the user was not offered (their role or permissions) is never run, whatever the model asks for.
+        $offered = array_column($tools, 'name');
 
         // Keep only the last N user/assistant messages to avoid token bloat on long conversations
         $incoming = collect($request->input('messages'))->take(-self::MAX_HISTORY_MESSAGES);
@@ -139,9 +141,11 @@ class AiChatController extends Controller
 
             $history[] = ['role' => 'model', 'parts' => $sanitisedParts];
 
-            $resultParts = $functionCalls->map(function ($part) use ($executor) {
+            $resultParts = $functionCalls->map(function ($part) use ($executor, $offered) {
                 $call = $part['functionCall'];
-                $result = $executor->execute($call['name'], (array) ($call['args'] ?? []));
+                $result = in_array($call['name'], $offered, true)
+                    ? $executor->execute($call['name'], (array) ($call['args'] ?? []))
+                    : ['error' => 'You do not have access to this information.'];
 
                 return [
                     'functionResponse' => [

@@ -254,6 +254,7 @@ const routes = [
       // Shule modules
       { path: 'usafiri', name: 'Usafiri', component: () => import('@/views/usafiri/UsafiriView.vue'), meta: { requiresAuth: true, plan: 'enterprise' } },
       { path: 'inventory', name: 'Inventory', component: () => import('@/views/inventory/InventoryView.vue'), meta: { requiresAuth: true, plan: 'enterprise' } },
+      { path: 'mahudhurio/historia', name: 'MahudhurioHistoria', component: () => import('@/views/mahudhurio/AttendanceHistoryView.vue'), meta: { requiresAuth: true, roles: ['teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'accountant', 'admin', 'superadmin'] } },
       { path: 'mahudhurio', name: 'Mahudhurio', component: () => import('@/views/mahudhurio/MahudhurioView.vue'), meta: { requiresAuth: true, roles: ['teacher_pri', 'teacher_sec', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'accountant', 'admin', 'superadmin'] } },
       // Exams (Pro plan): teachers enter marks; heads, coordinators and the owner set exams up.
       { path: 'mitihani', name: 'Exams', component: () => import('@/views/exams/ExamListView.vue'), meta: { requiresAuth: true, roles: EXAM_STAFF, plan: 'pro' } },

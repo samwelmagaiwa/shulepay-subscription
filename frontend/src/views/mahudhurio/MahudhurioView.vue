@@ -1,11 +1,13 @@
 ﻿<script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 import { useAuthStore }    from '@/stores/auth'
 import { useSchoolsStore } from '@/stores/schools'
 
 const { t } = useI18n()
+const route = useRoute()
 const auth         = useAuthStore()
 const schoolsStore = useSchoolsStore()
 
@@ -63,6 +65,15 @@ onMounted(async () => {
     await schoolsStore.fetchSchools()
   } else {
     await fetchClasses(null)
+  }
+
+  // Opened from the history page: the day (and class) to look at
+  const day = String(route.query.date || '')
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) selectedDate.value = day
+  const wanted = classes.value.find((c) => String(c.id) === String(route.query.class))
+  if (wanted) {
+    selectedClass.value = wanted.id
+    await loadRegister()
   }
 })
 
@@ -141,6 +152,7 @@ async function submitRegister() {
     <div class="page-header px-3 pt-3 pb-2 d-flex align-items-center gap-2">
       <span style="font-size:1.4rem;">📋</span>
       <h5 class="mb-0 fw-bold">{{ t('attendance.title') }}</h5>
+      <RouterLink class="btn btn-outline-primary btn-sm ms-auto" to="/mahudhurio/historia">📈 {{ t('attendx.historyLink') }}</RouterLink>
     </div>
 
     <!-- ── Alerts ──────────────────────────────────────────────────────────── -->

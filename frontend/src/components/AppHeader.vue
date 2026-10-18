@@ -190,6 +190,7 @@ function go(path) {
         <template v-if="!auth.isParent">
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.schoolLife') }}</div>
           <RouterLink v-if="sub.isPro" class="btn btn-ghost-secondary text-start" to="/mahudhurio" @click="mobileNavOpen=false">📋 {{ t('nav.attendance') }}</RouterLink>
+          <RouterLink v-if="sub.isPro" class="btn btn-ghost-secondary text-start" to="/mahudhurio/historia" @click="mobileNavOpen=false">📈 {{ t('nav.attendanceHistory') }}</RouterLink>
           <RouterLink v-if="showExams" class="btn btn-ghost-secondary text-start" to="/mitihani" @click="mobileNavOpen=false">📝 {{ t('nav.exams') }}</RouterLink>
           <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/usafiri" @click="mobileNavOpen=false">🚌 {{ t('nav.transport') }}</RouterLink>
           <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/inventory" @click="mobileNavOpen=false">📦 {{ t('nav.inventory') }}</RouterLink>
@@ -338,6 +339,7 @@ function go(path) {
             <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isSchuleActive }" style="font-size:.9rem;">{{ t('nav.schoolLife') }}</CDropdownToggle>
             <CDropdownMenu class="nav-dropdown-menu">
               <CDropdownItem v-if="sub.isPro" @click="go('/mahudhurio')" :class="{ active: route.path.startsWith('/mahudhurio') }">📋 {{ t('nav.attendance') }}</CDropdownItem>
+              <CDropdownItem v-if="sub.isPro" @click="go('/mahudhurio/historia')" :class="{ active: route.path.startsWith('/mahudhurio/historia') }">📈 {{ t('nav.attendanceHistory') }}</CDropdownItem>
               <CDropdownItem v-if="showExams" @click="go('/mitihani')" :class="{ active: route.path.startsWith('/mitihani') }">📝 {{ t('nav.exams') }}</CDropdownItem>
               <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/academic-years')" :class="{ active: route.path.startsWith('/admin/academic-years') }">📅 {{ t('nav.academicYears') }}</CDropdownItem>
               <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/terms')" :class="{ active: route.path.startsWith('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
@@ -451,6 +453,7 @@ function go(path) {
                 <div class="more-group-toggle"><CIcon icon="cilSchool" class="me-2" />{{ t('nav.schoolLife') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'school'" class="more-sub-menu">
                   <div v-if="sub.isPro" class="more-sub-item" @click="go('/mahudhurio'); moreOpen=false">📋 {{ t('nav.attendance') }}</div>
+                  <div v-if="sub.isPro" class="more-sub-item" @click="go('/mahudhurio/historia'); moreOpen=false">📈 {{ t('nav.attendanceHistory') }}</div>
                   <div v-if="showExams" class="more-sub-item" @click="go('/mitihani'); moreOpen=false">📝 {{ t('nav.exams') }}</div>
                   <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" @click="go('/usafiri'); moreOpen=false">🚌 {{ t('nav.transport') }}</div>
                   <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" @click="go('/inventory'); moreOpen=false">📦 {{ t('nav.inventory') }}</div>

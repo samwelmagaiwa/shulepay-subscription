@@ -12,6 +12,7 @@ use App\Ai\Tools\StudentTools;
 use App\Ai\Tools\SuperAdminTools;
 use App\Ai\Tools\SupplierTools;
 use App\Models\User;
+use App\Services\Access\PermissionEnforcement;
 
 class AiToolRegistry
 {
@@ -20,7 +21,21 @@ class AiToolRegistry
 
     private const TEACHING_ROLES = ['head_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'teacher_pri', 'teacher_sec'];
 
+    /** The exam module belongs to the academic side (and the owner): accountants do not see exam data. */
+    private const EXAM_ROLES = ['admin', 'superadmin', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec', 'teacher_pri', 'teacher_sec'];
+
     private const MANAGEMENT_ROLES = ['admin', 'accountant', 'superadmin', 'head_teacher', 'headmaster', 'academic_pri', 'academic_sec'];
+
+    /**
+     * When a school has switched "Enforce permissions" on, the assistant follows the same ticks as the screens:
+     * somebody without the permission is not offered the tools behind it. The owner is never restricted.
+     */
+    private static function permitted(User $user, string $permission): bool
+    {
+        return ! PermissionEnforcement::enabled()
+            || $user->hasAnyRole(['admin', 'superadmin'])
+            || $user->hasPermissionTo($permission);
+    }
 
     /** Return the Gemini function declarations visible to this user. */
     public static function toolsFor(User $user): array
@@ -31,9 +46,13 @@ class AiToolRegistry
             StudentTools::definitions()
         );
 
-        // Teaching & management: attendance + exams
-        if ($user->hasAnyRole(array_merge(self::FINANCE_ROLES, self::TEACHING_ROLES))) {
+        // Teaching & management: attendance (registers and history)
+        if ($user->hasAnyRole(array_merge(self::FINANCE_ROLES, self::TEACHING_ROLES)) && self::permitted($user, 'attendance.view')) {
             $tools = array_merge($tools, AttendanceTools::definitions());
+        }
+
+        // Academic side: exams, marks progress, analysis and report-card comments
+        if ($user->hasAnyRole(self::EXAM_ROLES) && self::permitted($user, 'exams.view')) {
             $tools = array_merge($tools, ExamTools::definitions());
         }
 
@@ -72,9 +91,13 @@ class AiToolRegistry
         $isFinance = $user->hasAnyRole(self::FINANCE_ROLES);
         $isTeaching = $user->hasAnyRole(array_merge(self::FINANCE_ROLES, self::TEACHING_ROLES));
 
+        $isExam = $user->hasAnyRole(self::EXAM_ROLES);
+
         if ($isTeaching) {
-            $canAccess[] = 'attendance records';
-            $canAccess[] = 'examination data and results';
+            $canAccess[] = 'attendance records, attendance history and pupils with low attendance';
+        }
+        if ($isExam) {
+            $canAccess[] = 'examination data: results, analysis, marks progress and report-card comment approval';
         } else {
             $denied[] = [
                 'module' => 'examination results and academic performance data',
@@ -169,14 +192,22 @@ STUDENTS MENU (Students ▾):
 
 SCHOOL MENU (School ▾) — attendance & exams:
   • Attendance (daily, by class) → School → "Attendance"
-  • Exam list → School → "Exams"
-  • Enter marks for an exam → School → "Exams" → click the exam → "Enter Marks"
-  • View exam results → School → "Exams" → click the exam → "Results"
-  • Academic Years → School → "Academic Years" (also in Administration ▾)
+  • Attendance history (past days, who was absent, pupils with low attendance, print) → School → "Attendance" → "History"
+{{EXAM_NAV}}  • Academic Years → School → "Academic Years" (also in Administration ▾)
   • Terms → School → "Terms" (also in Administration ▾)
 
 NAV;
         }
+
+        $navMap = str_replace('{{EXAM_NAV}}', $isExam ? <<<'EXAMNAV'
+  • Exam list (tabs All / Draft / Open / Published) → School → "Exams"
+  • Enter marks for an exam → School → "Exams" → ⋮ on the exam → "Enter marks" (tabs: Marks, Progress, Change history)
+  • Who still owes marks → "Exams" → ⋮ → "Progress" (heads can remind teachers)
+  • View exam results, analysis and report cards → "Exams" → ⋮ → "Results" (tabs: Results, Analysis, Comments)
+  • Report-card comments: ready-made comments per score band, class teacher submits, head approves, then publish → "Results" → "Comments" tab
+  • Combined results of several exams → "Exams" → "Combined results"
+  • Print any list or the report cards → the "Print" button on the page
+EXAMNAV : '', $navMap);
 
         if ($isFinance) {
             $navMap .= <<<'NAV'

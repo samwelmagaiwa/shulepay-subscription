@@ -33,6 +33,7 @@ export default {
     other:        'Other',
     schoolLife:   'School',
     attendance:   'Attendance',
+    attendanceHistory: 'Attendance history',
     transport:    'Transport',
     inventory:    'Inventory',
     primaryFees:  'Defined Primary Fees',

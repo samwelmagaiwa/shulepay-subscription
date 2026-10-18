@@ -33,6 +33,7 @@ export default {
     other:        'Mengine',
     schoolLife:   'Shule',
     attendance:   'Mahudhurio',
+    attendanceHistory: 'Historia ya mahudhurio',
     transport:    'Usafiri',
     inventory:    'Hesabu ya Mali',
     primaryFees:  'Ada za Msingi Zilizofafanuliwa',

@@ -34,6 +34,7 @@ use App\Http\Controllers\Accountant\SupplierSetupController;
 use App\Http\Controllers\Admin\AccessController;
 use App\Http\Controllers\Ai\AiChatController;
 use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\AttendanceHistoryController;
 use App\Http\Controllers\Api\Exam\ClassSubjectController;
 use App\Http\Controllers\Api\Exam\ExamAnalysisController;
 use App\Http\Controllers\Api\Exam\ExamCommentController;
@@ -171,6 +172,9 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         Route::get('attendance/summary', [AttendanceController::class, 'summary']);
         Route::get('attendance/student-report', [AttendanceController::class, 'studentReport']);
         Route::get('attendance/term-percentage', [AttendanceController::class, 'termPercentage']);
+        Route::get('attendance/history', [AttendanceHistoryController::class, 'index']);
+        Route::get('attendance/history/pupils', [AttendanceHistoryController::class, 'pupils']);
+        Route::get('attendance/history/absentees', [AttendanceHistoryController::class, 'absentees']);
     });
 
     // Exams (Pro plan required) — controllers live in App\Http\Controllers\Api\Exam.
