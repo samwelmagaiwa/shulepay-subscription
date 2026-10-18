@@ -1,4 +1,5 @@
 <script setup>
+import { menuPlacement } from '@/utils/menu'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -202,7 +203,7 @@ onMounted(loadSetup)
               </CTableRow>
             </CTableHead>
             <CTableBody>
-              <CTableRow v-for="row in results.rows" :key="row.student_id">
+              <CTableRow v-for="(row, i) in results.rows" :key="row.student_id">
                 <CTableDataCell class="text-center fw-bold">{{ row.position ?? '—' }}</CTableDataCell>
                 <CTableDataCell class="fw-semibold">
                   {{ row.full_name }}
@@ -220,7 +221,7 @@ onMounted(loadSetup)
                 <CTableDataCell class="text-center fw-bold">{{ row.grade ?? '—' }}</CTableDataCell>
                 <CTableDataCell v-if="hasDivision" class="text-center fw-semibold" :title="row.division?.label">{{ row.division ? `${row.division.code} · ${row.division.points}` : '—' }}</CTableDataCell>
                 <CTableDataCell class="text-center sup-actions">
-                  <CDropdown placement="bottom-end">
+                  <CDropdown :placement="menuPlacement(i, results.rows.length)">
                     <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('exams.list.actions')">⋮</CDropdownToggle>
                     <CDropdownMenu>
                       <CDropdownItem :disabled="row.total === null && !row.missing" @click="openCard(row)">{{ t('exams.results.reportCard') }}</CDropdownItem>

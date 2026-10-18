@@ -32,7 +32,7 @@
             </CTableRow>
           </CTableHead>
           <CTableBody>
-            <CTableRow v-for="s in rows" :key="s.id">
+            <CTableRow v-for="(s, i) in rows" :key="s.id">
               <CTableDataCell>
                 <a href="#" class="fw-semibold text-decoration-none" @click.prevent="openDetail(s)">{{ s.name }}</a>
                 <div class="small text-muted">
@@ -49,7 +49,7 @@
                 {{ s.overdue_cents > 0 ? formatMoney(s.overdue_cents) : '—' }}
               </CTableDataCell>
               <CTableDataCell class="text-center sup-actions">
-                <CDropdown placement="bottom-end">
+                <CDropdown :placement="menuPlacement(i, rows.length)">
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem @click="openDetail(s)">{{ t('purchasing.common.view') }}</CDropdownItem>
@@ -104,6 +104,7 @@
 </template>
 
 <script setup>
+import { menuPlacement } from '@/utils/menu'
 import { ref, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError, access } from '@/services/purchasing'

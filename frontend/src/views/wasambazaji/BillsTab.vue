@@ -34,7 +34,7 @@
             </CTableRow>
           </CTableHead>
           <CTableBody>
-            <CTableRow v-for="b in rows" :key="b.id">
+            <CTableRow v-for="(b, i) in rows" :key="b.id">
               <CTableDataCell>
                 <a href="#" class="fw-semibold text-decoration-none" @click.prevent="openView(b)">{{ b.bill_number }}</a>
                 <div class="small text-muted">{{ day(b.bill_date) }}</div>
@@ -45,7 +45,7 @@
               <CTableDataCell class="text-end d-none d-md-table-cell">{{ formatMoney(b.total_cents - b.paid_cents) }}</CTableDataCell>
               <CTableDataCell><CBadge :color="color(b.status)">{{ t('purchasing.bill.status.' + b.status) }}</CBadge></CTableDataCell>
               <CTableDataCell class="text-center sup-actions">
-                <CDropdown placement="bottom-end">
+                <CDropdown :placement="menuPlacement(i, rows.length)">
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem @click="openView(b)">{{ t('purchasing.common.view') }}</CDropdownItem>
@@ -157,6 +157,7 @@
 </template>
 
 <script setup>
+import { menuPlacement } from '@/utils/menu'
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError, today, access } from '@/services/purchasing'

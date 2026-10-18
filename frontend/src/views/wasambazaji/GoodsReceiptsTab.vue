@@ -29,7 +29,7 @@
             </CTableRow>
           </CTableHead>
           <CTableBody>
-            <CTableRow v-for="r in rows" :key="r.id">
+            <CTableRow v-for="(r, i) in rows" :key="r.id">
               <CTableDataCell><a href="#" class="fw-semibold text-decoration-none" @click.prevent="openView(r)">{{ r.grn_number }}</a></CTableDataCell>
               <CTableDataCell>{{ r.supplier?.name }}</CTableDataCell>
               <CTableDataCell class="d-none d-md-table-cell">{{ String(r.receipt_date).slice(0, 10) }}</CTableDataCell>
@@ -37,7 +37,7 @@
               <CTableDataCell class="text-end">{{ r.items_count }}</CTableDataCell>
               <CTableDataCell><CBadge :color="r.status === 'received' ? 'success' : 'secondary'">{{ r.status === 'received' ? t('purchasing.receipt.received') : t('purchasing.receipt.voided') }}</CBadge></CTableDataCell>
               <CTableDataCell class="text-center sup-actions">
-                <CDropdown placement="bottom-end">
+                <CDropdown :placement="menuPlacement(i, rows.length)">
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem @click="openView(r)">{{ t('purchasing.common.view') }}</CDropdownItem>
@@ -156,6 +156,7 @@
 </template>
 
 <script setup>
+import { menuPlacement } from '@/utils/menu'
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError, toCents, today, access } from '@/services/purchasing'

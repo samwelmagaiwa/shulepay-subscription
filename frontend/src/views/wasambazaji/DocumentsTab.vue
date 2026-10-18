@@ -27,7 +27,7 @@
             </CTableRow>
           </CTableHead>
           <CTableBody>
-            <CTableRow v-for="d in rows" :key="d.id">
+            <CTableRow v-for="(d, i) in rows" :key="d.id">
               <CTableDataCell>{{ d.supplier?.name }}</CTableDataCell>
               <CTableDataCell>{{ t('purchasing.doc.types.' + d.type) }}<div class="small text-muted">{{ d.title }}</div></CTableDataCell>
               <CTableDataCell class="d-none d-md-table-cell">{{ d.reference_number || '—' }}</CTableDataCell>
@@ -39,7 +39,7 @@
               </CTableDataCell>
               <CTableDataCell><CBadge :color="color(d.status)">{{ t('purchasing.doc.status.' + d.status) }}</CBadge></CTableDataCell>
               <CTableDataCell class="text-center sup-actions">
-                <CDropdown v-if="d.file_url || access.can.document_delete" placement="bottom-end">
+                <CDropdown v-if="d.file_url || access.can.document_delete" :placement="menuPlacement(i, rows.length)">
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem v-if="d.file_url" :href="d.file_url" target="_blank" rel="noopener">{{ t('purchasing.doc.open') }}</CDropdownItem>
@@ -109,6 +109,7 @@
 </template>
 
 <script setup>
+import { menuPlacement } from '@/utils/menu'
 import { ref, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, apiError, access } from '@/services/purchasing'

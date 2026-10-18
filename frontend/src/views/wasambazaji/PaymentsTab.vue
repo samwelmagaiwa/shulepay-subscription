@@ -33,7 +33,7 @@
             </CTableRow>
           </CTableHead>
           <CTableBody>
-            <CTableRow v-for="p in rows" :key="p.id">
+            <CTableRow v-for="(p, i) in rows" :key="p.id">
               <CTableDataCell>{{ day(p.payment_date) }}</CTableDataCell>
               <CTableDataCell>
                 {{ p.supplier?.name }}
@@ -47,7 +47,7 @@
               <CTableDataCell class="d-none d-lg-table-cell small">{{ (p.allocations || []).map(a => a.bill?.bill_number).filter(Boolean).join(', ') || '—' }}</CTableDataCell>
               <CTableDataCell><CBadge :color="color(p.status)">{{ t('purchasing.payment.status.' + p.status) }}</CBadge></CTableDataCell>
               <CTableDataCell class="text-center sup-actions">
-                <CDropdown v-if="p.status === 'pending_approval' || (access.can.payment_void && p.status === 'approved')" placement="bottom-end">
+                <CDropdown v-if="p.status === 'pending_approval' || (access.can.payment_void && p.status === 'approved')" :placement="menuPlacement(i, rows.length)">
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem v-if="access.can.payment_approve && p.status === 'pending_approval'" :disabled="busy" @click="confirmApprove = p">{{ t('purchasing.payment.approve') }}</CDropdownItem>
@@ -112,6 +112,7 @@
 </template>
 
 <script setup>
+import { menuPlacement } from '@/utils/menu'
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError, access } from '@/services/purchasing'

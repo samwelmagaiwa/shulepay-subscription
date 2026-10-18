@@ -1,4 +1,5 @@
 <script setup>
+import { menuPlacement } from '@/utils/menu'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ExamSetupGuide from '@/components/exams/ExamSetupGuide.vue'
@@ -364,7 +365,7 @@ onMounted(async () => {
             </CTableRow>
           </CTableHead>
           <CTableBody>
-            <CTableRow v-for="exam in exams" :key="exam.id">
+            <CTableRow v-for="(exam, i) in exams" :key="exam.id">
               <CTableDataCell>
                 <div class="fw-semibold">{{ exam.name }}</div>
                 <div class="small text-body-secondary">
@@ -383,7 +384,7 @@ onMounted(async () => {
               </CTableDataCell>
               <CTableDataCell class="d-none d-sm-table-cell text-center">{{ exam.results_count ?? 0 }}</CTableDataCell>
               <CTableDataCell class="text-center sup-actions">
-                <CDropdown placement="bottom-end">
+                <CDropdown :placement="menuPlacement(i, exams.length)">
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('exams.list.actions')" :disabled="busyId === exam.id">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem v-if="exam.status === 'draft' && canManage" @click="openExam(exam)">{{ t('exams.list.open') }}</CDropdownItem>
