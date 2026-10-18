@@ -42,7 +42,7 @@ class AiChatController extends Controller
         $executor = new AiToolExecutor($user);
 
         // Keep only the last N user/assistant messages to avoid token bloat on long conversations
-        $incoming = collect($request->input('messages'))->takeLast(self::MAX_HISTORY_MESSAGES);
+        $incoming = collect($request->input('messages'))->take(-self::MAX_HISTORY_MESSAGES);
 
         // Convert frontend messages [{role, content}] to Gemini format [{role, parts:[{text}]}]
         $history = $incoming->map(fn ($m) => [
