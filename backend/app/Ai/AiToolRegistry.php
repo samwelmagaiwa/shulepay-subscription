@@ -138,7 +138,7 @@ BLOCK;
         $canList = implode(', ', $canAccess);
 
         // ── Navigation map — exact menu labels as they appear in the app ────────
-        $navMap = <<<NAV
+        $navMap = <<<'NAV'
 SHULEPAY — EXACT NAVIGATION MAP (menu labels are verbatim from the app):
 
 TOP MENU ITEMS (visible in the header bar):
@@ -153,7 +153,7 @@ EVERYONE:
 NAV;
 
         if ($isTeaching) {
-            $navMap .= <<<NAV
+            $navMap .= <<<'NAV'
 STUDENTS MENU (Students ▾):
   • Student List → Students → "Student List"
   • View a student's profile → Students → "Student List" → click the student's name
@@ -173,7 +173,7 @@ NAV;
         }
 
         if ($isFinance) {
-            $navMap .= <<<NAV
+            $navMap .= <<<'NAV'
 STUDENTS MENU (Students ▾):
   • Student List → Students → "Student List"
   • Guardians / parent contacts → Students → "Guardians"
@@ -213,7 +213,7 @@ NAV;
         }
 
         if ($user->hasAnyRole(['admin', 'superadmin'])) {
-            $navMap .= <<<NAV
+            $navMap .= <<<'NAV'
 ADMINISTRATION MENU (admin-only items in Administration ▾):
   • Schools list → Administration → "Schools"
   • Staff management → Administration → "Staff"
@@ -231,7 +231,7 @@ NAV;
         }
 
         if ($user->hasAnyRole(['superadmin'])) {
-            $navMap .= <<<NAV
+            $navMap .= <<<'NAV'
 ADMINISTRATION MENU (superadmin-only items in Administration ▾):
   • User Management (all users across all schools) → Administration → "User Management"
   • Roles & Permissions → Administration → "Roles & Permissions"
