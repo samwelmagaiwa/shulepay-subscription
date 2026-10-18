@@ -1,5 +1,5 @@
 <script setup>
-import { ref, nextTick, computed, onMounted } from 'vue'
+import { ref, nextTick, computed, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useBrandingStore } from '@/stores/branding'
 import api from '@/services/api'
@@ -145,7 +145,18 @@ function clearChat() {
   if (messages.value.length && confirm('Clear this conversation?')) messages.value = []
 }
 
-onMounted(() => inputEl.value?.focus())
+// Track which capability groups are expanded (default: all collapsed)
+const openGroups = ref({ everyone: false, teaching: false, finance: false, locked: false })
+const toggleGroup = (key) => { openGroups.value[key] = !openGroups.value[key] }
+
+onMounted(() => {
+  inputEl.value?.focus()
+  // Force the CContainer ancestor to pass its real flex-computed height down to this page
+  document.body.classList.add('ai-chat-active')
+})
+onUnmounted(() => {
+  document.body.classList.remove('ai-chat-active')
+})
 </script>
 
 <template>
@@ -270,55 +281,75 @@ onMounted(() => inputEl.value?.focus())
         </div>
       </div>
 
-      <!-- ── What I can access (grouped by module) ─────────────────────────── -->
+      <!-- ── What I can access (grouped by module, collapsible) ──────────────── -->
       <div class="ai-panel">
         <div class="ai-panel-title">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           Data I Can Access
         </div>
 
-        <!-- Always accessible -->
+        <!-- Everyone -->
         <div class="ai-cap-group">
-          <div class="ai-cap-group-label">Everyone</div>
-          <div class="ai-cap-item"><span>🏫</span> School overview &amp; classes</div>
-          <div class="ai-cap-item"><span>🎓</span> Student records &amp; enrollment</div>
-          <div class="ai-cap-item"><span>📚</span> Subjects &amp; academic calendar</div>
-          <div class="ai-cap-item"><span>📅</span> Academic years &amp; terms</div>
+          <button class="ai-cap-group-toggle" @click="toggleGroup('everyone')">
+            <span>Everyone</span>
+            <svg class="ai-chevron" :class="{ open: openGroups.everyone }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div v-show="openGroups.everyone" class="ai-cap-items">
+            <div class="ai-cap-item"><span>🏫</span> School overview &amp; classes</div>
+            <div class="ai-cap-item"><span>🎓</span> Student records &amp; enrollment</div>
+            <div class="ai-cap-item"><span>📚</span> Subjects &amp; academic calendar</div>
+            <div class="ai-cap-item"><span>📅</span> Academic years &amp; terms</div>
+          </div>
         </div>
 
-        <!-- Teaching staff -->
+        <!-- Teaching -->
         <div v-if="isTeaching" class="ai-cap-group">
-          <div class="ai-cap-group-label">Teaching &amp; Academic</div>
-          <div class="ai-cap-item"><span>✅</span> Daily attendance by class</div>
-          <div class="ai-cap-item"><span>📝</span> Exam list &amp; results</div>
-          <div class="ai-cap-item"><span>🏆</span> Top students &amp; subject averages</div>
-          <div class="ai-cap-item"><span>📊</span> Per-student attendance rate</div>
+          <button class="ai-cap-group-toggle" @click="toggleGroup('teaching')">
+            <span>Teaching &amp; Academic</span>
+            <svg class="ai-chevron" :class="{ open: openGroups.teaching }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div v-show="openGroups.teaching" class="ai-cap-items">
+            <div class="ai-cap-item"><span>✅</span> Daily attendance by class</div>
+            <div class="ai-cap-item"><span>📝</span> Exam list &amp; results</div>
+            <div class="ai-cap-item"><span>🏆</span> Top students &amp; subject averages</div>
+            <div class="ai-cap-item"><span>📊</span> Per-student attendance rate</div>
+          </div>
         </div>
 
-        <!-- Finance only -->
+        <!-- Finance -->
         <div v-if="isFinance" class="ai-cap-group">
-          <div class="ai-cap-group-label">Finance &amp; Admin</div>
-          <div class="ai-cap-item"><span>💰</span> Fee collection &amp; invoices</div>
-          <div class="ai-cap-item"><span>📄</span> Unpaid invoices &amp; balances</div>
-          <div class="ai-cap-item"><span>💼</span> Expenses &amp; petty cash</div>
-          <div class="ai-cap-item"><span>📈</span> Monthly revenue trend</div>
-          <div class="ai-cap-item"><span>🗂️</span> Budget vs actual spending</div>
-          <div class="ai-cap-item"><span>🎁</span> Discounts &amp; fee waivers</div>
-          <div class="ai-cap-item"><span>↩️</span> Refunds issued</div>
-          <div class="ai-cap-item"><span>👷</span> Payroll &amp; staff salaries</div>
-          <div class="ai-cap-item"><span>👥</span> Employee list &amp; departments</div>
-          <div class="ai-cap-item"><span>🏭</span> Supplier bills &amp; purchases</div>
-          <div class="ai-cap-item"><span>💳</span> Supplier outstanding balances</div>
-          <div class="ai-cap-item"><span>🧾</span> Per-student financial summary</div>
-          <div class="ai-cap-item"><span>👨‍👩‍👧</span> Guardian &amp; parent contacts</div>
+          <button class="ai-cap-group-toggle" @click="toggleGroup('finance')">
+            <span>Finance &amp; Admin</span>
+            <svg class="ai-chevron" :class="{ open: openGroups.finance }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div v-show="openGroups.finance" class="ai-cap-items">
+            <div class="ai-cap-item"><span>💰</span> Fee collection &amp; invoices</div>
+            <div class="ai-cap-item"><span>📄</span> Unpaid invoices &amp; balances</div>
+            <div class="ai-cap-item"><span>💼</span> Expenses &amp; petty cash</div>
+            <div class="ai-cap-item"><span>📈</span> Monthly revenue trend</div>
+            <div class="ai-cap-item"><span>🗂️</span> Budget vs actual spending</div>
+            <div class="ai-cap-item"><span>🎁</span> Discounts &amp; fee waivers</div>
+            <div class="ai-cap-item"><span>↩️</span> Refunds issued</div>
+            <div class="ai-cap-item"><span>👷</span> Payroll &amp; staff salaries</div>
+            <div class="ai-cap-item"><span>👥</span> Employee list &amp; departments</div>
+            <div class="ai-cap-item"><span>🏭</span> Supplier bills &amp; purchases</div>
+            <div class="ai-cap-item"><span>💳</span> Supplier outstanding balances</div>
+            <div class="ai-cap-item"><span>🧾</span> Per-student financial summary</div>
+            <div class="ai-cap-item"><span>👨‍👩‍👧</span> Guardian &amp; parent contacts</div>
+          </div>
         </div>
 
-        <!-- Locked modules for non-finance -->
+        <!-- Locked for non-finance -->
         <div v-if="!isFinance" class="ai-cap-group ai-cap-locked">
-          <div class="ai-cap-group-label">🔒 Finance (admin only)</div>
-          <div class="ai-cap-item ai-locked"><span>💰</span> Fees, invoices, payments</div>
-          <div class="ai-cap-item ai-locked"><span>👷</span> Payroll &amp; salaries</div>
-          <div class="ai-cap-item ai-locked"><span>📊</span> Budget &amp; reports</div>
+          <button class="ai-cap-group-toggle ai-cap-group-toggle-locked" @click="toggleGroup('locked')">
+            <span>🔒 Finance (admin only)</span>
+            <svg class="ai-chevron" :class="{ open: openGroups.locked }" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div v-show="openGroups.locked" class="ai-cap-items">
+            <div class="ai-cap-item ai-locked"><span>💰</span> Fees, invoices, payments</div>
+            <div class="ai-cap-item ai-locked"><span>👷</span> Payroll &amp; salaries</div>
+            <div class="ai-cap-item ai-locked"><span>📊</span> Budget &amp; reports</div>
+          </div>
         </div>
       </div>
 
@@ -407,7 +438,9 @@ onMounted(() => inputEl.value?.focus())
 .ai-page {
   display: flex;
   gap: 0;
-  height: calc(100vh - 56px);
+  /* Fill whatever height the parent layout gives us — no fixed calc */
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -417,6 +450,8 @@ onMounted(() => inputEl.value?.focus())
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;      /* critical: allows flex child to shrink below content size */
+  overflow: hidden;   /* clip so children (messages) scroll, not the whole column */
   border-right: 1px solid var(--cui-border-color, #dee2e6);
 }
 
@@ -458,6 +493,7 @@ onMounted(() => inputEl.value?.focus())
 /* Messages */
 .ai-messages {
   flex: 1;
+  min-height: 0;    /* allows this flex child to shrink so input bar stays visible */
   overflow-y: auto;
   padding: 20px;
   scroll-behavior: smooth;
@@ -606,21 +642,28 @@ onMounted(() => inputEl.value?.focus())
 .ai-user-school { font-size: .7rem; color: var(--cui-secondary-color, #888); margin-top: 1px; }
 
 /* Capabilities grouped */
-.ai-cap-group { margin-bottom: 10px; }
+.ai-cap-group { margin-bottom: 4px; }
 .ai-cap-group:last-child { margin-bottom: 0; }
-.ai-cap-group-label {
-  font-size: .65rem; font-weight: 700; text-transform: uppercase;
-  letter-spacing: .06em; color: var(--cui-secondary-color, #999);
-  margin-bottom: 5px; padding-bottom: 3px;
-  border-bottom: 1px solid var(--cui-border-color, #eee);
+.ai-cap-group-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; background: none; border: none; padding: 5px 6px;
+  border-radius: 6px; cursor: pointer;
+  font-size: .68rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--cui-secondary-color, #888);
+  transition: background .12s, color .12s;
 }
+.ai-cap-group-toggle:hover { background: rgba(0,127,62,.08); color: #007f3e; }
+.ai-cap-group-toggle-locked { color: #dc354580; }
+.ai-cap-group-toggle-locked:hover { color: #dc3545; background: rgba(220,53,69,.06); }
+.ai-chevron { transition: transform .2s; flex-shrink: 0; }
+.ai-chevron.open { transform: rotate(180deg); }
+.ai-cap-items { padding: 2px 6px 6px; }
 .ai-cap-item {
   display: flex; align-items: center; gap: 7px;
   font-size: .78rem; color: var(--cui-body-color, #333);
   padding: 3px 0;
 }
 .ai-cap-item span:first-child { font-size: .9rem; flex-shrink: 0; }
-.ai-cap-locked .ai-cap-group-label { color: #dc3545; }
 .ai-locked { opacity: .45; }
 
 /* Try asking */
@@ -672,5 +715,15 @@ onMounted(() => inputEl.value?.focus())
   .ai-page { flex-direction: column; height: auto; }
   .ai-chat-col { height: 70vh; }
   .ai-sidebar { width: 100%; height: auto; border-left: none; border-top: 1px solid var(--cui-border-color, #dee2e6); }
+}
+</style>
+
+<!-- Global: fix parent container height chain so .ai-page height:100% resolves to viewport height -->
+<style>
+body.ai-chat-active .dashboard-shell {
+  height: 100% !important;
+  overflow: hidden !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
 }
 </style>
