@@ -148,10 +148,11 @@ class AiToolExecutor
         $from = $a['from_date'] ?? now()->startOfMonth()->toDateString();
         $to = $a['to_date'] ?? now()->toDateString();
 
+        // Date column is expense_date; foreign key is category_id
         $rows = Expense::with('category')
-            ->whereBetween('spent_at', [$from, $to])
-            ->selectRaw('expense_category_id, SUM(amount_cents)/100 as total, COUNT(*) as count')
-            ->groupBy('expense_category_id')
+            ->whereBetween('expense_date', [$from, $to])
+            ->selectRaw('category_id, SUM(amount_cents)/100 as total, COUNT(*) as count')
+            ->groupBy('category_id')
             ->get()
             ->map(fn ($r) => [
                 'category' => $r->category?->name ?? 'Uncategorised',
@@ -159,7 +160,7 @@ class AiToolExecutor
                 'count' => $r->count,
             ])->values()->toArray();
 
-        $grandTotal = Expense::whereBetween('spent_at', [$from, $to])->sum('amount_cents') / 100;
+        $grandTotal = Expense::whereBetween('expense_date', [$from, $to])->sum('amount_cents') / 100;
 
         return [
             'period' => "{$from} to {$to}",
@@ -170,21 +171,23 @@ class AiToolExecutor
 
     private function pettyCashSummary(array $a): array
     {
+        // Table: petty_cash_entries; date column: entry_date; types: top_up / expense
         $q = PettyCash::query();
         if (! empty($a['from_date'])) {
-            $q->where('date', '>=', $a['from_date']);
+            $q->where('entry_date', '>=', $a['from_date']);
         }
         if (! empty($a['to_date'])) {
-            $q->where('date', '<=', $a['to_date']);
+            $q->where('entry_date', '<=', $a['to_date']);
         }
 
-        $spend = $q->where('type', 'debit')->sum('amount_cents') / 100;
-        $top = $q->where('type', 'credit')->sum('amount_cents') / 100;
+        $topups = (clone $q)->where('type', 'top_up')->sum('amount_cents') / 100;
+        $spent = (clone $q)->where('type', 'expense')->sum('amount_cents') / 100;
+        $balance = PettyCash::latest('entry_date')->value('balance_after_cents');
 
         return [
-            'total_topups' => 'TZS '.number_format($top),
-            'total_spent' => 'TZS '.number_format($spend),
-            'balance' => 'TZS '.number_format(max(0, $top - $spend)),
+            'total_topups' => 'TZS '.number_format($topups),
+            'total_spent' => 'TZS '.number_format($spent),
+            'current_balance' => 'TZS '.number_format(($balance ?? 0) / 100),
         ];
     }
 
@@ -352,61 +355,57 @@ class AiToolExecutor
     private function examResultsSummary(array $a): array
     {
         $examId = $a['exam_id'];
-        $q = ExamResult::where('exam_id', $examId);
+        // ExamResult uses column `marks` (not total_marks), grade per subject
+        // Aggregate per-student by summing their subject marks
+        $studentTotals = ExamResult::where('exam_id', $examId)
+            ->groupBy('student_id')
+            ->selectRaw('student_id, SUM(marks) as total, MAX(grade) as top_grade')
+            ->get();
 
-        if (! empty($a['class_name'])) {
-            $q->whereHas('student.enrollments.schoolClass', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
+        if ($studentTotals->isEmpty()) {
+            return ['exam' => Exam::find($examId)?->name, 'message' => 'No results recorded yet.'];
         }
 
-        $stats = $q->selectRaw(
-            'COUNT(*) as total,
-             AVG(total_marks) as average,
-             MAX(total_marks) as highest,
-             MIN(total_marks) as lowest,
-             SUM(CASE WHEN grade != "F" AND grade IS NOT NULL THEN 1 ELSE 0 END) as passed'
-        )->first();
-
+        $totals = $studentTotals->pluck('total');
         $exam = Exam::find($examId);
 
         return [
             'exam' => $exam?->name,
-            'total_results' => (int) $stats->total,
-            'average_score' => round($stats->average ?? 0, 1),
-            'highest_score' => (float) $stats->highest,
-            'lowest_score' => (float) $stats->lowest,
-            'passed' => (int) $stats->passed,
-            'pass_rate' => $stats->total > 0 ? round(($stats->passed / $stats->total) * 100, 1).'%' : 'N/A',
+            'total_students' => $studentTotals->count(),
+            'average_total_marks' => round($totals->average(), 1),
+            'highest_total' => $totals->max(),
+            'lowest_total' => $totals->min(),
         ];
     }
 
     private function topStudents(array $a): array
     {
+        // Sum marks across subjects per student, rank by total
         $students = ExamResult::with('student')
             ->where('exam_id', $a['exam_id'])
+            ->groupBy('student_id')
+            ->selectRaw('student_id, SUM(marks) as total_marks, COUNT(subject_id) as subjects')
             ->orderByDesc('total_marks')
             ->limit($a['limit'] ?? 10)
             ->get()
-            ->map(fn ($r) => [
-                'rank' => null,
+            ->map(fn ($r, $i) => [
+                'rank' => $i + 1,
                 'student' => optional($r->student)->first_name.' '.optional($r->student)->last_name,
-                'score' => $r->total_marks,
-                'grade' => $r->grade,
-            ])
-            ->values()
-            ->map(fn ($r, $i) => array_merge($r, ['rank' => $i + 1]))
-            ->toArray();
+                'total_marks' => round($r->total_marks, 1),
+                'subjects_sat' => $r->subjects,
+            ])->toArray();
 
         return ['top_students' => $students, 'count' => count($students)];
     }
 
     private function subjectAverages(array $a): array
     {
-        // ExamResults are stored per student. Get per-subject breakdown via exam_submissions.
-        $rows = DB::table('exam_submissions as es')
-            ->join('class_subjects as cs', 'es.class_subject_id', '=', 'cs.id')
-            ->join('subjects as s', 'cs.subject_id', '=', 's.id')
-            ->where('es.exam_id', $a['exam_id'])
-            ->selectRaw('s.name as subject, AVG(es.score) as average, MAX(es.score) as highest, MIN(es.score) as lowest, COUNT(*) as students')
+        // Per-subject breakdown from exam_results joined to subjects
+        $rows = DB::table('exam_results as er')
+            ->join('subjects as s', 'er.subject_id', '=', 's.id')
+            ->where('er.exam_id', $a['exam_id'])
+            ->where('er.is_absent', false)
+            ->selectRaw('s.name as subject, AVG(er.marks) as average, MAX(er.marks) as highest, MIN(er.marks) as lowest, COUNT(*) as students')
             ->groupBy('s.id', 's.name')
             ->orderByDesc('average')
             ->get()
@@ -418,7 +417,7 @@ class AiToolExecutor
                 'students' => (int) $r->students,
             ])->toArray();
 
-        return ['subject_averages' => $rows];
+        return ['subject_averages' => $rows, 'count' => count($rows)];
     }
 
     // ─── Payroll ────────────────────────────────────────────────────────────────
@@ -428,19 +427,23 @@ class AiToolExecutor
         $month = $a['month'] ?? now()->format('Y-m');
         [$year, $mon] = explode('-', $month);
 
-        $rows = Payroll::whereYear('period_start', $year)
-            ->whereMonth('period_start', $mon);
+        // Table: payroll_entries; date stored as separate year/month integer columns
+        $q = Payroll::where('year', (int) $year)->where('month', (int) $mon);
 
-        $gross = $rows->sum('gross_salary_cents') / 100;
-        $net = $rows->sum('net_salary_cents') / 100;
-        $count = $rows->count();
+        $basic = (clone $q)->sum('basic_salary_cents') / 100;
+        $allowances = (clone $q)->sum('allowances_cents') / 100;
+        $deductions = (clone $q)->sum('deductions_cents') / 100;
+        $net = (clone $q)->sum('net_salary_cents') / 100;
+        $count = (clone $q)->count();
 
         return [
-            'month' => $month,
-            'employees_paid' => $count,
-            'total_gross_salary' => 'TZS '.number_format($gross),
+            'month' => now()->setYear((int) $year)->setMonth((int) $mon)->format('F Y'),
+            'employees_on_payroll' => $count,
+            'total_basic_salary' => 'TZS '.number_format($basic),
+            'total_allowances' => 'TZS '.number_format($allowances),
+            'total_deductions' => 'TZS '.number_format($deductions),
             'total_net_salary' => 'TZS '.number_format($net),
-            'total_deductions' => 'TZS '.number_format(max(0, $gross - $net)),
+            'total_gross_salary' => 'TZS '.number_format($basic + $allowances),
         ];
     }
 
@@ -452,10 +455,11 @@ class AiToolExecutor
         }
 
         $employees = $q->limit($a['limit'] ?? 20)->get()->map(fn ($e) => [
-            'name' => $e->name,
+            'name' => $e->full_name,
+            'staff_number' => $e->staff_number,
+            'role' => $e->role,
             'department' => $e->department,
-            'employment_type' => $e->employment_type,
-            'position' => $e->position,
+            'status' => $e->status,
         ])->toArray();
 
         return ['employees' => $employees, 'count' => count($employees)];
@@ -486,17 +490,21 @@ class AiToolExecutor
         $from = $a['from_date'] ?? now()->startOfMonth()->toDateString();
         $to = $a['to_date'] ?? now()->toDateString();
 
-        $total = SupplierPayment::whereBetween('paid_at', [$from, $to])->sum('amount_cents') / 100;
+        // Date column is payment_date; supplier is directly on the payment
+        $total = SupplierPayment::whereBetween('payment_date', [$from, $to])
+            ->where('status', 'approved')
+            ->sum('amount_cents') / 100;
 
-        $bySupplier = SupplierPayment::with('bill.supplier')
-            ->whereBetween('paid_at', [$from, $to])
-            ->selectRaw('supplier_bill_id, SUM(amount_cents)/100 as total')
-            ->groupBy('supplier_bill_id')
+        $bySupplier = SupplierPayment::with('supplier')
+            ->whereBetween('payment_date', [$from, $to])
+            ->where('status', 'approved')
+            ->selectRaw('supplier_id, SUM(amount_cents)/100 as total')
+            ->groupBy('supplier_id')
             ->orderByDesc('total')
             ->limit(10)
             ->get()
             ->map(fn ($r) => [
-                'supplier' => $r->bill?->supplier?->name,
+                'supplier' => $r->supplier?->name ?? 'Unknown',
                 'paid' => 'TZS '.number_format($r->total),
             ])->toArray();
 
@@ -509,17 +517,20 @@ class AiToolExecutor
 
     private function recentPurchases(array $a): array
     {
-        $rows = GoodsReceipt::with('supplier')
-            ->latest('received_at')
+        // GoodsReceipt: date column is receipt_date; no total_cents (use bill total)
+        $rows = GoodsReceipt::with(['supplier', 'bill'])
+            ->where('status', GoodsReceipt::RECEIVED)
+            ->latest('receipt_date')
             ->limit($a['limit'] ?? 10)
             ->get()
             ->map(fn ($r) => [
+                'grn_number' => $r->grn_number,
                 'supplier' => $r->supplier?->name,
-                'description' => $r->notes,
-                'amount' => 'TZS '.number_format($r->total_cents / 100),
-                'received_at' => optional($r->received_at)->format('d M Y'),
+                'notes' => $r->notes,
+                'bill_total' => $r->bill ? 'TZS '.number_format($r->bill->total_cents / 100) : null,
+                'received_date' => optional($r->receipt_date)->format('d M Y'),
             ])->toArray();
 
-        return ['purchases' => $rows];
+        return ['purchases' => $rows, 'count' => count($rows)];
     }
 }
