@@ -28,6 +28,7 @@ use App\Models\Term;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class AiToolExecutor
 {
@@ -76,7 +77,7 @@ class AiToolExecutor
                 default => ['error' => "Unknown tool: {$name}"],
             };
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error("AI tool [{$name}] failed", [
+            Log::error("AI tool [{$name}] failed", [
                 'error' => $e->getMessage(),
                 'file' => $e->getFile().':'.$e->getLine(),
             ]);
