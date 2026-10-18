@@ -1,8 +1,25 @@
 <script setup>
 import { onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useNotificationsStore } from '@/stores/notifications'
 
 const store = useNotificationsStore()
+const router = useRouter()
+
+// Where a notice leads: the page where the thing it talks about can be dealt with.
+function targetFor(notif) {
+  const d = notif.data || {}
+  switch (notif.type) {
+    case 'supplier_bill_pending':       return { path: '/wasambazaji', query: { tab: 'bills' } }
+    case 'supplier_payment_pending':    return { path: '/wasambazaji', query: { tab: 'payments' } }
+    case 'supplier_document_expiry':    return { path: '/wasambazaji', query: { tab: 'documents' } }
+    case 'vehicle_document_expiry':     return { path: '/usafiri' }
+    case 'absence_alert':               return { path: '/mahudhurio' }
+    case 'exam_published':              return d.exam_id ? { path: `/mitihani/${d.exam_id}/matokeo` } : { path: '/mitihani' }
+    case 'low_stock':                   return { path: '/inventory' }
+    default:                           return null
+  }
+}
 
 function formatTime(dateStr) {
   if (!dateStr) return ''
@@ -24,6 +41,8 @@ async function handleClickNotif(notif) {
   if (!notif.is_read) {
     await store.markRead(notif.id)
   }
+  const target = targetFor(notif)
+  if (target) router.push(target)
 }
 
 onMounted(async () => {

@@ -38,6 +38,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { purchasing, formatMoney, loadAccess } from '@/services/purchasing'
 import SuppliersTab from './SuppliersTab.vue'
 import BillsTab from './BillsTab.vue'
@@ -50,7 +51,9 @@ import SettingsTab from './SettingsTab.vue'
 const { t } = useI18n()
 
 const tabs = ['suppliers', 'bills', 'payments', 'receipts', 'documents', 'reports', 'settings']
-const active = ref('suppliers')
+const route = useRoute()
+// A notification can open a specific tab (?tab=bills).
+const active = ref(tabs.includes(route.query.tab) ? route.query.tab : 'suppliers')
 // Lets "New bill" / "Pay" / "Receive goods" on a supplier row open the right tab with that supplier chosen.
 const preset = ref(null)
 
