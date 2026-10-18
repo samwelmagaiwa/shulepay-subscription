@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ExamClassesTab from '@/components/exams/ExamClassesTab.vue'
 import ExamTeachersTab from '@/components/exams/ExamTeachersTab.vue'
@@ -13,7 +13,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useExamsStore()
 const notify = useNotify()
-const { afterSetupStep } = useExamFlow()
+const { flow, afterSetupStep } = useExamFlow()
 
 // ?tab= lets the setup guide on the exam list open the step that comes next.
 const TABS = ['classes', 'subjects', 'classSubjects', 'teachers', 'grading']
@@ -161,6 +161,23 @@ async function saveScale() {
     savingScale.value = false
   }
 }
+
+// Each tab says out loud what it still needs and offers to jump there (inside this page).
+function checkTab() {
+  if (loading.value) return
+  const go = (target, title, text, then) => flow.ask({ title: t(title), text: t(text) }, () => { flow.close(); tab.value = target; then?.() })
+  if (tab.value === 'classSubjects' || tab.value === 'teachers') {
+    if (!classes.value.length) return go('classes', 'examx.missing.tabNoClassesTitle', 'examx.missing.tabNoClassesText')
+    if (!activeSubjects.value.length) return go('subjects', 'examx.missing.tabNoSubjectsTitle', 'examx.missing.tabNoSubjectsText', () => openSubjectForm())
+  }
+  if (tab.value === 'teachers' && classes.value.every((c) => !(c.subject_ids ?? []).length)) {
+    return go('classSubjects', 'examx.missing.tabNoClassSubjectsTitle', 'examx.missing.tabNoClassSubjectsText')
+  }
+  if (tab.value === 'subjects' && !subjects.value.length) {
+    flow.ask({ title: t('examx.missing.tabNoSubjectsTitle'), text: t('examx.missing.tabAddFirstSubject') }, () => { flow.close(); openSubjectForm() })
+  }
+}
+watch([tab, loading], checkTab)
 
 onMounted(async () => {
   try {

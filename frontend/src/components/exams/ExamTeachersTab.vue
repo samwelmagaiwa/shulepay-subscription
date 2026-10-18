@@ -8,6 +8,8 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
+import { useExamFlow } from '@/stores/examFlow'
+import { useAuthStore } from '@/stores/auth'
 
 const emit = defineEmits(['saved'])
 
@@ -68,8 +70,18 @@ async function save(teacher) {
   }
 }
 
+const { guide } = useExamFlow()
+const auth = useAuthStore()
+
 onMounted(async () => {
   try { await load() } catch (e) { await notify.fromError(e) } finally { loading.value = false }
+  // No classroom teacher accounts yet: only the owner can create them.
+  if (!teachers.value.length) {
+    guide({
+      title: t('examx.missing.noTeachersTitle'), text: t('examx.missing.noTeachersText'),
+      to: ['admin', 'superadmin'].includes(auth.role) ? '/admin/wafanyakazi' : null,
+    })
+  }
 })
 </script>
 
