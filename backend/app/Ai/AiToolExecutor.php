@@ -3,6 +3,9 @@
 namespace App\Ai;
 
 use App\Models\AcademicYear;
+use App\Models\Attendance;
+use App\Models\Budget;
+use App\Models\Discount;
 use App\Models\Employee;
 use App\Models\Enrollment;
 use App\Models\Exam;
@@ -10,14 +13,20 @@ use App\Models\ExamResult;
 use App\Models\Expense;
 use App\Models\FeeStructure;
 use App\Models\GoodsReceipt;
+use App\Models\Guardian;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Payroll;
 use App\Models\PettyCash;
+use App\Models\Refund;
+use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Models\Subject;
 use App\Models\SupplierBill;
 use App\Models\SupplierPayment;
+use App\Models\Term;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class AiToolExecutor
@@ -49,6 +58,21 @@ class AiToolExecutor
                 'get_supplier_outstanding' => $this->supplierOutstanding($args),
                 'get_supplier_spend' => $this->supplierSpend($args),
                 'get_recent_purchases' => $this->recentPurchases($args),
+                // School
+                'get_school_overview' => $this->schoolOverview(),
+                'get_class_list' => $this->classList($args),
+                'get_current_term' => $this->currentTerm(),
+                'get_subject_list' => $this->subjectList($args),
+                // Attendance
+                'get_attendance_summary' => $this->attendanceSummary($args),
+                'get_student_attendance' => $this->studentAttendance($args),
+                // Reporting / deep finance
+                'get_revenue_trend' => $this->revenueTrend($args),
+                'get_budget_summary' => $this->budgetSummary($args),
+                'get_discount_summary' => $this->discountSummary($args),
+                'get_refund_summary' => $this->refundSummary($args),
+                'get_student_financial_summary' => $this->studentFinancialSummary($args),
+                'get_guardian_list' => $this->guardianList($args),
                 default => ['error' => "Unknown tool: {$name}"],
             };
         } catch (\Throwable $e) {
@@ -550,5 +574,339 @@ class AiToolExecutor
             ])->toArray();
 
         return ['purchases' => $rows, 'count' => count($rows)];
+    }
+
+    // ─── School ─────────────────────────────────────────────────────────────────
+
+    private function schoolOverview(): array
+    {
+        $school = app()->bound('tenancy.school') ? app('tenancy.school') : null;
+        $currentYear = AcademicYear::where('is_current', true)->first();
+        $currentTerm = Term::where('is_current', true)->with('academicYear')->first();
+        $totalStudents = Enrollment::where('status', 'active')->count();
+        $totalClasses = SchoolClass::count();
+
+        return [
+            'school_name' => $school?->name ?? 'N/A',
+            'active_students' => $totalStudents,
+            'total_classes' => $totalClasses,
+            'current_academic_year' => $currentYear?->name ?? 'Not set',
+            'current_term' => $currentTerm ? "{$currentTerm->name} ({$currentTerm->academicYear?->name})" : 'Not set',
+            'term_dates' => $currentTerm
+                ? optional($currentTerm->start_date)->format('d M Y').' – '.optional($currentTerm->end_date)->format('d M Y')
+                : null,
+        ];
+    }
+
+    private function classList(array $a): array
+    {
+        $classes = SchoolClass::orderBy('sort_order')->get()->map(function ($c) use ($a) {
+            $enrolledQ = Enrollment::where('school_class_id', $c->id)->where('status', 'active');
+            if (! empty($a['academic_year_id'])) {
+                $enrolledQ->where('academic_year_id', $a['academic_year_id']);
+            }
+            $enrolled = $enrolledQ->count();
+
+            return [
+                'name' => $c->name,
+                'stream' => $c->stream,
+                'capacity' => $c->capacity,
+                'enrolled' => $enrolled,
+                'occupancy' => $c->capacity ? round(($enrolled / $c->capacity) * 100).'%' : 'N/A',
+            ];
+        })->toArray();
+
+        return ['classes' => $classes, 'total' => count($classes)];
+    }
+
+    private function currentTerm(): array
+    {
+        $term = Term::where('is_current', true)->with('academicYear')->first();
+        if (! $term) {
+            $term = Term::with('academicYear')->latest('start_date')->first();
+        }
+
+        if (! $term) {
+            return ['message' => 'No academic term configured yet.'];
+        }
+
+        return [
+            'term_name' => $term->name,
+            'term_number' => $term->number,
+            'academic_year' => $term->academicYear?->name,
+            'is_current' => $term->is_current,
+            'start_date' => optional($term->start_date)->format('d M Y'),
+            'end_date' => optional($term->end_date)->format('d M Y'),
+            'days_remaining' => $term->end_date ? max(0, now()->diffInDays($term->end_date, false)) : null,
+        ];
+    }
+
+    private function subjectList(array $a): array
+    {
+        $q = Subject::active();
+        if (! empty($a['class_name'])) {
+            $q->whereHas('classes', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
+        }
+
+        $subjects = $q->with('classes')->orderBy('name')->get()->map(fn ($s) => [
+            'name' => $s->name,
+            'code' => $s->code,
+            'classes' => $s->classes->pluck('name')->join(', '),
+        ])->toArray();
+
+        return ['subjects' => $subjects, 'count' => count($subjects)];
+    }
+
+    // ─── Attendance ──────────────────────────────────────────────────────────────
+
+    private function attendanceSummary(array $a): array
+    {
+        $from = $a['from_date'] ?? now()->toDateString();
+        $to = $a['to_date'] ?? now()->toDateString();
+
+        $q = Attendance::whereBetween('date', [$from, $to]);
+        if (! empty($a['class_name'])) {
+            $q->whereHas('schoolClass', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
+        }
+
+        $total = (clone $q)->count();
+        $present = (clone $q)->where('status', 'present')->count();
+        $absent = (clone $q)->where('status', 'absent')->count();
+        $late = (clone $q)->where('status', 'late')->count();
+
+        $byClass = (clone $q)
+            ->selectRaw('school_class_id,
+                COUNT(*) as total,
+                SUM(CASE WHEN status="present" THEN 1 ELSE 0 END) as present,
+                SUM(CASE WHEN status="absent"  THEN 1 ELSE 0 END) as absent')
+            ->groupBy('school_class_id')
+            ->with('schoolClass')
+            ->get()
+            ->map(fn ($r) => [
+                'class' => $r->schoolClass?->name,
+                'total' => $r->total,
+                'present' => $r->present,
+                'absent' => $r->absent,
+                'rate' => $r->total > 0 ? round(($r->present / $r->total) * 100).'%' : 'N/A',
+            ])->toArray();
+
+        return [
+            'period' => "{$from} to {$to}",
+            'total_records' => $total,
+            'present' => $present,
+            'absent' => $absent,
+            'late' => $late,
+            'attendance_rate' => $total > 0 ? round(($present / $total) * 100, 1).'%' : 'N/A',
+            'by_class' => $byClass,
+        ];
+    }
+
+    private function studentAttendance(array $a): array
+    {
+        $student = Student::where('first_name', 'like', '%'.$a['student_name'].'%')
+            ->orWhere('last_name', 'like', '%'.$a['student_name'].'%')
+            ->first();
+
+        if (! $student) {
+            return ['message' => "No student found matching '{$a['student_name']}'."];
+        }
+
+        $q = Attendance::where('student_id', $student->id);
+        if (! empty($a['from_date'])) {
+            $q->where('date', '>=', $a['from_date']);
+        }
+        if (! empty($a['to_date'])) {
+            $q->where('date', '<=', $a['to_date']);
+        }
+
+        $total = (clone $q)->count();
+        $present = (clone $q)->where('status', 'present')->count();
+        $absent = (clone $q)->where('status', 'absent')->count();
+        $late = (clone $q)->where('status', 'late')->count();
+
+        $recentAbsences = (clone $q)->where('status', 'absent')->latest('date')
+            ->limit(5)->pluck('date')->map(fn ($d) => $d instanceof Carbon ? $d->format('d M Y') : $d)->toArray();
+
+        return [
+            'student' => $student->first_name.' '.$student->last_name,
+            'total_days_recorded' => $total,
+            'present' => $present,
+            'absent' => $absent,
+            'late' => $late,
+            'attendance_rate' => $total > 0 ? round(($present / $total) * 100, 1).'%' : 'N/A',
+            'recent_absences' => $recentAbsences,
+        ];
+    }
+
+    // ─── Reporting / Deep Finance ────────────────────────────────────────────────
+
+    private function revenueTrend(array $a): array
+    {
+        $months = max(1, min(24, (int) ($a['months'] ?? 6)));
+        $rows = [];
+
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $date = now()->subMonths($i);
+            $amount = Payment::whereYear('paid_at', $date->year)
+                ->whereMonth('paid_at', $date->month)
+                ->sum('amount_cents') / 100;
+
+            $rows[] = [
+                'month' => $date->format('M Y'),
+                'collected' => 'TZS '.number_format($amount),
+                'amount_raw' => $amount,
+            ];
+        }
+
+        $total = array_sum(array_column($rows, 'amount_raw'));
+        $avg = $months > 0 ? $total / $months : 0;
+
+        return [
+            'period_months' => $months,
+            'total_collected' => 'TZS '.number_format($total),
+            'monthly_average' => 'TZS '.number_format($avg),
+            'trend' => array_map(fn ($r) => ['month' => $r['month'], 'collected' => $r['collected']], $rows),
+        ];
+    }
+
+    private function budgetSummary(array $a): array
+    {
+        $year = ! empty($a['academic_year_id'])
+            ? AcademicYear::find($a['academic_year_id'])
+            : AcademicYear::where('is_current', true)->first();
+
+        if (! $year) {
+            return ['message' => 'No active academic year found.'];
+        }
+
+        $budget = Budget::where('academic_year_id', $year->id)
+            ->where('status', 'approved')
+            ->with('items')
+            ->latest()
+            ->first();
+
+        if (! $budget) {
+            return ['academic_year' => $year->name, 'message' => 'No approved budget found for this year.'];
+        }
+
+        $planned = $budget->items->sum(fn ($i) => $i->planned_cents->cents()) / 100;
+        $actual = $budget->items->sum(fn ($i) => $i->actual_cents->cents()) / 100;
+
+        $byCategory = $budget->items->groupBy('category')->map(fn ($items, $cat) => [
+            'category' => $cat ?: 'General',
+            'planned' => 'TZS '.number_format($items->sum(fn ($i) => $i->planned_cents->cents()) / 100),
+            'actual' => 'TZS '.number_format($items->sum(fn ($i) => $i->actual_cents->cents()) / 100),
+        ])->values()->toArray();
+
+        return [
+            'academic_year' => $year->name,
+            'budget_name' => $budget->name,
+            'total_planned' => 'TZS '.number_format($planned),
+            'total_actual_spent' => 'TZS '.number_format($actual),
+            'variance' => 'TZS '.number_format(abs($planned - $actual)).' '.($actual > $planned ? 'over budget' : 'under budget'),
+            'utilisation' => $planned > 0 ? round(($actual / $planned) * 100, 1).'%' : 'N/A',
+            'by_category' => $byCategory,
+        ];
+    }
+
+    private function discountSummary(array $a): array
+    {
+        $q = Discount::with('student');
+        if (! empty($a['academic_year_id'])) {
+            $q->whereHas('invoice', fn ($i) => $i->where('academic_year_id', $a['academic_year_id']));
+        }
+
+        $total = (clone $q)->count();
+        $totalAmount = (clone $q)->get()->sum(fn ($d) => $d->amount_cents->cents()) / 100;
+
+        $byType = (clone $q)->get()->groupBy('type')->map(fn ($group, $type) => [
+            'type' => $type ?: 'general',
+            'count' => $group->count(),
+            'total' => 'TZS '.number_format($group->sum(fn ($d) => $d->amount_cents->cents()) / 100),
+        ])->values()->toArray();
+
+        return [
+            'total_discounts' => $total,
+            'total_amount_discounted' => 'TZS '.number_format($totalAmount),
+            'by_type' => $byType,
+        ];
+    }
+
+    private function refundSummary(array $a): array
+    {
+        $q = Refund::query();
+        if (! empty($a['from_date'])) {
+            $q->where('refunded_at', '>=', $a['from_date']);
+        }
+        if (! empty($a['to_date'])) {
+            $q->where('refunded_at', '<=', $a['to_date'].' 23:59:59');
+        }
+
+        $total = (clone $q)->count();
+        $totalAmount = (clone $q)->get()->sum(fn ($r) => $r->amount_cents->cents()) / 100;
+
+        $recent = (clone $q)->with('student')->latest('refunded_at')->limit(10)->get()->map(fn ($r) => [
+            'student' => optional($r->student)->first_name.' '.optional($r->student)->last_name,
+            'amount' => 'TZS '.number_format($r->amount_cents->cents() / 100),
+            'reason' => $r->reason,
+            'date' => optional($r->refunded_at)->format('d M Y'),
+        ])->toArray();
+
+        return [
+            'total_refunds' => $total,
+            'total_amount_refunded' => 'TZS '.number_format($totalAmount),
+            'recent_refunds' => $recent,
+        ];
+    }
+
+    private function studentFinancialSummary(array $a): array
+    {
+        $name = $a['student_name'];
+        $students = Student::where(fn ($q) => $q
+            ->where('first_name', 'like', '%'.$name.'%')
+            ->orWhere('last_name', 'like', '%'.$name.'%')
+        )->limit(5)->get();
+
+        if ($students->isEmpty()) {
+            return ['message' => "No student found matching '{$name}'."];
+        }
+
+        return ['students' => $students->map(function ($s) {
+            $invoices = Invoice::where('student_id', $s->id)->with('payments')->get();
+            $totalInvoiced = $invoices->sum(fn ($i) => $i->total_amount_cents->cents()
+                + $i->arrears_cents->cents()
+                - $i->discount_cents->cents()) / 100;
+            $totalPaid = $invoices->sum(fn ($i) => $i->paidCents()) / 100;
+            $balance = max(0, $totalInvoiced - $totalPaid);
+
+            return [
+                'name' => $s->first_name.' '.$s->last_name,
+                'total_invoiced' => 'TZS '.number_format($totalInvoiced),
+                'total_paid' => 'TZS '.number_format($totalPaid),
+                'outstanding_balance' => 'TZS '.number_format($balance),
+                'payment_status' => $balance <= 0 ? 'Fully Paid' : ($totalPaid > 0 ? 'Partial' : 'Unpaid'),
+                'invoices_count' => $invoices->count(),
+            ];
+        })->toArray(), 'count' => $students->count()];
+    }
+
+    private function guardianList(array $a): array
+    {
+        $q = Guardian::with('students');
+        if (! empty($a['student_name'])) {
+            $q->whereHas('students', fn ($s) => $s
+                ->where('first_name', 'like', '%'.$a['student_name'].'%')
+                ->orWhere('last_name', 'like', '%'.$a['student_name'].'%'));
+        }
+
+        $guardians = $q->limit($a['limit'] ?? 15)->get()->map(fn ($g) => [
+            'name' => $g->first_name.' '.$g->last_name,
+            'phone' => $g->phone,
+            'email' => $g->email,
+            'students' => $g->students->map(fn ($s) => $s->first_name.' '.$s->last_name)->join(', '),
+            'relation' => $g->students->first()?->pivot?->relation,
+        ])->toArray();
+
+        return ['guardians' => $guardians, 'count' => count($guardians)];
     }
 }
