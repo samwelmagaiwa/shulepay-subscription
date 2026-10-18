@@ -51,28 +51,33 @@ function setNavEl(i) {
 function recalcMore() {
   const nav = desktopNavRef.value
   if (!nav) return
-  const els = navItemEls.value.filter(Boolean)
-  if (!els.length) return
 
-  // Temporarily show all so we can measure true widths
-  const prev = visibleUpTo.value
+  // Show all items first so we measure real widths
   visibleUpTo.value = 99
+
   nextTick(() => {
+    const els = navItemEls.value.filter(Boolean)
+    if (!els.length) return
+
     const containerW = nav.offsetWidth
-    const MORE_W = 88   // approx width of "More ▾" button
+    const MORE_W = 90  // width reserved for the "More ▾" button
     let sum = 0
-    let fit = els.length
+    let fit = els.length  // assume all fit
 
     for (let i = 0; i < els.length; i++) {
       const w = els[i].offsetWidth || 0
-      const needsMore = i < els.length - 1  // if not the last we need room for More button
-      if (sum + w + (needsMore ? MORE_W : 0) > containerW) {
-        fit = i
+      // After this item, will remaining items require a More button?
+      const remainingNeedMore = i < els.length - 1
+      if (sum + w + (remainingNeedMore ? MORE_W : 0) > containerW) {
+        fit = i  // item i doesn't fit — overflow starts here
         break
       }
       sum += w
     }
-    visibleUpTo.value = fit
+
+    // If ALL items fit, keep 99 (hides More button).
+    // Otherwise set to the index where overflow begins.
+    visibleUpTo.value = fit === els.length ? 99 : fit
   })
 }
 
