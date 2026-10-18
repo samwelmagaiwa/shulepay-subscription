@@ -1,6 +1,7 @@
 <template>
   <div>
     <Teleport to="#sup-toolbar" defer>
+        <CButton color="secondary" variant="outline" style="min-height:40px;" :title="t('printing.print')" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
         <CFormInput v-model="filters.search" :placeholder="t('purchasing.payment.searchPlaceholder')" style="max-width:200px;min-height:40px;" @input="debouncedReload" />
         <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="reload">
           <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.payment.supplier') }}</option>
@@ -108,12 +109,15 @@
         <CButton color="danger" :disabled="busy" @click="confirmReason">{{ t('purchasing.common.confirm') }}</CButton>
       </CModalFooter>
     </CModal>
+
+    <PrintSheet v-model="printing" :title="t('purchasing.tabs.payments')" :lines="printLines" :columns="printColumns" :rows="rows" landscape />
   </div>
 </template>
 
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { menuPlacement } from '@/utils/menu'
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError, access } from '@/services/purchasing'
 import PaymentFormModal from './PaymentFormModal.vue'
@@ -226,5 +230,26 @@ onMounted(async () => {
   load()
   await refreshSuppliers()
   applyPreset()
+})
+
+// ── Print view: the table as it is on screen, with the school's header ──
+const printing = ref(false)
+const printColumns = computed(() => [
+  { label: t('purchasing.common.date'), value: (r) => day(r.payment_date) },
+  { label: t('purchasing.payment.supplier'), value: (r) => r.supplier?.name },
+  { label: t('purchasing.payment.reference'), value: (r) => r.reference },
+  { label: t('purchasing.payment.method'), value: (r) => t('purchasing.methods.' + r.method) },
+  { label: t('purchasing.common.amount'), value: (r) => formatMoney(r.amount_cents), align: 'end' },
+  { label: t('purchasing.reports.wht'), value: (r) => (r.wht_cents > 0 ? formatMoney(r.wht_cents) : '—'), align: 'end' },
+  { label: t('purchasing.payment.bills'), value: (r) => (r.allocations || []).map((a) => a.bill?.bill_number).filter(Boolean).join(', ') },
+  { label: t('purchasing.common.status'), value: (r) => t('purchasing.payment.status.' + r.status) },
+])
+const printLines = computed(() => {
+  const lines = []
+  const who = suppliers.value.find((x) => String(x.id) === String(filters.supplier_id))?.name
+  if (who) lines.push(t('purchasing.payment.supplier') + ': ' + who)
+  if (filters.status) lines.push(t('purchasing.common.status') + ': ' + t('purchasing.payment.status.' + filters.status))
+  if (filters.search) lines.push(t('purchasing.common.search') + ': ' + filters.search)
+  return lines
 })
 </script>

@@ -13,6 +13,7 @@
         <CBadge v-if="data.deadline" :color="data.deadline_passed ? 'danger' : 'info'">
           {{ data.deadline_passed ? t('examx.progress.deadlinePassed', { date: data.deadline }) : t('examx.progress.deadline', { date: data.deadline }) }}
         </CBadge>
+        <CButton size="sm" color="secondary" variant="outline" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
         <CButton v-if="canRemind && data.entered < data.total" size="sm" color="warning" :disabled="reminding" @click="remind">
           <CSpinner v-if="reminding" size="sm" class="me-1" />🔔 {{ t('examx.progress.remind') }}
         </CButton>
@@ -66,11 +67,13 @@
         </CCardBody>
       </CCard>
     </template>
+    <PrintSheet v-if="data" v-model="printing" :title="t('examx.list.progress')" :lines="printLines" :columns="printColumns" :rows="printRows" />
   </div>
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import PrintSheet from '@/components/PrintSheet.vue'
+import { ref, watch, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
@@ -92,6 +95,21 @@ const notify = useNotify()
 const data = ref(null)
 const loading = ref(false)
 const reminding = ref(false)
+
+// ── Print view: every class and subject, one row each ──
+const printing = ref(false)
+const printRows = computed(() => (data.value?.classes ?? []).flatMap((c) => c.subjects.map((s) => ({ class: c.label, ...s }))))
+const printLines = computed(() => [
+  t('examx.progress.overall', { entered: data.value?.entered ?? 0, total: data.value?.total ?? 0 }),
+  ...(data.value?.deadline ? [t('examx.progress.deadline', { date: data.value.deadline })] : []),
+])
+const printColumns = computed(() => [
+  { label: t('exams.results.class'), value: (r) => r.class },
+  { label: t('examx.progress.subject'), value: (r) => r.name },
+  { label: t('examx.progress.teacher'), value: (r) => r.teachers.map((x) => x.name).join(', ') },
+  { label: t('examx.progress.marks'), value: (r) => `${r.entered} / ${r.total}`, align: 'center' },
+  { label: t('examx.progress.status'), value: (r) => (r.submitted ? t('examx.progress.submitted') : r.complete ? t('examx.progress.complete') : r.entered > 0 ? t('examx.progress.partial') : t('examx.progress.notStarted')) },
+])
 
 async function load() {
   loading.value = true

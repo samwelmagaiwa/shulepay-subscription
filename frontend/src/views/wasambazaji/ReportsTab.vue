@@ -6,6 +6,10 @@
       </CNavItem>
     </CNav>
 
+    <Teleport to="#sup-toolbar" defer>
+      <CButton color="secondary" variant="outline" size="sm" :disabled="!data" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
+    </Teleport>
+
     <!-- the date range goes into the shared tab row, after Settings -->
     <Teleport v-if="active !== 'aging'" to="#sup-toolbar" defer>
       <label class="small mb-0 text-nowrap">{{ t('purchasing.common.from') }}</label>
@@ -129,11 +133,14 @@
         </CCardBody>
       </CCard>
     </div>
+
+    <PrintSheet v-model="printing" :title="printModel.title" :lines="printModel.lines" :columns="printModel.columns" :rows="printModel.rows" :footer="printModel.footer" landscape />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import PrintSheet from '@/components/PrintSheet.vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError } from '@/services/purchasing'
 
@@ -166,4 +173,61 @@ async function load() {
 }
 
 onMounted(load)
+
+// ── Print view of the report on screen (all its tables, one after the other) ──
+const printing = ref(false)
+const printModel = computed(() => {
+  const d = data.value
+  const money = (c) => formatMoney(c)
+  const period = active.value === 'aging' ? [] : [`${t('purchasing.common.from')} ${from.value || '—'}  ${t('purchasing.common.to')} ${to.value || '—'}`]
+  const title = t('purchasing.reports.' + active.value)
+  if (!d) return { title, lines: period, columns: [{ label: title, value: () => '' }], rows: [], footer: [] }
+
+  if (active.value === 'aging') {
+    return {
+      title, lines: period,
+      columns: [
+        { label: t('purchasing.reports.supplier'), value: (r) => r.supplier },
+        ...buckets.map((b) => ({ label: t('purchasing.reports.' + b), value: (r) => (r[b] ? money(r[b]) : '—'), align: 'end' })),
+        { label: t('purchasing.common.total'), value: (r) => money(r.total_cents), align: 'end', bold: true },
+      ],
+      rows: d.suppliers,
+      footer: [[t('purchasing.common.total'), ...buckets.map((b) => money(d.totals[b])), money(d.totals.total_cents)]],
+    }
+  }
+  if (active.value === 'spend') {
+    return {
+      title, lines: [...period, `${t('purchasing.common.total')}: ${money(d.total_cents)}`],
+      columns: [
+        { label: t('purchasing.reports.group'), value: (r) => r.group },
+        { label: t('purchasing.reports.item'), value: (r) => r.item },
+        { label: t('purchasing.common.amount'), value: (r) => money(r.cents), align: 'end' },
+      ],
+      rows: [
+        ...d.by_supplier.map((r) => ({ group: t('purchasing.reports.bySupplier'), item: r.supplier, cents: r.total_cents })),
+        ...d.by_category.map((r) => ({ group: t('purchasing.reports.byCategory'), item: r.category || t('purchasing.reports.uncategorised'), cents: r.total_cents })),
+        ...d.by_month.map((r) => ({ group: t('purchasing.reports.byMonth'), item: r.month, cents: r.total_cents })),
+      ],
+      footer: [],
+    }
+  }
+  // tax: the VAT paid on bills, then the tax withheld from payments
+  return {
+    title, lines: [...period, `${t('purchasing.reports.totalVat')}: ${money(d.total_vat_cents)}`, `${t('purchasing.reports.totalWht')}: ${money(d.total_wht_cents)}`],
+    columns: [
+      { label: t('purchasing.reports.kind'), value: (r) => r.kind },
+      { label: t('purchasing.common.date'), value: (r) => r.date },
+      { label: t('purchasing.reports.supplier'), value: (r) => r.supplier },
+      { label: t('purchasing.reports.tin'), value: (r) => r.tin },
+      { label: t('purchasing.reports.billNumber') + ' / ' + t('purchasing.reports.efd'), value: (r) => r.ref },
+      { label: t('purchasing.reports.subtotal') + ' / ' + t('purchasing.reports.paymentAmount'), value: (r) => money(r.base), align: 'end' },
+      { label: t('purchasing.reports.vat') + ' / ' + t('purchasing.reports.wht'), value: (r) => money(r.tax), align: 'end' },
+    ],
+    rows: [
+      ...d.vat.map((r) => ({ kind: t('purchasing.reports.vat'), date: r.date, supplier: r.supplier, tin: r.tin, ref: r.bill_number, base: r.subtotal_cents, tax: r.vat_cents })),
+      ...d.wht.map((r) => ({ kind: t('purchasing.reports.wht'), date: r.date, supplier: r.supplier, tin: r.tin, ref: r.efd_number, base: r.amount_cents, tax: r.wht_cents })),
+    ],
+    footer: [],
+  }
+})
 </script>

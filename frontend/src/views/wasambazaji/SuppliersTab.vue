@@ -1,6 +1,7 @@
 <template>
   <div>
     <Teleport to="#sup-toolbar" defer>
+        <CButton color="secondary" variant="outline" style="min-height:40px;" :title="t('printing.print')" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
         <CFormInput v-model="filters.search" :placeholder="t('purchasing.common.search')" style="max-width:220px;min-height:40px;" @input="debouncedLoad" />
         <CFormSelect v-model="filters.status" style="max-width:170px;min-height:40px;" @change="reload">
           <option value="">{{ t('purchasing.supplier.allStatuses') }}</option>
@@ -100,12 +101,15 @@
         <CButton color="danger" :disabled="!mergeFrom || merging" @click="doMerge">{{ t('purchasing.supplier.mergeConfirm') }}</CButton>
       </CModalFooter>
     </CModal>
+
+    <PrintSheet v-model="printing" :title="t('purchasing.tabs.suppliers')" :lines="printLines" :columns="printColumns" :rows="rows" />
   </div>
 </template>
 
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { menuPlacement } from '@/utils/menu'
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError, access } from '@/services/purchasing'
 import SupplierFormModal from './SupplierFormModal.vue'
@@ -204,5 +208,22 @@ async function doMerge() {
 onMounted(async () => {
   load()
   try { categories.value = await purchasing.categories() } catch { /* the filter just stays short */ }
+})
+
+// ── Print view: the table as it is on screen, with the school's header ──
+const printing = ref(false)
+const printColumns = computed(() => [
+  { label: t('purchasing.supplier.name'), value: (r) => r.name + (r.code ? ` (${r.code})` : '') },
+  { label: t('purchasing.supplier.category'), value: (r) => r.category?.label },
+  { label: t('purchasing.supplier.phone'), value: (r) => r.phone },
+  { label: t('purchasing.supplier.balance'), value: (r) => formatMoney(r.balance_cents), align: 'end' },
+  { label: t('purchasing.supplier.overdue'), value: (r) => (r.overdue_cents > 0 ? formatMoney(r.overdue_cents) : '—'), align: 'end' },
+  { label: t('purchasing.common.status'), value: (r) => t('purchasing.supplier.status.' + r.status) },
+])
+const printLines = computed(() => {
+  const lines = []
+  if (filters.search) lines.push(t('purchasing.common.search') + ': ' + filters.search)
+  if (filters.owing) lines.push(t('purchasing.supplier.owingOnly'))
+  return lines
 })
 </script>

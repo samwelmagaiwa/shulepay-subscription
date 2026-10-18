@@ -18,6 +18,7 @@ use App\Models\TeacherAssignment;
 use App\Models\User;
 use App\Services\Exam\ExamDemoSeeder;
 use App\Services\Exam\ExamResultsService;
+use App\Services\Pdf\ExamReportPdf;
 use App\Services\Sms\SmsGatewayInterface;
 use Illuminate\Http\UploadedFile;
 
@@ -572,6 +573,43 @@ class ExamDepthTest extends ExamTestCase
         $plain = $this->completeExam(['name' => 'No comment rule']);
         $this->actingAsRole('head_teacher');
         $this->postJson("/api/exams/{$plain->id}/publish")->assertOk();
+    }
+
+    // ── printing report cards: the whole class, a chosen batch, or one pupil ──
+
+    public function test_report_cards_print_for_the_whole_class_a_chosen_batch_or_one_pupil(): void
+    {
+        $captured = new \ArrayObject;
+        $this->app->instance(ExamReportPdf::class, new class($captured) extends ExamReportPdf
+        {
+            public function __construct(private \ArrayObject $captured) {}
+
+            public function reportCards(array $cards): string
+            {
+                $this->captured['names'] = array_column(array_column($cards, 'student'), 'full_name');
+
+                return '%PDF-batch';
+            }
+        });
+
+        $exam = $this->completeExam();
+        $url = "/api/exams/{$exam->id}/report-cards/pdf?school_class_id={$this->class->id}";
+
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame(['Ali Juma', 'Baraka Said', 'Chausiku Omari'], $captured['names'], 'no selection prints everyone, alphabetically');
+
+        $pick = fn (array $keys) => '&'.http_build_query(['student_ids' => array_map(fn ($k) => $this->students[$k]->id, $keys)]);
+        $this->get($url.$pick(['chausiku', 'ali']))->assertOk();
+        $this->assertSame(['Ali Juma', 'Chausiku Omari'], $captured['names'], 'a batch prints only the chosen pupils');
+
+        $this->get($url.$pick(['baraka']))->assertOk();
+        $this->assertSame(['Baraka Said'], $captured['names']);
+
+        // ids that are not in the class print nothing, and say so
+        $this->get($url.'&student_ids[]=999999')->assertUnprocessable();
+
+        // one pupil's own card is a separate document
+        $this->get("/api/exams/{$exam->id}/students/{$this->students['ali']->id}/report-card/pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
     // ── presentation data ────────────────────────────────────────────────────

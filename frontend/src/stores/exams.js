@@ -115,8 +115,25 @@ export const useExamsStore = defineStore('exams', () => {
     window.URL.revokeObjectURL(href)
   }
 
+  /**
+   * Open a PDF in a new tab (where the browser's own viewer can print it). The tab is opened first, in
+   * answer to the click, so a pop-up blocker does not stop it while the document is being made.
+   */
+  async function openPdf(url, params) {
+    const tab = window.open('', '_blank')
+    try {
+      const res = await api.get(url, { params, responseType: 'blob' })
+      const href = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+      if (tab) tab.location.href = href
+      else window.location.href = href
+    } catch (e) {
+      tab?.close()
+      throw e
+    }
+  }
+
   return {
-    listExams, getReadiness, getExam, createExam, updateExam, deleteExam, openExam, publishExam, unpublishExam,
+    openPdf, listExams, getReadiness, getExam, createExam, updateExam, deleteExam, openExam, publishExam, unpublishExam,
     getProgress, remindTeachers, getMarkChanges, submitMarks, reopenMarks, importMarks, downloadMarksTemplate,
     getAnalysis, getCombined, getStudentHistory, getComments, saveComments,
     getCommentBands, saveCommentBands, getCommentStatus, applyComments, submitComments, reopenComments,

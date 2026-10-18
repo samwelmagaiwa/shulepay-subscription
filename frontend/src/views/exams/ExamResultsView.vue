@@ -1,4 +1,5 @@
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { menuPlacement } from '@/utils/menu'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -95,6 +96,31 @@ const cards = computed(() => {
   ]
 })
 
+// ── Print view: the class results as they are on screen ──
+const printing = ref(false)
+const printLines = computed(() => [
+  [exam.value?.name, exam.value?.term, exam.value ? t(`exams.status.${exam.value.status}`) : ''].filter(Boolean).join(' · '),
+  `${t('exams.results.class')}: ${results.value?.class?.label ?? ''}`,
+])
+const printColumns = computed(() => [
+  { label: t('exams.results.position'), value: (r) => r.position, align: 'center' },
+  { label: t('exams.results.student'), value: (r) => r.full_name },
+  ...(results.value?.subjects ?? []).map((s) => ({
+    label: s.code || s.name,
+    align: 'center',
+    value: (r) => (r.cells[s.id].absent ? t('exams.results.absentShort') : r.cells[s.id].marks === null ? null : `${fmt(r.cells[s.id].marks)} ${r.cells[s.id].grade ?? ''}`),
+  })),
+  { label: t('exams.results.total'), value: (r) => (r.total === null ? null : fmt(r.total)), align: 'center', bold: true },
+  { label: t('exams.results.average'), value: (r) => (r.average === null ? null : fmt(r.average)), align: 'center' },
+  { label: t('exams.results.grade'), value: (r) => r.grade, align: 'center', bold: true },
+  ...(hasDivision.value ? [{ label: t('examx.results.division'), value: (r) => (r.division ? `${r.division.code} · ${r.division.points}` : null), align: 'center' }] : []),
+])
+const printFooter = computed(() => [[
+  t('exams.results.subjectAverage'), '',
+  ...(results.value?.subjects ?? []).map((s) => (s.average === null ? '—' : fmt(s.average))),
+  '', '', '', ...(hasDivision.value ? [''] : []),
+]])
+
 const hasAnyMarks = computed(() => results.value?.rows.some((r) => r.total !== null))
 const hasDivision = computed(() => results.value?.rows.some((r) => r.division))
 
@@ -111,6 +137,38 @@ async function download(kind, url, params, fallback) {
 }
 
 const classPdf = () => download('class', `/exams/${examId}/class-results/pdf`, { school_class_id: classId.value }, 'Class-Results.pdf')
+// ── Printing report cards: everyone, a chosen batch, or one pupil ──
+const selected = ref(new Set())
+const allSelected = computed(() => !!results.value?.rows.length && results.value.rows.every((r) => selected.value.has(r.student_id)))
+function toggleOne(id) {
+  const next = new Set(selected.value)
+  next.has(id) ? next.delete(id) : next.add(id)
+  selected.value = next
+}
+function toggleAll() {
+  selected.value = allSelected.value ? new Set() : new Set(results.value.rows.map((r) => r.student_id))
+}
+// A different class means a different list of pupils, so the ticks start over.
+watch(classId, () => { selected.value = new Set() })
+
+async function printCards(ids = null) {
+  downloading.value = 'cards'
+  try {
+    await store.openPdf(`/exams/${examId}/report-cards/pdf`, { school_class_id: classId.value, ...(ids ? { student_ids: ids } : {}) })
+  } catch (e) {
+    await notify.fromError(e)
+  } finally {
+    downloading.value = ''
+  }
+}
+async function printCard() {
+  try {
+    await store.openPdf(`/exams/${examId}/students/${cardStudentId.value}/report-card/pdf`, {})
+  } catch (e) {
+    await notify.fromError(e)
+  }
+}
+
 const cardsPdf = () => download('cards', `/exams/${examId}/report-cards/pdf`, { school_class_id: classId.value }, 'Report-Cards.pdf')
 
 // ── Report card preview ─────────────────────────────────────────────────────
@@ -155,12 +213,20 @@ onMounted(loadSetup)
         <option v-for="c in classOptions" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
       </CFormSelect>
       <template v-if="tab === 'results'">
+        <CButton color="secondary" variant="outline" :disabled="!results || !hasAnyMarks" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
         <CButton color="secondary" variant="outline" :disabled="!results || !hasAnyMarks || !!downloading" @click="classPdf">
           <CSpinner v-if="downloading === 'class'" size="sm" class="me-1" />📄 {{ t('exams.results.classPdf') }}
         </CButton>
-        <CButton color="secondary" variant="outline" :disabled="!results || !results.rows.length || !!downloading" @click="cardsPdf">
-          <CSpinner v-if="downloading === 'cards'" size="sm" class="me-1" />🖨️ {{ t('exams.results.cardsPdf') }}
-        </CButton>
+        <CDropdown placement="bottom-end">
+          <CDropdownToggle color="secondary" variant="outline" :disabled="!results || !results.rows.length || !!downloading">
+            <CSpinner v-if="downloading === 'cards'" size="sm" class="me-1" />🖨️ {{ t('examx.cards.menu') }}
+          </CDropdownToggle>
+          <CDropdownMenu>
+            <CDropdownItem @click="printCards()">{{ t('examx.cards.printAll') }}</CDropdownItem>
+            <CDropdownItem :disabled="!selected.size" @click="printCards([...selected])">{{ t('examx.cards.printSelected', { count: selected.size }) }}</CDropdownItem>
+            <CDropdownItem @click="cardsPdf">{{ t('examx.cards.downloadAll') }}</CDropdownItem>
+          </CDropdownMenu>
+        </CDropdown>
       </template>
     </SupBar>
 
@@ -192,6 +258,7 @@ onMounted(loadSetup)
           <CTable v-else responsive hover align="middle" class="sup-grid mb-0">
             <CTableHead class="table-light">
               <CTableRow>
+                <CTableHeaderCell style="width:34px;"><CFormCheck :checked="allSelected" :aria-label="t('examx.cards.selectAll')" @change="toggleAll" /></CTableHeaderCell>
                 <CTableHeaderCell class="text-center">{{ t('exams.results.position') }}</CTableHeaderCell>
                 <CTableHeaderCell>{{ t('exams.results.student') }}</CTableHeaderCell>
                 <CTableHeaderCell v-for="s in results.subjects" :key="s.id" class="text-center">{{ s.code || s.name }}</CTableHeaderCell>
@@ -204,6 +271,7 @@ onMounted(loadSetup)
             </CTableHead>
             <CTableBody>
               <CTableRow v-for="(row, i) in results.rows" :key="row.student_id">
+                <CTableDataCell><CFormCheck :checked="selected.has(row.student_id)" @change="toggleOne(row.student_id)" /></CTableDataCell>
                 <CTableDataCell class="text-center fw-bold">{{ row.position ?? '—' }}</CTableDataCell>
                 <CTableDataCell class="fw-semibold">
                   {{ row.full_name }}
@@ -230,7 +298,7 @@ onMounted(loadSetup)
                 </CTableDataCell>
               </CTableRow>
               <CTableRow class="table-light">
-                <CTableDataCell colspan="2" class="fw-semibold">{{ t('exams.results.subjectAverage') }}</CTableDataCell>
+                <CTableDataCell colspan="3" class="fw-semibold">{{ t('exams.results.subjectAverage') }}</CTableDataCell>
                 <CTableDataCell v-for="s in results.subjects" :key="s.id" class="text-center fw-semibold">{{ fmt(s.average) }}</CTableDataCell>
                 <CTableDataCell :colspan="hasDivision ? 5 : 4"></CTableDataCell>
               </CTableRow>
@@ -271,10 +339,13 @@ onMounted(loadSetup)
       </CModalBody>
       <CModalFooter>
         <CButton color="secondary" variant="outline" @click="cardOpen = false">{{ t('exams.notify.ok') }}</CButton>
+        <CButton color="secondary" variant="outline" :disabled="!card" @click="printCard">🖨 {{ t('printing.print') }}</CButton>
         <CButton color="primary" :disabled="!card || downloading === 'card'" @click="cardPdf">
           <CSpinner v-if="downloading === 'card'" size="sm" class="me-1" />📄 {{ t('exams.parent.download') }}
         </CButton>
       </CModalFooter>
     </CModal>
+
+    <PrintSheet v-if="results" v-model="printing" :title="t('exams.results.title')" :lines="printLines" :columns="printColumns" :rows="results.rows" :footer="printFooter" landscape />
   </CContainer>
 </template>

@@ -1,6 +1,7 @@
 <template>
   <div>
     <Teleport to="#sup-toolbar" defer>
+        <CButton color="secondary" variant="outline" style="min-height:40px;" :title="t('printing.print')" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
         <CFormInput v-model="filters.search" :placeholder="t('purchasing.bill.number')" style="max-width:200px;min-height:40px;" @input="debouncedReload" />
         <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="reload">
           <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.bill.supplier') }}</option>
@@ -153,12 +154,15 @@
         <CButton color="danger" :disabled="busy" @click="confirmReason">{{ t('purchasing.common.confirm') }}</CButton>
       </CModalFooter>
     </CModal>
+
+    <PrintSheet v-model="printing" :title="t('purchasing.tabs.bills')" :lines="printLines" :columns="printColumns" :rows="rows" landscape />
   </div>
 </template>
 
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { menuPlacement } from '@/utils/menu'
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError, today, access } from '@/services/purchasing'
 import api from '@/services/api'
@@ -288,5 +292,26 @@ onMounted(async () => {
     expenseCategories.value = data.data || data
   } catch { /* the required field will explain */ }
   applyPreset()
+})
+
+// ── Print view: the table as it is on screen, with the school's header ──
+const printing = ref(false)
+const printColumns = computed(() => [
+  { label: t('purchasing.bill.number'), value: (r) => r.bill_number },
+  { label: t('purchasing.bill.supplier'), value: (r) => r.supplier?.name },
+  { label: t('purchasing.bill.billDate'), value: (r) => day(r.bill_date) },
+  { label: t('purchasing.bill.dueDate'), value: (r) => day(r.due_date) },
+  { label: t('purchasing.bill.total'), value: (r) => formatMoney(r.total_cents), align: 'end' },
+  { label: t('purchasing.bill.paid'), value: (r) => formatMoney(r.paid_cents), align: 'end' },
+  { label: t('purchasing.bill.balance'), value: (r) => formatMoney(r.total_cents - r.paid_cents), align: 'end' },
+  { label: t('purchasing.common.status'), value: (r) => t('purchasing.bill.status.' + r.status) },
+])
+const printLines = computed(() => {
+  const lines = []
+  const who = suppliers.value.find((x) => String(x.id) === String(filters.supplier_id))?.name
+  if (who) lines.push(t('purchasing.bill.supplier') + ': ' + who)
+  if (filters.status) lines.push(t('purchasing.common.status') + ': ' + t('purchasing.bill.status.' + filters.status))
+  if (filters.search) lines.push(t('purchasing.common.search') + ': ' + filters.search)
+  return lines
 })
 </script>

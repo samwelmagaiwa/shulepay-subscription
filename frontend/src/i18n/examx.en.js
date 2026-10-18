@@ -112,6 +112,7 @@ export default {
     tabMarks: 'Marks',
     cardEntered: 'Marks entered',
     cardSubmitted: 'Submitted',
+    sheetTitle: 'Marks sheet',
     column: 'Marks',
     noClasses: 'None of this exam’s classes has subjects yet. Give each class its subjects under Exam setup first.',
     submit: 'Submit marks',
@@ -199,6 +200,14 @@ export default {
     activeOf: 'of {total} in total',
     withSubjects: 'classes with subjects',
     bands: 'grade bands',
+  },
+
+  cards: {
+    menu: 'Report cards',
+    printAll: 'Print all report cards of the class',
+    printSelected: 'Print the selected ({count})',
+    downloadAll: 'Download all as PDF',
+    selectAll: 'Select all pupils',
   },
 
   missing: {

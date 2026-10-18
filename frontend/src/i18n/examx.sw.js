@@ -112,6 +112,7 @@ export default {
     tabMarks: 'Alama',
     cardEntered: 'Alama zilizoingizwa',
     cardSubmitted: 'Imewasilishwa',
+    sheetTitle: 'Karatasi ya alama',
     column: 'Alama',
     noClasses: 'Hakuna darasa la mtihani huu lenye masomo bado. Kwanza yape madarasa masomo yake katika Mipangilio ya mitihani.',
     submit: 'Wasilisha alama',
@@ -199,6 +200,14 @@ export default {
     activeOf: 'kati ya {total} kwa jumla',
     withSubjects: 'madarasa yenye masomo',
     bands: 'makundi ya madaraja',
+  },
+
+  cards: {
+    menu: 'Ripoti za wanafunzi',
+    printAll: 'Chapisha ripoti zote za darasa',
+    printSelected: 'Chapisha zilizochaguliwa ({count})',
+    downloadAll: 'Pakua zote kama PDF',
+    selectAll: 'Chagua wanafunzi wote',
   },
 
   missing: {

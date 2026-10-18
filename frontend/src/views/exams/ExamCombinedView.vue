@@ -1,4 +1,5 @@
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -43,6 +44,21 @@ const cards = computed(() => {
     { label: t('examx.combined.weightsTotal'), value: `${fmt(total.value)}%`, warn: Math.abs(total.value - 100) > 0.01 },
   ]
 })
+
+// ── Print view ──
+const printing = ref(false)
+const printLines = computed(() => [
+  `${t('exams.results.class')}: ${result.value?.class.label ?? ''}`,
+  (result.value?.exams ?? []).map((e) => `${e.name} (${fmt(e.weight)}%)`).join(' + '),
+])
+const printColumns = computed(() => [
+  { label: t('exams.results.position'), value: (r) => r.position, align: 'center' },
+  { label: t('exams.results.student'), value: (r) => r.full_name },
+  ...(result.value?.exams ?? []).map((e) => ({ label: e.name, value: (r) => (r.per_exam[e.id] === null ? null : fmt(r.per_exam[e.id])), align: 'center' })),
+  ...(result.value?.subjects ?? []).map((s) => ({ label: s.name, value: (r) => (r.cells[s.id].marks === null ? null : `${fmt(r.cells[s.id].marks)} ${r.cells[s.id].grade ?? ''}`), align: 'center' })),
+  { label: t('examx.combined.final'), value: (r) => (r.average === null ? null : fmt(r.average)), align: 'center', bold: true },
+  { label: t('exams.results.grade'), value: (r) => r.grade, align: 'center', bold: true },
+])
 
 const total = computed(() => picks.value.reduce((sum, p) => sum + (Number(p.weight) || 0), 0))
 const valid = computed(() => classId.value && picks.value.length >= 2 && picks.value.every((p) => p.id && Number(p.weight) > 0)
@@ -102,6 +118,7 @@ async function openSetup() {
 
     <SupBar :tabs="[{ key: 'combined', label: t('examx.combined.menu') }]" model-value="combined">
       <span class="small text-body-secondary d-none d-lg-inline me-2">{{ t('examx.combined.hint') }}</span>
+      <CButton color="secondary" variant="outline" :disabled="!result" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
       <CButton color="secondary" variant="outline" @click="router.push('/mitihani')">‹ {{ t('exams.backToExams') }}</CButton>
       <CButton color="primary" @click="openSetup">⚙ {{ t('examx.combined.change') }}</CButton>
     </SupBar>
@@ -197,5 +214,7 @@ async function openSetup() {
         </CButton>
       </CModalFooter>
     </CModal>
+
+    <PrintSheet v-if="result" v-model="printing" :title="t('examx.combined.menu')" :lines="printLines" :columns="printColumns" :rows="result.rows" landscape />
   </CContainer>
 </template>

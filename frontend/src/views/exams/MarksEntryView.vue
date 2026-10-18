@@ -1,4 +1,5 @@
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -462,6 +463,22 @@ const cards = computed(() => [
   { label: t('examx.marks.column'), value: `/ ${outOf.value}` },
 ])
 
+// ── Print view: the marks sheet as it is on screen (blank cells stay blank, to be written by hand) ──
+const printing = ref(false)
+const printLines = computed(() => [
+  [exam.value?.name, exam.value?.term].filter(Boolean).join(' · '),
+  `${t('exams.marks.class')}: ${grid.value?.class.label ?? ''}   ${t('exams.marks.subject')}: ${grid.value?.subject.name ?? ''}   ${t('examx.marks.column')}: / ${outOf.value}`,
+])
+const printColumns = computed(() => [
+  { label: '#', value: (r, i) => i + 1, align: 'center' },
+  { label: t('exams.marks.student'), value: (r) => r.full_name },
+  { label: t('exams.marks.admission'), value: (r) => r.admission_number },
+  { label: `${t('examx.marks.column')} / ${outOf.value}`, value: (r) => (r.absent ? null : r.marks === '' ? '' : r.marks), align: 'center', bold: true },
+  { label: t('exams.marks.grade'), value: (r) => (r.absent ? null : gradeFor(r.marks)), align: 'center' },
+  { label: t('exams.marks.absent'), value: (r) => (r.absent ? '✓' : ''), align: 'center' },
+  { label: t('exams.marks.remarks'), value: (r) => r.remarks },
+])
+
 function pickFromProgress({ classId: c, subjectId: s }) {
   tab.value = 'marks'
   classId.value = c
@@ -504,6 +521,7 @@ onMounted(loadSetup)
           <option value="">{{ t('exams.marks.selectClass') }}</option>
           <option v-for="c in classOptions" :key="c.id" :value="c.id">{{ classLabel(c) }}</option>
         </CFormSelect>
+        <CButton color="secondary" variant="outline" :disabled="!grid" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
         <CFormSelect v-model="subjectId" :disabled="!classId" :aria-label="t('exams.marks.subject')" @change="onSelectionChange">
           <option value="">{{ t('exams.marks.selectSubject') }}</option>
           <option v-for="s in subjectOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
@@ -604,6 +622,8 @@ onMounted(loadSetup)
     </CCard>
 
     </template>
+
+    <PrintSheet v-if="grid" v-model="printing" :title="t('examx.marks.sheetTitle')" :lines="printLines" :columns="printColumns" :rows="rows" />
 
     <!-- Progress of every class and subject -->
     <ExamProgressPanel v-else-if="tab === 'progress'" :exam-id="examId" :refresh-key="progressKey" :can-remind="canManage && exam?.status === 'open'"

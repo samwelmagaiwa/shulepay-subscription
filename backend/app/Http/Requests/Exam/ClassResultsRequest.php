@@ -12,6 +12,9 @@ class ClassResultsRequest extends ExamFormRequest
     {
         return [
             'school_class_id' => ['required', 'integer', Rule::exists('school_classes', 'id')->where(fn ($q) => ExamScope::whereSchool($q))],
+            // report cards only: print just these pupils of the class
+            'student_ids' => ['nullable', 'array', 'max:500'],
+            'student_ids.*' => ['integer'],
         ];
     }
 

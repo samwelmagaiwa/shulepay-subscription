@@ -8,6 +8,7 @@
         <CCardBody>
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <span class="fw-semibold">{{ t('examx.comments.stages') }}</span>
+            <CButton size="sm" color="secondary" variant="outline" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
             <CBadge :color="stage?.teacher_signed ? 'success' : 'warning'">
               {{ stage?.teacher_signed ? `✓ ${t('examx.comments.teacherDone', { name: stage.teacher_signed.by || '' })}` : t('examx.comments.teacherWaiting') }}
             </CBadge>
@@ -107,6 +108,8 @@
       </div>
     </template>
 
+    <PrintSheet v-model="printing" :title="t('examx.results.tabs.comments')" :columns="printColumns" :rows="rows" />
+
     <!-- Edit the wording of the bands -->
     <CModal :visible="bandsOpen" size="lg" scrollable alignment="center" backdrop="static" @close="bandsOpen = false">
       <CModalHeader><CModalTitle>{{ t('examx.comments.editBands') }}</CModalTitle></CModalHeader>
@@ -136,6 +139,7 @@
 </template>
 
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -177,6 +181,15 @@ const stage = computed(() => statusAll.value?.classes.find((c) => String(c.id) =
 
 const snapshot = () => JSON.stringify(rows.value.map((r) => [r.teacher_comment ?? '', r.head_comment ?? '']))
 const dirty = computed(() => snapshot() !== original.value)
+
+// ── Print view: every pupil with both comments ──
+const printing = ref(false)
+const printColumns = computed(() => [
+  { label: t('exams.marks.student'), value: (r) => r.full_name },
+  { label: t('exams.marks.admission'), value: (r) => r.admission_number },
+  { label: t('examx.comments.teacher'), value: (r) => r.teacher_comment },
+  { label: t('examx.comments.head'), value: (r) => r.head_comment },
+])
 
 async function load() {
   rows.value = []

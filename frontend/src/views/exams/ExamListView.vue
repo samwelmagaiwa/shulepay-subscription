@@ -1,4 +1,5 @@
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { menuPlacement } from '@/utils/menu'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -315,6 +316,27 @@ function goMarks({ classId, subjectId }) {
   router.push({ path: `/mitihani/${id}/alama`, query: { class: classId, subject: subjectId } })
 }
 
+// ── Print view: the list as it is on screen ──
+const printing = ref(false)
+const printColumns = computed(() => [
+  { label: t('exams.list.name'), value: (e) => e.name },
+  { label: t('exams.form.type'), value: (e) => t(`exams.types.${e.type}`) },
+  { label: t('exams.results.class'), value: (e) => scopeLabel(e) },
+  { label: t('exams.list.term'), value: (e) => [e.term, e.academic_year].filter(Boolean).join(' · ') },
+  { label: t('exams.list.dates'), value: (e) => dates(e) },
+  { label: t('examx.list.deadline'), value: (e) => e.marks_deadline },
+  { label: t('exams.list.status'), value: (e) => t(`exams.status.${e.status}`) },
+  { label: t('exams.list.marksEntered'), value: (e) => e.results_count ?? 0, align: 'end' },
+])
+const printLines = computed(() => {
+  const lines = []
+  if (filters.value.status) lines.push(`${t('exams.list.status')}: ${t(`exams.status.${filters.value.status}`)}`)
+  const term = terms.value.find((x) => String(x.id) === String(filters.value.term_id))
+  if (term) lines.push(`${t('exams.list.term')}: ${termLabel(term)}`)
+  if (filters.value.search) lines.push(`${t('printing.page')}: ${filters.value.search}`)
+  return lines
+})
+
 const dates = (exam) => [exam.start_date, exam.end_date].filter(Boolean).join(' → ') || '—'
 
 onMounted(async () => {
@@ -343,6 +365,7 @@ onMounted(async () => {
         <option value="">{{ t('exams.list.allTerms') }}</option>
         <option v-for="term in terms" :key="term.id" :value="term.id">{{ termLabel(term) }}</option>
       </CFormSelect>
+      <CButton color="secondary" variant="outline" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
       <CButton v-if="canManage" color="secondary" variant="outline" @click="router.push('/mitihani/mipangilio')">⚙️ {{ t('exams.setup') }}</CButton>
       <CButton color="secondary" variant="outline" @click="router.push('/mitihani/mchanganyiko')">🧮 {{ t('examx.combined.menu') }}</CButton>
       <CButton v-if="canManage" color="success" @click="newExam">＋ {{ t('exams.list.newExam') }}</CButton>
@@ -552,5 +575,7 @@ onMounted(async () => {
       </CModalBody>
       <CModalFooter><CButton color="secondary" variant="outline" @click="progressFor = null">{{ t('examx.flow.ok') }}</CButton></CModalFooter>
     </CModal>
+
+    <PrintSheet v-model="printing" :title="t('exams.title')" :lines="printLines" :columns="printColumns" :rows="exams" landscape />
   </CContainer>
 </template>

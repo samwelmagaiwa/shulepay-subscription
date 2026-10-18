@@ -319,6 +319,9 @@ export default {
     },
   },
   reports: {
+    group: 'Group',
+    item: 'Item',
+    kind: 'Tax',
     aging: 'Who we owe, and how late',
     spend: 'What we bought',
     tax: 'VAT & withholding tax',

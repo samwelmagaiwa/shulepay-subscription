@@ -1,6 +1,7 @@
 <template>
   <div>
     <Teleport to="#sup-toolbar" defer>
+        <CButton color="secondary" variant="outline" style="min-height:40px;" :title="t('printing.print')" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
         <CFormInput v-model="filters.search" :placeholder="t('purchasing.receipt.searchPlaceholder')" style="max-width:200px;min-height:40px;" @input="debouncedReload" />
         <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="reload">
           <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.receipt.supplier') }}</option>
@@ -152,12 +153,15 @@
         <CButton color="danger" :disabled="saving" @click="confirmVoid">{{ t('purchasing.common.confirm') }}</CButton>
       </CModalFooter>
     </CModal>
+
+    <PrintSheet v-model="printing" :title="t('purchasing.tabs.receipts')" :lines="printLines" :columns="printColumns" :rows="rows" />
   </div>
 </template>
 
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { menuPlacement } from '@/utils/menu'
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError, toCents, today, access } from '@/services/purchasing'
 
@@ -285,5 +289,23 @@ onMounted(async () => {
   load()
   try { suppliers.value = (await purchasing.suppliers({ usable: 1, per_page: 500 })).data } catch { /* picker stays empty */ }
   applyPreset()
+})
+
+// ── Print view: the table as it is on screen, with the school's header ──
+const printing = ref(false)
+const printColumns = computed(() => [
+  { label: t('purchasing.receipt.number'), value: (r) => r.grn_number },
+  { label: t('purchasing.receipt.supplier'), value: (r) => r.supplier?.name },
+  { label: t('purchasing.receipt.date'), value: (r) => String(r.receipt_date).slice(0, 10) },
+  { label: t('purchasing.receipt.deliveryNote'), value: (r) => r.delivery_note_no },
+  { label: t('purchasing.receipt.lines'), value: (r) => r.items_count, align: 'end' },
+  { label: t('purchasing.common.status'), value: (r) => (r.status === 'received' ? t('purchasing.receipt.received') : t('purchasing.receipt.voided')) },
+])
+const printLines = computed(() => {
+  const lines = []
+  const who = suppliers.value.find((x) => String(x.id) === String(filters.supplier_id))?.name
+  if (who) lines.push(t('purchasing.receipt.supplier') + ': ' + who)
+  if (filters.search) lines.push(t('purchasing.common.search') + ': ' + filters.search)
+  return lines
 })
 </script>

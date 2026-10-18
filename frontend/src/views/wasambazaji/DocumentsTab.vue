@@ -1,6 +1,7 @@
 <template>
   <div>
     <Teleport to="#sup-toolbar" defer>
+        <CButton color="secondary" variant="outline" style="min-height:40px;" :title="t('printing.print')" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
         <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="load">
           <option value="">{{ t('purchasing.common.all') }}</option>
           <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
@@ -105,12 +106,15 @@
         </CButton>
       </CModalFooter>
     </CModal>
+
+    <PrintSheet v-model="printing" :title="t('purchasing.tabs.documents')" :lines="printLines" :columns="printColumns" :rows="rows" />
   </div>
 </template>
 
 <script setup>
+import PrintSheet from '@/components/PrintSheet.vue'
 import { menuPlacement } from '@/utils/menu'
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, apiError, access } from '@/services/purchasing'
 
@@ -190,5 +194,22 @@ async function doDelete() {
 onMounted(async () => {
   load()
   try { suppliers.value = (await purchasing.suppliers({ per_page: 500 })).data } catch { /* picker stays empty */ }
+})
+
+// ── Print view: the table as it is on screen, with the school's header ──
+const printing = ref(false)
+const printColumns = computed(() => [
+  { label: t('purchasing.bill.supplier'), value: (r) => r.supplier?.name },
+  { label: t('purchasing.doc.type'), value: (r) => t('purchasing.doc.types.' + r.type) + (r.title ? ` — ${r.title}` : '') },
+  { label: t('purchasing.doc.reference'), value: (r) => r.reference_number },
+  { label: t('purchasing.doc.expiry'), value: (r) => (r.expiry_date ? String(r.expiry_date).slice(0, 10) : t('purchasing.doc.noExpiry')) },
+  { label: t('purchasing.common.status'), value: (r) => t('purchasing.doc.status.' + r.status) },
+])
+const printLines = computed(() => {
+  const lines = []
+  const who = suppliers.value.find((x) => String(x.id) === String(filters.supplier_id))?.name
+  if (who) lines.push(t('purchasing.bill.supplier') + ': ' + who)
+  if (filters.expiring) lines.push(t('purchasing.doc.expiringOnly'))
+  return lines
 })
 </script>

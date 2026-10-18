@@ -319,6 +319,9 @@ export default {
     },
   },
   reports: {
+    group: 'Kundi',
+    item: 'Kipengele',
+    kind: 'Kodi',
     aging: 'Wanaotudai na kuchelewa kwa malipo',
     spend: 'Tulichonunua',
     tax: 'VAT na kodi ya zuio',

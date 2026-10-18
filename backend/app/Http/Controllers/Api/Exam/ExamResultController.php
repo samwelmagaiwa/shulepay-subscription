@@ -59,6 +59,11 @@ class ExamResultController extends Controller
         $class = $this->schoolClass($request);
         $cards = $this->results->classReportCards($exam, $class);
 
+        // a batch: only the chosen pupils (the cards keep their alphabetical order)
+        if ($ids = $request->input('student_ids')) {
+            $cards = array_values(array_filter($cards, fn (array $card) => in_array($card['student']['id'], array_map('intval', $ids), true)));
+        }
+
         abort_if($cards === [], 422, __('messages.this_class_has_no_enrolled_students_to'));
 
         return $this->download(
