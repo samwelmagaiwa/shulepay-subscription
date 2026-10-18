@@ -358,34 +358,6 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- ── Try asking ──────────────────────────────────────────────────────── -->
-      <div class="ai-panel">
-        <div class="ai-panel-title">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-          Try Asking…
-        </div>
-        <div class="ai-try-list">
-          <button v-for="s in suggestions" :key="s.text" class="ai-try-item" @click="send(s.text)">
-            <span>{{ s.icon }}</span><span>{{ s.text }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- ── Tips ───────────────────────────────────────────────────────────── -->
-      <div class="ai-panel">
-        <div class="ai-panel-title">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          Tips
-        </div>
-        <div class="ai-tips">
-          <div class="ai-tip">💬 Ask follow-up questions — I remember the context</div>
-          <div class="ai-tip">📅 Mention dates like "last month" or "October 2026"</div>
-          <div class="ai-tip">🔍 Name a student or class to drill down</div>
-          <div class="ai-tip">🚫 I never modify records — read-only only</div>
-          <div class="ai-tip">🤖 Powered by Google Gemini · auto-switches models</div>
-        </div>
-      </div>
-
       <!-- ── Daily AI Usage ─────────────────────────────────────────────────── -->
       <div class="ai-panel">
         <div class="ai-panel-title">
