@@ -9,7 +9,6 @@ use App\Models\Discount;
 use App\Models\Employee;
 use App\Models\Enrollment;
 use App\Models\Exam;
-use App\Models\ExamResult;
 use App\Models\Expense;
 use App\Models\FeeStructure;
 use App\Models\GoodsReceipt;
@@ -29,7 +28,14 @@ use App\Models\SupplierBill;
 use App\Models\SupplierPayment;
 use App\Models\Term;
 use App\Models\User;
+use App\Services\Attendance\AttendanceHistoryService;
+use App\Services\Exam\ExamAnalysisService;
+use App\Services\Exam\ExamCommentService;
+use App\Services\Exam\ExamProgressService;
+use App\Services\Exam\ExamResultsService;
+use App\Services\Exam\ExamScope;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -57,6 +63,10 @@ class AiToolExecutor
                 'get_exam_results_summary' => $this->examResultsSummary($args),
                 'get_top_students' => $this->topStudents($args),
                 'get_subject_averages' => $this->subjectAverages($args),
+                'get_exam_progress' => $this->examProgress($args),
+                'get_exam_analysis' => $this->examAnalysis($args),
+                'get_exam_comments_status' => $this->examCommentsStatus($args),
+                'get_student_exam_history' => $this->studentExamHistory($args),
                 'get_payroll_summary' => $this->payrollSummary($args),
                 'get_employee_list' => $this->employeeList($args),
                 'get_supplier_outstanding' => $this->supplierOutstanding($args),
@@ -70,6 +80,8 @@ class AiToolExecutor
                 // Attendance
                 'get_attendance_summary' => $this->attendanceSummary($args),
                 'get_student_attendance' => $this->studentAttendance($args),
+                'get_attendance_absentees' => $this->attendanceAbsentees($args),
+                'get_low_attendance_students' => $this->lowAttendanceStudents($args),
                 // Reporting / deep finance
                 'get_revenue_trend' => $this->revenueTrend($args),
                 'get_budget_summary' => $this->budgetSummary($args),
@@ -389,6 +401,25 @@ class AiToolExecutor
     }
 
     // ─── Exams ──────────────────────────────────────────────────────────────────
+    // Results come from the same services as the Results screen, so the assistant and the screens always agree:
+    // marks are percentages of the exam's total, positions are per class, pass mark follows the grading scale.
+
+    private function examById(array $a): ?Exam
+    {
+        return isset($a['exam_id']) ? Exam::find($a['exam_id']) : null;
+    }
+
+    /** @return Collection<int, SchoolClass> the classes of an exam, optionally one by name */
+    private function examClasses(Exam $exam, array $a)
+    {
+        $classes = ExamScope::classesFor($exam)->get();
+        if (! empty($a['class_name'])) {
+            $needle = mb_strtolower($a['class_name']);
+            $classes = $classes->filter(fn ($c) => str_contains(mb_strtolower(ExamScope::classLabel($c)), $needle))->values();
+        }
+
+        return $classes;
+    }
 
     private function examList(array $a): array
     {
@@ -399,8 +430,8 @@ class AiToolExecutor
             $q->where('status', $a['status']);
         }
         if (! empty($a['class_name'])) {
-            $q->where('all_classes', false)
-                ->whereHas('classes', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
+            $q->where(fn ($w) => $w->where('all_classes', true)
+                ->orWhereHas('classes', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%')));
         }
 
         $exams = $q->limit($a['limit'] ?? 10)->get()->map(fn ($e) => [
@@ -410,6 +441,8 @@ class AiToolExecutor
             'classes' => $e->all_classes ? 'All Classes' : $e->classes->pluck('name')->join(', '),
             'status' => $e->status,
             'out_of' => $e->out_of,
+            'marks_deadline' => optional($e->marks_deadline)->format('d M Y'),
+            'comments_required_before_publishing' => (bool) $e->require_comments,
             'start_date' => optional($e->start_date)->format('d M Y'),
             'end_date' => optional($e->end_date)->format('d M Y'),
         ])->toArray();
@@ -419,70 +452,215 @@ class AiToolExecutor
 
     private function examResultsSummary(array $a): array
     {
-        $examId = $a['exam_id'];
-        // ExamResult uses column `marks` (not total_marks), grade per subject
-        // Aggregate per-student by summing their subject marks
-        $studentTotals = ExamResult::where('exam_id', $examId)
-            ->groupBy('student_id')
-            ->selectRaw('student_id, SUM(marks) as total, MAX(grade) as top_grade')
-            ->get();
-
-        if ($studentTotals->isEmpty()) {
-            return ['exam' => Exam::find($examId)?->name, 'message' => 'No results recorded yet.'];
+        $exam = $this->examById($a);
+        if (! $exam) {
+            return ['message' => 'No exam found with that id. Use get_exam_list to find the id.'];
         }
 
-        $totals = $studentTotals->pluck('total');
-        $exam = Exam::find($examId);
+        $results = app(ExamResultsService::class);
+        $analysis = app(ExamAnalysisService::class);
+        $classes = [];
+        foreach ($this->examClasses($exam, $a) as $class) {
+            $r = $analysis->analyse($exam, $class);
+            if ($r['overall']['ranked'] === 0) {
+                continue;
+            }
+            $classes[] = [
+                'class' => $r['class']['label'],
+                'pupils_with_results' => $r['overall']['ranked'],
+                'class_average_percent' => $r['overall']['class_average'],
+                'pass_rate_percent' => $r['overall']['pass_rate'],
+                'grade_distribution' => $r['overall']['grades'],
+                'divisions' => $r['overall']['divisions'],
+            ];
+        }
+
+        if (! $classes) {
+            return ['exam' => $exam->name, 'status' => $exam->status, 'message' => 'No results recorded yet.'];
+        }
+
+        $completeness = $results->completeness($exam);
 
         return [
-            'exam' => $exam?->name,
-            'total_students' => $studentTotals->count(),
-            'average_total_marks' => round($totals->average(), 1),
-            'highest_total' => $totals->max(),
-            'lowest_total' => $totals->min(),
+            'exam' => $exam->name,
+            'status' => $exam->status,
+            'note' => 'All marks are percentages of the exam total ('.$exam->out_of.'). Pass mark follows the school grading scale.',
+            'marks_entered' => $completeness['entered'].' of '.$completeness['expected'],
+            'total_students' => array_sum(array_column($classes, 'pupils_with_results')),
+            'classes' => $classes,
         ];
     }
 
     private function topStudents(array $a): array
     {
-        // Sum marks across subjects per student, rank by total
-        $students = ExamResult::with('student')
-            ->where('exam_id', $a['exam_id'])
-            ->groupBy('student_id')
-            ->selectRaw('student_id, SUM(marks) as total_marks, COUNT(subject_id) as subjects')
-            ->orderByDesc('total_marks')
-            ->limit($a['limit'] ?? 10)
-            ->get()
-            ->map(fn ($r, $i) => [
-                'rank' => $i + 1,
-                'student' => optional($r->student)->first_name.' '.optional($r->student)->last_name,
-                'total_marks' => round($r->total_marks, 1),
-                'subjects_sat' => $r->subjects,
-            ])->toArray();
+        $exam = $this->examById($a);
+        if (! $exam) {
+            return ['message' => 'No exam found with that id. Use get_exam_list to find the id.'];
+        }
 
-        return ['top_students' => $students, 'count' => count($students)];
+        $results = app(ExamResultsService::class);
+        $rows = collect();
+        foreach ($this->examClasses($exam, $a) as $class) {
+            $label = ExamScope::classLabel($class);
+            foreach ($results->classResults($exam, $class)['rows'] as $row) {
+                if ($row['average'] === null) {
+                    continue;
+                }
+                $rows->push([
+                    'student' => $row['full_name'],
+                    'class' => $label,
+                    'position_in_class' => $row['position'],
+                    'average_percent' => $row['average'],
+                    'grade' => $row['grade'],
+                    'division' => $row['division']['label'] ?? null,
+                    'subjects_missing' => $row['missing'],
+                ]);
+            }
+        }
+
+        $top = $rows->sortByDesc('average_percent')->take($a['limit'] ?? 10)->values()
+            ->map(fn ($r, $i) => ['rank' => $i + 1] + $r)->toArray();
+
+        return ['exam' => $exam->name, 'top_students' => $top, 'count' => count($top)];
     }
 
     private function subjectAverages(array $a): array
     {
-        // Per-subject breakdown from exam_results joined to subjects
-        $rows = DB::table('exam_results as er')
-            ->join('subjects as s', 'er.subject_id', '=', 's.id')
-            ->where('er.exam_id', $a['exam_id'])
-            ->where('er.is_absent', false)
-            ->selectRaw('s.name as subject, AVG(er.marks) as average, MAX(er.marks) as highest, MIN(er.marks) as lowest, COUNT(*) as students')
-            ->groupBy('s.id', 's.name')
-            ->orderByDesc('average')
-            ->get()
-            ->map(fn ($r) => [
-                'subject' => $r->subject,
-                'average' => round($r->average, 1),
-                'highest' => (float) $r->highest,
-                'lowest' => (float) $r->lowest,
-                'students' => (int) $r->students,
-            ])->toArray();
+        $exam = $this->examById($a);
+        if (! $exam) {
+            return ['message' => 'No exam found with that id. Use get_exam_list to find the id.'];
+        }
 
-        return ['subject_averages' => $rows, 'count' => count($rows)];
+        $results = app(ExamResultsService::class);
+        $subjects = [];
+        foreach ($this->examClasses($exam, $a) as $class) {
+            foreach ($results->classResults($exam, $class)['subjects'] as $s) {
+                if ($s['sat'] === 0) {
+                    continue;
+                }
+                $k = $s['name'];
+                $subjects[$k]['sat'] = ($subjects[$k]['sat'] ?? 0) + $s['sat'];
+                $subjects[$k]['sum'] = ($subjects[$k]['sum'] ?? 0) + $s['average'] * $s['sat'];
+                $subjects[$k]['highest'] = max($subjects[$k]['highest'] ?? 0, $s['highest']);
+                $subjects[$k]['lowest'] = min($subjects[$k]['lowest'] ?? 100, $s['lowest']);
+            }
+        }
+
+        $rows = collect($subjects)->map(fn ($v, $name) => [
+            'subject' => $name,
+            'average_percent' => round($v['sum'] / $v['sat'], 1),
+            'highest' => (float) $v['highest'],
+            'lowest' => (float) $v['lowest'],
+            'students' => (int) $v['sat'],
+        ])->sortByDesc('average_percent')->values()->toArray();
+
+        return ['exam' => $exam->name, 'subject_averages' => $rows, 'count' => count($rows)];
+    }
+
+    /** Who still owes marks, class by class and subject by subject. */
+    private function examProgress(array $a): array
+    {
+        $exam = $this->examById($a);
+        if (! $exam) {
+            return ['message' => 'No exam found with that id. Use get_exam_list to find the id.'];
+        }
+
+        $grid = app(ExamProgressService::class)->grid($exam);
+        $waiting = [];
+        foreach ($grid['classes'] as $c) {
+            foreach ($c['subjects'] as $s) {
+                if (! $s['complete'] && $s['total'] > 0) {
+                    $waiting[] = [
+                        'class' => $c['label'],
+                        'subject' => $s['name'],
+                        'entered' => $s['entered'].' of '.$s['total'],
+                        'teachers' => collect($s['teachers'])->pluck('name')->join(', ') ?: 'nobody assigned',
+                    ];
+                }
+            }
+        }
+
+        return [
+            'exam' => $exam->name,
+            'status' => $exam->status,
+            'marks_entered' => $grid['entered'].' of '.$grid['total'],
+            'marks_deadline' => $grid['deadline'],
+            'deadline_passed' => $grid['deadline_passed'],
+            'waiting_for_marks' => array_slice($waiting, 0, 40),
+            'subjects_waiting' => count($waiting),
+        ];
+    }
+
+    private function examAnalysis(array $a): array
+    {
+        $exam = $this->examById($a);
+        if (! $exam) {
+            return ['message' => 'No exam found with that id. Use get_exam_list to find the id.'];
+        }
+        $class = $this->examClasses($exam, $a)->first();
+        if (! $class) {
+            return ['message' => 'No class of this exam matches. Use get_exam_list to see which classes sit it.'];
+        }
+
+        $r = app(ExamAnalysisService::class)->analyse($exam, $class);
+
+        return [
+            'exam' => $exam->name,
+            'class' => $r['class']['label'],
+            'class_average_percent' => $r['overall']['class_average'],
+            'pass_rate_percent' => $r['overall']['pass_rate'],
+            'pass_mark_percent' => $r['pass_mark'],
+            'grade_distribution' => $r['overall']['grades'],
+            'weakest_subjects' => collect($r['subjects'])->filter(fn ($s) => $s['average'] !== null)->sortBy('average')->take(3)->map(fn ($s) => ['subject' => $s['name'], 'average_percent' => $s['average'], 'pass_rate_percent' => $s['pass_rate']])->values()->all(),
+            'strongest_subjects' => collect($r['subjects'])->filter(fn ($s) => $s['average'] !== null)->sortByDesc('average')->take(3)->map(fn ($s) => ['subject' => $s['name'], 'average_percent' => $s['average']])->values()->all(),
+            'top_pupils' => collect($r['top'])->map(fn ($p) => ['name' => $p['full_name'], 'average_percent' => $p['average'], 'grade' => $p['grade']])->all(),
+            'pupils_needing_support' => collect($r['weakest'])->map(fn ($p) => ['name' => $p['full_name'], 'average_percent' => $p['average'], 'grade' => $p['grade']])->all(),
+            'class_average_by_exam' => collect($r['trend'])->map(fn ($t) => ['exam' => $t['name'], 'average_percent' => $t['average']])->all(),
+        ];
+    }
+
+    /** Where the report-card comments stand: class teacher submitted, head approved. */
+    private function examCommentsStatus(array $a): array
+    {
+        $exam = $this->examById($a);
+        if (! $exam) {
+            return ['message' => 'No exam found with that id. Use get_exam_list to find the id.'];
+        }
+
+        $status = app(ExamCommentService::class)->status($exam);
+
+        return [
+            'exam' => $exam->name,
+            'comments_required_before_publishing' => $status['required'],
+            'all_classes_signed_off' => $status['complete'],
+            'classes' => collect($status['classes'])->map(fn ($c) => [
+                'class' => $c['label'],
+                'pupils' => $c['pupils'],
+                'class_teacher' => $c['teacher_signed'] ? 'submitted by '.$c['teacher_signed']['by'] : 'waiting ('.$c['teacher_missing'].' comments missing)',
+                'head' => $c['head_signed'] ? 'approved by '.$c['head_signed']['by'] : 'waiting ('.$c['head_missing'].' comments missing)',
+            ])->all(),
+        ];
+    }
+
+    private function studentExamHistory(array $a): array
+    {
+        $student = Student::where('first_name', 'like', '%'.$a['student_name'].'%')
+            ->orWhere('last_name', 'like', '%'.$a['student_name'].'%')
+            ->first();
+        if (! $student) {
+            return ['message' => "No student found matching '{$a['student_name']}'."];
+        }
+
+        $h = app(ExamAnalysisService::class)->studentHistory($student);
+
+        return [
+            'student' => $h['student']['name'],
+            'class' => $h['student']['class'],
+            'exams' => collect($h['history'])->map(fn ($e) => [
+                'exam' => $e['name'], 'term' => $e['term'], 'average_percent' => $e['average'], 'grade' => $e['grade'],
+                'position' => $e['position'] ? $e['position'].' of '.$e['class_size'] : null, 'division' => $e['division']['label'] ?? null,
+            ])->all(),
+        ];
     }
 
     // ─── Payroll ────────────────────────────────────────────────────────────────
@@ -701,46 +879,56 @@ class AiToolExecutor
     }
 
     // ─── Attendance ──────────────────────────────────────────────────────────────
+    // Numbers come from AttendanceHistoryService, the same source as the Attendance History page.
+    // A late pupil counts as attending, so the rate is (present + late) / records.
+
+    private function classIdByName(?string $name): ?int
+    {
+        if (! $name) {
+            return null;
+        }
+        $needle = mb_strtolower($name);
+
+        return ExamScope::classes()->get()
+            ->first(fn ($c) => str_contains(mb_strtolower(ExamScope::classLabel($c)), $needle))?->id;
+    }
+
+    private function attendanceRange(array $a): array
+    {
+        return AttendanceHistoryService::clampRange($a['from_date'] ?? null, $a['to_date'] ?? null);
+    }
 
     private function attendanceSummary(array $a): array
     {
-        $from = $a['from_date'] ?? now()->toDateString();
-        $to = $a['to_date'] ?? now()->toDateString();
-
-        $q = Attendance::whereBetween('date', [$from, $to]);
-        if (! empty($a['class_name'])) {
-            $q->whereHas('schoolClass', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
+        [$from, $to] = $this->attendanceRange($a);
+        $classId = $this->classIdByName($a['class_name'] ?? null);
+        if (! empty($a['class_name']) && ! $classId) {
+            return ['message' => "No class found matching '{$a['class_name']}'."];
         }
 
-        $total = (clone $q)->count();
-        $present = (clone $q)->where('status', 'present')->count();
-        $absent = (clone $q)->where('status', 'absent')->count();
-        $late = (clone $q)->where('status', 'late')->count();
-
-        $byClass = (clone $q)
-            ->selectRaw('school_class_id,
-                COUNT(*) as total,
-                SUM(CASE WHEN status="present" THEN 1 ELSE 0 END) as present,
-                SUM(CASE WHEN status="absent"  THEN 1 ELSE 0 END) as absent')
-            ->groupBy('school_class_id')
-            ->with('schoolClass')
-            ->get()
-            ->map(fn ($r) => [
-                'class' => $r->schoolClass?->name,
-                'total' => $r->total,
-                'present' => $r->present,
-                'absent' => $r->absent,
-                'rate' => $r->total > 0 ? round(($r->present / $r->total) * 100).'%' : 'N/A',
-            ])->toArray();
+        $o = app(AttendanceHistoryService::class)->overview($from, $to, $classId);
+        $t = $o['totals'];
 
         return [
-            'period' => "{$from} to {$to}",
-            'total_records' => $total,
-            'present' => $present,
-            'absent' => $absent,
-            'late' => $late,
-            'attendance_rate' => $total > 0 ? round(($present / $total) * 100, 1).'%' : 'N/A',
-            'by_class' => $byClass,
+            'period' => "{$o['from']} to {$o['to']}",
+            'total_records' => $t['records'],
+            'present' => $t['present'],
+            'absent' => $t['absent'],
+            'late' => $t['late'],
+            'attendance_rate' => $t['rate'] !== null ? $t['rate'].'%' : 'N/A',
+            'by_class' => array_map(fn ($c) => [
+                'class' => $c['label'],
+                'total' => $c['present'] + $c['late'] + $c['absent'],
+                'present' => $c['present'],
+                'late' => $c['late'],
+                'absent' => $c['absent'],
+                'rate' => $c['rate'] !== null ? $c['rate'].'%' : 'N/A',
+                'days_without_register' => $c['days_missing'],
+            ], $o['classes']),
+            'by_date' => count($o['days']) > 1 ? array_map(fn ($d) => [
+                'date' => $d['date'], 'present' => $d['present'], 'late' => $d['late'], 'absent' => $d['absent'], 'rate' => $d['rate'].'%',
+            ], array_slice($o['days'], 0, 31)) : [],
+            'classes_without_register_today' => $o['not_marked'],
         ];
     }
 
@@ -776,9 +964,46 @@ class AiToolExecutor
             'present' => $present,
             'absent' => $absent,
             'late' => $late,
-            'attendance_rate' => $total > 0 ? round(($present / $total) * 100, 1).'%' : 'N/A',
+            'attendance_rate' => $total > 0 ? round((($present + $late) / $total) * 100, 1).'%' : 'N/A',
             'recent_absences' => $recentAbsences,
         ];
+    }
+
+    /** Who was absent or late on a day. */
+    private function attendanceAbsentees(array $a): array
+    {
+        [$from] = $this->attendanceRange(['from_date' => $a['date'] ?? null, 'to_date' => $a['date'] ?? null]);
+        $classId = $this->classIdByName($a['class_name'] ?? null);
+        if (! empty($a['class_name']) && ! $classId) {
+            return ['message' => "No class found matching '{$a['class_name']}'."];
+        }
+
+        $rows = app(AttendanceHistoryService::class)->absentees($from, $classId);
+
+        return [
+            'date' => $from->toDateString(),
+            'absent' => collect($rows)->where('status', 'absent')->map(fn ($r) => ['name' => $r['name'], 'class' => $r['class'], 'remarks' => $r['remarks']])->values()->all(),
+            'late' => collect($rows)->where('status', 'late')->map(fn ($r) => ['name' => $r['name'], 'class' => $r['class']])->values()->all(),
+            'message' => $rows === [] ? 'Nobody was marked absent or late (or no register was taken that day).' : null,
+        ];
+    }
+
+    /** Pupils whose attendance is below a rate, weakest first. */
+    private function lowAttendanceStudents(array $a): array
+    {
+        [$from, $to] = $this->attendanceRange($a);
+        $classId = $this->classIdByName($a['class_name'] ?? null);
+        if (! empty($a['class_name']) && ! $classId) {
+            return ['message' => "No class found matching '{$a['class_name']}'."];
+        }
+        $threshold = (int) ($a['below_percent'] ?? AttendanceHistoryService::LOW_RATE);
+
+        $r = app(AttendanceHistoryService::class)->pupils($from, $to, $classId);
+        $low = collect($r['pupils'])->filter(fn ($p) => $p['rate'] !== null && $p['rate'] < $threshold)->take($a['limit'] ?? 15)->map(fn ($p) => [
+            'name' => $p['name'], 'class' => $p['class'], 'days_recorded' => $p['days'], 'absent' => $p['absent'], 'late' => $p['late'], 'attendance_rate' => $p['rate'].'%',
+        ])->values()->all();
+
+        return ['period' => "{$r['from']} to {$r['to']}", 'below_percent' => $threshold, 'students' => $low, 'count' => count($low)];
     }
 
     // ─── Reporting / Deep Finance ────────────────────────────────────────────────
@@ -1072,15 +1297,16 @@ class AiToolExecutor
 
         $subs = Subscription::with('school')
             ->expiringWithinDays($days)
+            ->whereHas('school', fn ($q) => $q->whereNotNull('name')->where('name', '!=', ''))
             ->get()
             ->map(fn ($s) => [
-                'school' => $s->school?->name ?? 'N/A',
+                'school' => $s->school->name,
                 'plan' => $s->plan,
                 'status' => $s->status,
                 'expires_at' => optional($s->periodEndsAt())->format('d M Y'),
                 'days_left' => $s->daysLeft(),
-                'phone' => $s->school?->phone,
-                'email' => $s->school?->email,
+                'phone' => $s->school->phone ?? null,
+                'email' => $s->school->email ?? null,
             ])
             ->sortBy('days_left')
             ->values()
@@ -1097,15 +1323,16 @@ class AiToolExecutor
     {
         $subs = Subscription::with('school')
             ->whereIn('status', ['expired', 'suspended'])
+            ->whereHas('school', fn ($q) => $q->whereNotNull('name')->where('name', '!=', ''))
             ->orderByDesc('updated_at')
             ->get()
             ->map(fn ($s) => [
-                'school' => $s->school?->name ?? 'N/A',
+                'school' => $s->school->name,
                 'plan' => $s->plan,
                 'status' => $s->status,
                 'expired_at' => optional($s->periodEndsAt())->format('d M Y'),
-                'phone' => $s->school?->phone,
-                'email' => $s->school?->email,
+                'phone' => $s->school->phone ?? null,
+                'email' => $s->school->email ?? null,
             ])->toArray();
 
         return ['count' => count($subs), 'schools' => $subs];
@@ -1149,15 +1376,16 @@ class AiToolExecutor
     {
         $subs = Subscription::with('school')
             ->where('status', 'trial')
+            ->whereHas('school', fn ($q) => $q->whereNotNull('name')->where('name', '!=', ''))
             ->orderBy('trial_ends_at')
             ->get()
             ->map(fn ($s) => [
-                'school' => $s->school?->name ?? 'N/A',
+                'school' => $s->school->name,
                 'trial_ends_at' => optional($s->trial_ends_at)->format('d M Y'),
                 'days_left' => $s->daysLeft(),
                 'is_expired' => $s->trial_ends_at && now()->isAfter($s->trial_ends_at) ? 'Yes' : 'No',
-                'phone' => $s->school?->phone,
-                'email' => $s->school?->email,
+                'phone' => $s->school->phone ?? null,
+                'email' => $s->school->email ?? null,
             ])->toArray();
 
         return ['trial_schools' => $subs, 'count' => count($subs)];
