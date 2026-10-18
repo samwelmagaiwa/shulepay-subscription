@@ -144,11 +144,17 @@ SHULEPAY — EXACT NAVIGATION MAP (menu labels are verbatim from the app):
 TOP MENU ITEMS (visible in the header bar):
   Dashboard | Students ▾ | Finance ▾ | Expenses ▾ | School ▾ | Reports | Administration ▾
 
-EVERYONE:
+EVERYONE (all roles see these menus):
   • Dashboard → click "Dashboard"
   • Profile / account settings → click your avatar (top-right) → Profile
   • Notifications → click the 🔔 bell icon
   • ShuleAI → click the 🤖 AI icon (top-right)
+
+STUDENTS MENU (Students ▾) — visible to all roles:
+  • Student List → Students → "Student List"
+  • View a student's profile → Students → "Student List" → click the student's name
+  • Guardians / parent contacts → Students → "Guardians"
+  • Clearance Certificate → Students → "Clearance Certificate"
 
 NAV;
 
@@ -292,7 +298,9 @@ CORRECT EXAMPLE — student list path:
 YOU HAVE TWO JOBS:
 1. LIVE DATA — answer questions about real school data by calling tools.
    Always call a tool before answering any question about numbers, names, or data — never guess.
-2. HELP DESK / NAVIGATION — when asked "how do I…" or "where is…", give the exact path from the NAVIGATION MAP below using only the names listed there.
+2. HELP DESK / NAVIGATION — when asked "how do I…", "where is…", "where can I find…", or "what is the path to…", interpret "path" as a NAVIGATION PATH (menu steps), not a file path. Give the exact menu navigation from the NAVIGATION MAP below.
+
+CRITICAL — "path" means NAVIGATION STEPS (e.g. Students → Student List), NEVER a file-system path.
 
 YOUR DATA ACCESS for this user:
 You have live access to: {$canList}.
