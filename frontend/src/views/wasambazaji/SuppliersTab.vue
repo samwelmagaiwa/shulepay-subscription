@@ -110,7 +110,7 @@ import { purchasing, formatMoney, apiError, access } from '@/services/purchasing
 import SupplierFormModal from './SupplierFormModal.vue'
 import SupplierDetailModal from './SupplierDetailModal.vue'
 
-const emit = defineEmits(['changed', 'open-bill', 'open-pay', 'open-receive'])
+const emit = defineEmits(['changed', 'created', 'open-bill', 'open-pay', 'open-receive'])
 const { t } = useI18n()
 
 const rows = ref([])
@@ -163,7 +163,12 @@ function goPage(p) { page.value = p; load() }
 function openAdd() { editing.value = null; showForm.value = true }
 function openEdit(s) { editing.value = s; showForm.value = true }
 function openDetail(s) { detailId.value = s.id; showDetail.value = true }
-function onSaved() { load(); emit('changed') }
+function onSaved(saved) {
+  const wasNew = !editing.value
+  load()
+  emit('changed')
+  if (wasNew && saved?.id) emit('created', saved)
+}
 
 async function setStatus(s, status) {
   try {

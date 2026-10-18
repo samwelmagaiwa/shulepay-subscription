@@ -117,7 +117,7 @@ import { purchasing, formatMoney, apiError, access } from '@/services/purchasing
 import PaymentFormModal from './PaymentFormModal.vue'
 
 const props = defineProps({ preset: { type: Object, default: null } })
-const emit = defineEmits(['changed'])
+const emit = defineEmits(['changed', 'created'])
 const { t } = useI18n()
 
 const statuses = ['pending_approval', 'approved', 'rejected', 'void']
@@ -166,6 +166,7 @@ async function onSaved(payment) {
   note.value = payment?.status === 'pending_approval' ? t('purchasing.payment.savedPending') : t('purchasing.payment.saved')
   await Promise.all([load(), refreshSuppliers()])
   emit('changed')
+  if (payment?.id) emit('created', payment)
 }
 
 async function doApprove() {

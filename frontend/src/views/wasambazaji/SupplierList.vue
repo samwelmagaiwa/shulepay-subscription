@@ -25,13 +25,15 @@
     </div>
     <div class="mb-3"></div>
 
-    <SuppliersTab v-if="active === 'suppliers'" @changed="loadOverview" @open-bill="goBill" @open-pay="goPay" @open-receive="goReceive" />
-    <BillsTab v-else-if="active === 'bills'" :preset="preset" @changed="loadOverview" />
-    <PaymentsTab v-else-if="active === 'payments'" :preset="preset" @changed="loadOverview" />
+    <SuppliersTab v-if="active === 'suppliers'" :key="tabKey" @created="onSupplierCreated" @changed="loadOverview" @open-bill="goBill" @open-pay="goPay" @open-receive="goReceive" />
+    <BillsTab v-else-if="active === 'bills'" :key="tabKey" :preset="preset" @created="onBillCreated" @changed="loadOverview" />
+    <PaymentsTab v-else-if="active === 'payments'" :key="tabKey" :preset="preset" @created="onPaymentCreated" @changed="loadOverview" />
     <GoodsReceiptsTab v-else-if="active === 'receipts'" :preset="preset" @changed="loadOverview" />
     <DocumentsTab v-else-if="active === 'documents'" />
     <ReportsTab v-else-if="active === 'reports'" />
     <SettingsTab v-else-if="active === 'settings'" @changed="onSettingsChanged" />
+
+    <NextStepDialog :step="nextStep" :busy="flowBusy" :error="flowError" @yes="flowYes" @no="flowNo" />
   </CContainer>
 </template>
 
@@ -39,7 +41,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { purchasing, formatMoney, loadAccess } from '@/services/purchasing'
+import { purchasing, formatMoney, loadAccess, access } from '@/services/purchasing'
 import SuppliersTab from './SuppliersTab.vue'
 import BillsTab from './BillsTab.vue'
 import PaymentsTab from './PaymentsTab.vue'
@@ -47,6 +49,7 @@ import GoodsReceiptsTab from './GoodsReceiptsTab.vue'
 import DocumentsTab from './DocumentsTab.vue'
 import ReportsTab from './ReportsTab.vue'
 import SettingsTab from './SettingsTab.vue'
+import NextStepDialog from './NextStepDialog.vue'
 
 const { t } = useI18n()
 
@@ -93,6 +96,55 @@ function go(tab, supplier) {
   preset.value = { supplier, openNew: true, at: Date.now() }
   active.value = tab
 }
+// ── Guided flow: supplier -> bill -> approval -> payment. After each step a card asks whether to carry on. ──
+const nextStep = ref(null)   // what the card shows now
+const flowBusy = ref(false)
+const flowError = ref('')
+const tabKey = ref(0)        // bumped to reload the tab behind the card
+let onYes = null
+
+function ask(step, yes) { nextStep.value = step; onYes = yes; flowError.value = '' }
+function endFlow() { nextStep.value = null; onYes = null; flowError.value = '' }
+function refreshTab() { preset.value = null; tabKey.value++ }
+const flowNo = () => { endFlow(); refreshTab() }
+async function flowYes() {
+  flowBusy.value = true
+  try { await onYes?.() } finally { flowBusy.value = false }
+}
+
+function onSupplierCreated(s) {
+  ask({ current: 'supplier', finished: true, title: t('purchasing.flow.supplierTitle'), text: t('purchasing.flow.supplierText', { name: s.name }) },
+    () => { endFlow(); go('bills', s) })
+}
+
+function onBillCreated(bill) {
+  const supplier = bill.supplier || { id: bill.supplier_id, name: '' }
+  const num = bill.bill_number
+  if (!access.can.bill_approve) {
+    ask({ current: 'bill', finished: true, info: true, title: t('purchasing.flow.sentTitle'), text: t('purchasing.flow.sentText', { number: num }) }, null)
+    return
+  }
+  ask({ current: 'bill', finished: true, title: t('purchasing.flow.approveTitle'), text: t('purchasing.flow.approveText', { number: num }) }, async () => {
+    try {
+      await purchasing.approveBill(bill.id)
+    } catch (e) {
+      flowError.value = e?.response?.data?.message || t('purchasing.common.saveFailed')
+      return
+    }
+    loadOverview()
+    ask({ current: 'approve', finished: true, title: t('purchasing.flow.payTitle'), text: t('purchasing.flow.payText', { number: num }) },
+      () => { endFlow(); go('payments', supplier) })
+  })
+}
+
+function onPaymentCreated(payment) {
+  if (!String(payment.status || '').includes('pending')) {
+    ask({ current: 'pay', finished: true, info: true, title: t('purchasing.flow.doneTitle'), text: t('purchasing.flow.doneText') }, null)
+  } else {
+    ask({ current: 'pay', finished: true, info: true, title: t('purchasing.flow.sentTitle'), text: t('purchasing.flow.paymentSentText') }, null)
+  }
+}
+
 const goBill = (s) => go('bills', s)
 const goPay = (s) => go('payments', s)
 const goReceive = (s) => go('receipts', s)

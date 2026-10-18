@@ -293,9 +293,8 @@ async function save(confirmDuplicate) {
   saving.value = true
   try {
     const body = payload(confirmDuplicate)
-    if (props.supplier) await purchasing.updateSupplier(props.supplier.id, body)
-    else await purchasing.createSupplier(body)
-    emit('saved')
+    const saved = props.supplier ? await purchasing.updateSupplier(props.supplier.id, body) : await purchasing.createSupplier(body)
+    emit('saved', saved)
     close()
   } catch (e) {
     if (e?.response?.status === 409) {

@@ -164,7 +164,7 @@ import api from '@/services/api'
 import BillFormModal from './BillFormModal.vue'
 
 const props = defineProps({ preset: { type: Object, default: null } })
-const emit = defineEmits(['changed'])
+const emit = defineEmits(['changed', 'created'])
 const { t } = useI18n()
 
 const statuses = ['pending_approval', 'approved', 'part_paid', 'paid', 'rejected', 'cancelled']
@@ -222,7 +222,9 @@ async function openView(b) {
   try { viewing.value = await purchasing.bill(b.id) } catch (e) { error.value = apiError(e, t('purchasing.common.loadFailed')) }
 }
 
-function onSaved() {
+function onSaved(saved) {
+  const wasNew = !editing.value
+  if (wasNew && saved?.id) emit('created', saved)
   note.value = access.can.bill_approve ? '' : t('purchasing.bill.submittedNote')
   load()
   emit('changed')
