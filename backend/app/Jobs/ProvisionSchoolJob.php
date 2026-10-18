@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Actions\ProvisionSchool;
 use App\Models\School;
+use App\Models\Subscription;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -51,5 +52,8 @@ final class ProvisionSchoolJob implements ShouldQueue
             'is_provisioned' => false,
             'database' => null,
         ]);
+
+        // Remove any partial subscription created before the failure
+        Subscription::where('school_id', $this->school->id)->delete();
     }
 }

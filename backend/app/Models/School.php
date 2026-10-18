@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Enums\SchoolLevel;
+use App\Observers\SchoolObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+#[ObservedBy(SchoolObserver::class)]
 class School extends Model
 {
     // Always uses the central DB — never the tenant DB
