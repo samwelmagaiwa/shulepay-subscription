@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 
 class AiChatController extends Controller
 {
-    private const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+    private const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
 
     private const MAX_TURNS = 6;
 
