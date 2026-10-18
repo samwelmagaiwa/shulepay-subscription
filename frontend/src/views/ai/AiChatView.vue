@@ -107,7 +107,7 @@ onMounted(() => inputEl.value?.focus())
 </script>
 
 <template>
-  <div class="ai-chat-page d-flex flex-column" style="height: calc(100vh - 64px); max-width: 860px; margin: 0 auto;">
+  <div class="ai-chat-page d-flex flex-column" style="max-width: 860px; margin: 0 auto;">
 
     <!-- ── Header ─────────────────────────────────────────────────────────── -->
     <div class="ai-chat-header d-flex align-items-center gap-3 px-4 py-3 border-bottom flex-shrink-0">
@@ -126,7 +126,7 @@ onMounted(() => inputEl.value?.focus())
     </div>
 
     <!-- ── Messages ───────────────────────────────────────────────────────── -->
-    <div class="ai-messages flex-grow-1 overflow-auto px-3 px-md-4 py-3" style="scroll-behavior: smooth;">
+    <div class="ai-messages overflow-auto px-3 px-md-4 py-3" style="scroll-behavior: smooth; height: calc(100vh - 280px); min-height: 300px;">
 
       <!-- Welcome state (no messages yet) -->
       <div v-if="messages.length === 0" class="ai-welcome text-center py-4">
