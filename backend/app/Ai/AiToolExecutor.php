@@ -335,14 +335,21 @@ class AiToolExecutor
             $q->whereHas('enrollments.schoolClass', fn ($c) => $c->where('name', 'like', '%'.$a['class_name'].'%'));
         }
 
-        $students = $q->limit($a['limit'] ?? 15)->get()->map(fn ($s) => [
-            'name' => $s->first_name.' '.$s->last_name,
-            'class' => $s->enrollments->last()?->schoolClass?->name,
-            'gender' => $s->gender,
-            'status' => $s->status,
-        ])->toArray();
+        $students = $q->limit($a['limit'] ?? 15)->get()->map(function ($s) {
+            $enrollment = $s->enrollments->last();
 
-        return ['students' => $students, 'count' => count($students)];
+            return [
+                'name' => $s->first_name.' '.$s->last_name,
+                'admission_number' => $enrollment?->admission_number ?? 'N/A',
+                'class' => $enrollment?->schoolClass?->name ?? 'N/A',
+                'gender' => $s->gender,
+                'status' => $s->status,
+                'date_of_birth' => $s->date_of_birth?->format('d M Y') ?? null,
+                'phone' => $s->phone ?? null,
+            ];
+        })->toArray();
+
+        return ['students' => $students, 'count' => count($students), 'note' => 'All fields included. Present every column the user asked for.'];
     }
 
     private function newEnrollments(array $a): array

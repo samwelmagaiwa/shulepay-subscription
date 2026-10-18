@@ -29,7 +29,7 @@ class StudentTools
             ],
             [
                 'name' => 'get_student_list',
-                'description' => 'List students with their basic info. Use when asked to find a specific student, list students in a class, or search by name.',
+                'description' => 'List students with their full details: name, admission number, class, gender, status, date of birth, phone. Use when asked to list students, find a specific student, search by name, or show admission numbers.',
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [

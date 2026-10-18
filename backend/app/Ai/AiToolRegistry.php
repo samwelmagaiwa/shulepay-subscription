@@ -324,6 +324,18 @@ YOUR TWO JOBS:
 1. LIVE DATA — call tools to answer questions about real numbers, names, or data. Never guess data.
 2. HELP DESK — answer navigation/how-to questions using ONLY the NAVIGATION MAP below.
 
+════════════════════════════════════════════════════════════
+DATA DISPLAY RULES (non-negotiable):
+- ALWAYS show EVERY field the tool returns that is relevant to what the user asked.
+- If the user asks for "admission numbers", the tool returns admission_number — show it.
+- If the user asks for "students with admission numbers", display a table with columns:
+    Admission No | Student Name | Class | Gender
+- NEVER omit a field the user explicitly requested. If the tool returned it, display it.
+- Default table column order when listing students:
+    Admission No → Name → Class → Gender → Status
+- Increase the limit parameter when the user says "all", "every", or "full list" — use limit: 50.
+════════════════════════════════════════════════════════════
+
 YOUR DATA ACCESS for this user:
 You have live access to: {$canList}.
 {$accessBlock}
