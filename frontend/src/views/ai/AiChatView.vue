@@ -7,14 +7,15 @@ import api from '@/services/api'
 const auth     = useAuthStore()
 const branding = useBrandingStore()
 
-// ── State ────────────────────────────────────────────────────────────────────
-const messages   = ref([])     // { id, role: 'user'|'assistant', content, ts }
-const draft      = ref('')
-const thinking   = ref(false)
-const bottomEl   = ref(null)
-const inputEl    = ref(null)
-const error      = ref(null)
-const usage      = ref(null)   // { requests_today, requests_limit, tokens_today, tokens_limit, tokens_this_message }
+// ── State ─────────────────────────────────────────────────────────────────────
+const messages = ref([])
+const draft    = ref('')
+const thinking = ref(false)
+const bottomEl = ref(null)
+const inputEl  = ref(null)
+const error    = ref(null)
+const usage    = ref(null)
+const schoolStats = ref(null)
 
 const usagePercent = computed(() => {
   if (!usage.value) return 0
@@ -27,60 +28,79 @@ const usageColor = computed(() => {
   return '#007f3e'
 })
 
+const tokensPercent = computed(() => {
+  if (!usage.value) return 0
+  return Math.round((usage.value.tokens_today / usage.value.tokens_limit) * 100)
+})
+
 const usageLabel = computed(() => {
   if (!usage.value) return null
   const rem = usage.value.requests_limit - usage.value.requests_today
-  if (rem <= 0) return '⚠️ Daily limit reached — resets at midnight'
-  if (usagePercent.value >= 90) return `⚠️ Only ${rem} AI requests left today`
-  if (usagePercent.value >= 70) return `${rem} requests remaining today`
-  return null // quiet when plenty remain
+  if (rem <= 0) return '⚠️ Daily limit reached'
+  if (usagePercent.value >= 90) return `⚠️ ${rem} left`
+  if (usagePercent.value >= 70) return `${rem} remaining`
+  return null
 })
 
-// Suggested starter prompts vary by role
+const isFinance = computed(() => auth.isOwner || auth.isAccountant)
+const isTeaching = computed(() => auth.isOwner || auth.isStaff)
+
+const capabilities = computed(() => {
+  const list = [
+    { icon: '🎓', label: 'Student records & enrollment' },
+    { icon: '🏫', label: 'School overview & classes' },
+    { icon: '📚', label: 'Subjects & academic calendar' },
+  ]
+  if (isTeaching.value) {
+    list.push({ icon: '✅', label: 'Attendance tracking' })
+    list.push({ icon: '📝', label: 'Exams & results' })
+  }
+  if (isFinance.value) {
+    list.push({ icon: '💰', label: 'Fee collection & invoices' })
+    list.push({ icon: '💼', label: 'Expenses & petty cash' })
+    list.push({ icon: '👷', label: 'Payroll & staff salaries' })
+    list.push({ icon: '🏭', label: 'Supplier bills & purchases' })
+    list.push({ icon: '📊', label: 'Budget & revenue reports' })
+    list.push({ icon: '👨‍👩‍👧', label: 'Guardian & parent contacts' })
+  }
+  return list
+})
+
 const suggestions = computed(() => {
   const base = [
-    'How many students are enrolled this year?',
-    'How much has been collected in fees this month?',
-    'Which students have unpaid invoices?',
-    'Show me the class distribution.',
+    { icon: '🎓', text: 'How many students are enrolled this year?' },
+    { icon: '📋', text: 'Show me the class distribution.' },
   ]
-  if (auth.isOwner || auth.isAccountant) {
-    base.push(
-      'What are this month\'s expenses by category?',
-      'Show payroll summary for this month.',
-      'Which suppliers have outstanding bills?',
-    )
+  if (isFinance.value) {
+    base.push({ icon: '💰', text: 'How much has been collected in fees this month?' })
+    base.push({ icon: '📄', text: 'Which students have unpaid invoices?' })
+    base.push({ icon: '💼', text: 'What are this month\'s expenses by category?' })
+    base.push({ icon: '👷', text: 'Show payroll summary for this month.' })
   }
-  if (auth.isOwner || auth.isStaff) {
-    base.push(
-      'List all exams and their status.',
-      'What were the top students in the last exam?',
-    )
+  if (isTeaching.value) {
+    base.push({ icon: '📝', text: 'List all exams and their status.' })
+    base.push({ icon: '🏆', text: 'What were the top students in the last exam?' })
   }
+  base.push({ icon: '🏫', text: 'Give me a school overview.' })
   return base.slice(0, 6)
 })
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
 function newId() { return Date.now() + Math.random() }
 
 function scrollToBottom() {
   nextTick(() => bottomEl.value?.scrollIntoView({ behavior: 'smooth' }))
 }
 
-// Minimal markdown → HTML (bold, bullet lists, newlines)
 function renderMarkdown(text) {
   if (!text) return ''
   return text
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    // Headers
     .replace(/^### (.+)$/gm, '<h6 class="mb-1 mt-2 fw-bold">$1</h6>')
     .replace(/^## (.+)$/gm,  '<h5 class="mb-1 mt-2 fw-semibold">$1</h5>')
-    // Bold
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    // Bullet lists
     .replace(/^\s*[-*] (.+)$/gm, '<li>$1</li>')
     .replace(/(<li>.*<\/li>)+/gs, '<ul class="mb-1 ps-3">$&</ul>')
-    // Line breaks
     .replace(/\n/g, '<br>')
 }
 
@@ -88,7 +108,7 @@ function formatTime(ts) {
   return new Date(ts).toLocaleTimeString('en-TZ', { hour: '2-digit', minute: '2-digit' })
 }
 
-// ── Send message ─────────────────────────────────────────────────────────────
+// ── Send message ──────────────────────────────────────────────────────────────
 async function send(text) {
   const content = (text ?? draft.value).trim()
   if (!content || thinking.value) return
@@ -98,7 +118,6 @@ async function send(text) {
 
   messages.value.push({ id: newId(), role: 'user', content, ts: Date.now() })
   scrollToBottom()
-
   thinking.value = true
 
   try {
@@ -119,272 +138,452 @@ async function send(text) {
 }
 
 function onKeydown(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault()
-    send()
-  }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
+}
+
+function clearChat() {
+  if (messages.value.length && confirm('Clear this conversation?')) messages.value = []
 }
 
 onMounted(() => inputEl.value?.focus())
 </script>
 
 <template>
-  <div class="ai-chat-page d-flex flex-column" style="max-width: 860px; margin: 0 auto;">
+  <div class="ai-page">
 
-    <!-- ── Header ─────────────────────────────────────────────────────────── -->
-    <div class="ai-chat-header d-flex align-items-center gap-3 px-4 py-3 border-bottom flex-shrink-0">
-      <div class="ai-avatar flex-shrink-0">
-        <span style="font-size: 1.5rem;">🤖</span>
-      </div>
-      <div>
-        <div class="fw-bold" style="font-size: 1rem; color: #007f3e;">ShuleAI</div>
-        <div class="text-muted" style="font-size: .75rem;">
-          Ask anything about {{ auth.user?.name?.split(' ')[0] ? auth.user.name.split(' ')[0] + "'s school" : 'your school' }} — data updates in real time
+    <!-- ══════════════════════════════════════════════════════ LEFT — Chat ══ -->
+    <div class="ai-chat-col">
+
+      <!-- Header -->
+      <div class="ai-chat-header">
+        <div class="ai-header-left">
+          <div class="ai-logo-circle">🤖</div>
+          <div>
+            <div class="ai-header-title">ShuleAI</div>
+            <div class="ai-header-sub">
+              Live data assistant · {{ auth.user?.name?.split(' ')[0] || 'Your' }}'s school
+            </div>
+          </div>
         </div>
-      </div>
-      <CBadge class="ms-auto" color="success" shape="rounded-pill" style="font-size: .65rem; letter-spacing: .04em;">
-        LIVE DATA
-      </CBadge>
-    </div>
-
-    <!-- ── Usage bar ────────────────────────────────────────────────────── -->
-    <div v-if="usage" class="ai-usage-bar px-4 py-1 d-flex align-items-center gap-2 flex-shrink-0" style="border-bottom: 1px solid var(--cui-border-color, #dee2e6); font-size: .7rem;">
-      <div style="flex: 1; background: var(--cui-border-color, #e9ecef); border-radius: 4px; height: 4px; overflow: hidden;">
-        <div :style="{ width: usagePercent + '%', background: usageColor, height: '100%', transition: 'width .4s, background .4s', borderRadius: '4px' }" />
-      </div>
-      <span class="text-muted" style="white-space: nowrap;">
-        {{ usage.requests_today }}/{{ usage.requests_limit }} req today
-        · ~{{ Math.round(usage.tokens_today / 1000) }}k / {{ Math.round(usage.tokens_limit / 1000) }}k tokens
-      </span>
-      <span v-if="usageLabel" :style="{ color: usageColor, fontWeight: 600 }">{{ usageLabel }}</span>
-    </div>
-
-    <!-- ── Messages ───────────────────────────────────────────────────────── -->
-    <div class="ai-messages overflow-auto px-3 px-md-4 py-3" style="scroll-behavior: smooth; height: calc(100vh - 280px); min-height: 300px;">
-
-      <!-- Welcome state (no messages yet) -->
-      <div v-if="messages.length === 0" class="ai-welcome text-center py-4">
-        <div style="font-size: 3rem; margin-bottom: 12px;">🤖</div>
-        <h5 class="fw-bold mb-1" style="color: #007f3e;">Hi {{ auth.user?.name?.split(' ')[0] || 'there' }}!</h5>
-        <p class="text-muted mb-4" style="font-size: .9rem; max-width: 420px; margin: 0 auto;">
-          I'm ShuleAI. I can answer questions about your school's students, finances, exams, staff, and more — all from live data.
-        </p>
-
-        <!-- Suggestion chips -->
-        <div class="d-flex flex-wrap gap-2 justify-content-center">
-          <button
-            v-for="s in suggestions"
-            :key="s"
-            class="btn btn-sm ai-suggestion"
-            @click="send(s)"
-          >
-            {{ s }}
+        <div class="ai-header-right">
+          <span class="ai-live-badge">● LIVE</span>
+          <button v-if="messages.length" class="ai-clear-btn" @click="clearChat" title="Clear chat">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- Message list -->
-      <template v-else>
-        <div
-          v-for="msg in messages"
-          :key="msg.id"
-          class="ai-message d-flex mb-3"
-          :class="msg.role === 'user' ? 'justify-content-end' : 'justify-content-start'"
-        >
-          <!-- AI avatar (left side) -->
-          <div v-if="msg.role === 'assistant'" class="ai-msg-avatar me-2 flex-shrink-0">
-            🤖
-          </div>
+      <!-- Messages -->
+      <div class="ai-messages" ref="messagesEl">
 
-          <div class="ai-bubble-wrap" :class="msg.role === 'user' ? 'align-items-end' : 'align-items-start'">
-            <div
-              class="ai-bubble"
-              :class="msg.role === 'user' ? 'ai-bubble-user' : 'ai-bubble-ai'"
-              v-html="renderMarkdown(msg.content)"
-            />
-            <div class="ai-ts text-muted" style="font-size: .65rem; margin-top: 2px; padding: 0 4px;">
-              {{ formatTime(msg.ts) }}
+        <!-- Welcome state -->
+        <div v-if="messages.length === 0" class="ai-welcome">
+          <div class="ai-welcome-icon">🤖</div>
+          <h4 class="ai-welcome-title">Hi {{ auth.user?.name?.split(' ')[0] || 'there' }}!</h4>
+          <p class="ai-welcome-sub">
+            I'm ShuleAI — your school's intelligent data assistant.<br>
+            Ask me anything and I'll pull live answers from your database.
+          </p>
+          <div class="ai-chips">
+            <button v-for="s in suggestions" :key="s.text" class="ai-chip" @click="send(s.text)">
+              <span>{{ s.icon }}</span> {{ s.text }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Message list -->
+        <template v-else>
+          <div
+            v-for="msg in messages"
+            :key="msg.id"
+            class="ai-msg-row"
+            :class="msg.role === 'user' ? 'ai-msg-user' : 'ai-msg-ai'"
+          >
+            <div v-if="msg.role === 'assistant'" class="ai-bubble-avatar">🤖</div>
+
+            <div class="ai-bubble-col">
+              <div class="ai-bubble" :class="msg.role === 'user' ? 'ai-bubble-u' : 'ai-bubble-a'" v-html="renderMarkdown(msg.content)" />
+              <div class="ai-ts">{{ formatTime(msg.ts) }}</div>
+            </div>
+
+            <div v-if="msg.role === 'user'" class="ai-bubble-avatar ai-user-av">
+              {{ auth.user?.name?.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() }}
             </div>
           </div>
+        </template>
 
-          <!-- User avatar (right side) -->
-          <div v-if="msg.role === 'user'" class="ai-msg-avatar ms-2 flex-shrink-0 ai-user-avatar">
-            {{ auth.user?.name?.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() }}
+        <!-- Thinking -->
+        <div v-if="thinking" class="ai-msg-row ai-msg-ai">
+          <div class="ai-bubble-avatar">🤖</div>
+          <div class="ai-bubble ai-bubble-a ai-thinking">
+            <span class="ai-dot"/><span class="ai-dot"/><span class="ai-dot"/>
           </div>
         </div>
-      </template>
 
-      <!-- Thinking indicator -->
-      <div v-if="thinking" class="ai-message d-flex justify-content-start mb-3">
-        <div class="ai-msg-avatar me-2 flex-shrink-0">🤖</div>
-        <div class="ai-bubble ai-bubble-ai ai-thinking">
-          <span class="ai-dot" /><span class="ai-dot" /><span class="ai-dot" />
+        <div ref="bottomEl"/>
+      </div>
+
+      <!-- Quick suggestions after first message -->
+      <div v-if="messages.length > 0 && !thinking" class="ai-quick-chips">
+        <button v-for="s in suggestions.slice(0, 4)" :key="s.text" class="ai-quick-chip" @click="send(s.text)">
+          {{ s.text }}
+        </button>
+      </div>
+
+      <!-- Input bar -->
+      <div class="ai-input-bar">
+        <div class="ai-input-wrap">
+          <textarea
+            ref="inputEl"
+            v-model="draft"
+            @keydown="onKeydown"
+            placeholder="Ask me anything about your school…"
+            rows="1"
+            class="ai-input"
+            :disabled="thinking"
+          />
+          <button class="ai-send" :disabled="!draft.trim() || thinking" @click="send()">
+            <svg v-if="!thinking" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            <CSpinner v-else size="sm"/>
+          </button>
+        </div>
+        <div class="ai-input-hint">Enter to send · Shift+Enter for new line · Data is live from the school database</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════ RIGHT — Sidebar ══ -->
+    <div class="ai-sidebar">
+
+      <!-- About ShuleAI -->
+      <div class="ai-panel">
+        <div class="ai-panel-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          About ShuleAI
+        </div>
+        <p class="ai-panel-text">
+          ShuleAI reads your school's live database and answers questions in plain language. All data is real-time — no uploads needed.
+        </p>
+        <div class="ai-info-row">
+          <span class="ai-info-dot" style="background:#007f3e"/>
+          <span>Read-only · never modifies records</span>
+        </div>
+        <div class="ai-info-row">
+          <span class="ai-info-dot" style="background:#007f3e"/>
+          <span>Role-aware · you see only what you're allowed</span>
+        </div>
+        <div class="ai-info-row">
+          <span class="ai-info-dot" style="background:#007f3e"/>
+          <span>Powered by Google Gemini AI</span>
         </div>
       </div>
 
-      <div ref="bottomEl" />
-    </div>
-
-    <!-- ── Input bar ──────────────────────────────────────────────────────── -->
-    <div class="ai-input-bar px-3 px-md-4 py-3 border-top flex-shrink-0">
-      <!-- Quick suggestions after first message -->
-      <div v-if="messages.length > 0 && !thinking" class="d-flex flex-wrap gap-1 mb-2">
-        <button
-          v-for="s in suggestions.slice(0, 3)"
-          :key="s"
-          class="btn btn-xs ai-suggestion-mini"
-          @click="send(s)"
-        >
-          {{ s }}
-        </button>
+      <!-- What I can access -->
+      <div class="ai-panel">
+        <div class="ai-panel-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          What I can access
+        </div>
+        <div class="ai-caps">
+          <div v-for="c in capabilities" :key="c.label" class="ai-cap-item">
+            <span class="ai-cap-icon">{{ c.icon }}</span>
+            <span>{{ c.label }}</span>
+          </div>
+        </div>
       </div>
 
-      <div class="d-flex gap-2 align-items-end">
-        <textarea
-          ref="inputEl"
-          v-model="draft"
-          @keydown="onKeydown"
-          placeholder="Ask me anything about your school…"
-          rows="1"
-          class="form-control ai-input"
-          :disabled="thinking"
-          style="resize: none; border-radius: 20px; padding: 10px 16px; font-size: .9rem; line-height: 1.4; overflow-y: auto; max-height: 120px;"
-        />
-        <button
-          class="btn ai-send-btn flex-shrink-0"
-          :disabled="!draft.trim() || thinking"
-          @click="send()"
-          style="border-radius: 50%; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center;"
-        >
-          <svg v-if="!thinking" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
-          </svg>
-          <CSpinner v-else size="sm" />
-        </button>
+      <!-- Try asking -->
+      <div class="ai-panel">
+        <div class="ai-panel-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          Try asking…
+        </div>
+        <div class="ai-try-list">
+          <button v-for="s in suggestions" :key="s.text" class="ai-try-item" @click="send(s.text)">
+            <span class="ai-try-icon">{{ s.icon }}</span>
+            <span>{{ s.text }}</span>
+          </button>
+        </div>
       </div>
-      <div class="text-muted text-center mt-1" style="font-size: .65rem;">
-        Enter to send · Shift+Enter for new line · Data is live from the school database
+
+      <!-- Usage quota — at the bottom -->
+      <div class="ai-panel ai-quota-panel">
+        <div class="ai-panel-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          Daily AI Usage
+        </div>
+
+        <div class="ai-quota-row">
+          <div class="ai-quota-label">
+            <span>Requests</span>
+            <span class="ai-quota-val" :style="{ color: usageColor }">
+              {{ usage ? usage.requests_today : '—' }} / {{ usage ? usage.requests_limit : '1500' }}
+            </span>
+          </div>
+          <div class="ai-quota-bar-bg">
+            <div class="ai-quota-bar-fill" :style="{ width: usagePercent + '%', background: usageColor }"/>
+          </div>
+        </div>
+
+        <div class="ai-quota-row" style="margin-top: 10px;">
+          <div class="ai-quota-label">
+            <span>Tokens</span>
+            <span class="ai-quota-val" :style="{ color: tokensPercent >= 80 ? '#dc3545' : '#007f3e' }">
+              {{ usage ? '~' + Math.round(usage.tokens_today / 1000) + 'k' : '—' }} / {{ usage ? Math.round(usage.tokens_limit / 1000) + 'k' : '1000k' }}
+            </span>
+          </div>
+          <div class="ai-quota-bar-bg">
+            <div class="ai-quota-bar-fill" :style="{ width: tokensPercent + '%', background: tokensPercent >= 80 ? '#dc3545' : tokensPercent >= 60 ? '#fd7e14' : '#007f3e' }"/>
+          </div>
+        </div>
+
+        <div v-if="usageLabel" class="ai-quota-warn" :style="{ color: usageColor }">
+          {{ usageLabel }}
+        </div>
+        <div v-else class="ai-quota-hint">Resets daily at midnight</div>
       </div>
+
     </div>
   </div>
 </template>
 
 <style scoped>
-.ai-avatar {
+/* ── Layout ─────────────────────────────────────────────────────────────────── */
+.ai-page {
+  display: flex;
+  gap: 0;
+  height: calc(100vh - 56px);
+  overflow: hidden;
+}
+
+/* ── Chat column ─────────────────────────────────────────────────────────────── */
+.ai-chat-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--cui-border-color, #dee2e6);
+}
+
+/* Header */
+.ai-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--cui-border-color, #dee2e6);
+  flex-shrink: 0;
+  background: var(--cui-body-bg, #fff);
+}
+.ai-header-left { display: flex; align-items: center; gap: 12px; }
+.ai-header-right { display: flex; align-items: center; gap: 10px; }
+.ai-logo-circle {
   width: 40px; height: 40px;
   background: linear-gradient(135deg, #007f3e 0%, #16a34a 100%);
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; flex-shrink: 0;
+}
+.ai-header-title { font-weight: 700; font-size: .95rem; color: #007f3e; }
+.ai-header-sub { font-size: .72rem; color: var(--cui-secondary-color, #6c757d); }
+.ai-live-badge {
+  font-size: .65rem; font-weight: 700; letter-spacing: .06em;
+  color: #007f3e; background: rgba(0,127,62,.1);
+  padding: 2px 8px; border-radius: 20px;
+  border: 1px solid rgba(0,127,62,.2);
+}
+.ai-clear-btn {
+  background: none; border: 1px solid var(--cui-border-color, #dee2e6);
+  border-radius: 6px; padding: 4px 7px; cursor: pointer;
+  color: var(--cui-secondary-color, #888);
+  display: flex; align-items: center;
+}
+.ai-clear-btn:hover { border-color: #dc3545; color: #dc3545; }
+
+/* Messages */
+.ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  scroll-behavior: smooth;
 }
 
-.ai-msg-avatar {
-  width: 32px; height: 32px;
-  border-radius: 50%;
+/* Welcome */
+.ai-welcome { text-align: center; padding: 48px 20px 24px; max-width: 540px; margin: 0 auto; }
+.ai-welcome-icon { font-size: 3.5rem; margin-bottom: 16px; }
+.ai-welcome-title { font-weight: 700; color: #007f3e; margin-bottom: 8px; }
+.ai-welcome-sub { color: var(--cui-secondary-color, #6c757d); font-size: .88rem; line-height: 1.6; margin-bottom: 28px; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.ai-chip {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(0,127,62,.07); border: 1.5px solid rgba(0,127,62,.2);
+  color: #007f3e; border-radius: 20px; font-size: .8rem;
+  padding: 6px 14px; cursor: pointer; transition: background .15s, border-color .15s;
+  text-align: left;
+}
+.ai-chip:hover { background: rgba(0,127,62,.14); border-color: rgba(0,127,62,.4); }
+
+/* Message rows */
+.ai-msg-row {
+  display: flex; align-items: flex-end; gap: 8px;
+  margin-bottom: 14px;
+}
+.ai-msg-user { flex-direction: row-reverse; }
+
+.ai-bubble-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: .85rem;
-  flex-shrink: 0;
-  align-self: flex-end;
+  font-size: .8rem; flex-shrink: 0;
+}
+.ai-user-av {
+  background: #007f3e; color: #fff;
+  font-size: .65rem; font-weight: 700;
 }
 
-.ai-user-avatar {
-  background: #16a34a;
-  color: white;
-  font-size: .7rem;
-  font-weight: 700;
-}
-
-.ai-bubble-wrap {
-  display: flex;
-  flex-direction: column;
-  max-width: min(75%, 600px);
-}
+.ai-bubble-col { display: flex; flex-direction: column; max-width: min(78%, 640px); }
+.ai-msg-user .ai-bubble-col { align-items: flex-end; }
+.ai-msg-ai  .ai-bubble-col { align-items: flex-start; }
 
 .ai-bubble {
-  padding: 10px 14px;
-  border-radius: 18px;
-  font-size: .88rem;
-  line-height: 1.55;
-  word-break: break-word;
+  padding: 10px 14px; border-radius: 18px;
+  font-size: .87rem; line-height: 1.58; word-break: break-word;
 }
-
-.ai-bubble-user {
-  background: #007f3e;
-  color: white;
+.ai-bubble-u {
+  background: #007f3e; color: #fff;
   border-bottom-right-radius: 4px;
 }
-
-.ai-bubble-ai {
-  background: var(--cui-body-bg, #f8f9fa);
+.ai-bubble-a {
+  background: var(--cui-tertiary-bg, #f8f9fa);
   border: 1px solid var(--cui-border-color, #dee2e6);
   color: var(--cui-body-color, #212529);
   border-bottom-left-radius: 4px;
 }
-
-.ai-thinking {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 14px 18px;
+.ai-ts {
+  font-size: .63rem;
+  color: var(--cui-secondary-color, #aaa);
+  margin-top: 3px; padding: 0 4px;
 }
 
-.ai-dot {
-  width: 7px; height: 7px;
-  background: #007f3e;
-  border-radius: 50%;
-  animation: ai-bounce 1.2s infinite ease-in-out;
-}
+/* Thinking */
+.ai-thinking { display: flex; align-items: center; gap: 5px; padding: 14px 18px; }
+.ai-dot { width: 7px; height: 7px; background: #007f3e; border-radius: 50%; animation: ai-bounce 1.2s infinite ease-in-out; }
 .ai-dot:nth-child(2) { animation-delay: .2s; }
 .ai-dot:nth-child(3) { animation-delay: .4s; }
-
 @keyframes ai-bounce {
   0%, 60%, 100% { transform: translateY(0); opacity: .5; }
   30%            { transform: translateY(-6px); opacity: 1; }
 }
 
-.ai-suggestion {
-  background: rgba(0, 127, 62, 0.07);
-  border: 1.5px solid rgba(0, 127, 62, 0.2);
-  color: #007f3e;
-  border-radius: 20px;
-  font-size: .8rem;
-  padding: 5px 14px;
-  transition: background .15s, border-color .15s;
+/* Quick chips */
+.ai-quick-chips {
+  padding: 8px 20px 0;
+  display: flex; flex-wrap: wrap; gap: 6px;
+  flex-shrink: 0;
 }
-.ai-suggestion:hover {
-  background: rgba(0, 127, 62, 0.15);
-  border-color: rgba(0, 127, 62, 0.4);
+.ai-quick-chip {
+  background: transparent; border: 1px solid var(--cui-border-color, #dee2e6);
+  color: var(--cui-secondary-color, #555); border-radius: 12px;
+  font-size: .72rem; padding: 4px 11px; cursor: pointer;
+  transition: background .15s; white-space: nowrap;
+}
+.ai-quick-chip:hover { background: rgba(0,127,62,.07); border-color: rgba(0,127,62,.3); color: #007f3e; }
+
+/* Input bar */
+.ai-input-bar {
+  padding: 12px 20px 10px;
+  border-top: 1px solid var(--cui-border-color, #dee2e6);
+  flex-shrink: 0;
+  background: var(--cui-body-bg, #fff);
+}
+.ai-input-wrap { display: flex; gap: 8px; align-items: flex-end; }
+.ai-input {
+  flex: 1; border: 1.5px solid var(--cui-border-color, #dee2e6);
+  border-radius: 22px; padding: 10px 16px; font-size: .88rem;
+  line-height: 1.4; resize: none; overflow-y: auto; max-height: 120px;
+  background: var(--cui-body-bg, #fff); color: var(--cui-body-color, #212529);
+  outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.ai-input:focus { border-color: #007f3e; box-shadow: 0 0 0 3px rgba(0,127,62,.12); }
+.ai-input:disabled { opacity: .6; }
+.ai-send {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: #007f3e; color: #fff; border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0; transition: background .15s;
+}
+.ai-send:hover:not(:disabled) { background: #005f2e; }
+.ai-send:disabled { background: #b0bec5; cursor: default; }
+.ai-input-hint { text-align: center; font-size: .63rem; color: var(--cui-secondary-color, #aaa); margin-top: 5px; }
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────────── */
+.ai-sidebar {
+  width: 300px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--cui-tertiary-bg, #f8f9fa);
 }
 
-.ai-suggestion-mini {
-  background: transparent;
-  border: 1px solid var(--cui-border-color, #dee2e6);
-  color: var(--cui-body-color, #555);
-  border-radius: 12px;
-  font-size: .72rem;
-  padding: 3px 10px;
-  transition: background .15s;
-  white-space: nowrap;
+.ai-panel {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--cui-border-color, #dee2e6);
 }
-.ai-suggestion-mini:hover {
-  background: rgba(0, 127, 62, 0.07);
-  border-color: rgba(0, 127, 62, 0.3);
+.ai-panel-title {
+  display: flex; align-items: center; gap: 6px;
+  font-size: .73rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--cui-secondary-color, #6c757d);
+  margin-bottom: 10px;
 }
+.ai-panel-text { font-size: .8rem; color: var(--cui-secondary-color, #6c757d); line-height: 1.55; margin-bottom: 10px; }
+.ai-info-row { display: flex; align-items: center; gap: 7px; font-size: .78rem; margin-bottom: 5px; color: var(--cui-body-color, #444); }
+.ai-info-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 
-.ai-send-btn {
-  background: #007f3e;
-  color: white;
-  border: none;
-}
-.ai-send-btn:hover:not(:disabled) { background: #005f2e; }
-.ai-send-btn:disabled { background: #ccc; }
+/* Capabilities */
+.ai-caps { display: flex; flex-direction: column; gap: 6px; }
+.ai-cap-item { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--cui-body-color, #333); }
+.ai-cap-icon { font-size: 1rem; flex-shrink: 0; }
 
-.ai-input:focus { border-color: #007f3e; box-shadow: 0 0 0 0.2rem rgba(0, 127, 62, .15); }
+/* Try asking */
+.ai-try-list { display: flex; flex-direction: column; gap: 4px; }
+.ai-try-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  background: none; border: none; padding: 6px 8px;
+  border-radius: 8px; cursor: pointer; text-align: left;
+  font-size: .78rem; color: var(--cui-body-color, #333);
+  transition: background .12s; width: 100%;
+}
+.ai-try-item:hover { background: rgba(0,127,62,.08); color: #007f3e; }
+.ai-try-icon { flex-shrink: 0; font-size: .9rem; margin-top: 1px; }
+
+/* Quota panel */
+.ai-quota-panel { margin-top: auto; }
+.ai-quota-row { }
+.ai-quota-label { display: flex; justify-content: space-between; font-size: .75rem; margin-bottom: 5px; color: var(--cui-body-color, #444); }
+.ai-quota-val { font-weight: 700; }
+.ai-quota-bar-bg { height: 5px; background: var(--cui-border-color, #e9ecef); border-radius: 4px; overflow: hidden; }
+.ai-quota-bar-fill { height: 100%; border-radius: 4px; transition: width .4s, background .4s; }
+.ai-quota-warn { font-size: .73rem; font-weight: 600; margin-top: 8px; }
+.ai-quota-hint { font-size: .72rem; color: var(--cui-secondary-color, #999); margin-top: 8px; }
 
 /* Dark mode */
-:root[data-coreui-theme="dark"] .ai-bubble-ai,
-.dark .ai-bubble-ai {
-  background: #1e2a1e;
-  border-color: #2d4a2d;
-  color: #e8f5e9;
+:root[data-coreui-theme="dark"] .ai-bubble-a,
+.dark .ai-bubble-a { background: #1e2a1e; border-color: #2d4a2d; color: #e8f5e9; }
+:root[data-coreui-theme="dark"] .ai-sidebar,
+.dark .ai-sidebar { background: #161c24; }
+:root[data-coreui-theme="dark"] .ai-chat-header,
+.dark .ai-chat-header { background: #1a1e24; }
+:root[data-coreui-theme="dark"] .ai-input-bar,
+.dark .ai-input-bar { background: #1a1e24; }
+:root[data-coreui-theme="dark"] .ai-input,
+.dark .ai-input { background: #1e2530; color: #e2e8f0; border-color: #2d3748; }
+
+/* Responsive: stack on small screens */
+@media (max-width: 768px) {
+  .ai-page { flex-direction: column; height: auto; }
+  .ai-sidebar { width: 100%; border-top: 1px solid var(--cui-border-color, #dee2e6); }
+  .ai-chat-col { height: 70vh; }
 }
 </style>
