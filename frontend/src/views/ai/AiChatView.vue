@@ -8,14 +8,14 @@ const auth     = useAuthStore()
 const branding = useBrandingStore()
 
 // ── State ─────────────────────────────────────────────────────────────────────
-const messages = ref([])
-const draft    = ref('')
-const thinking = ref(false)
-const bottomEl = ref(null)
-const inputEl  = ref(null)
-const error    = ref(null)
-const usage    = ref(null)
-const schoolStats = ref(null)
+const messages    = ref([])
+const draft       = ref('')
+const thinking    = ref(false)
+const bottomEl    = ref(null)
+const inputEl     = ref(null)
+const error       = ref(null)
+const usage       = ref(null)
+
 
 const usagePercent = computed(() => {
   if (!usage.value) return 0
@@ -256,92 +256,146 @@ onMounted(() => inputEl.value?.focus())
     <!-- ═══════════════════════════════════════════════════ RIGHT — Sidebar ══ -->
     <div class="ai-sidebar">
 
-      <!-- About ShuleAI -->
-      <div class="ai-panel">
-        <div class="ai-panel-title">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          About ShuleAI
-        </div>
-        <p class="ai-panel-text">
-          ShuleAI reads your school's live database and answers questions in plain language. All data is real-time — no uploads needed.
-        </p>
-        <div class="ai-info-row">
-          <span class="ai-info-dot" style="background:#007f3e"/>
-          <span>Read-only · never modifies records</span>
-        </div>
-        <div class="ai-info-row">
-          <span class="ai-info-dot" style="background:#007f3e"/>
-          <span>Role-aware · you see only what you're allowed</span>
-        </div>
-        <div class="ai-info-row">
-          <span class="ai-info-dot" style="background:#007f3e"/>
-          <span>Powered by Google Gemini AI</span>
-        </div>
-      </div>
-
-      <!-- What I can access -->
-      <div class="ai-panel">
-        <div class="ai-panel-title">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-          What I can access
-        </div>
-        <div class="ai-caps">
-          <div v-for="c in capabilities" :key="c.label" class="ai-cap-item">
-            <span class="ai-cap-icon">{{ c.icon }}</span>
-            <span>{{ c.label }}</span>
+      <!-- ── Who you are ───────────────────────────────────────────────────── -->
+      <div class="ai-panel ai-panel-user">
+        <div class="ai-user-card">
+          <div class="ai-user-av-lg">
+            {{ auth.user?.name?.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase() }}
+          </div>
+          <div>
+            <div class="ai-user-name">{{ auth.user?.name }}</div>
+            <div class="ai-user-role">{{ auth.user?.roles?.[0] ?? 'Staff' }}</div>
+            <div class="ai-user-school">{{ branding.name || 'Your School' }}</div>
           </div>
         </div>
       </div>
 
-      <!-- Try asking -->
+      <!-- ── What I can access (grouped by module) ─────────────────────────── -->
       <div class="ai-panel">
         <div class="ai-panel-title">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-          Try asking…
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Data I Can Access
+        </div>
+
+        <!-- Always accessible -->
+        <div class="ai-cap-group">
+          <div class="ai-cap-group-label">Everyone</div>
+          <div class="ai-cap-item"><span>🏫</span> School overview &amp; classes</div>
+          <div class="ai-cap-item"><span>🎓</span> Student records &amp; enrollment</div>
+          <div class="ai-cap-item"><span>📚</span> Subjects &amp; academic calendar</div>
+          <div class="ai-cap-item"><span>📅</span> Academic years &amp; terms</div>
+        </div>
+
+        <!-- Teaching staff -->
+        <div v-if="isTeaching" class="ai-cap-group">
+          <div class="ai-cap-group-label">Teaching &amp; Academic</div>
+          <div class="ai-cap-item"><span>✅</span> Daily attendance by class</div>
+          <div class="ai-cap-item"><span>📝</span> Exam list &amp; results</div>
+          <div class="ai-cap-item"><span>🏆</span> Top students &amp; subject averages</div>
+          <div class="ai-cap-item"><span>📊</span> Per-student attendance rate</div>
+        </div>
+
+        <!-- Finance only -->
+        <div v-if="isFinance" class="ai-cap-group">
+          <div class="ai-cap-group-label">Finance &amp; Admin</div>
+          <div class="ai-cap-item"><span>💰</span> Fee collection &amp; invoices</div>
+          <div class="ai-cap-item"><span>📄</span> Unpaid invoices &amp; balances</div>
+          <div class="ai-cap-item"><span>💼</span> Expenses &amp; petty cash</div>
+          <div class="ai-cap-item"><span>📈</span> Monthly revenue trend</div>
+          <div class="ai-cap-item"><span>🗂️</span> Budget vs actual spending</div>
+          <div class="ai-cap-item"><span>🎁</span> Discounts &amp; fee waivers</div>
+          <div class="ai-cap-item"><span>↩️</span> Refunds issued</div>
+          <div class="ai-cap-item"><span>👷</span> Payroll &amp; staff salaries</div>
+          <div class="ai-cap-item"><span>👥</span> Employee list &amp; departments</div>
+          <div class="ai-cap-item"><span>🏭</span> Supplier bills &amp; purchases</div>
+          <div class="ai-cap-item"><span>💳</span> Supplier outstanding balances</div>
+          <div class="ai-cap-item"><span>🧾</span> Per-student financial summary</div>
+          <div class="ai-cap-item"><span>👨‍👩‍👧</span> Guardian &amp; parent contacts</div>
+        </div>
+
+        <!-- Locked modules for non-finance -->
+        <div v-if="!isFinance" class="ai-cap-group ai-cap-locked">
+          <div class="ai-cap-group-label">🔒 Finance (admin only)</div>
+          <div class="ai-cap-item ai-locked"><span>💰</span> Fees, invoices, payments</div>
+          <div class="ai-cap-item ai-locked"><span>👷</span> Payroll &amp; salaries</div>
+          <div class="ai-cap-item ai-locked"><span>📊</span> Budget &amp; reports</div>
+        </div>
+      </div>
+
+      <!-- ── Try asking ──────────────────────────────────────────────────────── -->
+      <div class="ai-panel">
+        <div class="ai-panel-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          Try Asking…
         </div>
         <div class="ai-try-list">
           <button v-for="s in suggestions" :key="s.text" class="ai-try-item" @click="send(s.text)">
-            <span class="ai-try-icon">{{ s.icon }}</span>
-            <span>{{ s.text }}</span>
+            <span>{{ s.icon }}</span><span>{{ s.text }}</span>
           </button>
         </div>
       </div>
 
-      <!-- Usage quota — at the bottom -->
-      <div class="ai-panel ai-quota-panel">
+      <!-- ── Tips ───────────────────────────────────────────────────────────── -->
+      <div class="ai-panel">
         <div class="ai-panel-title">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Tips
+        </div>
+        <div class="ai-tips">
+          <div class="ai-tip">💬 Ask follow-up questions — I remember the context</div>
+          <div class="ai-tip">📅 Mention dates like "last month" or "October 2026"</div>
+          <div class="ai-tip">🔍 Name a student or class to drill down</div>
+          <div class="ai-tip">🚫 I never modify records — read-only only</div>
+          <div class="ai-tip">🤖 Powered by Google Gemini · auto-switches models</div>
+        </div>
+      </div>
+
+      <!-- ── Daily AI Usage ─────────────────────────────────────────────────── -->
+      <div class="ai-panel">
+        <div class="ai-panel-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
           Daily AI Usage
         </div>
 
-        <div class="ai-quota-row">
+        <div class="ai-quota-metric">
           <div class="ai-quota-label">
-            <span>Requests</span>
-            <span class="ai-quota-val" :style="{ color: usageColor }">
-              {{ usage ? usage.requests_today : '—' }} / {{ usage ? usage.requests_limit : '1500' }}
+            <span>Requests today</span>
+            <span :style="{ color: usageColor, fontWeight: 700 }">
+              {{ usage ? usage.requests_today : '0' }} / {{ usage ? usage.requests_limit : '1,500' }}
             </span>
           </div>
-          <div class="ai-quota-bar-bg">
-            <div class="ai-quota-bar-fill" :style="{ width: usagePercent + '%', background: usageColor }"/>
+          <div class="ai-qbar-bg">
+            <div class="ai-qbar-fill" :style="{ width: usagePercent + '%', background: usageColor }"/>
           </div>
         </div>
 
-        <div class="ai-quota-row" style="margin-top: 10px;">
+        <div class="ai-quota-metric">
           <div class="ai-quota-label">
-            <span>Tokens</span>
-            <span class="ai-quota-val" :style="{ color: tokensPercent >= 80 ? '#dc3545' : '#007f3e' }">
-              {{ usage ? '~' + Math.round(usage.tokens_today / 1000) + 'k' : '—' }} / {{ usage ? Math.round(usage.tokens_limit / 1000) + 'k' : '1000k' }}
+            <span>Tokens today</span>
+            <span :style="{ color: tokensPercent >= 80 ? '#dc3545' : tokensPercent >= 60 ? '#fd7e14' : '#007f3e', fontWeight: 700 }">
+              {{ usage ? '~' + Math.round(usage.tokens_today / 1000) + 'k' : '0k' }} / 1,000k
             </span>
           </div>
-          <div class="ai-quota-bar-bg">
-            <div class="ai-quota-bar-fill" :style="{ width: tokensPercent + '%', background: tokensPercent >= 80 ? '#dc3545' : tokensPercent >= 60 ? '#fd7e14' : '#007f3e' }"/>
+          <div class="ai-qbar-bg">
+            <div class="ai-qbar-fill" :style="{ width: tokensPercent + '%', background: tokensPercent >= 80 ? '#dc3545' : tokensPercent >= 60 ? '#fd7e14' : '#007f3e' }"/>
           </div>
         </div>
 
-        <div v-if="usageLabel" class="ai-quota-warn" :style="{ color: usageColor }">
-          {{ usageLabel }}
+        <div class="ai-quota-models">
+          <span class="ai-qm-label">Model fallback chain:</span>
+          <span class="ai-qm-tag">gemini-3.8</span>
+          <span class="ai-qm-arrow">→</span>
+          <span class="ai-qm-tag">3.7</span>
+          <span class="ai-qm-arrow">→</span>
+          <span class="ai-qm-tag">3.6</span>
+          <span class="ai-qm-arrow">→</span>
+          <span class="ai-qm-tag">3.5</span>
+          <span class="ai-qm-arrow">→</span>
+          <span class="ai-qm-tag">3.1-lite</span>
         </div>
-        <div v-else class="ai-quota-hint">Resets daily at midnight</div>
+
+        <div v-if="usageLabel" class="ai-quota-warn" :style="{ color: usageColor }">{{ usageLabel }}</div>
+        <div v-else class="ai-quota-hint">Resets daily at midnight · ~4,500 req/day total capacity</div>
       </div>
 
     </div>
@@ -520,53 +574,82 @@ onMounted(() => inputEl.value?.focus())
 .ai-sidebar {
   width: 300px;
   flex-shrink: 0;
+  height: 100%;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
   background: var(--cui-tertiary-bg, #f8f9fa);
+  border-left: 1px solid var(--cui-border-color, #dee2e6);
 }
 
 .ai-panel {
-  padding: 16px 18px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--cui-border-color, #dee2e6);
 }
 .ai-panel-title {
   display: flex; align-items: center; gap: 6px;
-  font-size: .73rem; font-weight: 700; text-transform: uppercase;
-  letter-spacing: .06em; color: var(--cui-secondary-color, #6c757d);
+  font-size: .7rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .07em; color: var(--cui-secondary-color, #6c757d);
   margin-bottom: 10px;
 }
-.ai-panel-text { font-size: .8rem; color: var(--cui-secondary-color, #6c757d); line-height: 1.55; margin-bottom: 10px; }
-.ai-info-row { display: flex; align-items: center; gap: 7px; font-size: .78rem; margin-bottom: 5px; color: var(--cui-body-color, #444); }
-.ai-info-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 
-/* Capabilities */
-.ai-caps { display: flex; flex-direction: column; gap: 6px; }
-.ai-cap-item { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--cui-body-color, #333); }
-.ai-cap-icon { font-size: 1rem; flex-shrink: 0; }
+/* User card */
+.ai-panel-user { background: linear-gradient(135deg, rgba(0,127,62,.08) 0%, transparent 100%); }
+.ai-user-card { display: flex; align-items: center; gap: 12px; }
+.ai-user-av-lg {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: #007f3e; color: #fff;
+  font-size: .8rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.ai-user-name { font-weight: 700; font-size: .85rem; color: var(--cui-body-color, #1a1a1a); }
+.ai-user-role { font-size: .72rem; color: #007f3e; font-weight: 600; text-transform: capitalize; }
+.ai-user-school { font-size: .7rem; color: var(--cui-secondary-color, #888); margin-top: 1px; }
+
+/* Capabilities grouped */
+.ai-cap-group { margin-bottom: 10px; }
+.ai-cap-group:last-child { margin-bottom: 0; }
+.ai-cap-group-label {
+  font-size: .65rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--cui-secondary-color, #999);
+  margin-bottom: 5px; padding-bottom: 3px;
+  border-bottom: 1px solid var(--cui-border-color, #eee);
+}
+.ai-cap-item {
+  display: flex; align-items: center; gap: 7px;
+  font-size: .78rem; color: var(--cui-body-color, #333);
+  padding: 3px 0;
+}
+.ai-cap-item span:first-child { font-size: .9rem; flex-shrink: 0; }
+.ai-cap-locked .ai-cap-group-label { color: #dc3545; }
+.ai-locked { opacity: .45; }
 
 /* Try asking */
-.ai-try-list { display: flex; flex-direction: column; gap: 4px; }
+.ai-try-list { display: flex; flex-direction: column; gap: 2px; }
 .ai-try-item {
-  display: flex; align-items: flex-start; gap: 8px;
-  background: none; border: none; padding: 6px 8px;
-  border-radius: 8px; cursor: pointer; text-align: left;
-  font-size: .78rem; color: var(--cui-body-color, #333);
+  display: flex; align-items: flex-start; gap: 7px;
+  background: none; border: none; padding: 5px 6px;
+  border-radius: 7px; cursor: pointer; text-align: left;
+  font-size: .77rem; color: var(--cui-body-color, #333);
   transition: background .12s; width: 100%;
 }
-.ai-try-item:hover { background: rgba(0,127,62,.08); color: #007f3e; }
-.ai-try-icon { flex-shrink: 0; font-size: .9rem; margin-top: 1px; }
+.ai-try-item:hover { background: rgba(0,127,62,.09); color: #007f3e; }
+.ai-try-item span:first-child { flex-shrink: 0; font-size: .88rem; margin-top: 1px; }
 
-/* Quota panel */
-.ai-quota-panel { margin-top: auto; }
-.ai-quota-row { }
-.ai-quota-label { display: flex; justify-content: space-between; font-size: .75rem; margin-bottom: 5px; color: var(--cui-body-color, #444); }
-.ai-quota-val { font-weight: 700; }
-.ai-quota-bar-bg { height: 5px; background: var(--cui-border-color, #e9ecef); border-radius: 4px; overflow: hidden; }
-.ai-quota-bar-fill { height: 100%; border-radius: 4px; transition: width .4s, background .4s; }
-.ai-quota-warn { font-size: .73rem; font-weight: 600; margin-top: 8px; }
-.ai-quota-hint { font-size: .72rem; color: var(--cui-secondary-color, #999); margin-top: 8px; }
+/* Tips */
+.ai-tips { display: flex; flex-direction: column; gap: 5px; }
+.ai-tip { font-size: .77rem; color: var(--cui-secondary-color, #666); line-height: 1.4; }
+
+/* Quota */
+.ai-quota-metric { margin-bottom: 10px; }
+.ai-quota-label { display: flex; justify-content: space-between; font-size: .74rem; margin-bottom: 5px; color: var(--cui-body-color, #444); }
+.ai-qbar-bg { height: 5px; background: var(--cui-border-color, #e9ecef); border-radius: 4px; overflow: hidden; }
+.ai-qbar-fill { height: 100%; border-radius: 4px; transition: width .4s, background .4s; }
+.ai-quota-models { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; margin-top: 10px; margin-bottom: 6px; }
+.ai-qm-label { font-size: .65rem; color: var(--cui-secondary-color, #999); margin-right: 2px; width: 100%; margin-bottom: 3px; }
+.ai-qm-tag { font-size: .65rem; background: rgba(0,127,62,.1); color: #007f3e; border: 1px solid rgba(0,127,62,.2); border-radius: 4px; padding: 1px 5px; font-weight: 600; }
+.ai-qm-arrow { font-size: .65rem; color: var(--cui-secondary-color, #aaa); }
+.ai-quota-warn { font-size: .72rem; font-weight: 600; margin-top: 6px; }
+.ai-quota-hint { font-size: .7rem; color: var(--cui-secondary-color, #999); margin-top: 6px; line-height: 1.4; }
 
 /* Dark mode */
 :root[data-coreui-theme="dark"] .ai-bubble-a,
@@ -574,16 +657,20 @@ onMounted(() => inputEl.value?.focus())
 :root[data-coreui-theme="dark"] .ai-sidebar,
 .dark .ai-sidebar { background: #161c24; }
 :root[data-coreui-theme="dark"] .ai-chat-header,
-.dark .ai-chat-header { background: #1a1e24; }
 :root[data-coreui-theme="dark"] .ai-input-bar,
-.dark .ai-input-bar { background: #1a1e24; }
+.dark .ai-chat-header, .dark .ai-input-bar { background: #1a1e24; }
 :root[data-coreui-theme="dark"] .ai-input,
 .dark .ai-input { background: #1e2530; color: #e2e8f0; border-color: #2d3748; }
+:root[data-coreui-theme="dark"] .ai-panel-user,
+.dark .ai-panel-user { background: linear-gradient(135deg, rgba(0,127,62,.15) 0%, transparent 100%); }
 
-/* Responsive: stack on small screens */
-@media (max-width: 768px) {
+/* Responsive */
+@media (max-width: 900px) {
+  .ai-sidebar { width: 260px; }
+}
+@media (max-width: 700px) {
   .ai-page { flex-direction: column; height: auto; }
-  .ai-sidebar { width: 100%; border-top: 1px solid var(--cui-border-color, #dee2e6); }
   .ai-chat-col { height: 70vh; }
+  .ai-sidebar { width: 100%; height: auto; border-left: none; border-top: 1px solid var(--cui-border-color, #dee2e6); }
 }
 </style>
