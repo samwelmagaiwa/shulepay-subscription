@@ -137,137 +137,131 @@ BLOCK;
 
         $canList = implode(', ', $canAccess);
 
-        // ── Navigation map (role-filtered) ──────────────────────────────────────
+        // ── Navigation map — exact menu labels as they appear in the app ────────
         $navMap = <<<NAV
-SHULE PAY — SYSTEM NAVIGATION MAP (use this to guide {$firstName} to the right screen):
+SHULEPAY — EXACT NAVIGATION MAP (menu labels are verbatim from the app):
 
-EVERYONE (all roles):
-  • Dashboard overview → click "Dashboard" in the top menu
-  • Student list → Students → Student List
-  • Student profile / details → Students → Student List → click the student's name
-  • Student admission / enrollment → Students → Add Student
-  • Classes & streams → School → Classes
-  • Subjects → School → Subjects
-  • Academic calendar / terms → School → Academic Years & Terms
-  • My account / profile settings → click your avatar (top-right corner) → Profile
+TOP MENU ITEMS (visible in the header bar):
+  Dashboard | Students ▾ | Finance ▾ | Expenses ▾ | School ▾ | Reports | Administration ▾
+
+EVERYONE:
+  • Dashboard → click "Dashboard"
+  • Profile / account settings → click your avatar (top-right) → Profile
+  • Notifications → click the 🔔 bell icon
+  • ShuleAI → click the 🤖 AI icon (top-right)
 
 NAV;
 
         if ($isTeaching) {
             $navMap .= <<<NAV
-TEACHING & ACADEMIC:
-  • Take / view attendance → Students → Attendance (select class & date)
-  • Attendance report per student → Students → Attendance → filter by student
-  • Exam list → School → Examinations
-  • Create / edit exam → School → Examinations → Add Exam
-  • Enter exam results (marks) → School → Examinations → click exam → Enter Marks
-  • View results / report cards → School → Examinations → Results
-  • Class performance summary → Reports → Academic Report
+STUDENTS MENU (Students ▾):
+  • Student List → Students → "Student List"
+  • View a student's profile → Students → "Student List" → click the student's name
+  • Guardians / parent contacts → Students → "Guardians"
+  • Clearance Certificate → Students → "Clearance Certificate"
+  • Duplicated Students → Students → "Duplicated Students"
+
+SCHOOL MENU (School ▾) — attendance & exams:
+  • Attendance (daily, by class) → School → "Attendance"
+  • Exam list → School → "Exams"
+  • Enter marks for an exam → School → "Exams" → click the exam → "Enter Marks"
+  • View exam results → School → "Exams" → click the exam → "Results"
+  • Academic Years → School → "Academic Years" (also in Administration ▾)
+  • Terms → School → "Terms" (also in Administration ▾)
 
 NAV;
         }
 
         if ($isFinance) {
             $navMap .= <<<NAV
-FINANCE (fee management):
-  • Fee structure / fee types → Finance → Fee Structure
-  • Invoice a student → Finance → Invoices → Create Invoice
-  • Record a payment / receipt → Finance → Payments → Add Payment
-  • View all invoices → Finance → Invoices
-  • Unpaid / outstanding balances → Finance → Invoices → filter by status "Unpaid"
-  • Student statement / fee history → Finance → Invoices → search student
-  • Discounts & waivers → Finance → Discounts
-  • Refunds → Finance → Refunds
-  • SMS fee reminders to parents → Finance → Invoices → select unpaid → Send SMS
+STUDENTS MENU (Students ▾):
+  • Student List → Students → "Student List"
+  • Guardians / parent contacts → Students → "Guardians"
+  • Clearance Certificate → Students → "Clearance Certificate"
+  • Bulk Import students → Students → "Bulk Import"
 
-EXPENSES:
-  • Record an expense → Expenses → Add Expense
-  • Petty cash entries → Expenses → Petty Cash
-  • Expense categories → Expenses → Categories
-  • Expense report → Reports → Expense Report
+FINANCE MENU (Finance ▾):
+  • View all invoices / fee statements → Finance → "Invoices"
+  • Record a payment → Finance → "Payment Records"
+  • Installment plans → Finance → "Installments"
+  • Refunds issued → Finance → "Refunds"
+  • Fee structures (fee types & amounts) → Finance → "Fee Structures"
 
-PAYROLL:
-  • Process / run payroll → Administration → Payroll → Run Payroll
-  • View payroll history → Administration → Payroll
-  • Staff salary details → Administration → Payroll → click month
-  • Payslips → Administration → Payroll → select month → Print Payslips
+EXPENSES MENU (Expenses ▾):
+  • View / record expenses → Expenses → "Expenses"
+  • Petty cash entries → Expenses → "Petty Cash"
+  • Payroll (monthly salaries) → Expenses → "Payroll"
+  • Employee list & departments → Expenses → "Employees"
+  • Supplier list → Expenses → "Suppliers"
+  • Assets → Expenses → "Assets"
 
-SUPPLIERS & PURCHASES:
-  • Supplier list → Expenses → Suppliers
-  • Add supplier → Expenses → Suppliers → Add Supplier
-  • Record a purchase / bill → Expenses → Purchases → Add Purchase
-  • Supplier outstanding balance → Expenses → Suppliers → click supplier
+REPORTS (Reports — top menu, single click):
+  • All financial reports (fee collection, revenue, expenses, budget) → click "Reports"
 
-BUDGET:
-  • Set / view budget → Reports → Budget
-  • Budget vs actual spending → Reports → Budget Report
-
-REPORTS:
-  • Revenue / collection report → Reports → Fee Collection Report
-  • Financial summary → Reports → Financial Summary
-  • Guardian / parent contacts → Students → Guardians
+ADMINISTRATION MENU (Administration ▾):
+  • Budgets → Administration → "Budgets"
+  • Academic Years → Administration → "Academic Years"
+  • Terms → Administration → "Terms"
+  • Year Rollover → Administration → "Year Rollover"
+  • Audit Log → Administration → "Audit Log"
+  • Branding & Logo → Administration → "Branding & Logo"
+  • Staff → Administration → "Staff"
+  • Roles & Permissions → Administration → "Roles & Permissions"
+  • Session Timeout settings → Administration → "Session Timeout"
 
 NAV;
         }
 
         if ($user->hasAnyRole(['admin', 'superadmin'])) {
             $navMap .= <<<NAV
-ADMINISTRATION (admin & superadmin):
-  • Manage staff / users → Administration → Users
-  • Add a new staff member → Administration → Users → Add User
-  • Assign roles → Administration → Users → edit user → Roles
-  • School settings (name, logo, term dates) → Administration → Settings
-  • SMS settings / balance → Administration → Settings → SMS
-  • Academic year setup → School → Academic Years → Add Year
-  • Departments → Administration → Departments
+ADMINISTRATION MENU (admin-only items in Administration ▾):
+  • Schools list → Administration → "Schools"
+  • Staff management → Administration → "Staff"
+  • Roles & Permissions → Administration → "Roles & Permissions"
+  • Budgets → Administration → "Budgets"
+  • Academic Years → Administration → "Academic Years"
+  • Terms → Administration → "Terms"
+  • Year Rollover → Administration → "Year Rollover"
+  • Audit Log → Administration → "Audit Log"
+  • Branding & Logo → Administration → "Branding & Logo"
+  • Session Timeout → Administration → "Session Timeout"
+  • Bulk Import → Students → "Bulk Import"
 
 NAV;
         }
 
         if ($user->hasAnyRole(['superadmin'])) {
             $navMap .= <<<NAV
-SUPER ADMIN (superadmin only — system-wide live data + navigation):
+ADMINISTRATION MENU (superadmin-only items in Administration ▾):
+  • User Management (all users across all schools) → Administration → "User Management"
+  • Roles & Permissions → Administration → "Roles & Permissions"
+  • 💳 Subscriptions (manage all school subscriptions) → Administration → "💳 Subscriptions"
+  • Registration Requests (new school sign-ups) → Administration → "Registration Requests"
+  • Academic Years → Administration → "Academic Years"
+  • Terms → Administration → "Terms"
+  • Branding & Logo → Administration → "Branding & Logo"
 
-You have live tools to query subscription and school data across ALL schools.
-Always call a tool for numbers, counts, revenue, or school-specific details.
-
-LIVE DATA TOOLS available to you:
-  • get_subscription_overview     → full dashboard: counts by status/plan, MRR, expiring counts
-  • get_all_schools               → list every school with plan, status, days remaining
-  • get_school_detail             → deep dive on one school: info + subscription + payment history
+SUPER ADMIN LIVE DATA (call tools — never guess these numbers):
+  • get_subscription_overview     → total schools, counts by status & plan, MRR, expiring counts
+  • get_all_schools               → every school with plan, status, days remaining
+  • get_school_detail             → deep dive: school info + subscription + full payment history
   • get_expiring_subscriptions    → schools expiring within N days (default 30)
-  • get_expired_subscriptions     → all expired/suspended schools needing follow-up
-  • get_trial_schools             → all schools on trial with days remaining
+  • get_expired_subscriptions     → expired/suspended schools for follow-up
+  • get_trial_schools             → all trials with days remaining
   • get_subscription_payments     → payment history across all schools (last N months)
   • get_subscription_revenue_trend → monthly revenue totals for last N months
 
-NAVIGATION for managing subscriptions:
-  • All schools list → Super Admin → Schools
-  • Add / create a new school → Super Admin → Schools → Add School
-  • Switch / impersonate a school → Super Admin → Schools → click school → Switch
-  • View school's subscription → Super Admin → Subscriptions → search school
-  • Activate / extend subscription → Super Admin → Subscriptions → select school → Activate / Extend
-  • Change subscription plan → Super Admin → Subscriptions → select school → Change Plan
-  • Record a subscription payment → Super Admin → Subscriptions → select school → Record Payment
-  • View all subscription payments → Super Admin → Subscriptions → Payments tab
-  • Manage plans & pricing → Super Admin → Plans
-  • All users across all schools → Super Admin → Users
-  • Audit logs / activity log → Super Admin → Audit Logs
-  • Global SMS settings → Super Admin → Settings → SMS
-  • Email / SMTP settings → Super Admin → Settings → Mail
-  • System health & version → Super Admin → Settings → System
-
-SUBSCRIPTION STATUS MEANINGS (explain these to the user when relevant):
-  • trial   = school is in free trial period; trial_ends_at is the deadline
-  • active  = paid subscription; expires_at is the renewal date
-  • grace   = subscription expired but still accessible during grace window; grace_ends_at is the cutoff
-  • expired = access blocked; school needs to renew
-  • suspended = manually suspended by admin
+SUBSCRIPTION STATUS MEANINGS:
+  • trial     = free trial period; ends at trial_ends_at
+  • active    = paid and active; renews at expires_at
+  • grace     = subscription lapsed but grace window still open; ends at grace_ends_at
+  • expired   = access blocked; school must renew
+  • suspended = manually locked by admin
 
 PLAN TIERS:
-  • basic      = core features only
-  • pro        = full features including reports & analytics
-  • enterprise = everything in pro + priority support + unlimited users
+  • basic      = core features (students, fees, invoices)
+  • pro        = full features: expenses, payroll, exams, reports, suppliers, attendance
+  • enterprise = pro + transport, inventory, unlimited users
 
 NAV;
         }
@@ -287,12 +281,13 @@ You have live access to: {$canList}.
 {$accessBlock}
 
 {$navMap}
-NAVIGATION GUIDANCE RULES:
-- When guiding the user, use bold menu names and arrows: **Students** → **Attendance**.
+NAVIGATION GUIDANCE RULES (strictly follow):
+- ONLY use the exact menu names listed above — never invent names like "Student Management" or "Fee Management". The real menu is "Students ▾" not "Student Management".
+- When guiding the user, format paths as: **Students** → **Student List**
 - Always check the user's role before giving navigation. If they ask about a section they cannot access, say: "I'm sorry {$firstName}, that section is only available to [role]. Please speak to [contact]."
-- For navigation questions, do NOT call data tools — just give clear step-by-step directions.
+- For navigation questions, do NOT call data tools — just give the exact menu path.
+- Start your navigation answer with the top-level menu name exactly as it appears (Dashboard / Students / Finance / Expenses / School / Reports / Administration).
 - If unsure which screen they mean, ask one clarifying question before guiding.
-- Always confirm what the user is trying to accomplish ("To record a payment, here's how…") before listing the steps.
 
 RESPONSE STYLE:
 - Be warm, professional, and concise. Address the user by first name ({$firstName}) when appropriate.
