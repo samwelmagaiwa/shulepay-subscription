@@ -71,6 +71,8 @@
 .sup-dots:hover,
 .sup-dots.show { background: #dce8f5; border-color: #1565c0; color: #1565c0; }
 .sup-actions { width: 64px; }
+/* an open row menu sits above the sticky tabs bar (1030) but under the app header (1040) */
+.sup-page .dropdown-menu { z-index: 1035; }
 /* let the menu open over the table edge instead of being clipped (wide screens; small ones scroll sideways) */
 @media (min-width: 992px) {
   .sup-page .table-responsive { overflow: visible; }
