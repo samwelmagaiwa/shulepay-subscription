@@ -1,5 +1,5 @@
 ﻿﻿<script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useColorModes } from '@coreui/vue'
 import { useI18n } from 'vue-i18n'
@@ -36,6 +36,55 @@ notifications.startPolling()
 
 const headerClass = ref('mb-0 p-0')
 const mobileNavOpen = ref(false)
+
+// ── Overflow "More" menu ─────────────────────────────────────────────────────
+const desktopNavRef   = ref(null)
+const navItemEls      = ref([])        // refs to each wrapper div
+const visibleUpTo     = ref(99)        // items 0..visibleUpTo-1 are shown inline
+const moreOpen        = ref(false)
+const moreOpenSub     = ref(null)      // label of the open sub-group inside More
+
+function setNavEl(i) {
+  return (el) => { navItemEls.value[i] = el }
+}
+
+function recalcMore() {
+  const nav = desktopNavRef.value
+  if (!nav) return
+  const els = navItemEls.value.filter(Boolean)
+  if (!els.length) return
+
+  // Temporarily show all so we can measure true widths
+  const prev = visibleUpTo.value
+  visibleUpTo.value = 99
+  nextTick(() => {
+    const containerW = nav.offsetWidth
+    const MORE_W = 88   // approx width of "More ▾" button
+    let sum = 0
+    let fit = els.length
+
+    for (let i = 0; i < els.length; i++) {
+      const w = els[i].offsetWidth || 0
+      const needsMore = i < els.length - 1  // if not the last we need room for More button
+      if (sum + w + (needsMore ? MORE_W : 0) > containerW) {
+        fit = i
+        break
+      }
+      sum += w
+    }
+    visibleUpTo.value = fit
+  })
+}
+
+let ro = null
+onMounted(() => {
+  nextTick(recalcMore)
+  if (desktopNavRef.value) {
+    ro = new ResizeObserver(recalcMore)
+    ro.observe(desktopNavRef.value)
+  }
+})
+onUnmounted(() => ro?.disconnect())
 
 if (typeof window !== 'undefined') {
   document.addEventListener('scroll', () => {
@@ -218,201 +267,230 @@ function go(path) {
       </RouterLink>
 
       <!-- Desktop Nav links -->
-      <CHeaderNav class="me-auto d-none d-md-flex gap-1">
-        <CNavItem>
+      <div ref="desktopNavRef" class="desktop-nav me-auto d-none d-md-flex align-items-center gap-1">
+
+        <!-- 0: Dashboard -->
+        <div :ref="setNavEl(0)" class="nav-item-wrap">
           <RouterLink to="/dashibodi" class="nav-link fw-semibold px-2" style="font-size:.9rem;">
             {{ t('nav.dashboard') }}
           </RouterLink>
-        </CNavItem>
+        </div>
 
-        <!-- Wanafunzi dropdown -->
-        <CDropdown v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicPri || auth.isAcademicSec || auth.isSuperAdmin" variant="nav-item" :caret="false">
-          <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isStudentsActive }" style="font-size:.9rem;">
-            {{ t('nav.students') }}
-          </CDropdownToggle>
-          <CDropdownMenu style="min-width:220px; border-radius:12px; border:none; box-shadow:0 8px 24px rgba(0,0,0,.12);">
-            <CDropdownItem @click="router.push('/wanafunzi')" style="cursor:pointer;" :class="{ 'active': route.path === '/wanafunzi' }">
-              <CIcon icon="cilPeople" class="me-2" /> {{ t('nav.studentList') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/wanafunzi/duplicates')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/wanafunzi/duplicates') }">
-              <CIcon icon="cilPeople" class="me-2" /> {{ t('nav.duplicateStudents') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/walezi')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/walezi') }">
-              <CIcon icon="cilUser" class="me-2" /> {{ t('nav.guardians') }}
-            </CDropdownItem>
-            <CDropdownDivider />
-            <CDropdownItem @click="router.push('/wanafunzi/clearance')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/wanafunzi/clearance') }">
-              <CIcon icon="cilCheckAlt" class="me-2" /> {{ t('nav.clearance') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isOwner" @click="router.push('/admin/bulk-import')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/bulk-import') }">
-              <CIcon icon="cilCloudDownload" class="me-2" /> {{ t('nav.bulkImport') }}
-            </CDropdownItem>
-          </CDropdownMenu>
-        </CDropdown>
-
-        <!-- Fedha dropdown -->
-        <CDropdown v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" variant="nav-item" :caret="false">
-          <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isFinanceActive }" style="font-size:.9rem;">
-            {{ t('nav.finance') }}
-          </CDropdownToggle>
-          <CDropdownMenu style="min-width:240px; border-radius:12px; border:none; box-shadow:0 8px 24px rgba(0,0,0,.12);">
-            <CDropdownItem @click="router.push('/ada-madeni')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/ada-madeni') }">
-              <CIcon icon="cilList" class="me-2" /> {{ t('nav.invoices') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/installments')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/installments') }">
-              <CIcon icon="cilCalendar" class="me-2" /> {{ t('nav.installments') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/malipo/refunds')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/malipo/refunds') }">
-              <CIcon icon="cilTransfer" class="me-2" /> {{ t('nav.refunds') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/malipo/rekodi')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/malipo/rekodi') }">
-              <CIcon icon="cilDollar" class="me-2" /> {{ t('nav.paymentRecord') }}
-            </CDropdownItem>
-            <CDropdownDivider />
-            <CDropdownItem @click="router.push('/ada/muundo')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/ada/muundo') }">
-              <CIcon icon="cilSettings" class="me-2" /> {{ t('nav.feeStructures') }}
-            </CDropdownItem>
-          </CDropdownMenu>
-        </CDropdown>
-
-        <!-- Gharama dropdown — Pro plan required (superadmin bypasses plan check) -->
-        <CDropdown v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && (sub.isPro || auth.isSuperAdmin)" variant="nav-item" :caret="false">
-          <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isExpensesActive }" style="font-size:.9rem;">
-            {{ t('nav.expenses') }}
-          </CDropdownToggle>
-          <CDropdownMenu style="min-width:220px; border-radius:12px; border:none; box-shadow:0 8px 24px rgba(0,0,0,.12);">
-            <CDropdownItem @click="router.push('/matumizi')" style="cursor:pointer;" :class="{ 'active': route.path === '/matumizi' }">
-              <CIcon icon="cilClipboard" class="me-2" /> {{ t('nav.expenses') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/matumizi/petty-cash')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/matumizi/petty-cash') }">
-              <CIcon icon="cilWallet" class="me-2" /> {{ t('nav.pettyCash') }}
-            </CDropdownItem>
-            <CDropdownDivider />
-            <CDropdownItem @click="router.push('/payroll')" style="cursor:pointer;" :class="{ 'active': route.path === '/payroll' }">
-              <CIcon icon="cilDollar" class="me-2" /> {{ t('nav.payroll') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/payroll/employees')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/payroll/employees') }">
-              <CIcon icon="cilPeople" class="me-2" /> {{ t('nav.employees') }}
-            </CDropdownItem>
-            <CDropdownDivider />
-            <CDropdownItem @click="router.push('/wasambazaji')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/wasambazaji') }">
-              <CIcon icon="cilBriefcase" class="me-2" /> {{ t('nav.suppliers') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/mali')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/mali') }">
-              <CIcon icon="cilBuilding" class="me-2" /> {{ t('nav.assets') }}
-            </CDropdownItem>
-          </CDropdownMenu>
-        </CDropdown>
-
-        <!-- Shule dropdown (hidden from parents) -->
-        <CDropdown v-if="!auth.isParent" variant="nav-item" :caret="false">
-          <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isSchuleActive }" style="font-size:.9rem;">
-            {{ t('nav.schoolLife') }}
-          </CDropdownToggle>
-          <CDropdownMenu style="min-width:220px; border-radius:12px; border:none; box-shadow:0 8px 24px rgba(0,0,0,.12);">
-            <CDropdownItem v-if="sub.isPro" @click="router.push('/mahudhurio')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/mahudhurio') }">
-              📋 {{ t('nav.attendance') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="showExams" @click="router.push('/mitihani')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/mitihani') }">
-              📝 {{ t('nav.exams') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="router.push('/admin/academic-years')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/academic-years') }">
-              📅 {{ t('nav.academicYears') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="router.push('/admin/terms')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/terms') }">
-              🗓️ {{ t('nav.terms') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="router.push('/usafiri')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/usafiri') }">
-              🚌 {{ t('nav.transport') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="router.push('/inventory')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/inventory') }">
-              📦 {{ t('nav.inventory') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isStaff" @click="router.push('/stationary/mine')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/stationary/mine') }">
-              {{ t('stationary.navMine') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" @click="router.push('/stationary/manage')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/stationary/manage') }">
-              {{ t('stationary.navManage') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" @click="router.push('/my-payslips')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/my-payslips') }">
-              {{ t('ui.appHeader.myPayslips') }}
-            </CDropdownItem>
-            <CDropdownDivider v-if="auth.isAccountant || auth.isOwner" />
-            <CDropdownItem v-if="auth.isAccountant || auth.isOwner" @click="router.push('/ada/msingi')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/ada/msingi') }">
-              💵 {{ t('nav.primaryFees') }}
-            </CDropdownItem>
-          </CDropdownMenu>
-        </CDropdown>
-
-        <!-- Parent nav: notifications link -->
-        <CNavItem v-if="auth.isParent">
-          <RouterLink to="/arifa" class="nav-link fw-semibold px-2" style="font-size:.9rem;">
-            🔔 {{ t('nav.notifications') }}
-          </RouterLink>
-        </CNavItem>
-
-        <!-- Ripoti -->
-        <CNavItem v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin">
-          <RouterLink to="/ripoti" class="nav-link fw-semibold px-2" style="font-size:.9rem;">
-            {{ t('nav.reports') }}
-          </RouterLink>
-        </CNavItem>
-
-        <!-- Usimamizi (owner / accountant / superadmin) -->
-        <CDropdown v-if="auth.isOwner || auth.isAccountant || auth.isSuperAdmin" variant="nav-item" :caret="false">
-          <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isAdminActive }" style="font-size:.9rem;">
-            {{ t('nav.admin') }}
-          </CDropdownToggle>
-          <CDropdownMenu style="min-width:220px; border-radius:12px; border:none; box-shadow:0 8px 24px rgba(0,0,0,.12);">
-            <CDropdownItem v-if="auth.isOwner" @click="router.push('/admin/schools')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/schools') }">
-              <CIcon icon="cilBuilding" class="me-2" /> {{ t('nav.schools') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isOwner" @click="router.push('/admin/wafanyakazi')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/wafanyakazi') }">
-              👥 {{ t('nav.staff') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isOwner && !auth.isSuperAdmin" @click="router.push('/admin/access')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/access') }">
-              🔐 {{ t('nav.rolesPermissions') }}
-            </CDropdownItem>
-            <CDropdownDivider v-if="auth.isOwner" />
-            <CDropdownItem v-if="auth.isOwner" @click="router.push('/bajeti')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/bajeti') }">
-              <CIcon icon="cilLibrary" class="me-2" /> {{ t('nav.budgets') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/admin/academic-years')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/academic-years') }">
-              📅 {{ t('nav.academicYears') }}
-            </CDropdownItem>
-            <CDropdownItem @click="router.push('/admin/terms')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/terms') }">
-              🗓️ {{ t('nav.terms') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isOwner" @click="router.push('/admin/rollover')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/rollover') }">
-              <CIcon icon="cilReload" class="me-2" /> {{ t('nav.rollover') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isOwner" @click="router.push('/audit')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/audit') }">
-              <CIcon icon="cilHistory" class="me-2" /> {{ t('nav.audit') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isOwner" @click="router.push('/admin/branding')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/branding') }">
-              🎨 {{ t('nav.branding') }}
-            </CDropdownItem>
-            <CDropdownItem v-if="auth.isOwner" @click="router.push('/admin/session-timeout')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/admin/session-timeout') }">
-              ⏳ {{ t('nav.sessionTimeout') }}
-            </CDropdownItem>
-            <template v-if="auth.isSuperAdmin">
+        <!-- 1: Students -->
+        <div v-if="auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicPri || auth.isAcademicSec || auth.isSuperAdmin"
+             :ref="setNavEl(1)" class="nav-item-wrap" :style="visibleUpTo <= 1 ? 'display:none' : ''">
+          <CDropdown variant="nav-item" :caret="false">
+            <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isStudentsActive }" style="font-size:.9rem;">{{ t('nav.students') }}</CDropdownToggle>
+            <CDropdownMenu class="nav-dropdown-menu">
+              <CDropdownItem @click="go('/wanafunzi')" :class="{ active: route.path === '/wanafunzi' }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.studentList') }}</CDropdownItem>
+              <CDropdownItem @click="go('/wanafunzi/duplicates')" :class="{ active: route.path.startsWith('/wanafunzi/duplicates') }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.duplicateStudents') }}</CDropdownItem>
+              <CDropdownItem @click="go('/walezi')" :class="{ active: route.path.startsWith('/walezi') }"><CIcon icon="cilUser" class="me-2" />{{ t('nav.guardians') }}</CDropdownItem>
               <CDropdownDivider />
-              <CDropdownItem @click="router.push('/superadmin/users')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/superadmin/users') }">
-                👤 {{ t('nav.userManagement') }}
-              </CDropdownItem>
-              <CDropdownItem @click="router.push('/superadmin/roles')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/superadmin/roles') }">
-                🔐 {{ t('nav.rolesPermissions') }}
-              </CDropdownItem>
-              <CDropdownItem @click="router.push('/superadmin/subscriptions')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/superadmin/subscriptions') }">
-                {{ t('ui.appHeader.subscriptions') }}
-              </CDropdownItem>
-              <CDropdownItem @click="router.push('/superadmin/registration-requests')" style="cursor:pointer;" :class="{ 'active': route.path.startsWith('/superadmin/registration-requests') }">
-                📋 {{ t('nav.registrationRequests') }}
-              </CDropdownItem>
+              <CDropdownItem @click="go('/wanafunzi/clearance')" :class="{ active: route.path.startsWith('/wanafunzi/clearance') }"><CIcon icon="cilCheckAlt" class="me-2" />{{ t('nav.clearance') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/bulk-import')" :class="{ active: route.path.startsWith('/admin/bulk-import') }"><CIcon icon="cilCloudDownload" class="me-2" />{{ t('nav.bulkImport') }}</CDropdownItem>
+            </CDropdownMenu>
+          </CDropdown>
+        </div>
+
+        <!-- 2: Finance -->
+        <div v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin"
+             :ref="setNavEl(2)" class="nav-item-wrap" :style="visibleUpTo <= 2 ? 'display:none' : ''">
+          <CDropdown variant="nav-item" :caret="false">
+            <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isFinanceActive }" style="font-size:.9rem;">{{ t('nav.finance') }}</CDropdownToggle>
+            <CDropdownMenu class="nav-dropdown-menu" style="min-width:240px;">
+              <CDropdownItem @click="go('/ada-madeni')" :class="{ active: route.path.startsWith('/ada-madeni') }"><CIcon icon="cilList" class="me-2" />{{ t('nav.invoices') }}</CDropdownItem>
+              <CDropdownItem @click="go('/installments')" :class="{ active: route.path.startsWith('/installments') }"><CIcon icon="cilCalendar" class="me-2" />{{ t('nav.installments') }}</CDropdownItem>
+              <CDropdownItem @click="go('/malipo/refunds')" :class="{ active: route.path.startsWith('/malipo/refunds') }"><CIcon icon="cilTransfer" class="me-2" />{{ t('nav.refunds') }}</CDropdownItem>
+              <CDropdownItem @click="go('/malipo/rekodi')" :class="{ active: route.path.startsWith('/malipo/rekodi') }"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.paymentRecord') }}</CDropdownItem>
+              <CDropdownDivider />
+              <CDropdownItem @click="go('/ada/muundo')" :class="{ active: route.path.startsWith('/ada/muundo') }"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.feeStructures') }}</CDropdownItem>
+            </CDropdownMenu>
+          </CDropdown>
+        </div>
+
+        <!-- 3: Expenses -->
+        <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && (sub.isPro || auth.isSuperAdmin)"
+             :ref="setNavEl(3)" class="nav-item-wrap" :style="visibleUpTo <= 3 ? 'display:none' : ''">
+          <CDropdown variant="nav-item" :caret="false">
+            <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isExpensesActive }" style="font-size:.9rem;">{{ t('nav.expenses') }}</CDropdownToggle>
+            <CDropdownMenu class="nav-dropdown-menu">
+              <CDropdownItem @click="go('/matumizi')" :class="{ active: route.path === '/matumizi' }"><CIcon icon="cilClipboard" class="me-2" />{{ t('nav.expenses') }}</CDropdownItem>
+              <CDropdownItem @click="go('/matumizi/petty-cash')" :class="{ active: route.path.startsWith('/matumizi/petty-cash') }"><CIcon icon="cilWallet" class="me-2" />{{ t('nav.pettyCash') }}</CDropdownItem>
+              <CDropdownDivider />
+              <CDropdownItem @click="go('/payroll')" :class="{ active: route.path === '/payroll' }"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.payroll') }}</CDropdownItem>
+              <CDropdownItem @click="go('/payroll/employees')" :class="{ active: route.path.startsWith('/payroll/employees') }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.employees') }}</CDropdownItem>
+              <CDropdownDivider />
+              <CDropdownItem @click="go('/wasambazaji')" :class="{ active: route.path.startsWith('/wasambazaji') }"><CIcon icon="cilBriefcase" class="me-2" />{{ t('nav.suppliers') }}</CDropdownItem>
+              <CDropdownItem @click="go('/mali')" :class="{ active: route.path.startsWith('/mali') }"><CIcon icon="cilBuilding" class="me-2" />{{ t('nav.assets') }}</CDropdownItem>
+            </CDropdownMenu>
+          </CDropdown>
+        </div>
+
+        <!-- 4: School -->
+        <div v-if="!auth.isParent"
+             :ref="setNavEl(4)" class="nav-item-wrap" :style="visibleUpTo <= 4 ? 'display:none' : ''">
+          <CDropdown variant="nav-item" :caret="false">
+            <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isSchuleActive }" style="font-size:.9rem;">{{ t('nav.schoolLife') }}</CDropdownToggle>
+            <CDropdownMenu class="nav-dropdown-menu">
+              <CDropdownItem v-if="sub.isPro" @click="go('/mahudhurio')" :class="{ active: route.path.startsWith('/mahudhurio') }">📋 {{ t('nav.attendance') }}</CDropdownItem>
+              <CDropdownItem v-if="showExams" @click="go('/mitihani')" :class="{ active: route.path.startsWith('/mitihani') }">📝 {{ t('nav.exams') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/academic-years')" :class="{ active: route.path.startsWith('/admin/academic-years') }">📅 {{ t('nav.academicYears') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/terms')" :class="{ active: route.path.startsWith('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
+              <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/usafiri')" :class="{ active: route.path.startsWith('/usafiri') }">🚌 {{ t('nav.transport') }}</CDropdownItem>
+              <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/inventory')" :class="{ active: route.path.startsWith('/inventory') }">📦 {{ t('nav.inventory') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isStaff" @click="go('/stationary/mine')" :class="{ active: route.path.startsWith('/stationary/mine') }">{{ t('stationary.navMine') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" @click="go('/stationary/manage')" :class="{ active: route.path.startsWith('/stationary/manage') }">{{ t('stationary.navManage') }}</CDropdownItem>
+              <CDropdownItem v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" @click="go('/my-payslips')" :class="{ active: route.path.startsWith('/my-payslips') }">{{ t('ui.appHeader.myPayslips') }}</CDropdownItem>
+              <CDropdownDivider v-if="auth.isAccountant || auth.isOwner" />
+              <CDropdownItem v-if="auth.isAccountant || auth.isOwner" @click="go('/ada/msingi')" :class="{ active: route.path.startsWith('/ada/msingi') }">💵 {{ t('nav.primaryFees') }}</CDropdownItem>
+            </CDropdownMenu>
+          </CDropdown>
+        </div>
+
+        <!-- Parent notifications (inline) -->
+        <div v-if="auth.isParent" :ref="setNavEl(1)" class="nav-item-wrap">
+          <RouterLink to="/arifa" class="nav-link fw-semibold px-2" style="font-size:.9rem;">🔔 {{ t('nav.notifications') }}</RouterLink>
+        </div>
+
+        <!-- 5: Reports -->
+        <div v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin"
+             :ref="setNavEl(5)" class="nav-item-wrap" :style="visibleUpTo <= 5 ? 'display:none' : ''">
+          <RouterLink to="/ripoti" class="nav-link fw-semibold px-2" style="font-size:.9rem;">{{ t('nav.reports') }}</RouterLink>
+        </div>
+
+        <!-- 6: Administration -->
+        <div v-if="auth.isOwner || auth.isAccountant || auth.isSuperAdmin"
+             :ref="setNavEl(6)" class="nav-item-wrap" :style="visibleUpTo <= 6 ? 'display:none' : ''">
+          <CDropdown variant="nav-item" :caret="false">
+            <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isAdminActive }" style="font-size:.9rem;">{{ t('nav.admin') }}</CDropdownToggle>
+            <CDropdownMenu class="nav-dropdown-menu">
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/schools')" :class="{ active: route.path.startsWith('/admin/schools') }"><CIcon icon="cilBuilding" class="me-2" />{{ t('nav.schools') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/wafanyakazi')" :class="{ active: route.path.startsWith('/admin/wafanyakazi') }">👥 {{ t('nav.staff') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner && !auth.isSuperAdmin" @click="go('/admin/access')" :class="{ active: route.path.startsWith('/admin/access') }">🔐 {{ t('nav.rolesPermissions') }}</CDropdownItem>
+              <CDropdownDivider v-if="auth.isOwner" />
+              <CDropdownItem v-if="auth.isOwner" @click="go('/bajeti')" :class="{ active: route.path.startsWith('/bajeti') }"><CIcon icon="cilLibrary" class="me-2" />{{ t('nav.budgets') }}</CDropdownItem>
+              <CDropdownItem @click="go('/admin/academic-years')" :class="{ active: route.path.startsWith('/admin/academic-years') }">📅 {{ t('nav.academicYears') }}</CDropdownItem>
+              <CDropdownItem @click="go('/admin/terms')" :class="{ active: route.path.startsWith('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/rollover')" :class="{ active: route.path.startsWith('/admin/rollover') }"><CIcon icon="cilReload" class="me-2" />{{ t('nav.rollover') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/audit')" :class="{ active: route.path.startsWith('/audit') }"><CIcon icon="cilHistory" class="me-2" />{{ t('nav.audit') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/branding')" :class="{ active: route.path.startsWith('/admin/branding') }">🎨 {{ t('nav.branding') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/session-timeout')" :class="{ active: route.path.startsWith('/admin/session-timeout') }">⏳ {{ t('nav.sessionTimeout') }}</CDropdownItem>
+              <template v-if="auth.isSuperAdmin">
+                <CDropdownDivider />
+                <CDropdownItem @click="go('/superadmin/users')" :class="{ active: route.path.startsWith('/superadmin/users') }">👤 {{ t('nav.userManagement') }}</CDropdownItem>
+                <CDropdownItem @click="go('/superadmin/roles')" :class="{ active: route.path.startsWith('/superadmin/roles') }">🔐 {{ t('nav.rolesPermissions') }}</CDropdownItem>
+                <CDropdownItem @click="go('/superadmin/subscriptions')" :class="{ active: route.path.startsWith('/superadmin/subscriptions') }">💳 {{ t('ui.appHeader.subscriptions') }}</CDropdownItem>
+                <CDropdownItem @click="go('/superadmin/registration-requests')" :class="{ active: route.path.startsWith('/superadmin/registration-requests') }">📋 {{ t('nav.registrationRequests') }}</CDropdownItem>
+              </template>
+            </CDropdownMenu>
+          </CDropdown>
+        </div>
+
+        <!-- ── More ▾ overflow menu ────────────────────────────────────── -->
+        <div v-if="visibleUpTo < 99" class="nav-item-wrap nav-more-wrap">
+          <div class="nav-more-btn" @click="moreOpen = !moreOpen" @blur.self="moreOpen = false" tabindex="0">
+            More <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" style="margin-left:3px; opacity:.7;"><path d="M1 3l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+          </div>
+          <div v-show="moreOpen" class="nav-more-dropdown" @mouseleave="moreOpen = false">
+
+            <!-- Students in More -->
+            <template v-if="visibleUpTo <= 1 && (auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicPri || auth.isAcademicSec || auth.isSuperAdmin)">
+              <div class="more-group" @mouseenter="moreOpenSub = 'students'" @mouseleave="moreOpenSub = null">
+                <div class="more-group-toggle"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.students') }} <span class="more-arrow">›</span></div>
+                <div v-show="moreOpenSub === 'students'" class="more-sub-menu">
+                  <div class="more-sub-item" @click="go('/wanafunzi'); moreOpen=false">{{ t('nav.studentList') }}</div>
+                  <div class="more-sub-item" @click="go('/wanafunzi/duplicates'); moreOpen=false">{{ t('nav.duplicateStudents') }}</div>
+                  <div class="more-sub-item" @click="go('/walezi'); moreOpen=false">{{ t('nav.guardians') }}</div>
+                  <div class="more-sub-divider"></div>
+                  <div class="more-sub-item" @click="go('/wanafunzi/clearance'); moreOpen=false">{{ t('nav.clearance') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/bulk-import'); moreOpen=false">{{ t('nav.bulkImport') }}</div>
+                </div>
+              </div>
             </template>
-          </CDropdownMenu>
-        </CDropdown>
-      </CHeaderNav>
+
+            <!-- Finance in More -->
+            <template v-if="visibleUpTo <= 2 && (auth.isAccountant || auth.isOwner || auth.isSuperAdmin)">
+              <div class="more-group" @mouseenter="moreOpenSub = 'finance'" @mouseleave="moreOpenSub = null">
+                <div class="more-group-toggle"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.finance') }} <span class="more-arrow">›</span></div>
+                <div v-show="moreOpenSub === 'finance'" class="more-sub-menu">
+                  <div class="more-sub-item" @click="go('/ada-madeni'); moreOpen=false">{{ t('nav.invoices') }}</div>
+                  <div class="more-sub-item" @click="go('/installments'); moreOpen=false">{{ t('nav.installments') }}</div>
+                  <div class="more-sub-item" @click="go('/malipo/refunds'); moreOpen=false">{{ t('nav.refunds') }}</div>
+                  <div class="more-sub-item" @click="go('/malipo/rekodi'); moreOpen=false">{{ t('nav.paymentRecord') }}</div>
+                  <div class="more-sub-divider"></div>
+                  <div class="more-sub-item" @click="go('/ada/muundo'); moreOpen=false">{{ t('nav.feeStructures') }}</div>
+                </div>
+              </div>
+            </template>
+
+            <!-- Expenses in More -->
+            <template v-if="visibleUpTo <= 3 && (auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && (sub.isPro || auth.isSuperAdmin)">
+              <div class="more-group" @mouseenter="moreOpenSub = 'expenses'" @mouseleave="moreOpenSub = null">
+                <div class="more-group-toggle"><CIcon icon="cilClipboard" class="me-2" />{{ t('nav.expenses') }} <span class="more-arrow">›</span></div>
+                <div v-show="moreOpenSub === 'expenses'" class="more-sub-menu">
+                  <div class="more-sub-item" @click="go('/matumizi'); moreOpen=false">{{ t('nav.expenses') }}</div>
+                  <div class="more-sub-item" @click="go('/matumizi/petty-cash'); moreOpen=false">{{ t('nav.pettyCash') }}</div>
+                  <div class="more-sub-divider"></div>
+                  <div class="more-sub-item" @click="go('/payroll'); moreOpen=false">{{ t('nav.payroll') }}</div>
+                  <div class="more-sub-item" @click="go('/payroll/employees'); moreOpen=false">{{ t('nav.employees') }}</div>
+                  <div class="more-sub-divider"></div>
+                  <div class="more-sub-item" @click="go('/wasambazaji'); moreOpen=false">{{ t('nav.suppliers') }}</div>
+                  <div class="more-sub-item" @click="go('/mali'); moreOpen=false">{{ t('nav.assets') }}</div>
+                </div>
+              </div>
+            </template>
+
+            <!-- School in More -->
+            <template v-if="visibleUpTo <= 4 && !auth.isParent">
+              <div class="more-group" @mouseenter="moreOpenSub = 'school'" @mouseleave="moreOpenSub = null">
+                <div class="more-group-toggle"><CIcon icon="cilSchool" class="me-2" />{{ t('nav.schoolLife') }} <span class="more-arrow">›</span></div>
+                <div v-show="moreOpenSub === 'school'" class="more-sub-menu">
+                  <div v-if="sub.isPro" class="more-sub-item" @click="go('/mahudhurio'); moreOpen=false">📋 {{ t('nav.attendance') }}</div>
+                  <div v-if="showExams" class="more-sub-item" @click="go('/mitihani'); moreOpen=false">📝 {{ t('nav.exams') }}</div>
+                  <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" @click="go('/usafiri'); moreOpen=false">🚌 {{ t('nav.transport') }}</div>
+                  <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" @click="go('/inventory'); moreOpen=false">📦 {{ t('nav.inventory') }}</div>
+                  <div v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" class="more-sub-item" @click="go('/my-payslips'); moreOpen=false">{{ t('ui.appHeader.myPayslips') }}</div>
+                  <div v-if="auth.isAccountant || auth.isOwner" class="more-sub-divider"></div>
+                  <div v-if="auth.isAccountant || auth.isOwner" class="more-sub-item" @click="go('/ada/msingi'); moreOpen=false">💵 {{ t('nav.primaryFees') }}</div>
+                </div>
+              </div>
+            </template>
+
+            <!-- Reports in More -->
+            <template v-if="visibleUpTo <= 5 && (auth.isAccountant || auth.isOwner || auth.isSuperAdmin)">
+              <div class="more-item" @click="go('/ripoti'); moreOpen=false">{{ t('nav.reports') }}</div>
+            </template>
+
+            <!-- Administration in More -->
+            <template v-if="visibleUpTo <= 6 && (auth.isOwner || auth.isAccountant || auth.isSuperAdmin)">
+              <div class="more-group" @mouseenter="moreOpenSub = 'admin'" @mouseleave="moreOpenSub = null">
+                <div class="more-group-toggle"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.admin') }} <span class="more-arrow">›</span></div>
+                <div v-show="moreOpenSub === 'admin'" class="more-sub-menu">
+                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/schools'); moreOpen=false">{{ t('nav.schools') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/wafanyakazi'); moreOpen=false">👥 {{ t('nav.staff') }}</div>
+                  <div v-if="auth.isOwner && !auth.isSuperAdmin" class="more-sub-item" @click="go('/admin/access'); moreOpen=false">🔐 {{ t('nav.rolesPermissions') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-divider"></div>
+                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/bajeti'); moreOpen=false">{{ t('nav.budgets') }}</div>
+                  <div class="more-sub-item" @click="go('/admin/academic-years'); moreOpen=false">📅 {{ t('nav.academicYears') }}</div>
+                  <div class="more-sub-item" @click="go('/admin/terms'); moreOpen=false">🗓️ {{ t('nav.terms') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/rollover'); moreOpen=false">{{ t('nav.rollover') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/audit'); moreOpen=false">{{ t('nav.audit') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/branding'); moreOpen=false">🎨 {{ t('nav.branding') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/session-timeout'); moreOpen=false">⏳ {{ t('nav.sessionTimeout') }}</div>
+                  <template v-if="auth.isSuperAdmin">
+                    <div class="more-sub-divider"></div>
+                    <div class="more-sub-item" @click="go('/superadmin/users'); moreOpen=false">👤 {{ t('nav.userManagement') }}</div>
+                    <div class="more-sub-item" @click="go('/superadmin/roles'); moreOpen=false">🔐 {{ t('nav.rolesPermissions') }}</div>
+                    <div class="more-sub-item" @click="go('/superadmin/subscriptions'); moreOpen=false">💳 {{ t('ui.appHeader.subscriptions') }}</div>
+                    <div class="more-sub-item" @click="go('/superadmin/registration-requests'); moreOpen=false">📋 {{ t('nav.registrationRequests') }}</div>
+                  </template>
+                </div>
+              </div>
+            </template>
+
+          </div>
+        </div>
+      </div>
 
       <!-- School selector (owner / accountant / superadmin, desktop) -->
       <CDropdown
@@ -619,6 +697,103 @@ function go(path) {
   .header-controls :deep(.nav-link),
   .header-controls :deep(.dropdown-toggle) { padding-left: .3rem; padding-right: .3rem; }
   .header-controls .vr { display: none; }
+}
+
+/* ── Desktop nav container ─────────────────────────────────── */
+.desktop-nav {
+  min-width: 0;
+  overflow: visible;
+  flex: 1 1 0;
+}
+.nav-item-wrap { flex-shrink: 0; }
+
+/* Dropdown menu shared style */
+:deep(.nav-dropdown-menu) {
+  min-width: 220px;
+  border-radius: 12px !important;
+  border: none !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12) !important;
+}
+
+/* ── More ▾ button & dropdown ─────────────────────────────── */
+.nav-more-wrap { position: relative; }
+
+.nav-more-btn {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: .9rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--cui-body-color);
+  user-select: none;
+  white-space: nowrap;
+  transition: background .15s;
+}
+.nav-more-btn:hover { background: rgba(0,127,62,.08); color: #007f3e; }
+
+.nav-more-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 210px;
+  background: var(--cui-body-bg, #fff);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.14);
+  padding: 6px 0;
+  z-index: 1060;
+}
+
+/* Plain item (no children) */
+.more-item {
+  padding: 8px 16px;
+  font-size: .88rem;
+  cursor: pointer;
+  border-radius: 0;
+  transition: background .12s;
+}
+.more-item:hover { background: rgba(0,127,62,.08); color: #007f3e; }
+
+/* Group item (has sub-menu) */
+.more-group { position: relative; }
+
+.more-group-toggle {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: .88rem;
+  cursor: default;
+  transition: background .12s;
+}
+.more-group-toggle:hover { background: rgba(0,127,62,.08); color: #007f3e; }
+.more-arrow { margin-left: auto; font-size: 1rem; opacity: .6; }
+
+/* Sub-menu flies out to the right */
+.more-sub-menu {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  min-width: 210px;
+  background: var(--cui-body-bg, #fff);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.14);
+  padding: 6px 0;
+  z-index: 1070;
+}
+
+.more-sub-item {
+  padding: 8px 16px;
+  font-size: .87rem;
+  cursor: pointer;
+  transition: background .12s;
+}
+.more-sub-item:hover { background: rgba(0,127,62,.08); color: #007f3e; }
+
+.more-sub-divider {
+  height: 1px;
+  background: rgba(0,0,0,.08);
+  margin: 4px 10px;
 }
 
 /* Very small phones (320px): make room so the brand name is not cut off. */
