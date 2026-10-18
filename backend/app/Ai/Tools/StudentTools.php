@@ -57,7 +57,7 @@ class StudentTools
                 'description' => 'List all academic years and their terms. Use when the user asks about the current year, terms, or when they need to understand the academic calendar.',
                 'parameters' => [
                     'type' => 'object',
-                    'properties' => [],
+                    'properties' => (object) [],
                 ],
             ],
         ];
