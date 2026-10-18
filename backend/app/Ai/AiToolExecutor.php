@@ -76,6 +76,11 @@ class AiToolExecutor
                 default => ['error' => "Unknown tool: {$name}"],
             };
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error("AI tool [{$name}] failed", [
+                'error' => $e->getMessage(),
+                'file' => $e->getFile().':'.$e->getLine(),
+            ]);
+
             return ['error' => 'Could not retrieve data: '.$e->getMessage()];
         }
     }
@@ -466,17 +471,32 @@ class AiToolExecutor
         $month = $a['month'] ?? now()->format('Y-m');
         [$year, $mon] = explode('-', $month);
 
-        // Table: payroll_entries; date stored as separate year/month integer columns
+        $monthLabel = now()->setYear((int) $year)->setMonth((int) $mon)->format('F Y');
+
         $q = Payroll::where('year', (int) $year)->where('month', (int) $mon);
+        $count = (clone $q)->count();
+
+        if ($count === 0) {
+            // Check if ANY payroll data exists at all
+            $anyExists = Payroll::count();
+
+            return [
+                'month' => $monthLabel,
+                'employees_on_payroll' => 0,
+                'status' => 'no_data',
+                'message' => $anyExists > 0
+                    ? "No payroll entries found for {$monthLabel}. Payroll may not have been processed yet for this month."
+                    : 'No payroll entries have been recorded in the system yet. Payroll processing has not started.',
+            ];
+        }
 
         $basic = (clone $q)->sum('basic_salary_cents') / 100;
         $allowances = (clone $q)->sum('allowances_cents') / 100;
         $deductions = (clone $q)->sum('deductions_cents') / 100;
         $net = (clone $q)->sum('net_salary_cents') / 100;
-        $count = (clone $q)->count();
 
         return [
-            'month' => now()->setYear((int) $year)->setMonth((int) $mon)->format('F Y'),
+            'month' => $monthLabel,
             'employees_on_payroll' => $count,
             'total_basic_salary' => 'TZS '.number_format($basic),
             'total_allowances' => 'TZS '.number_format($allowances),
