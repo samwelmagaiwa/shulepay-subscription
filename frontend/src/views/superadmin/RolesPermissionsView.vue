@@ -13,6 +13,25 @@ const auth = useAuthStore()
 const isPlatform = computed(() => auth.isSuperAdmin)
 const base = computed(() => (isPlatform.value ? '/superadmin' : '/access'))
 const canEditRoles = ref(true)
+const enforce = ref(false)
+const canEnforce = ref(false)
+const enforceSaving = ref(false)
+const enforceError = ref('')
+
+async function toggleEnforce(e) {
+  const want = e.target.checked
+  enforceSaving.value = true
+  enforceError.value = ''
+  try {
+    await api.put('/access/enforcement', { enforce: want })
+    enforce.value = want
+  } catch (err) {
+    e.target.checked = enforce.value
+    enforceError.value = err.response?.data?.message || t('access.enforceFailed')
+  } finally {
+    enforceSaving.value = false
+  }
+}
 
 // ── State ─────────────────────────────────────────────────────────────────────
 const roles          = ref([])
@@ -85,6 +104,8 @@ async function load() {
     roles.value          = data.roles
     allPermissions.value = data.all_permissions
     canEditRoles.value   = data.can_edit_roles !== false
+    enforce.value        = !!data.enforce
+    canEnforce.value     = !!data.can_enforce
   } catch (e) {
     error.value = e?.response?.data?.message || 'Failed to load roles'
   } finally {
@@ -472,6 +493,17 @@ function initials(name) {
       {{ $t('access.intro') }}
       <span v-if="!canEditRoles" class="d-block mt-1">{{ $t('access.rolesShared') }}</span>
     </CAlert>
+
+    <div v-if="!isPlatform && canEnforce" class="border rounded-3 px-3 py-2 mb-2 flex-shrink-0 d-flex align-items-start gap-3">
+      <CFormSwitch :model-value="enforce" :disabled="enforceSaving" size="lg" @change="toggleEnforce" />
+      <div class="small">
+        <div class="fw-semibold">{{ $t('access.enforceTitle') }}
+          <CBadge :color="enforce ? 'success' : 'secondary'" class="ms-1">{{ enforce ? $t('access.on') : $t('access.off') }}</CBadge>
+        </div>
+        <div class="text-body-secondary">{{ enforce ? $t('access.enforceOn') : $t('access.enforceOff') }}</div>
+        <div v-if="enforceError" class="text-danger">{{ enforceError }}</div>
+      </div>
+    </div>
 
     <!-- Header row: title + both action buttons -->
     <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0">

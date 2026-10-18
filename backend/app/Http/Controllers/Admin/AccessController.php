@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Superadmin\RolePermissionController;
 use App\Models\User;
+use App\Services\Access\PermissionEnforcement;
 use App\Services\AuditLogger;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
@@ -92,7 +93,35 @@ class AccessController extends Controller
             'all_permissions' => self::delegatable(),
             'all_flat' => self::delegatableFlat(),
             'can_edit_roles' => $this->canEditRoles(),
+            'enforce' => PermissionEnforcement::enabled(),
+            'can_enforce' => Tenant::active(),
         ]);
+    }
+
+    /** PUT /access/enforcement — the school's switch for making permission ticks binding (off by default) */
+    public function setEnforcement(Request $request): JsonResponse
+    {
+        $data = $request->validate(['enforce' => ['required', 'boolean']]);
+        $school = Tenant::school();
+        if (! Tenant::active() || ! $school) {
+            return response()->json(['message' => __('messages.access_enforce_unavailable')], 422);
+        }
+
+        $settings = $school->settings ?? [];
+        $access = (array) ($settings['access'] ?? []);
+        if ($data['enforce'] && empty($access['seeded'])) {
+            PermissionEnforcement::seedDefaults();
+            $access['seeded'] = true;
+        }
+        $settings['access'] = array_merge($access, ['enforce' => (bool) $data['enforce']]);
+        $school->update(['settings' => $settings]);
+
+        AuditLogger::log('permission_enforcement_changed', null, [
+            'enforce' => (bool) $data['enforce'],
+            'updated_by' => auth()->user()->name,
+        ]);
+
+        return response()->json(['enforce' => (bool) $data['enforce']]);
     }
 
     /** PUT /access/roles/{role}/permissions */

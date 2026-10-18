@@ -79,6 +79,7 @@ use App\Http\Controllers\Superadmin\SuperadminUserController;
 use App\Http\Controllers\Transport\FuelLogController;
 use App\Http\Controllers\Transport\TransportController;
 use App\Http\Controllers\Transport\VehicleDocumentController;
+use App\Http\Middleware\EnforcePermissions;
 use Illuminate\Support\Facades\Route;
 
 // ── Subscription status (tenant-only, exempt from subscription block) ─────────
@@ -106,7 +107,7 @@ Route::post('auth/forgot-password', [ForgotPasswordController::class, 'sendOtp']
 Route::post('auth/verify-otp', [ForgotPasswordController::class, 'verifyOtp'])->middleware('throttle:5,15');
 Route::post('auth/reset-password', [ForgotPasswordController::class, 'resetPassword'])->middleware('throttle:5,15');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function () {
 
     // Shared — all authenticated roles
     Route::apiResource('schools', SchoolController::class)->only(['index', 'show']);
@@ -525,6 +526,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Access control for this school's staff: what each role may do, and per-person grants / restrictions
         Route::get('access/roles', [AccessController::class, 'roles']);
         Route::put('access/roles/{role}/permissions', [AccessController::class, 'syncRolePermissions']);
+        Route::put('access/enforcement', [AccessController::class, 'setEnforcement']);
         Route::get('access/users', [AccessController::class, 'users']);
         Route::put('access/users/{user}/permissions', [AccessController::class, 'syncUserPermissions']);
 

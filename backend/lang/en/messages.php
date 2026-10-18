@@ -7,6 +7,8 @@ return [
     'access_role_protected' => 'This role belongs to the platform and cannot be changed here.',
     'access_roles_shared' => 'On this plan roles are shared by all schools, so only the platform superadmin can change what a role can do. You can still change an individual staff member.',
     'access_not_grantable' => 'Some of these permissions are managed by the platform and cannot be granted by a school.',
+    'access_denied_permission' => 'Your role does not have permission for this. Ask the school owner.',
+    'access_enforce_unavailable' => 'Permission enforcement is available for schools with their own database only.',
     'access_not_yourself' => 'You cannot change your own access.',
     'access_owner_protected' => 'Only the platform superadmin can change an owner’s access.',
     'access_conflict' => 'A permission cannot be given and taken away at the same time.',
