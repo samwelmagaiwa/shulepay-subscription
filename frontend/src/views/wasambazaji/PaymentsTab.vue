@@ -1,6 +1,7 @@
 <template>
   <div>
     <Teleport to="#sup-toolbar" defer>
+        <CFormInput v-model="filters.search" :placeholder="t('purchasing.payment.searchPlaceholder')" style="max-width:200px;min-height:40px;" @input="debouncedReload" />
         <CFormSelect v-model="filters.supplier_id" style="max-width:220px;min-height:40px;" @change="reload">
           <option value="">{{ t('purchasing.common.all') }} — {{ t('purchasing.payment.supplier') }}</option>
           <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.name }}</option>
@@ -129,7 +130,7 @@ const error = ref('')
 const note = ref('')
 const busy = ref(false)
 const page = ref(1)
-const filters = reactive({ supplier_id: '', status: '' })
+const filters = reactive({ search: '', supplier_id: '', status: '' })
 const showForm = ref(false)
 const presetSupplierId = ref('')
 const reasonFor = ref(null)
@@ -144,7 +145,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const res = await purchasing.payments({ page: page.value, supplier_id: filters.supplier_id || undefined, status: filters.status || undefined })
+    const res = await purchasing.payments({ page: page.value, search: filters.search || undefined, supplier_id: filters.supplier_id || undefined, status: filters.status || undefined })
     rows.value = res.data
     meta.value = { current_page: res.current_page, last_page: res.last_page, total: res.total }
   } catch (e) {
@@ -154,6 +155,8 @@ async function load() {
   }
 }
 
+let timer = null
+function debouncedReload() { clearTimeout(timer); timer = setTimeout(reload, 300) }
 function reload() { page.value = 1; load() }
 function goPage(p) { page.value = p; load() }
 function openNew(supplierId = '') { presetSupplierId.value = supplierId; showForm.value = true }

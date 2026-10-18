@@ -225,6 +225,7 @@ export default {
     },
   },
   payment: {
+    searchPlaceholder: 'Search reference or supplier…',
     add: 'Pay supplier',
     supplier: 'Supplier',
     owed: 'Currently owed',
@@ -264,6 +265,7 @@ export default {
     },
   },
   receipt: {
+    searchPlaceholder: 'Search GRN, delivery note or supplier…',
     add: 'Receive goods',
     number: 'Receipt no.',
     supplier: 'Supplier',

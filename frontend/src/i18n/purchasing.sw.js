@@ -225,6 +225,7 @@ export default {
     },
   },
   payment: {
+    searchPlaceholder: 'Tafuta kumbukumbu au msambazaji…',
     add: 'Lipa msambazaji',
     supplier: 'Msambazaji',
     owed: 'Deni la sasa',
@@ -264,6 +265,7 @@ export default {
     },
   },
   receipt: {
+    searchPlaceholder: 'Tafuta GRN, hati ya mzigo au msambazaji…',
     add: 'Pokea bidhaa',
     number: 'Namba ya mapokezi',
     supplier: 'Msambazaji',

@@ -25,6 +25,11 @@ class GoodsReceiptController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
+        if ($request->filled('search')) {
+            $term = '%'.addcslashes($request->string('search')->trim(), '%_\\').'%';
+            $query->where(fn ($q) => $q->where('grn_number', 'like', $term)->orWhere('delivery_note_no', 'like', $term)
+                ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', $term)));
+        }
 
         return response()->json($query->paginate($request->integer('per_page', 25)));
     }

@@ -51,9 +51,12 @@ class SupplierLedger
             ]));
             $this->replaceItems($bill, $items);
             AuditLog::record('supplier_bill.created', $bill, [], $bill->toArray());
-            SupplierNotifier::approvalNeeded('supplier_bill_pending', __('suppliers.notify.bill_pending'),
-                __('suppliers.notify.bill_pending_body', ['supplier' => $supplier->name, 'number' => $bill->bill_number, 'amount' => number_format($bill->total_cents / 100)]),
-                ['bill_id' => $bill->id, 'supplier_id' => $supplier->id]);
+            // An owner who records a bill is asked on the spot whether to approve it; no notice to themselves.
+            if (! auth()->user()?->hasAnyRole(['admin', 'superadmin'])) {
+                SupplierNotifier::approvalNeeded('supplier_bill_pending', __('suppliers.notify.bill_pending'),
+                    __('suppliers.notify.bill_pending_body', ['supplier' => $supplier->name, 'number' => $bill->bill_number, 'amount' => number_format($bill->total_cents / 100)]),
+                    ['bill_id' => $bill->id, 'supplier_id' => $supplier->id]);
+            }
 
             return $bill->load('items');
         });
