@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -18,6 +19,11 @@ class AiChatController extends Controller
     private const MAX_TURNS = 8;
 
     private const MAX_HISTORY_MESSAGES = 20;
+
+    // Gemini free-tier daily limits
+    private const DAILY_REQUEST_LIMIT = 1500;
+
+    private const DAILY_TOKEN_LIMIT = 1_000_000;
 
     public function chat(Request $request): JsonResponse
     {
@@ -44,6 +50,12 @@ class AiChatController extends Controller
             'parts' => [['text' => $m['content']]],
         ])->toArray();
 
+        // Quota tracking keys scoped to this API key (one key = one school typically)
+        $quotaKey = 'gemini_quota_'.date('Y-m-d').'_'.substr(md5($apiKey), 0, 8);
+        $quota = Cache::get($quotaKey, ['requests' => 0, 'tokens' => 0]);
+
+        $tokensThisRequest = 0;
+
         // Agentic loop: Gemini may request tool calls before giving a final answer
         for ($turn = 0; $turn < self::MAX_TURNS; $turn++) {
             $payload = [
@@ -60,6 +72,11 @@ class AiChatController extends Controller
             }
 
             $body = $response->json();
+
+            // Accumulate token usage from Gemini's usageMetadata
+            $usage = $body['usageMetadata'] ?? [];
+            $tokensThisRequest += (int) ($usage['totalTokenCount'] ?? 0);
+
             $candidate = $body['candidates'][0] ?? null;
             $content = $candidate['content'] ?? null;
 
@@ -74,13 +91,26 @@ class AiChatController extends Controller
             $functionCalls = collect($content['parts'] ?? [])->filter(fn ($p) => isset($p['functionCall']));
 
             if ($functionCalls->isEmpty()) {
-                // Final text answer
+                // Final text answer — update quota and return with usage stats
+                $quota['requests'] += 1;
+                $quota['tokens'] += $tokensThisRequest;
+                Cache::put($quotaKey, $quota, now()->endOfDay());
+
                 $text = collect($content['parts'] ?? [])
                     ->filter(fn ($p) => isset($p['text']))
                     ->pluck('text')
                     ->join("\n");
 
-                return response()->json(['reply' => $text ?: 'No response generated.']);
+                return response()->json([
+                    'reply' => $text ?: 'No response generated.',
+                    'usage' => [
+                        'requests_today' => $quota['requests'],
+                        'requests_limit' => self::DAILY_REQUEST_LIMIT,
+                        'tokens_today' => $quota['tokens'],
+                        'tokens_limit' => self::DAILY_TOKEN_LIMIT,
+                        'tokens_this_message' => $tokensThisRequest,
+                    ],
+                ]);
             }
 
             // Gemini returns functionCall.args as {} which PHP decodes as [].

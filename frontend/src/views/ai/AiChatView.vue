@@ -14,6 +14,27 @@ const thinking   = ref(false)
 const bottomEl   = ref(null)
 const inputEl    = ref(null)
 const error      = ref(null)
+const usage      = ref(null)   // { requests_today, requests_limit, tokens_today, tokens_limit, tokens_this_message }
+
+const usagePercent = computed(() => {
+  if (!usage.value) return 0
+  return Math.round((usage.value.requests_today / usage.value.requests_limit) * 100)
+})
+
+const usageColor = computed(() => {
+  if (usagePercent.value >= 90) return '#dc3545'
+  if (usagePercent.value >= 70) return '#fd7e14'
+  return '#007f3e'
+})
+
+const usageLabel = computed(() => {
+  if (!usage.value) return null
+  const rem = usage.value.requests_limit - usage.value.requests_today
+  if (rem <= 0) return '⚠️ Daily limit reached — resets at midnight'
+  if (usagePercent.value >= 90) return `⚠️ Only ${rem} AI requests left today`
+  if (usagePercent.value >= 70) return `${rem} requests remaining today`
+  return null // quiet when plenty remain
+})
 
 // Suggested starter prompts vary by role
 const suggestions = computed(() => {
@@ -85,6 +106,7 @@ async function send(text) {
       messages: messages.value.map(m => ({ role: m.role, content: m.content })),
     })
     messages.value.push({ id: newId(), role: 'assistant', content: data.reply ?? data.error ?? 'No response.', ts: Date.now() })
+    if (data.usage) usage.value = data.usage
   } catch (e) {
     const msg = e.response?.data?.error ?? 'Something went wrong. Please try again.'
     error.value = msg
@@ -123,6 +145,18 @@ onMounted(() => inputEl.value?.focus())
       <CBadge class="ms-auto" color="success" shape="rounded-pill" style="font-size: .65rem; letter-spacing: .04em;">
         LIVE DATA
       </CBadge>
+    </div>
+
+    <!-- ── Usage bar ────────────────────────────────────────────────────── -->
+    <div v-if="usage" class="ai-usage-bar px-4 py-1 d-flex align-items-center gap-2 flex-shrink-0" style="border-bottom: 1px solid var(--cui-border-color, #dee2e6); font-size: .7rem;">
+      <div style="flex: 1; background: var(--cui-border-color, #e9ecef); border-radius: 4px; height: 4px; overflow: hidden;">
+        <div :style="{ width: usagePercent + '%', background: usageColor, height: '100%', transition: 'width .4s, background .4s', borderRadius: '4px' }" />
+      </div>
+      <span class="text-muted" style="white-space: nowrap;">
+        {{ usage.requests_today }}/{{ usage.requests_limit }} req today
+        · ~{{ Math.round(usage.tokens_today / 1000) }}k / {{ Math.round(usage.tokens_limit / 1000) }}k tokens
+      </span>
+      <span v-if="usageLabel" :style="{ color: usageColor, fontWeight: 600 }">{{ usageLabel }}</span>
     </div>
 
     <!-- ── Messages ───────────────────────────────────────────────────────── -->
