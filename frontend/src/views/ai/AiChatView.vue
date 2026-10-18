@@ -600,8 +600,11 @@ onUnmounted(() => {
 .ai-sidebar {
   width: 300px;
   flex-shrink: 0;
-  height: 100%;
+  /* Scroll independently — constrained to the flex row, not page content height */
+  align-self: stretch;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   background: var(--cui-tertiary-bg, #f8f9fa);
   border-left: 1px solid var(--cui-border-color, #dee2e6);
 }
