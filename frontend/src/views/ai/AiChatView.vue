@@ -187,18 +187,23 @@ onUnmounted(() => {
       <!-- Messages -->
       <div class="ai-messages" ref="messagesEl">
 
-        <!-- Welcome state -->
+        <!-- Welcome state — compact, no vertical scroll needed -->
         <div v-if="messages.length === 0" class="ai-welcome">
-          <div class="ai-welcome-icon">🤖</div>
-          <h4 class="ai-welcome-title">Hi {{ auth.user?.name?.split(' ')[0] || 'there' }}!</h4>
-          <p class="ai-welcome-sub">
-            I'm ShuleAI — your school's intelligent data assistant.<br>
-            Ask me anything and I'll pull live answers from your database.
-          </p>
-          <div class="ai-chips">
-            <button v-for="s in suggestions" :key="s.text" class="ai-chip" @click="send(s.text)">
-              <span>{{ s.icon }}</span> {{ s.text }}
-            </button>
+          <div class="ai-welcome-row">
+            <div class="ai-welcome-icon">🤖</div>
+            <div>
+              <h4 class="ai-welcome-title">Hi {{ auth.user?.name?.split(' ')[0] || 'there' }}!</h4>
+              <p class="ai-welcome-sub">I'm ShuleAI — your school's intelligent data assistant. Ask me anything and I'll pull live answers from your database.</p>
+            </div>
+          </div>
+          <div class="ai-suggest-section">
+            <div class="ai-suggest-label">Try asking…</div>
+            <div class="ai-suggest-list">
+              <button v-for="s in suggestions" :key="s.text" class="ai-suggest-item" @click="send(s.text)">
+                <span class="ai-suggest-icon">{{ s.icon }}</span>
+                <span class="ai-suggest-text">{{ s.text }}</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -499,20 +504,33 @@ onUnmounted(() => {
   scroll-behavior: smooth;
 }
 
-/* Welcome */
-.ai-welcome { text-align: center; padding: 48px 20px 24px; max-width: 540px; margin: 0 auto; }
-.ai-welcome-icon { font-size: 3.5rem; margin-bottom: 16px; }
-.ai-welcome-title { font-weight: 700; color: #007f3e; margin-bottom: 8px; }
-.ai-welcome-sub { color: var(--cui-secondary-color, #6c757d); font-size: .88rem; line-height: 1.6; margin-bottom: 28px; }
-.ai-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.ai-chip {
-  display: flex; align-items: center; gap: 6px;
-  background: rgba(0,127,62,.07); border: 1.5px solid rgba(0,127,62,.2);
-  color: #007f3e; border-radius: 20px; font-size: .8rem;
-  padding: 6px 14px; cursor: pointer; transition: background .15s, border-color .15s;
-  text-align: left;
+/* Welcome — compact, single-screen, no scroll */
+.ai-welcome { padding: 20px 20px 0; }
+.ai-welcome-row {
+  display: flex; align-items: flex-start; gap: 14px;
+  margin-bottom: 18px;
 }
-.ai-chip:hover { background: rgba(0,127,62,.14); border-color: rgba(0,127,62,.4); }
+.ai-welcome-icon { font-size: 2.4rem; flex-shrink: 0; line-height: 1; margin-top: 2px; }
+.ai-welcome-title { font-weight: 700; color: #007f3e; font-size: 1.05rem; margin: 0 0 4px; }
+.ai-welcome-sub { color: var(--cui-secondary-color, #6c757d); font-size: .82rem; line-height: 1.5; margin: 0; }
+
+/* Suggestion list */
+.ai-suggest-section { border-top: 1px solid var(--cui-border-color, #eee); padding-top: 14px; }
+.ai-suggest-label {
+  font-size: .65rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--cui-secondary-color, #999); margin-bottom: 8px;
+}
+.ai-suggest-list { display: flex; flex-direction: column; gap: 1px; }
+.ai-suggest-item {
+  display: flex; align-items: center; gap: 10px;
+  background: none; border: none; padding: 7px 8px;
+  border-radius: 7px; cursor: pointer; text-align: left; width: 100%;
+  font-size: .84rem; color: var(--cui-body-color, #333);
+  transition: background .12s, color .12s;
+}
+.ai-suggest-item:hover { background: rgba(0,127,62,.08); color: #007f3e; }
+.ai-suggest-icon { font-size: 1rem; flex-shrink: 0; width: 22px; text-align: center; }
+.ai-suggest-text { flex: 1; line-height: 1.3; }
 
 /* Message rows */
 .ai-msg-row {
