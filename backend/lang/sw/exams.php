@@ -26,6 +26,7 @@ return [
         'out_of_locked' => 'Alama kamili haziwezi kubadilishwa baada ya alama kuingizwa.',
         'import_problems' => 'Safu :count kwenye faili zina matatizo. Hakuna kilichoingizwa; zirekebishe kisha pakia tena.',
         'no_subjects' => 'Hakuna darasa katika mtihani huu lenye masomo bado. Kwanza weka masomo kwa madarasa katika Mipangilio ya mitihani.',
+        'no_pupils' => 'Hakuna darasa katika mtihani huu lenye wanafunzi bado. Kwanza sajili wanafunzi katika darasa.',
         'no_classes' => 'Hakuna darasa lenye masomo na wanafunzi waliosajiliwa, kwa hiyo hakuna cha kutangaza.',
         'empty' => 'Hakuna alama zilizoingizwa kwa mtihani huu bado.',
         'incomplete' => 'Bado kuna alama :count ambazo hazijaingizwa. Ingiza kila alama, au weka mwanafunzi kuwa hakuwepo, kabla ya kutangaza.',

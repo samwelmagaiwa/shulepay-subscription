@@ -26,6 +26,7 @@ return [
         'out_of_locked' => 'The total marks cannot be changed once marks have been entered.',
         'import_problems' => ':count row(s) in the file have problems. Nothing was imported; correct them and upload again.',
         'no_subjects' => 'None of the classes in this exam has subjects yet. Assign subjects to the classes in Exam setup first.',
+        'no_pupils' => 'None of the classes in this exam has pupils yet. Register pupils in the class first.',
         'no_classes' => 'No class has both subjects assigned and enrolled students, so there is nothing to publish.',
         'empty' => 'No marks have been entered for this exam yet.',
         'incomplete' => ':count mark(s) are still missing. Enter every mark, or mark the student absent, before publishing.',

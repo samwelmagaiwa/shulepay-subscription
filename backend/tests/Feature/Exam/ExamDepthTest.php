@@ -79,6 +79,21 @@ class ExamDepthTest extends ExamTestCase
         ])->assertUnprocessable()->assertJsonPath('code', 'OUT_OF_LOCKED');
     }
 
+    public function test_an_exam_cannot_be_opened_when_none_of_its_classes_has_pupils(): void
+    {
+        $this->assignSubjects();
+        $empty = SchoolClass::create(['school_id' => $this->school->id, 'name' => 'Darasa la 7', 'sort_order' => 7]);
+        $this->assignSubjects($empty);
+        $exam = $this->makeExam(Exam::STATUS_DRAFT, ['all_classes' => false]);
+        $exam->classes()->sync([$empty->id]);
+
+        $this->actingAsRole('head_teacher');
+        $this->postJson("/api/exams/{$exam->id}/open")->assertUnprocessable()->assertJsonPath('code', 'EXAM_NO_PUPILS');
+
+        $exam->classes()->sync([$empty->id, $this->class->id]);
+        $this->postJson("/api/exams/{$exam->id}/open")->assertOk();
+    }
+
     // ── deadline, submit, reopen ─────────────────────────────────────────────
 
     public function test_a_classroom_teacher_cannot_enter_marks_after_the_deadline_but_a_head_can(): void

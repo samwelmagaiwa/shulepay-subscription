@@ -40,6 +40,11 @@ class ExamWorkflowService
             throw ExamException::invalid(__('exams.err.no_subjects'), 'EXAM_NO_SUBJECTS');
         }
 
+        // An exam with nobody to mark would open to empty sheets and then be impossible to publish.
+        if ($covered->every(fn ($class) => $this->results->enrolled($class)->isEmpty())) {
+            throw ExamException::invalid(__('exams.err.no_pupils'), 'EXAM_NO_PUPILS');
+        }
+
         $this->grading->ensureDefaults();
         $exam->update(['status' => Exam::STATUS_OPEN]);
 

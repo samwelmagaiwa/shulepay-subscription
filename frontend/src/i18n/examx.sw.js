@@ -91,6 +91,7 @@ export default {
   marks: {
     errRange: 'Alama lazima ziwe kati ya 0 na {max}.',
     column: 'Alama',
+    noClasses: 'Hakuna darasa la mtihani huu lenye masomo bado. Kwanza yape madarasa masomo yake katika Mipangilio ya mitihani.',
     submit: 'Wasilisha alama',
     submitNow: 'Wasilisha sasa',
     reopen: 'Fungua tena kwa marekebisho',

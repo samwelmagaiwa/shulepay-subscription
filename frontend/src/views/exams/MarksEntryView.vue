@@ -75,17 +75,32 @@ async function loadSetup() {
       lastSubject = subjectId.value
       await loadGrid()
     }
+  } else if (classOptions.value.length === 1) {
+    // Only one class to choose from: save the click.
+    classId.value = classOptions.value[0].id
+    lastClass = classId.value
+    pickOnlySubject()
+    await loadGrid()
+  }
+}
+
+// One subject in the class: no need to ask which.
+function pickOnlySubject() {
+  if (!subjectId.value && subjectOptions.value.length === 1) {
+    subjectId.value = subjectOptions.value[0].id
+    lastSubject = subjectId.value
   }
 }
 
 // A classroom teacher only sees the classes and subjects they are assigned to.
 const isAssigned = (cId, sId) => mine.value.assignments.some((a) => a.school_class_id === cId && a.subject_id === sId)
 
-// Only the classes this exam covers, and (for a classroom teacher) only their own.
+// Only the classes this exam covers that have subjects, and (for a classroom teacher) only their own.
+const hasSubjects = (id) => (classSubjects.value.find((c) => c.id === id)?.subject_ids ?? []).length > 0
 const classOptions = computed(() => classes.value.filter((c) => {
   const inExam = !exam.value || exam.value.all_classes || (exam.value.class_ids ?? []).includes(c.id)
   const mineOnly = !mine.value.restricted || mine.value.assignments.some((a) => a.school_class_id === c.id)
-  return inExam && mineOnly
+  return inExam && mineOnly && hasSubjects(c.id)
 }))
 
 const subjectOptions = computed(() => {
@@ -150,6 +165,7 @@ async function onSelectionChange() {
   }
   // A subject from the previous class may not exist in the new one.
   if (!subjectOptions.value.some((s) => s.id === Number(subjectId.value))) subjectId.value = ''
+  pickOnlySubject()
   lastClass = classId.value
   lastSubject = subjectId.value
   grid.value = null
@@ -440,7 +456,8 @@ onMounted(loadSetup)
         <option v-for="s in subjectOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
       </CFormSelect>
     </div>
-    <div v-if="classId && !subjectOptions.length" class="alert alert-warning small">{{ t('exams.marks.noSubjects') }}</div>
+    <div v-if="exam && !classOptions.length" class="alert alert-warning small">{{ t('examx.marks.noClasses') }}</div>
+    <div v-else-if="classId && !subjectOptions.length" class="alert alert-warning small">{{ t('exams.marks.noSubjects') }}</div>
 
     <div v-if="mine.restricted && !mine.assignments.length" class="alert alert-warning small">{{ t('exams.marks.noAssignments') }}</div>
 

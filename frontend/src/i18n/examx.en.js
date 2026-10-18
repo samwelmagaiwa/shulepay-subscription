@@ -91,6 +91,7 @@ export default {
   marks: {
     errRange: 'Marks must be between 0 and {max}.',
     column: 'Marks',
+    noClasses: 'None of this exam’s classes has subjects yet. Give each class its subjects under Exam setup first.',
     submit: 'Submit marks',
     submitNow: 'Submit now',
     reopen: 'Reopen for changes',
