@@ -198,7 +198,7 @@ NAV;
 
         if ($user->hasAnyRole(['admin', 'superadmin'])) {
             $navMap .= <<<NAV
-ADMINISTRATION (admin only):
+ADMINISTRATION (admin & superadmin):
   • Manage staff / users → Administration → Users
   • Add a new staff member → Administration → Users → Add User
   • Assign roles → Administration → Users → edit user → Roles
@@ -206,6 +206,26 @@ ADMINISTRATION (admin only):
   • SMS settings / balance → Administration → Settings → SMS
   • Academic year setup → School → Academic Years → Add Year
   • Departments → Administration → Departments
+
+NAV;
+        }
+
+        if ($user->hasAnyRole(['superadmin'])) {
+            $navMap .= <<<NAV
+SUPER ADMIN (superadmin only — system-wide controls):
+  • All schools list → Super Admin → Schools
+  • Add / create a new school → Super Admin → Schools → Add School
+  • Switch active school / impersonate school → Super Admin → Schools → click school → Switch
+  • Subscription & billing per school → Super Admin → Subscriptions
+  • Manage subscription plans → Super Admin → Plans
+  • View subscription status / expiry → Super Admin → Subscriptions → click school
+  • Extend or change a school's plan → Super Admin → Subscriptions → edit
+  • Global system settings → Super Admin → Settings
+  • All users across all schools → Super Admin → Users
+  • Audit logs / activity log → Super Admin → Audit Logs
+  • SMS gateway settings (global) → Super Admin → Settings → SMS
+  • Email / SMTP settings → Super Admin → Settings → Mail
+  • System health / version info → Super Admin → Settings → System
 
 NAV;
         }
