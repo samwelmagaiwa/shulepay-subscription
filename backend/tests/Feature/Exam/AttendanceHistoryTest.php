@@ -3,6 +3,7 @@
 namespace Tests\Feature\Exam;
 
 use App\Models\Attendance;
+use App\Models\SchoolNotification;
 use App\Services\Attendance\AttendanceHistoryService;
 
 /**
@@ -101,6 +102,34 @@ class AttendanceHistoryTest extends ExamTestCase
 
         [$from, $to] = AttendanceHistoryService::clampRange('2026-03-10', '2026-03-01');
         $this->assertSame(['2026-03-01', '2026-03-10'], [$from->toDateString(), $to->toDateString()]);
+    }
+
+    public function test_submitting_the_same_register_twice_updates_it_and_alerts_only_about_new_absences(): void
+    {
+        $this->actingAsRole('teacher_pri');
+        $day = now()->startOfWeek()->subWeek()->toDateString();   // a day nobody has recorded yet
+        $post = fn (array $statuses) => $this->postJson('/api/attendance/bulk-mark', [
+            'school_class_id' => $this->class->id, 'date' => $day,
+            'records' => collect($statuses)->map(fn ($s, $k) => ['student_id' => $this->students[$k]->id, 'status' => $s])->values()->all(),
+        ]);
+        $alerts = fn () => SchoolNotification::where('type', 'absence_alert')->count();
+
+        $this->getJson("/api/attendance/register?school_class_id={$this->class->id}&date={$day}")->assertJsonPath('submitted', false);
+
+        $post(['ali' => 'present', 'baraka' => 'present', 'chausiku' => 'absent'])->assertOk()->assertJsonPath('updated', false)->assertJsonPath('absent_count', 1)->assertJsonPath('newly_absent', 1);
+        $this->assertSame(1, $alerts());
+
+        $this->getJson("/api/attendance/register?school_class_id={$this->class->id}&date={$day}")->assertJsonPath('submitted', true)->assertJsonStructure(['submitted_at']);
+
+        // the same register again: updated, still three rows, nobody is alerted a second time
+        $post(['ali' => 'present', 'baraka' => 'present', 'chausiku' => 'absent'])->assertOk()->assertJsonPath('updated', true)->assertJsonPath('absent_count', 1)->assertJsonPath('newly_absent', 0);
+        $this->assertSame(1, $alerts(), 'no second alert for the same absence');
+        $this->assertSame(3, Attendance::where('date', $day)->count(), 'no duplicate rows');
+
+        // someone else becomes absent: only that pupil is announced
+        $post(['ali' => 'present', 'baraka' => 'absent', 'chausiku' => 'absent'])->assertOk()->assertJsonPath('absent_count', 2)->assertJsonPath('newly_absent', 1);
+        $this->assertSame(2, $alerts());
+        $this->assertSame(3, Attendance::where('date', $day)->count());
     }
 
     public function test_only_the_roles_that_take_registers_can_read_the_history(): void
