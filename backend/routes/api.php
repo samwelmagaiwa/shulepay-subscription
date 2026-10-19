@@ -458,6 +458,7 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
 
             // Budgets
             Route::apiResource('budgets', BudgetController::class);
+            Route::delete('budgets/{budget}/items/{item}', [BudgetController::class, 'destroyItem']);
             Route::post('budgets/{budget}/activate', [BudgetController::class, 'activate']);
             Route::post('budgets/{budget}/close', [BudgetController::class, 'close']);
         });

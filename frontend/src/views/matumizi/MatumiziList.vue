@@ -22,6 +22,10 @@
           <small v-if="summary.pending_count">· {{ t('expensex.pendingCount', { count: summary.pending_count }) }}</small>
         </div>
       </div>
+      <div class="ex-stat ex-stat--gray" :title="t('expensex.refundsNote')">
+        <div class="ex-stat-label">{{ t('expensex.cards.refunds') }}</div>
+        <div class="ex-stat-value">{{ formatTZS(summary.refunds_cents) }}</div>
+      </div>
       <div class="ex-stat ex-stat--blue" :title="t('expensex.creditNote')">
         <div class="ex-stat-label">{{ t('expensex.cards.credit') }}</div>
         <div class="ex-stat-value ex-stat-value--blue">{{ formatTZS(summary.credit_cents) }}</div>
@@ -30,6 +34,9 @@
 
     <CAlert v-if="store.error" color="danger" class="ex-alert">{{ store.error }}</CAlert>
     <CAlert v-if="actionError" color="danger" dismissible class="ex-alert" @close="actionError = ''">{{ actionError }}</CAlert>
+    <CAlert v-if="budgetWarning" color="warning" dismissible class="ex-alert" @close="budgetWarning = null">
+      ⚠️ {{ t('expensex.overBudget', { category: budgetWarning.category, budget: budgetWarning.budget, over: formatTZS(budgetWarning.over_cents), planned: formatTZS(budgetWarning.planned_cents) }) }}
+    </CAlert>
 
     <!-- ── Sticky header ── -->
     <div class="ex-sticky-header">
@@ -298,13 +305,17 @@
       <CModalHeader><CModalTitle>{{ t('expenses.confirmDelete') }}</CModalTitle></CModalHeader>
       <CModalBody>
         {{ t('expenses.confirmDeleteMsg') }}
+        <template v-if="deleteTarget?.status === 'approved'">
+          <label class="form-label fw-semibold mt-2 mb-1 small">{{ t('expensex.deleteReason') }}</label>
+          <CFormTextarea v-model="deleteReason" rows="2" />
+        </template>
         <CAlert v-if="deleteTarget?.status === 'approved'" color="warning" class="py-2 mt-2 mb-0 small">
           {{ t('expenses.confirmDeleteApproved') }}
         </CAlert>
       </CModalBody>
       <CModalFooter>
         <CButton color="secondary" variant="outline" @click="showDeleteModal = false">{{ t('common.no') }}</CButton>
-        <CButton color="danger" :disabled="saving" @click="doDelete">
+        <CButton color="danger" :disabled="saving || (deleteTarget?.status === 'approved' && deleteReason.trim().length < 5)" @click="doDelete">
           <CSpinner v-if="saving" size="sm" class="me-1" />{{ t('common.delete') }}
         </CButton>
       </CModalFooter>
@@ -337,6 +348,7 @@ const showFilters = ref(false)
 const perPage = ref('20')
 const page = ref(1)
 const actionError = ref('')
+const budgetWarning = ref(null)
 
 const categories = computed(() => store.categories)
 const summary = computed(() => store.summary || {})
@@ -383,7 +395,8 @@ async function voucher(e) {
   actionError.value = (await openVoucher('expense', e.id)) || ''
 }
 const canEdit = (e) => !!e && e.status === 'pending'
-const canDelete = (e) => !!e && !e.supplier_bill_id && (e.status === 'pending' || auth.isSuperAdmin)
+// only the owner / admin deletes spending (the accountant records it); an approved one needs a reason
+const canDelete = (e) => !!e && auth.isOwner && !e.supplier_bill_id
 
 function openCtxMenu(e, ev) {
   selectedId.value = e.id
@@ -461,8 +474,8 @@ async function submitExpense() {
     notes: addForm.value.notes || null,
   }
   try {
-    if (editingId.value) await store.updateExpense(editingId.value, payload)
-    else await store.createExpense(payload)
+    const saved = editingId.value ? await store.updateExpense(editingId.value, payload) : await store.createExpense(payload)
+    budgetWarning.value = saved?.budget_warning || null
     showAddModal.value = false
     editingId.value = null
     fetchData()
@@ -476,7 +489,7 @@ async function submitExpense() {
 // ── decide ──
 async function approve(e) {
   actionError.value = ''
-  try { await store.approveExpense(e.id); fetchData() } catch (err) { actionError.value = err?.response?.data?.message || 'Hitilafu' }
+  try { const done = await store.approveExpense(e.id); budgetWarning.value = done?.budget_warning || null; fetchData() } catch (err) { actionError.value = err?.response?.data?.message || 'Hitilafu' }
 }
 const showRejectModal = ref(false)
 const rejectTarget = ref(null)
@@ -500,11 +513,12 @@ async function doReject() {
 // ── delete ──
 const showDeleteModal = ref(false)
 const deleteTarget = ref(null)
-function confirmDelete(e) { deleteTarget.value = e; showDeleteModal.value = true }
+const deleteReason = ref('')
+function confirmDelete(e) { deleteTarget.value = e; deleteReason.value = ''; showDeleteModal.value = true }
 async function doDelete() {
   saving.value = true
   actionError.value = ''
-  try { await store.deleteExpense(deleteTarget.value.id); showDeleteModal.value = false; fetchData() }
+  try { await store.deleteExpense(deleteTarget.value.id, deleteReason.value.trim()); showDeleteModal.value = false; fetchData() }
   catch (err) { showDeleteModal.value = false; actionError.value = err?.response?.data?.message || 'Hitilafu' }
   finally { saving.value = false }
 }

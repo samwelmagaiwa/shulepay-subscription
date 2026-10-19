@@ -78,8 +78,9 @@ export const useExpensesStore = defineStore('expenses', () => {
     return data
   }
 
-  async function deleteExpense(id) {
-    await api.delete(`/expenses/${id}`)
+  // an approved expense needs a reason; it is kept in the audit trail
+  async function deleteExpense(id, reason) {
+    await api.delete(`/expenses/${id}`, { data: reason ? { reason } : {} })
   }
 
   return {

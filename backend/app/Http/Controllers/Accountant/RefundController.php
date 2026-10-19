@@ -126,6 +126,11 @@ class RefundController extends Controller
 
     public function destroy(Refund $refund): JsonResponse
     {
+        // Taking a refund out of the books is the owner's decision, not the accountant's
+        if (! auth()->user()?->hasAnyRole(['admin', 'superadmin'])) {
+            return response()->json(['message' => __('messages.refund_delete_admin_only')], 403);
+        }
+
         // Strict school_id === comparison wrongly blocked a legitimate
         // multi-school accountant or superadmin whose primary school_id
         // differs from the refund's school — canAccessSchool() also honors

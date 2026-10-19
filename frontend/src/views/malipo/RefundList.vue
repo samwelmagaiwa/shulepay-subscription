@@ -15,7 +15,7 @@
       </template>
       <template #toolbar>
         <button class="xg-tb-btn" :disabled="!selected" @click="selected && openView(selected)">🔍 {{ t('common.view') }}</button>
-        <button class="xg-tb-btn is-danger" :disabled="!selected" @click="selected && confirmDelete(selected)">🗑️ {{ t('common.delete') }}</button>
+        <button v-if="auth.isOwner" class="xg-tb-btn is-danger" :disabled="!selected" @click="selected && confirmDelete(selected)">🗑️ {{ t('common.delete') }}</button>
       </template>
     </XBar>
 
@@ -155,6 +155,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRefundsStore } from '@/stores/refunds'
 import api from '@/services/api'
+import { useAuthStore } from '@/stores/auth'
 import XStats from '@/components/XStats.vue'
 import XBar from '@/components/XBar.vue'
 import XGrid from '@/components/XGrid.vue'
@@ -162,6 +163,7 @@ import XGrid from '@/components/XGrid.vue'
 const { t } = useI18n()
 
 const store = useRefundsStore()
+const auth = useAuthStore()
 const showViewModal = ref(false)
 const viewTarget = ref(null)
 const filters = ref({ search: '', date_from: '', date_to: '' })
@@ -187,9 +189,10 @@ const cards = computed(() => [
   { label: t('common.total'), value: formatTZS(summary.value.total_cents), tone: 'red' },
   { label: t('expensex.cards.month'), value: formatTZS(summary.value.month_cents), tone: 'amber' },
 ])
+// only the owner / admin removes a refund from the books
 const menuFor = () => [
   { label: '🔍 ' + t('common.view'), run: openView },
-  { label: '🗑️ ' + t('common.delete'), run: confirmDelete, danger: true },
+  ...(auth.isOwner ? [{ label: '🗑️ ' + t('common.delete'), run: confirmDelete, danger: true }] : []),
 ]
 function goPage(p) { page.value = typeof p === 'number' ? p : 1; loadData() }
 const showAddModal = ref(false)

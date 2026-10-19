@@ -7,6 +7,8 @@ use App\Http\Resources\ExpenseResource;
 use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\Refund;
+use App\Services\Budget\BudgetActuals;
 use App\Services\Suppliers\SupplierSetup;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
@@ -58,6 +60,10 @@ class ExpenseController extends Controller
             'count' => $sum($rows, 'n'),
             'this_month_cents' => (int) $this->filtered($request, Expense::query(), false)->where('status', 'approved')
                 ->whereBetween('expense_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])->sum('amount_cents'),
+            'refunds_cents' => (int) Refund::query()
+                ->when($request->filled('date_from'), fn ($q) => $q->whereDate('refunded_at', '>=', $request->date_from))
+                ->when($request->filled('date_to'), fn ($q) => $q->whereDate('refunded_at', '<=', $request->date_to))
+                ->sum('amount_cents'),
             'top_categories' => $topCategories->map(fn ($r) => ['name' => $names[$r->category_id] ?? '—', 'cents' => (int) $r->cents])->values(),
         ]]);
     }
@@ -84,7 +90,7 @@ class ExpenseController extends Controller
         $expense = Expense::create($data);
         AuditLog::record('expense.created', $expense, [], $data);
 
-        return response()->json(new ExpenseResource($expense->load(['school', 'category', 'recorder'])), 201);
+        return response()->json((new ExpenseResource($expense->load(['school', 'category', 'recorder'])))->resolve() + ['budget_warning' => app(BudgetActuals::class)->warningFor($expense)], 201);
     }
 
     public function show(Expense $expense): JsonResponse
@@ -117,11 +123,16 @@ class ExpenseController extends Controller
         $expense->update($data);
         AuditLog::record('expense.updated', $expense, $before, $data);
 
-        return response()->json(new ExpenseResource($expense->load(['school', 'category', 'recorder', 'approver'])));
+        return response()->json((new ExpenseResource($expense->load(['school', 'category', 'recorder', 'approver'])))->resolve() + ['budget_warning' => app(BudgetActuals::class)->warningFor($expense)]);
     }
 
-    public function destroy(Expense $expense): JsonResponse
+    public function destroy(Request $request, Expense $expense): JsonResponse
     {
+        // Removing spending from the books is the owner's decision: the accountant records, the owner removes.
+        if (! auth()->user()?->hasAnyRole(['admin', 'superadmin'])) {
+            return response()->json(['message' => __('messages.expense_delete_admin_only')], 403);
+        }
+
         // An expense booked from a supplier bill goes away only by cancelling that bill.
         if ($expense->supplier_bill_id) {
             return response()->json(['message' => __('messages.expense_from_supplier_bill')], 422);
@@ -132,13 +143,17 @@ class ExpenseController extends Controller
         // superadmin can, because a genuine mistake that got approved otherwise
         // has no route out of the books at all. The audit entry below records
         // who did it either way.
-        if ($expense->status !== 'pending' && ! auth()->user()?->isSuperAdmin()) {
-            return response()->json([
-                'message' => __('messages.only_pending_expenses_can_be_deleted_an'),
-            ], 422);
+        // Approved spending is a financial record: the owner may still remove a genuine mistake, but must say why,
+        // and the reason is kept in the audit trail.
+        $reason = null;
+        if ($expense->status === 'approved') {
+            $reason = trim((string) $request->input('reason'));
+            if (mb_strlen($reason) < 5) {
+                return response()->json(['message' => __('messages.expense_delete_reason')], 422);
+            }
         }
 
-        AuditLog::record('expense.deleted', $expense, $expense->toArray(), []);
+        AuditLog::record('expense.deleted', $expense, $expense->toArray(), $reason ? ['reason' => $reason] : []);
         $expense->delete();
 
         return response()->json(['message' => __('messages.expense_deleted')]);
@@ -181,6 +196,6 @@ class ExpenseController extends Controller
         ]);
         AuditLog::record('expense.approved', $expense, $before, ['status' => 'approved']);
 
-        return response()->json(new ExpenseResource($expense->load(['school', 'category', 'recorder', 'approver'])));
+        return response()->json((new ExpenseResource($expense->load(['school', 'category', 'recorder', 'approver'])))->resolve() + ['budget_warning' => app(BudgetActuals::class)->warningFor($expense)]);
     }
 }

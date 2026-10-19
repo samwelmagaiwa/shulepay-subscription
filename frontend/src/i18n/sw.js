@@ -20,7 +20,7 @@ export default {
     employees:    'Wafanyakazi',
     suppliers:    'Wasambazaji',
     assets:       'Mali',
-    budgets:      'Bajeti',
+    budgets:      'Bajeti dhidi ya Halisi',
     exams:        'Mitihani',
     installments: 'Awamu za Malipo',
     refunds:      'Marejesho',

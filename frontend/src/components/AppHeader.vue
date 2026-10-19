@@ -24,8 +24,8 @@ const notifications = useNotificationsStore()
 
 // Active-group detection for dropdown toggles
 const isStudentsActive  = computed(() => ['/wanafunzi', '/walezi', '/wanafunzi/clearance', '/admin/bulk-import'].some(p => route.path.startsWith(p)))
-const isFinanceActive   = computed(() => ['/ada-madeni', '/installments', '/malipo', '/ada'].some(p => route.path.startsWith(p)))
-const isExpensesActive  = computed(() => ['/matumizi', '/payroll', '/wasambazaji', '/mali', '/bajeti'].some(p => route.path.startsWith(p)))
+const isFinanceActive   = computed(() => ['/ada-madeni', '/installments', '/malipo/rekodi', '/ada'].some(p => route.path.startsWith(p)))
+const isExpensesActive  = computed(() => ['/matumizi', '/payroll', '/wasambazaji', '/mali', '/bajeti', '/malipo/refunds'].some(p => route.path.startsWith(p)))
 const isSchuleActive    = computed(() => ['/mahudhurio', '/mitihani', '/usafiri', '/inventory', '/stationary', '/my-payslips'].some(p => route.path.startsWith(p)))
 const showExams         = computed(() => sub.isPro && canEnterMarks(auth.role))
 const isAdminActive     = computed(() => ['/admin/schools', '/admin/wafanyakazi', '/admin/access', '/admin/rollover', '/admin/academic-years', '/admin/terms', '/admin/branding', '/admin/session-timeout', '/audit', '/superadmin'].some(p => route.path.startsWith(p)))
@@ -170,7 +170,7 @@ function go(path) {
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.finance') }}</div>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/ada-madeni" @click="mobileNavOpen=false">{{ t('nav.invoices') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/installments" @click="mobileNavOpen=false">{{ t('nav.installments') }}</RouterLink>
-          <RouterLink class="btn btn-ghost-secondary text-start" to="/malipo/refunds" @click="mobileNavOpen=false">{{ t('nav.refunds') }}</RouterLink>
+          <RouterLink v-if="!(sub.isPro || auth.isSuperAdmin)" class="btn btn-ghost-secondary text-start" to="/malipo/refunds" @click="mobileNavOpen=false">{{ t('nav.refunds') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/ada/muundo" @click="mobileNavOpen=false">{{ t('nav.feeStructures') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/malipo/rekodi" @click="mobileNavOpen=false">{{ t('nav.paymentRecord') }}</RouterLink>
         </template>
@@ -180,6 +180,8 @@ function go(path) {
           <div class="text-muted small fw-bold px-2 mt-2 mb-1 text-uppercase" style="font-size:.65rem; letter-spacing:.05em;">{{ t('nav.expenses') }}</div>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/matumizi" @click="mobileNavOpen=false">{{ t('nav.expenses') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/matumizi/petty-cash" @click="mobileNavOpen=false">{{ t('nav.pettyCash') }}</RouterLink>
+          <RouterLink class="btn btn-ghost-secondary text-start" to="/malipo/refunds" @click="mobileNavOpen=false">{{ t('nav.refunds') }}</RouterLink>
+          <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/bajeti" @click="mobileNavOpen=false">{{ t('nav.budgets') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/payroll" @click="mobileNavOpen=false">{{ t('nav.payroll') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/payroll/employees" @click="mobileNavOpen=false">{{ t('nav.employees') }}</RouterLink>
           <RouterLink class="btn btn-ghost-secondary text-start" to="/wasambazaji" @click="mobileNavOpen=false">{{ t('nav.suppliers') }}</RouterLink>
@@ -230,7 +232,6 @@ function go(path) {
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/roles" @click="mobileNavOpen=false">🔐 {{ t('nav.rolesPermissions') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/subscriptions" @click="mobileNavOpen=false">{{ t('ui.appHeader.subscriptions') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/registration-requests" @click="mobileNavOpen=false">📋 {{ t('nav.registrationRequests') }}</RouterLink>
-          <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/bajeti" @click="mobileNavOpen=false">{{ t('nav.budgets') }}</RouterLink>
           <RouterLink v-if="auth.isOwner || auth.isAccountant || auth.isAcademicPri || auth.isAcademicSec" class="btn btn-ghost-secondary text-start" to="/admin/academic-years" @click="mobileNavOpen=false">📅 {{ t('nav.academicYears') }}</RouterLink>
           <RouterLink v-if="auth.isOwner || auth.isAccountant || auth.isAcademicPri || auth.isAcademicSec" class="btn btn-ghost-secondary text-start" to="/admin/terms" @click="mobileNavOpen=false">🗓️ {{ t('nav.terms') }}</RouterLink>
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/admin/rollover" @click="mobileNavOpen=false">{{ t('nav.rollover') }}</RouterLink>
@@ -306,7 +307,7 @@ function go(path) {
             <CDropdownMenu class="nav-dropdown-menu" style="min-width:240px;">
               <CDropdownItem @click="go('/ada-madeni')" :class="{ active: route.path.startsWith('/ada-madeni') }"><CIcon icon="cilList" class="me-2" />{{ t('nav.invoices') }}</CDropdownItem>
               <CDropdownItem @click="go('/installments')" :class="{ active: route.path.startsWith('/installments') }"><CIcon icon="cilCalendar" class="me-2" />{{ t('nav.installments') }}</CDropdownItem>
-              <CDropdownItem @click="go('/malipo/refunds')" :class="{ active: route.path.startsWith('/malipo/refunds') }"><CIcon icon="cilTransfer" class="me-2" />{{ t('nav.refunds') }}</CDropdownItem>
+              <CDropdownItem v-if="!(sub.isPro || auth.isSuperAdmin)" @click="go('/malipo/refunds')" :class="{ active: route.path.startsWith('/malipo/refunds') }"><CIcon icon="cilTransfer" class="me-2" />{{ t('nav.refunds') }}</CDropdownItem>
               <CDropdownItem @click="go('/malipo/rekodi')" :class="{ active: route.path.startsWith('/malipo/rekodi') }"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.paymentRecord') }}</CDropdownItem>
               <CDropdownDivider />
               <CDropdownItem @click="go('/ada/muundo')" :class="{ active: route.path.startsWith('/ada/muundo') }"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.feeStructures') }}</CDropdownItem>
@@ -322,6 +323,8 @@ function go(path) {
             <CDropdownMenu class="nav-dropdown-menu">
               <CDropdownItem @click="go('/matumizi')" :class="{ active: route.path === '/matumizi' }"><CIcon icon="cilClipboard" class="me-2" />{{ t('nav.expenses') }}</CDropdownItem>
               <CDropdownItem @click="go('/matumizi/petty-cash')" :class="{ active: route.path.startsWith('/matumizi/petty-cash') }"><CIcon icon="cilWallet" class="me-2" />{{ t('nav.pettyCash') }}</CDropdownItem>
+              <CDropdownItem @click="go('/malipo/refunds')" :class="{ active: route.path.startsWith('/malipo/refunds') }"><CIcon icon="cilTransfer" class="me-2" />{{ t('nav.refunds') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/bajeti')" :class="{ active: route.path.startsWith('/bajeti') }"><CIcon icon="cilLibrary" class="me-2" />{{ t('nav.budgets') }}</CDropdownItem>
               <CDropdownDivider />
               <CDropdownItem @click="go('/payroll')" :class="{ active: route.path === '/payroll' }"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.payroll') }}</CDropdownItem>
               <CDropdownItem @click="go('/payroll/employees')" :class="{ active: route.path.startsWith('/payroll/employees') }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.employees') }}</CDropdownItem>
@@ -375,7 +378,6 @@ function go(path) {
               <CDropdownItem v-if="auth.isOwner" @click="go('/admin/wafanyakazi')" :class="{ active: route.path.startsWith('/admin/wafanyakazi') }">👥 {{ t('nav.staff') }}</CDropdownItem>
               <CDropdownItem v-if="auth.isOwner && !auth.isSuperAdmin" @click="go('/admin/access')" :class="{ active: route.path.startsWith('/admin/access') }">🔐 {{ t('nav.rolesPermissions') }}</CDropdownItem>
               <CDropdownDivider v-if="auth.isOwner" />
-              <CDropdownItem v-if="auth.isOwner" @click="go('/bajeti')" :class="{ active: route.path.startsWith('/bajeti') }"><CIcon icon="cilLibrary" class="me-2" />{{ t('nav.budgets') }}</CDropdownItem>
               <CDropdownItem @click="go('/admin/academic-years')" :class="{ active: route.path.startsWith('/admin/academic-years') }">📅 {{ t('nav.academicYears') }}</CDropdownItem>
               <CDropdownItem @click="go('/admin/terms')" :class="{ active: route.path.startsWith('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
               <CDropdownItem v-if="auth.isOwner" @click="go('/admin/rollover')" :class="{ active: route.path.startsWith('/admin/rollover') }"><CIcon icon="cilReload" class="me-2" />{{ t('nav.rollover') }}</CDropdownItem>
@@ -422,7 +424,7 @@ function go(path) {
                 <div v-show="moreOpenSub === 'finance'" class="more-sub-menu">
                   <div class="more-sub-item" @click="go('/ada-madeni'); moreOpen=false">{{ t('nav.invoices') }}</div>
                   <div class="more-sub-item" @click="go('/installments'); moreOpen=false">{{ t('nav.installments') }}</div>
-                  <div class="more-sub-item" @click="go('/malipo/refunds'); moreOpen=false">{{ t('nav.refunds') }}</div>
+                  <div v-if="!(sub.isPro || auth.isSuperAdmin)" class="more-sub-item" @click="go('/malipo/refunds'); moreOpen=false">{{ t('nav.refunds') }}</div>
                   <div class="more-sub-item" @click="go('/malipo/rekodi'); moreOpen=false">{{ t('nav.paymentRecord') }}</div>
                   <div class="more-sub-divider"></div>
                   <div class="more-sub-item" @click="go('/ada/muundo'); moreOpen=false">{{ t('nav.feeStructures') }}</div>
@@ -437,6 +439,8 @@ function go(path) {
                 <div v-show="moreOpenSub === 'expenses'" class="more-sub-menu">
                   <div class="more-sub-item" @click="go('/matumizi'); moreOpen=false">{{ t('nav.expenses') }}</div>
                   <div class="more-sub-item" @click="go('/matumizi/petty-cash'); moreOpen=false">{{ t('nav.pettyCash') }}</div>
+                  <div class="more-sub-item" @click="go('/malipo/refunds'); moreOpen=false">{{ t('nav.refunds') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/bajeti'); moreOpen=false">{{ t('nav.budgets') }}</div>
                   <div class="more-sub-divider"></div>
                   <div class="more-sub-item" @click="go('/payroll'); moreOpen=false">{{ t('nav.payroll') }}</div>
                   <div class="more-sub-item" @click="go('/payroll/employees'); moreOpen=false">{{ t('nav.employees') }}</div>
@@ -478,7 +482,6 @@ function go(path) {
                   <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/wafanyakazi'); moreOpen=false">👥 {{ t('nav.staff') }}</div>
                   <div v-if="auth.isOwner && !auth.isSuperAdmin" class="more-sub-item" @click="go('/admin/access'); moreOpen=false">🔐 {{ t('nav.rolesPermissions') }}</div>
                   <div v-if="auth.isOwner" class="more-sub-divider"></div>
-                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/bajeti'); moreOpen=false">{{ t('nav.budgets') }}</div>
                   <div class="more-sub-item" @click="go('/admin/academic-years'); moreOpen=false">📅 {{ t('nav.academicYears') }}</div>
                   <div class="more-sub-item" @click="go('/admin/terms'); moreOpen=false">🗓️ {{ t('nav.terms') }}</div>
                   <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/rollover'); moreOpen=false">{{ t('nav.rollover') }}</div>

@@ -20,7 +20,7 @@ export default {
     employees:    'Employees',
     suppliers:    'Suppliers',
     assets:       'Assets',
-    budgets:      'Budgets',
+    budgets:      'Budget vs Actual',
     exams:        'Exams',
     installments: 'Installments',
     refunds:      'Refunds',
