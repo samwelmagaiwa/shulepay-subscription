@@ -6,14 +6,14 @@
       <template #actions>
         <CButton color="success" size="sm" @click="openAdd"><CIcon icon="cilPlus" class="me-1" /> {{ t('guardians.add') }}</CButton>
       </template>
-      <template #filters>
-        <CFormInput v-model="search" class="xg-grow" :placeholder="t('common.search') + '...'" @input="debouncedLoad" />
-        <CButton color="secondary" variant="outline" size="sm" @click="search = ''; goPage(1)">{{ t('common.reset') }}</CButton>
-      </template>
       <template #toolbar>
         <button class="xg-tb-btn" :disabled="!sel" @click="sel && openView(sel)">🔍 {{ t('common.view') }}</button>
         <button class="xg-tb-btn" :disabled="!sel" @click="sel && openEdit(sel)">✏️ {{ t('common.edit') }}</button>
         <button class="xg-tb-btn is-danger" :disabled="!sel" @click="sel && remove(sel)">🗑️ {{ t('common.delete') }}</button>
+      </template>
+      <template #search>
+        <CFormInput v-model="search" :placeholder="t('common.search') + '...'" @input="debouncedLoad" />
+        <CButton color="secondary" variant="outline" size="sm" @click="search = ''; goPage(1)">{{ t('common.reset') }}</CButton>
       </template>
     </XBar>
 

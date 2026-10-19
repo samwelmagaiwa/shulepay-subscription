@@ -25,7 +25,8 @@
 
     <div class="xg-toolbar">
       <div class="xg-toolbar-actions"><slot name="toolbar" /></div>
-      <span class="xg-toolbar-hint">{{ t('expensex.hint') }}</span>
+      <div v-if="$slots.search" class="xg-toolbar-search"><slot name="search" /></div>
+      <span v-else class="xg-toolbar-hint">{{ t('expensex.hint') }}</span>
     </div>
   </div>
 </template>
