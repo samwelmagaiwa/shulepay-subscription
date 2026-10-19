@@ -30,15 +30,17 @@
   table.kv td.v { text-align: right; font-weight: bold; }
 
   table.items { width: 100%; border-collapse: collapse; margin-top: 2px; }
-  table.items th { font-size: 10px; letter-spacing: .5px; text-transform: uppercase; color: #555; border-bottom: 1.5px solid #999; padding: 4px 0; text-align: left; }
+  table.items th { font-size: 11px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase; color: #222; border-bottom: 1.5px solid #999; padding: 4px 0; text-align: left; }
   table.items th.amt, table.items td.amt { text-align: right; }
+  table.items th.desc { text-align: center; }
   table.items td { font-size: 12px; padding: 4px 0; border-bottom: 1.5px dashed #888; }
 
   .amount-box { border: 2px solid #007f3e; border-radius: 5px; padding: 10px; margin: 11px 0 6px; }
   .amount-lbl { font-size: 11px; letter-spacing: 2px; color: #555; text-align: center; }
   .amount { font-size: 26px; font-weight: bold; color: #007f3e; text-align: center; margin-top: 2px; }
   .words { font-size: 11px; font-style: italic; color: #333; text-align: center; margin-bottom: 8px; }
-  .sec { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #666; margin: 2px 0 3px; }
+  /* section headings: centred and bold, like the document title */
+  .sec { font-size: 11px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase; color: #222; text-align: center; margin: 3px 0 5px; }
   .deduct { color: #c0292b; }
 
   table.sign { width: 100%; border-collapse: collapse; margin-top: 26px; }
@@ -94,7 +96,7 @@
   @if(count($v['items']))
   <div class="hr"></div>
   <table class="items">
-    <thead><tr><th>{{ __('pdf.voucher.description') }}</th><th class="amt">{{ __('pdf.voucher.amount') }}</th></tr></thead>
+    <thead><tr><th class="desc">{{ __('pdf.voucher.description') }}</th><th class="amt">{{ __('pdf.voucher.amount') }}</th></tr></thead>
     <tbody>
       @foreach($v['items'] as $item)
         <tr><td>{{ $item['description'] }}</td><td class="amt">{{ $money($item['cents']) }}</td></tr>
