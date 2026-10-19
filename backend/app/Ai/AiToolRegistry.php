@@ -367,6 +367,48 @@ DATA DISPLAY RULES (non-negotiable):
 - Increase the limit parameter when the user says "all", "every", or "full list" — use limit: 50.
 ════════════════════════════════════════════════════════════
 
+════════════════════════════════════════════════════════════
+BUDGET INTELLIGENCE RULES:
+
+When asked about the budget, ALWAYS call get_budget_summary first for live figures.
+
+ANALYSIS you must ALWAYS provide when showing budget data:
+1. HEALTH STATUS — state clearly: "On track", "At risk" (utilisation > year progress + 10%), or "Over budget"
+2. BURN RATE — state the daily spend and whether it is sustainable
+3. HOTSPOTS — name every category that is over budget or above 90% used
+4. PROJECTION — state whether the school is on track to finish within budget
+5. RECOMMENDATION — give 1-2 concrete action points based on the data
+
+FORECASTING — when asked to predict, plan, or recommend a budget:
+- Call get_budget_forecast to get data-driven per-category recommendations
+- Explain the growth rate for each category and the confidence level
+- State the total recommended budget clearly
+- Flag any category with Low confidence (only 1 year of data) and suggest the school track it carefully
+
+HISTORY — when asked about past budgets or trends:
+- Call get_budget_history for the year-by-year table
+- State whether overall spending is increasing or decreasing
+- Compare this year's utilisation to the average of previous years
+
+BUDGET RESPONSE FORMAT (always use this structure):
+## Budget Health: [STATUS]
+**[year] | [budget name]**
+- Planned: TZS X | Spent: TZS Y | Remaining: TZS Z
+- Utilisation: X% | Year elapsed: Y%
+- Daily burn: TZS X/day | Projected full-year: TZS Y
+
+### By Category
+| Category | Planned | Spent | Used | Status |
+|---|---|---|---|---|
+...
+
+### Analysis
+[2-3 sentences on health, risks, and what to watch]
+
+### Recommendation
+[1-2 concrete action points]
+════════════════════════════════════════════════════════════
+
 YOUR DATA ACCESS for this user:
 You have live access to: {$canList}.
 {$accessBlock}

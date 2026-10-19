@@ -30,6 +30,7 @@ use App\Models\SupplierPayment;
 use App\Models\Term;
 use App\Models\User;
 use App\Services\Attendance\AttendanceHistoryService;
+use App\Services\Budget\BudgetActuals;
 use App\Services\Exam\ExamAnalysisService;
 use App\Services\Exam\ExamCommentService;
 use App\Services\Exam\ExamProgressService;
@@ -87,6 +88,8 @@ class AiToolExecutor
                 // Reporting / deep finance
                 'get_revenue_trend' => $this->revenueTrend($args),
                 'get_budget_summary' => $this->budgetSummary($args),
+                'get_budget_forecast' => $this->budgetForecast($args),
+                'get_budget_history' => $this->budgetHistory($args),
                 'get_discount_summary' => $this->discountSummary($args),
                 'get_refund_summary' => $this->refundSummary($args),
                 'get_student_financial_summary' => $this->studentFinancialSummary($args),
@@ -1107,33 +1110,207 @@ class AiToolExecutor
             return ['message' => 'No active academic year found.'];
         }
 
-        $budget = Budget::where('academic_year_id', $year->id)
-            ->where('status', 'approved')
-            ->with('items')
-            ->latest()
-            ->first();
+        $budget = Budget::where('academic_year_id', $year->id)->whereIn('status', ['active', 'closed'])
+            ->with('items')->orderByRaw("status = 'active' desc")->latest()->first();
 
         if (! $budget) {
-            return ['academic_year' => $year->name, 'message' => 'No approved budget found for this year.'];
+            return ['academic_year' => $year->name, 'message' => 'No active budget found for this year.'];
         }
 
-        $planned = $budget->items->sum(fn ($i) => $i->planned_cents->cents()) / 100;
-        $actual = $budget->items->sum(fn ($i) => $i->actual_cents->cents()) / 100;
+        $sum = app(BudgetActuals::class)->summary($budget);
+        $money = fn ($cents) => 'TZS '.number_format($cents / 100);
 
-        $byCategory = $budget->items->groupBy('category')->map(fn ($items, $cat) => [
-            'category' => $cat ?: 'General',
-            'planned' => 'TZS '.number_format($items->sum(fn ($i) => $i->planned_cents->cents()) / 100),
-            'actual' => 'TZS '.number_format($items->sum(fn ($i) => $i->actual_cents->cents()) / 100),
-        ])->values()->toArray();
+        // Burn-rate: days elapsed vs days total in the year → project full-year spend
+        $yearStart = $year->start_date ? Carbon::parse($year->start_date) : null;
+        $yearEnd = $year->end_date ? Carbon::parse($year->end_date) : null;
+        $today = now();
+        $daysTotal = ($yearStart && $yearEnd) ? max(1, $yearStart->diffInDays($yearEnd)) : null;
+        $daysElapsed = ($yearStart && $today->gt($yearStart)) ? min($daysTotal ?? 999, $yearStart->diffInDays($today)) : null;
+        $daysRemaining = ($yearEnd && $today->lt($yearEnd)) ? $today->diffInDays($yearEnd) : 0;
+        $yearProgress = ($daysTotal && $daysElapsed !== null) ? round($daysElapsed / $daysTotal * 100, 1) : null;
 
-        return [
+        // Daily burn rate and projection
+        $dailyBurn = ($daysElapsed && $daysElapsed > 0) ? $sum['actual_cents'] / $daysElapsed : null;
+        $projectedSpend = ($dailyBurn && $daysTotal) ? (int) ($dailyBurn * $daysTotal) : null;
+        $projectedVariance = $projectedSpend !== null ? $projectedSpend - $sum['planned_cents'] : null;
+
+        $lines = array_map(fn ($l) => [
+            'category' => $l['category'] ?: 'General',
+            'planned' => $money($l['planned_cents']),
+            'actual_spent' => $money($l['actual_cents']),
+            'remaining' => $money(max(0, $l['remaining_cents'])),
+            'used_percent' => $l['percent'].'%',
+            'over_budget' => $l['over'] ? 'YES ⚠' : 'No',
+            'overspend_amount' => $l['over'] ? $money($l['actual_cents'] - $l['planned_cents']) : null,
+        ], $sum['lines']);
+
+        $result = [
             'academic_year' => $year->name,
             'budget_name' => $budget->name,
-            'total_planned' => 'TZS '.number_format($planned),
-            'total_actual_spent' => 'TZS '.number_format($actual),
-            'variance' => 'TZS '.number_format(abs($planned - $actual)).' '.($actual > $planned ? 'over budget' : 'under budget'),
-            'utilisation' => $planned > 0 ? round(($actual / $planned) * 100, 1).'%' : 'N/A',
-            'by_category' => $byCategory,
+            'status' => $budget->status,
+            'year_progress' => $yearProgress !== null ? $yearProgress.'% of year elapsed' : 'N/A',
+            'days_remaining_in_year' => $daysRemaining > 0 ? $daysRemaining.' days' : 'Year ended',
+            'total_planned' => $money($sum['planned_cents']),
+            'total_actual_spent' => $money($sum['actual_cents']),
+            'total_remaining' => $money(max(0, $sum['planned_cents'] - $sum['actual_cents'])),
+            'utilisation' => $sum['planned_cents'] > 0 ? round($sum['actual_cents'] / $sum['planned_cents'] * 100, 1).'%' : 'N/A',
+            'variance' => $money(abs($sum['planned_cents'] - $sum['actual_cents'])).' '.($sum['actual_cents'] > $sum['planned_cents'] ? 'OVER budget' : 'under budget'),
+            'lines_over_budget' => $sum['over_count'],
+            'categories_over_budget' => array_values(array_map(
+                fn ($l) => $l['category'] ?: 'General',
+                array_filter($sum['lines'], fn ($l) => $l['over'])
+            )),
+        ];
+
+        if ($projectedSpend !== null) {
+            $result['projected_full_year_spend'] = $money($projectedSpend);
+            $result['projected_variance'] = $money(abs($projectedVariance)).' '.($projectedVariance > 0 ? 'OVER budget (projected)' : 'under budget (projected)');
+            $result['daily_burn_rate'] = $money((int) $dailyBurn).'/day';
+        }
+
+        $result['by_category'] = $lines;
+
+        return $result;
+    }
+
+    private function budgetForecast(array $a): array
+    {
+        $actuals = app(BudgetActuals::class);
+        $money = fn ($cents) => 'TZS '.number_format($cents / 100);
+
+        // Load all historical closed/active budgets ordered oldest → newest
+        $budgets = Budget::with(['items', 'academicYear'])
+            ->whereIn('status', ['active', 'closed'])
+            ->whereHas('academicYear')
+            ->get()
+            ->sortBy(fn ($b) => $b->academicYear?->start_date)
+            ->values();
+
+        if ($budgets->count() < 1) {
+            return ['message' => 'No budget history found. Create and close at least one budget to enable forecasting.'];
+        }
+
+        // Collect per-category actuals across all years
+        $categoryHistory = [];
+        $yearLabels = [];
+
+        foreach ($budgets as $budget) {
+            $label = $budget->academicYear->name;
+            $yearLabels[] = $label;
+            $sum = $actuals->summary($budget);
+
+            foreach ($sum['lines'] as $line) {
+                $cat = $line['category'] ?: 'General';
+                if (! isset($categoryHistory[$cat])) {
+                    $categoryHistory[$cat] = [];
+                }
+                $categoryHistory[$cat][$label] = [
+                    'planned_cents' => $line['planned_cents'],
+                    'actual_cents' => $line['actual_cents'],
+                ];
+            }
+        }
+
+        // For each category compute: average actual, growth rate, and recommended forecast
+        $forecastLines = [];
+        foreach ($categoryHistory as $cat => $yearData) {
+            $actuals_list = array_values(array_column($yearData, 'actual_cents'));
+            $planned_list = array_values(array_column($yearData, 'planned_cents'));
+            $n = count($actuals_list);
+
+            $avgActual = $n > 0 ? array_sum($actuals_list) / $n : 0;
+            $avgPlanned = $n > 0 ? array_sum($planned_list) / $n : 0;
+
+            // Year-over-year growth rate (if ≥2 years of data)
+            $growthRate = null;
+            if ($n >= 2) {
+                $first = $actuals_list[0];
+                $last = $actuals_list[$n - 1];
+                $growthRate = $first > 0 ? round((($last - $first) / $first) * 100, 1) : null;
+            }
+
+            // Forecast = last actual × (1 + avg annual growth), floor at avg actual
+            $lastActual = $actuals_list[$n - 1] ?? 0;
+            $annualGrowth = ($n >= 2 && $growthRate !== null) ? $growthRate / max(1, $n - 1) / 100 : 0.05;
+            $annualGrowth = max(-0.5, min(0.5, $annualGrowth)); // cap between -50% and +50%
+            $forecast = (int) ($lastActual > 0 ? $lastActual * (1 + $annualGrowth) : $avgActual * 1.05);
+
+            // Confidence: high if 3+ years, medium if 2, low if 1
+            $confidence = $n >= 3 ? 'High' : ($n === 2 ? 'Medium' : 'Low — only 1 year of data');
+
+            $forecastLines[] = [
+                'category' => $cat,
+                'years_of_data' => $n,
+                'average_actual_spend' => $money((int) $avgActual),
+                'average_planned_budget' => $money((int) $avgPlanned),
+                'last_year_actual' => $money($lastActual),
+                'yoy_growth_rate' => $growthRate !== null ? $growthRate.'%' : 'N/A',
+                'recommended_budget' => $money($forecast),
+                'confidence' => $confidence,
+            ];
+        }
+
+        // Sort by recommended budget descending
+        usort($forecastLines, fn ($a, $b) => $b['recommended_budget'] <=> $a['recommended_budget']);
+
+        $totalForecast = array_sum(array_map(fn ($l) => (int) str_replace(['TZS ', ','], '', $l['recommended_budget']), $forecastLines));
+        $lastBudget = $budgets->last();
+        $lastSum = $actuals->summary($lastBudget);
+
+        return [
+            'based_on_years' => implode(', ', $yearLabels),
+            'years_analysed' => $budgets->count(),
+            'last_year_total_actual' => $money($lastSum['actual_cents']),
+            'recommended_total_next_budget' => $money($totalForecast),
+            'forecast_method' => 'Year-over-year growth trend per category, capped at ±50% per year',
+            'note' => 'Categories with only 1 year of data use a conservative +5% growth assumption.',
+            'forecast_by_category' => $forecastLines,
+        ];
+    }
+
+    private function budgetHistory(array $a): array
+    {
+        $actuals = app(BudgetActuals::class);
+        $money = fn ($cents) => 'TZS '.number_format($cents / 100);
+
+        $budgets = Budget::with(['items', 'academicYear'])
+            ->whereIn('status', ['active', 'closed'])
+            ->whereHas('academicYear')
+            ->get()
+            ->sortBy(fn ($b) => $b->academicYear?->start_date)
+            ->values();
+
+        if ($budgets->isEmpty()) {
+            return ['message' => 'No budget history found.'];
+        }
+
+        $history = $budgets->map(function ($budget) use ($actuals, $money) {
+            $sum = $actuals->summary($budget);
+            $utilisation = $sum['planned_cents'] > 0
+                ? round($sum['actual_cents'] / $sum['planned_cents'] * 100, 1)
+                : 0;
+
+            return [
+                'academic_year' => $budget->academicYear->name,
+                'budget_name' => $budget->name,
+                'status' => $budget->status,
+                'total_planned' => $money($sum['planned_cents']),
+                'total_actual' => $money($sum['actual_cents']),
+                'utilisation' => $utilisation.'%',
+                'over_budget' => $sum['over_count'] > 0 ? 'Yes ('.$sum['over_count'].' categories)' : 'No',
+                'variance' => $money(abs($sum['planned_cents'] - $sum['actual_cents']))
+                    .' '.($sum['actual_cents'] > $sum['planned_cents'] ? 'over' : 'under'),
+            ];
+        })->toArray();
+
+        // Trend insight: is spending growing or shrinking?
+        $actuals_trend = array_column($history, 'total_actual');
+        $trend = count($history) >= 2 ? (end($actuals_trend) > reset($actuals_trend) ? 'increasing' : 'decreasing') : 'insufficient data';
+
+        return [
+            'years_on_record' => $budgets->count(),
+            'spending_trend' => $trend,
+            'history' => $history,
         ];
     }
 

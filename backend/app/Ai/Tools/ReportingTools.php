@@ -19,12 +19,28 @@ class ReportingTools
             ],
             [
                 'name' => 'get_budget_summary',
-                'description' => 'Show budget vs actual spending for the current or a specific academic year. Use when asked about the budget, planned vs actual expenses, or budget performance.',
+                'description' => 'Show live budget vs actual spending for the current or a specific academic year. Returns planned vs actual per category, utilisation %, days remaining in the year, daily burn rate, and projected full-year spend. Use when asked about the budget, planned vs actual expenses, budget performance, how much is left, or which categories are over budget.',
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
                         'academic_year_id' => ['type' => 'integer', 'description' => 'Academic year ID (optional, defaults to current year).'],
                     ],
+                ],
+            ],
+            [
+                'name' => 'get_budget_forecast',
+                'description' => 'Predict next year\'s budget by analysing all previous years\' actual spending per category. Computes year-over-year growth rates and recommends a budget amount for each category with a confidence level. Use when asked to predict, forecast, recommend, or plan the next budget.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => (object) [],
+                ],
+            ],
+            [
+                'name' => 'get_budget_history',
+                'description' => 'Show a year-by-year comparison of all past budgets: planned vs actual, utilisation, and overall spending trend (growing or shrinking). Use when asked about budget history, past budgets, trends over years, or how this year compares to previous years.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => (object) [],
                 ],
             ],
             [
