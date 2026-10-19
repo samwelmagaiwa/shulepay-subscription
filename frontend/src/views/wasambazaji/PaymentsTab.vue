@@ -48,12 +48,13 @@
               <CTableDataCell class="d-none d-lg-table-cell small">{{ (p.allocations || []).map(a => a.bill?.bill_number).filter(Boolean).join(', ') || '—' }}</CTableDataCell>
               <CTableDataCell><CBadge :color="color(p.status)">{{ t('purchasing.payment.status.' + p.status) }}</CBadge></CTableDataCell>
               <CTableDataCell class="text-center sup-actions">
-                <CDropdown v-if="p.status === 'pending_approval' || (access.can.payment_void && p.status === 'approved')" :placement="menuPlacement(i, rows.length)">
+                <CDropdown v-if="p.status === 'pending_approval' || p.status === 'approved'" :placement="menuPlacement(i, rows.length)">
                   <CDropdownToggle color="secondary" variant="outline" :caret="false" class="sup-dots" :aria-label="t('purchasing.common.actions')">⋮</CDropdownToggle>
                   <CDropdownMenu>
                     <CDropdownItem v-if="access.can.payment_approve && p.status === 'pending_approval'" :disabled="busy" @click="confirmApprove = p">{{ t('purchasing.payment.approve') }}</CDropdownItem>
                     <CDropdownItem v-if="access.can.payment_approve && p.status === 'pending_approval'" :disabled="busy" @click="askReason('reject', p)">{{ t('purchasing.payment.reject') }}</CDropdownItem>
                     <CDropdownItem v-if="!access.can.payment_approve && p.status === 'pending_approval'" disabled>{{ t('purchasing.bill.waitingOwner') }}</CDropdownItem>
+                    <CDropdownItem v-if="p.status === 'approved'" @click="voucher(p)">🧾 {{ t('expensex.voucher') }}</CDropdownItem>
                     <CDropdownItem v-if="access.can.payment_void && p.status === 'approved'" @click="askReason('void', p)">{{ t('purchasing.payment.void') }}</CDropdownItem>
                   </CDropdownMenu>
                 </CDropdown>
@@ -117,6 +118,7 @@
 <script setup>
 import PrintSheet from '@/components/PrintSheet.vue'
 import { menuPlacement } from '@/utils/menu'
+import { openVoucher } from '@/services/voucher'
 import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { purchasing, formatMoney, apiError, access } from '@/services/purchasing'
@@ -144,6 +146,10 @@ const reason = ref('')
 const reasonError = ref(false)
 
 const day = (d) => (d ? String(d).slice(0, 10) : '—')
+async function voucher(p) {
+  const msg = await openVoucher('supplier-payment', p.id)
+  if (msg) note.value = msg
+}
 const color = (st) => ({ pending_approval: 'warning', approved: 'success', rejected: 'danger', void: 'secondary' }[st] || 'secondary')
 
 async function load() {

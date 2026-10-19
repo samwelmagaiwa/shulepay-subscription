@@ -10,6 +10,7 @@ export default {
   pendingCount: '{count} yanasubiri idhini',
   filter: '☰ Chuja',
   today: 'Yaliyokusanywa leo',
+  voucher: 'Hati ya malipo',
   search: 'Tafuta maelezo, muuzaji, risiti…',
   allModes: 'Yaliyolipwa na mkopo',
   mode: { paid: 'Yamelipwa', credit: 'Mkopo' },

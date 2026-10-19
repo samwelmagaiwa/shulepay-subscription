@@ -33,6 +33,7 @@
       <template #toolbar>
         <button class="xg-tb-btn" :disabled="!selected" @click="selected && openView(selected)">🔍 {{ t('common.view') }}</button>
         <button class="xg-tb-btn is-ok" :disabled="!selected || selected.status === 'paid'" @click="selected && selected.status !== 'paid' && markPaid(selected.id)">💵 {{ t('payroll.pay') }}</button>
+        <button class="xg-tb-btn" :disabled="!selected || selected.status !== 'paid'" @click="selected && selected.status === 'paid' && voucher(selected)">🧾 {{ t('expensex.voucher') }}</button>
         <button class="xg-tb-btn" :disabled="!selected" @click="selected && downloadSlip(selected)">📄 {{ t('ui.payrollView.payslip') }}</button>
       </template>
     </XBar>
@@ -195,6 +196,7 @@ import { usePayrollStore }  from '@/stores/payroll'
 import { useSchoolsStore }  from '@/stores/schools'
 import { useSchoolStore }   from '@/stores/school'
 import api from '@/services/api'
+import { openVoucher } from '@/services/voucher'
 import XStats from '@/components/XStats.vue'
 import XBar from '@/components/XBar.vue'
 import XGrid from '@/components/XGrid.vue'
@@ -271,6 +273,10 @@ async function load() {
   }
 }
 
+async function voucher(e) {
+  const msg = await openVoucher('payroll', e.id)
+  if (msg) error.value = msg
+}
 const summary = computed(() => payrollStore.summary || {})
 const hasFilters = computed(() => !!(filters.value.status || filters.value.search))
 const rowClass = (e) => (e.status === 'paid' ? 'xg-row--good' : 'xg-row--warn')
@@ -293,6 +299,7 @@ const cards = computed(() => [
 const menuFor = (e) => [
   { label: '🔍 ' + t('common.view'), run: openView },
   { label: '📄 ' + t('ui.payrollView.payslip'), run: downloadSlip },
+  ...(e.status === 'paid' ? [{ label: '🧾 ' + t('expensex.voucher'), run: voucher }] : []),
   ...(e.status !== 'paid' ? [{ label: '💵 ' + t('payroll.pay'), run: (r) => markPaid(r.id) }] : []),
 ]
 function goPage(p) { page.value = typeof p === 'number' ? p : 1; load() }

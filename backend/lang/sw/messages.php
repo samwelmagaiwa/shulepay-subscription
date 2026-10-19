@@ -10,6 +10,7 @@ return [
     'access_denied_permission' => 'Jukumu lako halina ruhusa ya kufanya hili. Muulize mmiliki wa shule.',
     'access_enforce_unavailable' => 'Utekelezaji wa ruhusa unapatikana kwa shule zenye hifadhidata yake pekee.',
     'expense_reject_reason' => 'Andika sababu ya kukataa matumizi haya (angalau herufi 5).',
+    'voucher_not_approved' => 'Hati ya malipo hutolewa kwa rekodi iliyoidhinishwa au iliyolipwa tu.',
     'access_not_yourself' => 'Huwezi kubadilisha ruhusa zako mwenyewe.',
     'access_owner_protected' => 'Ni msimamizi mkuu wa mfumo pekee anayeweza kubadilisha ruhusa za mmiliki.',
     'access_conflict' => 'Ruhusa haiwezi kutolewa na kuondolewa kwa wakati mmoja.',

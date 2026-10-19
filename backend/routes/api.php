@@ -15,6 +15,7 @@ use App\Http\Controllers\Accountant\InstallmentController;
 use App\Http\Controllers\Accountant\InvoiceController;
 use App\Http\Controllers\Accountant\PaymentController;
 use App\Http\Controllers\Accountant\PaymentPromiseController;
+use App\Http\Controllers\Accountant\PaymentVoucherController;
 use App\Http\Controllers\Accountant\PayrollController;
 use App\Http\Controllers\Accountant\PettyCashController;
 use App\Http\Controllers\Accountant\PrimaryFeeCategoryController;
@@ -381,6 +382,10 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
                 ->middleware('role:'.UserRole::guard(UserRole::adminStaff()));
             Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])
                 ->middleware('role:'.UserRole::guard(UserRole::adminStaff()));
+
+            // Payment vouchers (supplier payment / expense / payroll) — a printable A4 page
+            Route::get('vouchers/{type}/{id}', [PaymentVoucherController::class, 'download'])
+                ->whereNumber('id')->middleware('throttle:30,1');
 
             // Petty Cash
             Route::get('petty-cash/balance', [PettyCashController::class, 'balance']);

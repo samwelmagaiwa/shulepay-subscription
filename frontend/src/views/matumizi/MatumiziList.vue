@@ -94,6 +94,7 @@
           <button class="ex-tb-btn ex-tb-ok" :disabled="!canApprove(selected)" @click="canApprove(selected) && approve(selected)">✅ {{ t('common.approve') }}</button>
           <button class="ex-tb-btn ex-tb-no" :disabled="!canApprove(selected)" @click="canApprove(selected) && openReject(selected)">⛔ {{ t('expensex.reject') }}</button>
           <button class="ex-tb-btn ex-tb-edit" :disabled="!canEdit(selected)" @click="canEdit(selected) && openEditModal(selected)">✏️ {{ t('common.edit') }}</button>
+          <button class="ex-tb-btn" :disabled="!canVoucher(selected)" @click="canVoucher(selected) && voucher(selected)">🧾 {{ t('expensex.voucher') }}</button>
           <button class="ex-tb-btn ex-tb-del" :disabled="!canDelete(selected)" @click="canDelete(selected) && confirmDelete(selected)">🗑️ {{ t('common.delete') }}</button>
         </div>
         <span class="ex-toolbar-hint">{{ t('expensex.hint') }}</span>
@@ -156,6 +157,7 @@
         <button class="ex-ctx-item" @click="runCtx(openView)">🔍 {{ t('common.view') }}</button>
         <button v-if="canApprove(ctx.row)" class="ex-ctx-item" @click="runCtx(approve)">✅ {{ t('common.approve') }}</button>
         <button v-if="canApprove(ctx.row)" class="ex-ctx-item" @click="runCtx(openReject)">⛔ {{ t('expensex.reject') }}</button>
+        <button v-if="canVoucher(ctx.row)" class="ex-ctx-item" @click="runCtx(voucher)">🧾 {{ t('expensex.voucher') }}</button>
         <button v-if="canEdit(ctx.row)" class="ex-ctx-item" @click="runCtx(openEditModal)">✏️ {{ t('common.edit') }}</button>
         <button v-if="canDelete(ctx.row)" class="ex-ctx-item ex-ctx-danger" @click="runCtx(confirmDelete)">🗑️ {{ t('common.delete') }}</button>
       </div>
@@ -323,6 +325,7 @@ import api from '@/services/api'
 import ExpenseCategoriesModal from '@/components/ExpenseCategoriesModal.vue'
 import SupplierPicker from '@/components/SupplierPicker.vue'
 import PrintSheet from '@/components/PrintSheet.vue'
+import { openVoucher } from '@/services/voucher'
 
 const { t } = useI18n()
 const store = useExpensesStore()
@@ -375,6 +378,10 @@ const ctx = ref({ show: false, x: 0, y: 0, row: null })
 
 // An expense booked from a supplier bill is decided (and removed) through that bill.
 const canApprove = (e) => !!e && e.status === 'pending' && auth.isOwner && !e.supplier_bill_id
+const canVoucher = (e) => !!e && e.status === 'approved'
+async function voucher(e) {
+  actionError.value = (await openVoucher('expense', e.id)) || ''
+}
 const canEdit = (e) => !!e && e.status === 'pending'
 const canDelete = (e) => !!e && !e.supplier_bill_id && (e.status === 'pending' || auth.isSuperAdmin)
 
