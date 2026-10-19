@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ExpenseResource;
 use App\Models\AuditLog;
 use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Services\Suppliers\SupplierSetup;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
@@ -45,7 +46,7 @@ class ExpenseController extends Controller
         $approved = $rows->where('status', 'approved');
         $topCategories = $this->filtered($request, Expense::query())->where('status', 'approved')
             ->selectRaw('category_id, SUM(amount_cents) AS cents')->groupBy('category_id')->orderByDesc('cents')->limit(5)->get();
-        $names = \App\Models\ExpenseCategory::whereIn('id', $topCategories->pluck('category_id'))->pluck('name', 'id');
+        $names = ExpenseCategory::whereIn('id', $topCategories->pluck('category_id'))->pluck('name', 'id');
 
         return ExpenseResource::collection($query->paginate($request->integer('per_page', 20)))->additional(['summary' => [
             'approved_cents' => $sum($approved),
