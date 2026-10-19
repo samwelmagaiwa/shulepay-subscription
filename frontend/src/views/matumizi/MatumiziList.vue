@@ -638,7 +638,7 @@ onBeforeUnmount(() => {
     minmax(110px, 1.1fr)  /* Amount */
     minmax(92px, .9fr)    /* Status */
     minmax(100px, 1fr)    /* Recorded by */
-    70px;                 /* Actions */
+    84px;                 /* Actions */
   align-items: center;
   border-bottom: 1px solid #d0dae6;
 }

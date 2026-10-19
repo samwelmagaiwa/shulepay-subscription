@@ -14,6 +14,7 @@ use App\Support\Tenant;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 /**
  * Presentation data for payment vouchers: every kind of voucher has something real behind it.
@@ -39,6 +40,14 @@ class SeedVoucherDemo extends Command
         ['ST-007', 'Rehema Temba', 'School Secretary', 'Administration', 700_000],
         ['ST-008', 'Peter Kisanga', 'Driver', 'Transport', 550_000],
     ];
+
+    /** The first user holding any of these roles; roles a school does not have are skipped (asking for one that is missing throws). */
+    private function firstWithRole(array $roles): ?User
+    {
+        $existing = Role::whereIn('name', $roles)->pluck('name')->all();
+
+        return $existing ? User::role($existing)->first() : null;
+    }
 
     public function handle(): int
     {
@@ -102,8 +111,8 @@ class SeedVoucherDemo extends Command
         }
 
         // Who prepared and who approved, so the signature block of every voucher carries real names
-        $approver = User::role('admin')->first() ?? $owner;
-        $preparer = User::role(['accountant', 'head_teacher', 'headmaster'])->first() ?? $approver;
+        $approver = $this->firstWithRole(['admin', 'superadmin']) ?? $owner;
+        $preparer = $this->firstWithRole(['accountant', 'head_teacher', 'headmaster']) ?? $approver;
         if ($preparer && $approver) {
             SupplierPayment::where('status', 'approved')->whereNull('recorded_by')->update(['recorded_by' => $preparer->id]);
             SupplierPayment::where('status', 'approved')->whereNull('approved_by')->update(['approved_by' => $approver->id, 'approved_at' => DB::raw('COALESCE(approved_at, created_at)')]);

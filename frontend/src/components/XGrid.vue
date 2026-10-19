@@ -59,7 +59,7 @@ defineEmits(['update:selectedId', 'open'])
 
 const { t } = useI18n()
 const hasMenu = computed(() => !!props.menu)
-const template = computed(() => props.columns.map(c => c.w || 'minmax(90px, 1fr)').concat(hasMenu.value ? ['70px'] : []).join(' '))
+const template = computed(() => props.columns.map(c => c.w || 'minmax(90px, 1fr)').concat(hasMenu.value ? ['84px'] : []).join(' '))
 const alignClass = (c) => (c.align === 'end' ? 'xg-num' : c.align === 'center' ? 'xg-center' : '')
 const plain = (row, c) => {
   const v = c.value ? c.value(row) : row[c.key]
