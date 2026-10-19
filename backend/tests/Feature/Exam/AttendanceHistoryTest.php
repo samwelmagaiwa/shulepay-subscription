@@ -71,7 +71,7 @@ class AttendanceHistoryTest extends ExamTestCase
         $this->assertSame('Sick', $rows[0]['remarks']);
 
         $tuesday = now()->startOfWeek()->addDay()->toDateString();
-        $rows = $this->getJson("/api/attendance/history/absentees?from={$tuesday}")->json('data.absentees');
+        $rows = $this->getJson("/api/attendance/history/absentees?from={$tuesday}&to={$tuesday}")->json('data.absentees');
         $this->assertEqualsCanonicalizing(['Chausiku Omari' => 'absent', 'Baraka Said' => 'late'], array_column($rows, 'status', 'name'));
     }
 
