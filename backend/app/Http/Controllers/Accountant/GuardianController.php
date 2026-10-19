@@ -43,7 +43,7 @@ class GuardianController extends Controller
                         });
                 });
             })
-            ->paginate(20);
+            ->paginate(min(max($request->integer('per_page', 20), 5), 200));
 
         $items = $guardians->getCollection()->map(fn ($g) => [
             'id' => $g->id,
