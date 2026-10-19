@@ -45,7 +45,18 @@ class InstallmentController extends Controller
             );
         }
 
-        return InstallmentResource::collection($query->paginate(20));
+        // Totals of everything the filters match, for the cards
+        $by = (clone $query)->reorder()->selectRaw('status, COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS expected, COALESCE(SUM(paid_amount_cents), 0) AS paid')
+            ->groupBy('status')->get();
+        $done = fn ($r) => in_array($r->status, ['completed', 'paid'], true);
+
+        return InstallmentResource::collection($query->paginate(min(max($request->integer('per_page', 20), 5), 200)))->additional(['summary' => [
+            'count' => (int) $by->sum('n'),
+            'ongoing' => (int) $by->reject($done)->sum('n'),
+            'completed' => (int) $by->filter($done)->sum('n'),
+            'expected_cents' => (int) $by->sum('expected'),
+            'paid_cents' => (int) $by->sum('paid'),
+        ]]);
     }
 
     public function store(Request $request): JsonResponse

@@ -40,7 +40,25 @@ class RefundController extends Controller
             $query->where('invoice_id', $request->integer('invoice_id'));
         }
 
-        return RefundResource::collection($query->paginate(20));
+        $query->when($request->filled('method'), fn ($q) => $q->where('method', $request->method))
+            ->when($request->filled('date_from'), fn ($q) => $q->whereDate('refunded_at', '>=', $request->date_from))
+            ->when($request->filled('date_to'), fn ($q) => $q->whereDate('refunded_at', '<=', $request->date_to))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%'.addcslashes(trim((string) $request->search), '%_\\').'%';
+                $q->where(fn ($w) => $w->where('reason', 'like', $term)
+                    ->orWhereHas('invoice', fn ($i) => $i->where('invoice_number', 'like', $term))
+                    ->orWhereHas('student', fn ($s) => $s->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term)->orWhere('middle_name', 'like', $term)));
+            });
+
+        // Totals of everything the filters match, not just the page on screen
+        $sum = (clone $query)->reorder()->selectRaw('COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS cents')->first();
+        $month = (clone $query)->reorder()->whereBetween('refunded_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount_cents');
+
+        return RefundResource::collection($query->paginate(min(max($request->integer('per_page', 20), 5), 200)))->additional(['summary' => [
+            'count' => (int) ($sum->n ?? 0),
+            'total_cents' => (int) ($sum->cents ?? 0),
+            'month_cents' => (int) $month,
+        ]]);
     }
 
     public function store(StoreRefundRequest $request): JsonResponse

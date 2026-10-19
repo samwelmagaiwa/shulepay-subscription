@@ -1,136 +1,36 @@
 <template>
-  <CContainer fluid class="py-3 px-3">
+  <CContainer fluid class="xg-page">
+    <XStats v-if="employee" :cards="cards" />
 
-    <!-- Header -->
-    <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
-      <div>
-        <h5 class="mb-0 fw-bold">{{ $t('ui.myPayslipsView.myPayslips') }}</h5>
-        <small class="text-muted">{{ $t('ui.myPayslipsView.viewAndDownloadYourSalary') }}</small>
-      </div>
-      <div class="ms-auto d-flex gap-2 flex-wrap">
-        <select v-model="filterYear" class="form-select form-select-sm" style="width:110px" @change="load">
-          <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
-        </select>
-        <button class="btn btn-sm btn-outline-secondary" :disabled="dlAnnual" @click="downloadAnnual">
-          <span v-if="dlAnnual" class="spinner-border spinner-border-sm me-1"></span>
-          {{ $t('ui.employeeList.annualStatement') }} {{ filterYear }}
-        </button>
-      </div>
-    </div>
+    <CAlert v-if="error" color="danger" dismissible class="xg-alert" @close="error=''">{{ error }}</CAlert>
+    <CAlert v-if="!loading && !employee" color="warning">{{ $t('ui.myPayslipsView.yourAccountIsNotLinked') }}</CAlert>
 
-    <CAlert v-if="error" color="danger" dismissible @close="error=''">{{ error }}</CAlert>
+    <template v-if="employee || loading">
+      <XBar :meta="{}" no-per-page :total="entries.length">
+        <template #actions>
+          <select v-model="filterYear" class="xg-perpage" @change="load">
+            <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
+          </select>
+          <CButton color="secondary" variant="outline" size="sm" :disabled="dlAnnual" @click="downloadAnnual">
+            <CSpinner v-if="dlAnnual" size="sm" class="me-1" />{{ $t('ui.employeeList.annualStatement') }} {{ filterYear }}
+          </CButton>
+        </template>
+        <template #toolbar>
+          <button class="xg-tb-btn" :disabled="!sel" @click="sel && openEntry(sel)">🔍 {{ $t('common.view') }}</button>
+          <button class="xg-tb-btn" :disabled="!sel || dlSlip[sel?.id]" @click="sel && downloadSlip(sel)">📄 {{ $t('ui.myPayslipsView.pdf') }}</button>
+        </template>
+      </XBar>
 
-    <!-- Empty / no employee record -->
-    <CAlert v-if="!loading && !employee" color="warning">
-      {{ $t('ui.myPayslipsView.yourAccountIsNotLinked') }}
-    </CAlert>
-
-    <!-- Loading -->
-    <div v-if="loading" class="text-center py-5">
-      <CSpinner size="sm" /> {{ $t('ui.myPayslipsView.loadingPayslips') }}
-    </div>
-
-    <!-- Employee info card -->
-    <CCard v-if="employee && !loading" class="border-0 shadow-sm mb-3">
-      <CCardBody class="py-2 px-3">
-        <div class="d-flex flex-wrap gap-3 align-items-center">
-          <div>
-            <span class="text-muted small">{{ $t('common.name') }}</span>
-            <div class="fw-semibold">{{ employee.full_name }}</div>
-          </div>
-          <div>
-            <span class="text-muted small">{{ $t('payroll.staffNo') }}</span>
-            <div class="fw-semibold">{{ employee.staff_number }}</div>
-          </div>
-          <div>
-            <span class="text-muted small">{{ $t('staff.role') }}</span>
-            <div class="fw-semibold">{{ employee.role ?? '—' }}</div>
-          </div>
-          <div>
-            <span class="text-muted small">{{ $t('employees.department') }}</span>
-            <div class="fw-semibold">{{ employee.department ?? '—' }}</div>
-          </div>
-          <div>
-            <span class="text-muted small">{{ $t('payroll.basic') }}</span>
-            <div class="fw-semibold text-success">{{ fmt(employee.basic_salary_cents) }}</div>
-          </div>
-        </div>
-      </CCardBody>
-    </CCard>
-
-    <!-- Desktop table -->
-    <CCard v-if="!loading && entries.length" class="border-0 shadow-sm d-none d-md-block">
-      <CCardBody class="p-0">
-        <div class="table-responsive">
-          <CTable hover small class="align-middle mb-0">
-            <CTableHead class="table-light">
-              <CTableRow>
-                <CTableHeaderCell>{{ $t('ui.billingHistoryView.period') }}</CTableHeaderCell>
-                <CTableHeaderCell class="text-end">{{ $t('ui.myPayslipsView.gross') }}</CTableHeaderCell>
-                <CTableHeaderCell class="text-end">PAYE</CTableHeaderCell>
-                <CTableHeaderCell class="text-end">NSSF</CTableHeaderCell>
-                <CTableHeaderCell class="text-end">{{ $t('ui.myPayslipsView.netPay') }}</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">{{ $t('common.status') }}</CTableHeaderCell>
-                <CTableHeaderCell class="text-end">{{ $t('ui.myPayslipsView.payslip') }}</CTableHeaderCell>
-              </CTableRow>
-            </CTableHead>
-            <CTableBody>
-              <CTableRow v-for="e in entries" :key="e.id" class="cursor-pointer" @click="openEntry(e)">
-                <CTableDataCell class="fw-semibold">{{ monthName(e.month) }} {{ e.year }}</CTableDataCell>
-                <CTableDataCell class="text-end">{{ fmt(e.basic_salary_cents + (e.allowances_cents||0)) }}</CTableDataCell>
-                <CTableDataCell class="text-end text-danger small">{{ fmt(e.paye_cents) }}</CTableDataCell>
-                <CTableDataCell class="text-end text-danger small">{{ fmt(e.nssf_employee_cents) }}</CTableDataCell>
-                <CTableDataCell class="text-end fw-bold text-success">{{ fmt(e.net_salary_cents) }}</CTableDataCell>
-                <CTableDataCell class="text-center">
-                  <CBadge :color="e.status === 'paid' ? 'success' : 'warning'">
-                    {{ e.status === 'paid' ? $t('common.paid') : $t('common.pending') }}
-                  </CBadge>
-                </CTableDataCell>
-                <CTableDataCell class="text-end">
-                  <button class="btn btn-sm btn-outline-primary" :disabled="dlSlip[e.id]"
-                    @click.stop="downloadSlip(e)">
-                    <span v-if="dlSlip[e.id]" class="spinner-border spinner-border-sm"></span>
-                    <span v-else>{{ $t('ui.myPayslipsView.pdf') }}</span>
-                  </button>
-                </CTableDataCell>
-              </CTableRow>
-            </CTableBody>
-          </CTable>
-        </div>
-      </CCardBody>
-    </CCard>
-
-    <!-- Mobile cards -->
-    <div class="d-md-none">
-      <CCard v-for="e in entries" :key="e.id" class="mb-2 border-0 shadow-sm" @click="openEntry(e)">
-        <CCardBody class="py-2 px-3">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <div class="fw-bold">{{ monthName(e.month) }} {{ e.year }}</div>
-              <div class="text-success fw-semibold">{{ $t('ui.myPayslipsView.netPay') }}: {{ fmt(e.net_salary_cents) }}</div>
-              <div class="text-muted small">PAYE: {{ fmt(e.paye_cents) }} {{ $t('ui.myPayslipsView.nssf') }} {{ fmt(e.nssf_employee_cents) }}</div>
-            </div>
-            <div class="d-flex flex-column align-items-end gap-1">
-              <CBadge :color="e.status === 'paid' ? 'success' : 'warning'">
-                {{ e.status === 'paid' ? $t('common.paid') : $t('common.pending') }}
-              </CBadge>
-              <button class="btn btn-sm btn-outline-primary" :disabled="dlSlip[e.id]"
-                @click.stop="downloadSlip(e)">
-                <span v-if="dlSlip[e.id]" class="spinner-border spinner-border-sm"></span>
-                <span v-else>{{ $t('ui.myPayslipsView.pdf') }}</span>
-              </button>
-            </div>
-          </div>
-        </CCardBody>
-      </CCard>
-    </div>
-
-    <!-- Empty state -->
-    <CCard v-if="!loading && employee && !entries.length" class="border-0 shadow-sm">
-      <CCardBody class="text-center py-5 text-muted">
-        {{ $t('ui.myPayslipsView.noPayrollEntriesFoundFor') }} {{ filterYear }}.
-      </CCardBody>
-    </CCard>
+      <XGrid v-model:selected-id="selId" :columns="columns" :rows="entries" :loading="loading" :empty="$t('ui.myPayslipsView.noPayrollEntriesFoundFor') + ' ' + filterYear + '.'"
+             :min-width="760" :menu="menuFor" :row-class="(e) => (e.status === 'paid' ? 'xg-row--good' : 'xg-row--warn')" @open="openEntry">
+        <template #cell-period="{ row }"><span class="xg-name">{{ monthName(row.month) }} {{ row.year }}</span></template>
+        <template #cell-gross="{ row }">{{ fmt((row.basic_salary_cents || 0) + (row.allowances_cents || 0)) }}</template>
+        <template #cell-paye_cents="{ row }"><span class="xg-out">{{ fmt(row.paye_cents) }}</span></template>
+        <template #cell-nssf_employee_cents="{ row }"><span class="xg-out">{{ fmt(row.nssf_employee_cents) }}</span></template>
+        <template #cell-net_salary_cents="{ row }"><span class="xg-in">{{ fmt(row.net_salary_cents) }}</span></template>
+        <template #cell-status="{ row }"><span class="xg-pill" :class="row.status === 'paid' ? 'xg-pill--green' : 'xg-pill--amber'">{{ row.status === 'paid' ? $t('common.paid') : $t('common.pending') }}</span></template>
+      </XGrid>
+    </template>
 
     <!-- Detail modal -->
     <CModal :visible="!!selected" size="lg" @close="selected=null">
@@ -194,6 +94,9 @@ import { ref, onMounted, computed } from 'vue'
 import api from '@/services/api'
 import { useI18n } from 'vue-i18n'
 import { formatMonth } from '@/i18n'
+import XStats from '@/components/XStats.vue'
+import XBar from '@/components/XBar.vue'
+import XGrid from '@/components/XGrid.vue'
 
 const { t } = useI18n()
 
@@ -221,6 +124,33 @@ function fmt(cents) {
 }
 
 function ucfirst(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : '' }
+
+
+// ── List design (same as the Expenses page) ──
+const selId = ref(null)
+const sel = computed(() => entries.value.find(e => e.id === selId.value) || null)
+const columns = computed(() => [
+  { key: 'period', label: t('ui.billingHistoryView.period'), w: 'minmax(130px, 1.3fr)' },
+  { key: 'gross', label: t('ui.myPayslipsView.gross'), w: 'minmax(110px, 1fr)', align: 'end' },
+  { key: 'paye_cents', label: 'PAYE', w: 'minmax(100px, .9fr)', align: 'end' },
+  { key: 'nssf_employee_cents', label: 'NSSF', w: 'minmax(100px, .9fr)', align: 'end' },
+  { key: 'net_salary_cents', label: t('ui.myPayslipsView.netPay'), w: 'minmax(120px, 1.1fr)', align: 'end' },
+  { key: 'status', label: t('common.status'), w: 'minmax(90px, .8fr)' },
+])
+const cards = computed(() => {
+  const paid = entries.value.filter(e => e.status === 'paid')
+  const sum = (list, k) => list.reduce((s, e) => s + (e[k] || 0), 0)
+  return [
+    { label: t('payroll.basic'), value: fmt(employee.value?.basic_salary_cents), tone: 'blue', sub: employee.value?.staff_number },
+    { label: t('ui.myPayslipsView.netPay') + ' ' + filterYear.value, value: fmt(sum(paid, 'net_salary_cents')), tone: 'green', sub: String(paid.length) },
+    { label: t('ui.myPayslipsView.totalDeductions'), value: fmt(sum(entries.value, 'deductions_cents')), tone: 'red' },
+    { label: t('common.pending'), value: String(entries.value.length - paid.length), tone: 'amber' },
+  ]
+})
+const menuFor = () => [
+  { label: '🔍 ' + t('common.view'), run: openEntry },
+  { label: '📄 ' + t('ui.myPayslipsView.pdf'), run: downloadSlip },
+]
 
 async function load() {
   loading.value = true

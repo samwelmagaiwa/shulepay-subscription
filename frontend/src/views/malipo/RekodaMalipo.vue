@@ -1,6 +1,8 @@
 <template>
-  <CContainer fluid class="p-2 p-md-3">
-    <CRow class="g-3">
+  <CContainer fluid class="xg-page">
+    <XStats :cards="cards" />
+
+    <CRow class="g-3 mb-3">
       <!-- Left: Form -->
       <CCol lg="7">
         <CCard>
@@ -227,14 +229,42 @@
         </div>
       </CCol>
     </CRow>
+
+    <!-- Payment history -->
+    <XBar :meta="meta" v-model:per-page="perPage" :filters-active="hasFilters" @page="goPage" @update:per-page="goPage(1)">
+      <template #filters>
+        <CFormSelect v-model="filters.method" @update:modelValue="goPage(1)">
+          <option value="">{{ t('payments.method') }}</option>
+          <option v-for="(label, key) in methodMap" :key="key" :value="key">{{ label }}</option>
+        </CFormSelect>
+        <CFormInput v-model="filters.date_from" type="date" @update:modelValue="goPage(1)" />
+        <CFormInput v-model="filters.date_to" type="date" @update:modelValue="goPage(1)" />
+        <CFormInput v-model="filters.search" class="xg-grow" :placeholder="t('payments.searchPlaceholder')" @input="debouncedHistory" />
+        <CButton color="secondary" variant="outline" size="sm" @click="resetFilters">{{ t('common.reset') }}</CButton>
+      </template>
+      <template #toolbar><strong class="small">{{ t('nav.payments') }}</strong></template>
+    </XBar>
+    <XGrid v-model:selected-id="selectedId" :columns="columns" :rows="history" :loading="historyLoading" :min-width="900" :row-class="() => 'xg-row--good'">
+      <template #cell-paid_at="{ row }"><span class="xg-mono">{{ row.paid_at ? new Date(row.paid_at).toLocaleDateString('en-GB') : '—' }}</span></template>
+      <template #cell-student="{ row }">
+        <div class="xg-two"><span class="xg-name">{{ row.student?.full_name || '—' }}</span><span class="xg-sub">{{ row.student?.admission_number }} {{ row.student?.school_class?.name }}</span></div>
+      </template>
+      <template #cell-invoice="{ row }"><span class="xg-mono">{{ row.invoice?.invoice_number || '—' }}</span></template>
+      <template #cell-method="{ row }"><span class="xg-pill xg-pill--blue">{{ methodMap[row.method] || row.method_label || row.method }}</span></template>
+      <template #cell-receipt="{ row }"><span class="xg-mono">{{ row.receipt?.receipt_number || '—' }}</span></template>
+      <template #cell-amount_cents="{ row }"><span class="xg-in">{{ formatMoney(row.amount_cents) }}</span></template>
+    </XGrid>
   </CContainer>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePaymentsStore } from '@/stores/payments'
 import api from '@/services/api'
+import XStats from '@/components/XStats.vue'
+import XBar from '@/components/XBar.vue'
+import XGrid from '@/components/XGrid.vue'
 
 const { t } = useI18n()
 const paymentsStore = usePaymentsStore()
@@ -324,11 +354,54 @@ async function submitPayment() {
       paid_at: payment?.paid_at || payload.paid_at,
     }
     clearInvoice()
+    loadHistory()
   } catch (e) {
     formError.value = e?.response?.data?.message || t('common.error')
   } finally {
     saving.value = false
   }
 }
+
+// ── payment history (the rows under the form) ──
+const history = ref([])
+const historyLoading = ref(false)
+const historySummary = ref({})
+const meta = ref({})
+const perPage = ref('20')
+const page = ref(1)
+const selectedId = ref(null)
+const filters = ref({ method: '', date_from: '', date_to: '', search: '' })
+const hasFilters = computed(() => Object.values(filters.value).some(Boolean))
+const columns = computed(() => [
+  { key: 'paid_at', label: t('common.date'), w: 'minmax(100px, .9fr)' },
+  { key: 'student', label: t('payments.student'), w: 'minmax(180px, 2fr)' },
+  { key: 'invoice', label: t('orphanInvoices.invoiceNo'), w: 'minmax(120px, 1.1fr)' },
+  { key: 'method', label: t('payments.method'), w: 'minmax(100px, .9fr)' },
+  { key: 'reference_number', label: t('payments.reference'), w: 'minmax(110px, 1fr)' },
+  { key: 'receipt', label: t('payments.receiptNo'), w: 'minmax(110px, 1fr)' },
+  { key: 'amount_cents', label: t('common.amount'), w: 'minmax(120px, 1.1fr)', align: 'end' },
+])
+const cards = computed(() => [
+  { label: t('nav.payments'), value: (historySummary.value.count ?? 0).toLocaleString(), tone: 'gray' },
+  { label: t('expensex.today'), value: formatMoney(historySummary.value.today_cents), tone: 'green' },
+  { label: t('expensex.cards.month'), value: formatMoney(historySummary.value.month_cents), tone: 'blue' },
+  { label: t('common.total'), value: formatMoney(historySummary.value.total_cents), tone: 'amber' },
+])
+async function loadHistory() {
+  historyLoading.value = true
+  try {
+    const params = { page: page.value, per_page: perPage.value }
+    for (const [k, v] of Object.entries(filters.value)) if (v) params[k] = v
+    const { data } = await api.get('/payments', { params })
+    history.value = data.data || []
+    meta.value = data.meta || {}
+    historySummary.value = data.summary || {}
+  } catch { history.value = [] } finally { historyLoading.value = false }
+}
+function goPage(p) { page.value = typeof p === 'number' ? p : 1; loadHistory() }
+function resetFilters() { filters.value = { method: '', date_from: '', date_to: '', search: '' }; goPage(1) }
+let historyTimer = null
+function debouncedHistory() { clearTimeout(historyTimer); historyTimer = setTimeout(() => goPage(1), 350) }
+onMounted(loadHistory)
 </script>
 

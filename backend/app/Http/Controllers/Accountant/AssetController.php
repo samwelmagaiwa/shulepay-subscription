@@ -44,7 +44,15 @@ class AssetController extends Controller
             });
         }
 
-        return AssetResource::collection($query->paginate(20));
+        // Totals of everything the filters match (every page), for the cards
+        $sum = (clone $query)->reorder()->selectRaw("COUNT(*) AS n, COALESCE(SUM(purchase_cost_cents), 0) AS cost, COALESCE(SUM(current_value_cents), 0) AS value, COALESCE(SUM(CASE WHEN status = 'in_use' THEN 1 ELSE 0 END), 0) AS in_use")->first();
+
+        return AssetResource::collection($query->paginate(min(max($request->integer('per_page', 20), 5), 200)))->additional(['summary' => [
+            'count' => (int) ($sum->n ?? 0),
+            'cost_cents' => (int) ($sum->cost ?? 0),
+            'value_cents' => (int) ($sum->value ?? 0),
+            'in_use' => (int) ($sum->in_use ?? 0),
+        ]]);
     }
 
     public function nextTag(Request $request): JsonResponse

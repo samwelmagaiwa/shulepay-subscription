@@ -17,10 +17,19 @@ class PettyCashController extends Controller
         $entries = PettyCash::with('recorder')
             ->orderBy('entry_date', 'desc')
             ->orderBy('id', 'desc')
-            ->paginate(20);
+            ->paginate(min(max($request->integer('per_page', 20), 5), 200));
+
+        $latest = PettyCash::orderBy('entry_date', 'desc')->orderBy('id', 'desc')->first();
+        $sumOf = fn (string $type) => (int) PettyCash::where('type', $type)->sum('amount_cents');
 
         return response()->json([
-            'data' => $entries->values(),
+            'data' => $entries->values()->map(fn ($e) => $e->toArray() + ['recorder_name' => $e->recorder?->name]),
+            // what the cards show: the whole fund, not only the page on screen
+            'summary' => [
+                'balance_cents' => (int) ($latest?->balance_after_cents?->cents() ?? 0),
+                'in_cents' => $sumOf('top_up'),
+                'out_cents' => $sumOf('expense'),
+            ],
             'meta' => [
                 'current_page' => $entries->currentPage(),
                 'last_page' => $entries->lastPage(),

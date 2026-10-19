@@ -9,6 +9,7 @@ export default {
   },
   pendingCount: '{count} to approve',
   filter: '☰ Filter',
+  today: 'Collected today',
   search: 'Search description, vendor, receipt…',
   allModes: 'Paid and credit',
   mode: { paid: 'Paid', credit: 'On credit' },

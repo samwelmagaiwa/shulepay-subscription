@@ -18,24 +18,40 @@ use Illuminate\Support\Facades\DB;
 class PayrollController extends Controller
 {
     // ── List ──────────────────────────────────────────────────────────────────
+    private function filtered(Request $request, $query)
+    {
+        return $query
+            ->when($request->filled('month'), fn ($q) => $q->where('month', $request->month))
+            ->when($request->filled('year'), fn ($q) => $q->where('year', $request->year))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('employee_id'), fn ($q) => $q->where('employee_id', $request->employee_id))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%'.addcslashes(trim((string) $request->search), '%_\\').'%';
+                $q->whereHas('employee', fn ($e) => $e->where('full_name', 'like', $term)->orWhere('staff_number', 'like', $term));
+            });
+    }
+
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Payroll::with(['school', 'employee', 'recorder'])->latest();
+        $query = $this->filtered($request, Payroll::with(['school', 'employee', 'recorder'])->latest());
 
-        if ($request->filled('month')) {
-            $query->where('month', $request->month);
-        }
-        if ($request->filled('year')) {
-            $query->where('year', $request->year);
-        }
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('employee_id')) {
-            $query->where('employee_id', $request->employee_id);
-        }
+        // Totals of the whole month (every page), for the cards
+        $by = $this->filtered($request, Payroll::query())
+            ->selectRaw('status, COUNT(*) AS n, SUM(basic_salary_cents + allowances_cents) AS gross, SUM(net_salary_cents) AS net, SUM(deductions_cents) AS ded')
+            ->groupBy('status')->get();
+        $paid = $by->firstWhere('status', 'paid');
+        $pending = $by->where('status', '!=', 'paid');
 
-        return PayrollResource::collection($query->paginate(50));
+        return PayrollResource::collection($query->paginate(min(max($request->integer('per_page', 50), 5), 200)))->additional(['summary' => [
+            'count' => (int) $by->sum('n'),
+            'gross_cents' => (int) $by->sum('gross'),
+            'net_cents' => (int) $by->sum('net'),
+            'deductions_cents' => (int) $by->sum('ded'),
+            'paid_count' => (int) ($paid->n ?? 0),
+            'paid_cents' => (int) ($paid->net ?? 0),
+            'pending_count' => (int) $pending->sum('n'),
+            'pending_cents' => (int) $pending->sum('net'),
+        ]]);
     }
 
     // ── Create single entry ────────────────────────────────────────────────────
