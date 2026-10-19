@@ -1137,9 +1137,9 @@ class AiToolExecutor
         $lines = array_map(fn ($l) => [
             'category' => $l['category'] ?: 'General',
             'planned' => $money($l['planned_cents']),
-            'actual_spent' => $money($l['actual_cents']),
+            'actual' => $money($l['actual_cents']),
             'remaining' => $money(max(0, $l['remaining_cents'])),
-            'used_percent' => $l['percent'].'%',
+            'used' => $l['percent'].'%',
             'over_budget' => $l['over'] ? 'YES ⚠' : 'No',
             'overspend_amount' => $l['over'] ? $money($l['actual_cents'] - $l['planned_cents']) : null,
         ], $sum['lines']);
