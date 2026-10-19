@@ -14,25 +14,51 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ExpenseController extends Controller
 {
+    /** The filters of the list, applied to any query (the list itself and its totals). */
+    private function filtered(Request $request, $query, bool $withDates = true)
+    {
+        return $query
+            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->category_id))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('payment_mode'), fn ($q) => $q->where('payment_mode', $request->payment_mode))
+            ->when($request->filled('supplier_id'), fn ($q) => $q->where('supplier_id', $request->supplier_id))
+            ->when($withDates && $request->filled('date_from'), fn ($q) => $q->where('expense_date', '>=', $request->date_from))
+            ->when($withDates && $request->filled('date_to'), fn ($q) => $q->where('expense_date', '<=', $request->date_to))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%'.addcslashes(trim((string) $request->search), '%_\\').'%';
+                $q->where(fn ($w) => $w->where('description', 'like', $term)->orWhere('vendor', 'like', $term)
+                    ->orWhere('receipt_reference', 'like', $term)->orWhere('notes', 'like', $term));
+            });
+    }
+
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Expense::with(['school', 'category', 'recorder', 'approver'])
-            ->latest('expense_date');
+        $request->validate(['per_page' => 'nullable|integer|min:5|max:500']);
 
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
-        }
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('date_from')) {
-            $query->where('expense_date', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->where('expense_date', '<=', $request->date_to);
-        }
+        $query = $this->filtered($request, Expense::with(['school', 'category', 'recorder', 'approver', 'supplier:id,name,code', 'supplierBill:id,bill_number,status'])
+            ->latest('expense_date')->latest('id'));
 
-        return ExpenseResource::collection($query->paginate(20));
+        // Totals of everything the filters match (not just the page on screen): what was spent, what waits, what is owed.
+        $rows = $this->filtered($request, Expense::query())
+            ->selectRaw('status, payment_mode, COUNT(*) AS n, SUM(amount_cents) AS cents')->groupBy('status', 'payment_mode')->get();
+        $sum = fn ($set, string $key = 'cents') => (int) $set->sum($key);
+        $approved = $rows->where('status', 'approved');
+        $topCategories = $this->filtered($request, Expense::query())->where('status', 'approved')
+            ->selectRaw('category_id, SUM(amount_cents) AS cents')->groupBy('category_id')->orderByDesc('cents')->limit(5)->get();
+        $names = \App\Models\ExpenseCategory::whereIn('id', $topCategories->pluck('category_id'))->pluck('name', 'id');
+
+        return ExpenseResource::collection($query->paginate($request->integer('per_page', 20)))->additional(['summary' => [
+            'approved_cents' => $sum($approved),
+            'paid_cents' => $sum($approved->where('payment_mode', '!=', 'credit')),
+            'credit_cents' => $sum($approved->where('payment_mode', 'credit')),
+            'pending_cents' => $sum($rows->where('status', 'pending')),
+            'pending_count' => $sum($rows->where('status', 'pending'), 'n'),
+            'rejected_count' => $sum($rows->where('status', 'rejected'), 'n'),
+            'count' => $sum($rows, 'n'),
+            'this_month_cents' => (int) $this->filtered($request, Expense::query(), false)->where('status', 'approved')
+                ->whereBetween('expense_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])->sum('amount_cents'),
+            'top_categories' => $topCategories->map(fn ($r) => ['name' => $names[$r->category_id] ?? '—', 'cents' => (int) $r->cents])->values(),
+        ]]);
     }
 
     public function store(Request $request): JsonResponse
@@ -115,6 +141,29 @@ class ExpenseController extends Controller
         $expense->delete();
 
         return response()->json(['message' => __('messages.expense_deleted')]);
+    }
+
+    /** The owner turns an expense down, with the reason the person who recorded it will see. */
+    public function reject(Request $request, Expense $expense): JsonResponse
+    {
+        $data = $request->validate(['reason' => 'required|string|min:5|max:500'], [
+            'reason.required' => __('messages.expense_reject_reason'),
+            'reason.min' => __('messages.expense_reject_reason'),
+        ]);
+
+        if ($expense->status !== 'pending') {
+            return response()->json(['message' => __('messages.expense_is_not_pending')], 422);
+        }
+        // An expense booked from a supplier bill is decided through that bill.
+        if ($expense->supplier_bill_id) {
+            return response()->json(['message' => __('messages.expense_from_supplier_bill')], 422);
+        }
+
+        $before = $expense->toArray();
+        $expense->update(['status' => 'rejected', 'approved_by' => Tenant::actorId(), 'approved_at' => now(), 'rejection_reason' => trim($data['reason'])]);
+        AuditLog::record('expense.rejected', $expense, $before, ['status' => 'rejected', 'reason' => $data['reason']]);
+
+        return response()->json(new ExpenseResource($expense->load(['school', 'category', 'recorder', 'approver'])));
     }
 
     public function approve(Expense $expense): JsonResponse

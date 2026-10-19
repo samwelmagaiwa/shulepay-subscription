@@ -10,6 +10,7 @@ use App\Models\Employee;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\FeeStructure;
 use App\Models\GoodsReceipt;
 use App\Models\Guardian;
@@ -51,6 +52,7 @@ class AiToolExecutor
                 'get_unpaid_invoices' => $this->unpaidInvoices($args),
                 'get_invoice_stats' => $this->invoiceStats($args),
                 'get_expense_summary' => $this->expenseSummary($args),
+                'get_expenses_list' => $this->expensesList($args),
                 'get_petty_cash_summary' => $this->pettyCashSummary($args),
                 'get_recent_payments' => $this->recentPayments($args),
                 'get_fee_structures' => $this->feeStructures($args),
@@ -203,24 +205,82 @@ class AiToolExecutor
         $from = $a['from_date'] ?? now()->startOfMonth()->toDateString();
         $to = $a['to_date'] ?? now()->toDateString();
 
-        // Date column is expense_date; foreign key is category_id
-        $rows = Expense::with('category')
-            ->whereBetween('expense_date', [$from, $to])
-            ->selectRaw('category_id, SUM(amount_cents)/100 as total, COUNT(*) as count')
-            ->groupBy('category_id')
-            ->get()
-            ->map(fn ($r) => [
-                'category' => $r->category?->name ?? 'Uncategorised',
-                'total' => 'TZS '.number_format($r->total),
-                'count' => $r->count,
-            ])->values()->toArray();
+        $money = fn ($cents) => 'TZS '.number_format($cents / 100);
+        $scope = fn () => Expense::whereBetween('expense_date', [$from, $to])
+            ->when(! empty($a['vendor']), fn ($q) => $q->where('vendor', 'like', '%'.$a['vendor'].'%'))
+            ->when(! empty($a['category_name']), fn ($q) => $q->whereHas('category', fn ($c) => $c->where('name', 'like', '%'.$a['category_name'].'%')));
 
-        $grandTotal = Expense::whereBetween('expense_date', [$from, $to])->sum('amount_cents') / 100;
+        $by = $scope()->selectRaw('status, payment_mode, COUNT(*) AS n, SUM(amount_cents) AS cents')->groupBy('status', 'payment_mode')->get();
+        $approved = $by->where('status', 'approved');
+        $pending = $by->where('status', 'pending');
+
+        $group = in_array($a['group_by'] ?? 'category', ['category', 'vendor', 'payment_mode', 'month'], true) ? ($a['group_by'] ?? 'category') : 'category';
+        $key = match ($group) {
+            'vendor' => "COALESCE(NULLIF(vendor, ''), 'No vendor')",
+            'payment_mode' => 'payment_mode',
+            'month' => "DATE_FORMAT(expense_date, '%Y-%m')",
+            default => 'category_id',
+        };
+        $rows = $scope()->where('status', 'approved')->selectRaw("$key AS k, SUM(amount_cents) AS cents, COUNT(*) AS n")->groupBy('k')->orderByDesc('cents')->limit(25)->get();
+        $names = $group === 'category' ? ExpenseCategory::whereIn('id', $rows->pluck('k'))->pluck('name', 'id') : collect();
+        $breakdown = $rows->map(fn ($r) => [
+            $group => match ($group) {
+                'category' => $names[$r->k] ?? 'Uncategorised',
+                'payment_mode' => $r->k === 'credit' ? 'credit (still owed)' : 'paid',
+                default => $r->k,
+            },
+            'total' => $money($r->cents),
+            'count' => (int) $r->n,
+        ])->values()->toArray();
 
         return [
             'period' => "{$from} to {$to}",
-            'grand_total' => 'TZS '.number_format($grandTotal),
-            'by_category' => $rows,
+            'note' => 'Only approved expenses count as spent. Credit purchases are approved spending that is still owed to suppliers.',
+            'grand_total' => $money($approved->sum('cents')),
+            'paid_now' => $money($approved->where('payment_mode', '!=', 'credit')->sum('cents')),
+            'on_credit_owed_to_suppliers' => $money($approved->where('payment_mode', 'credit')->sum('cents')),
+            'approved_count' => (int) $approved->sum('n'),
+            'waiting_for_approval' => ['count' => (int) $pending->sum('n'), 'total' => $money($pending->sum('cents'))],
+            'rejected_count' => (int) $by->where('status', 'rejected')->sum('n'),
+            'grouped_by' => $group,
+            'breakdown' => $breakdown,
+            'by_category' => $group === 'category' ? $breakdown : [],
+        ];
+    }
+
+    private function expensesList(array $a): array
+    {
+        $limit = max(1, min(50, (int) ($a['limit'] ?? 15)));
+        $q = Expense::with(['category:id,name', 'recorder:id,name', 'approver:id,name'])
+            ->when(! empty($a['status']), fn ($q) => $q->where('status', $a['status']))
+            ->when(! empty($a['payment_mode']), fn ($q) => $q->where('payment_mode', $a['payment_mode'] === 'credit' ? 'credit' : 'paid'))
+            ->when(! empty($a['from_date']), fn ($q) => $q->where('expense_date', '>=', $a['from_date']))
+            ->when(! empty($a['to_date']), fn ($q) => $q->where('expense_date', '<=', $a['to_date']))
+            ->when(! empty($a['search']), function ($q) use ($a) {
+                $t = '%'.addcslashes($a['search'], '%_\\').'%';
+                $q->where(fn ($w) => $w->where('description', 'like', $t)->orWhere('vendor', 'like', $t)->orWhere('receipt_reference', 'like', $t)->orWhere('notes', 'like', $t));
+            });
+        $total = (clone $q)->count();
+        $sum = (clone $q)->sum('amount_cents');
+        $rows = $q->latest('expense_date')->latest('id')->limit($limit)->get();
+
+        return [
+            'matching' => $total,
+            'shown' => $rows->count(),
+            'total_of_matching' => 'TZS '.number_format($sum / 100),
+            'expenses' => $rows->map(fn ($e) => array_filter([
+                'date' => $e->expense_date?->toDateString(),
+                'description' => $e->description,
+                'amount' => 'TZS '.number_format($e->amount_cents->tzs()),
+                'category' => $e->category?->name,
+                'vendor' => $e->vendor,
+                'receipt_reference' => $e->receipt_reference,
+                'payment' => $e->payment_mode === 'credit' ? 'on credit' : 'paid',
+                'status' => $e->status,
+                'recorded_by' => $e->recorder?->name,
+                'decided_by' => $e->approver?->name,
+                'rejection_reason' => $e->rejection_reason,
+            ], fn ($v) => $v !== null && $v !== ''))->values()->toArray(),
         ];
     }
 

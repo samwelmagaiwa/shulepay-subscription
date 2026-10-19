@@ -8,6 +8,8 @@ export const useExpensesStore = defineStore('expenses', () => {
   const loading = ref(false)
   const error = ref('')
   const pagination = ref({})
+  // Totals of everything the filters match, not just the page on screen
+  const summary = ref({})
 
   async function fetchExpenses(params = {}) {
     loading.value = true
@@ -16,6 +18,7 @@ export const useExpensesStore = defineStore('expenses', () => {
       const { data } = await api.get('/expenses', { params })
       expenses.value = data.data || data
       pagination.value = data.meta || {}
+      summary.value = data.summary || {}
     } catch (e) {
       error.value = e?.response?.data?.message || 'Hitilafu wakati wa kupakia data'
     } finally {
@@ -70,13 +73,18 @@ export const useExpensesStore = defineStore('expenses', () => {
     return data
   }
 
+  async function rejectExpense(id, reason) {
+    const { data } = await api.post(`/expenses/${id}/reject`, { reason })
+    return data
+  }
+
   async function deleteExpense(id) {
     await api.delete(`/expenses/${id}`)
   }
 
   return {
-    expenses, categories, loading, error, pagination,
-    fetchExpenses, fetchCategories, createExpense, updateExpense, approveExpense, deleteExpense,
+    expenses, categories, loading, error, pagination, summary,
+    fetchExpenses, fetchCategories, createExpense, updateExpense, approveExpense, rejectExpense, deleteExpense,
     createCategory, updateCategory, deleteCategory,
   }
 })

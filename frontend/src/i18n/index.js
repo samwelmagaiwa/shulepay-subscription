@@ -11,6 +11,8 @@ import attendxSw from './attendx.sw.js'
 import printEn from './printing.en.js'
 import printSw from './printing.sw.js'
 import examxSw from './examx.sw.js'
+import expensexEn from './expensex.en.js'
+import expensexSw from './expensex.sw.js'
 
 const saved = localStorage.getItem('shulepay_lang') || 'en'
 
@@ -19,8 +21,8 @@ export const i18n = createI18n({
   locale: saved,
   fallbackLocale: 'en',
   messages: {
-    en: { ...en, purchasing: purchasingEn, access: accessEn, examx: examxEn, printing: printEn, attendx: attendxEn },
-    sw: { ...sw, purchasing: purchasingSw, access: accessSw, examx: examxSw, printing: printSw, attendx: attendxSw },
+    en: { ...en, purchasing: purchasingEn, access: accessEn, examx: examxEn, printing: printEn, attendx: attendxEn, expensex: expensexEn },
+    sw: { ...sw, purchasing: purchasingSw, access: accessSw, examx: examxSw, printing: printSw, attendx: attendxSw, expensex: expensexSw },
   },
 })
 

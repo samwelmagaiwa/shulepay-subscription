@@ -379,6 +379,8 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
             Route::apiResource('expenses', ExpenseController::class);
             Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])
                 ->middleware('role:'.UserRole::guard(UserRole::adminStaff()));
+            Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])
+                ->middleware('role:'.UserRole::guard(UserRole::adminStaff()));
 
             // Petty Cash
             Route::get('petty-cash/balance', [PettyCashController::class, 'balance']);

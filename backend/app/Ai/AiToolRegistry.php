@@ -225,7 +225,7 @@ FINANCE MENU (Finance ▾):
   • Fee structures (fee types & amounts) → Finance → "Fee Structures"
 
 EXPENSES MENU (Expenses ▾):
-  • View / record expenses → Expenses → "Expenses"
+  • View / record expenses → Expenses → "Expenses" (select a row to View, Approve, Reject with a reason, Edit, Delete; Print button prints the filtered list). Only the owner approves; spending counts only once approved. Credit purchases are approved but still owed to the supplier.
   • Petty cash entries → Expenses → "Petty Cash"
   • Payroll (monthly salaries) → Expenses → "Payroll"
   • Employee list & departments → Expenses → "Employees"

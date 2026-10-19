@@ -9,6 +9,7 @@ return [
     'access_not_grantable' => 'Some of these permissions are managed by the platform and cannot be granted by a school.',
     'access_denied_permission' => 'Your role does not have permission for this. Ask the school owner.',
     'access_enforce_unavailable' => 'Permission enforcement is available for schools with their own database only.',
+    'expense_reject_reason' => 'Give the reason for rejecting this expense (at least 5 characters).',
     'access_not_yourself' => 'You cannot change your own access.',
     'access_owner_protected' => 'Only the platform superadmin can change an owner’s access.',
     'access_conflict' => 'A permission cannot be given and taken away at the same time.',
