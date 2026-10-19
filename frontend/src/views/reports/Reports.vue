@@ -1,6 +1,6 @@
 <template>
-  <CContainer fluid class="p-2 p-md-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+  <CContainer fluid class="xg-page xg-report">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print xg-sticky xg-report-bar">
       <CNav variant="tabs" class="mb-0 flex-nowrap overflow-auto">
         <CNavItem v-for="tab in tabs" :key="tab.id">
           <CNavLink :active="activeTab === tab.id" @click="activeTab = tab.id" style="cursor:pointer; white-space:nowrap;">
