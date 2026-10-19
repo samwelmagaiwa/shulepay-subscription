@@ -6,6 +6,12 @@
     $money = fn ($cents) => 'TZS '.number_format(((int) $cents) / 100, 0, '.', ',');
     $dt = fn ($d) => $d ? \Carbon\Carbon::parse($d)->format('d/m/Y') : '—';
     $dtt = fn ($d) => $d ? \Carbon\Carbon::parse($d)->format('d/m/Y H:i') : '';
+    // spelled out, not built from the type, so the translation check can see every key this view uses
+    $typeLabel = match ($v['type']) {
+        'supplier_payment' => __('pdf.voucher.type_supplier_payment'),
+        'expense' => __('pdf.voucher.type_expense'),
+        default => __('pdf.voucher.type_payroll'),
+    };
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -57,7 +63,7 @@
       <td style="font-size:12px; text-align:right; font-weight:bold;">{{ $dt($v['date']) }}</td>
     </tr>
     <tr>
-      <td style="padding-top:4px;"><span class="stamp">{{ strtoupper(__('pdf.voucher.type_'.$v['type'])) }}</span></td>
+      <td style="padding-top:4px;"><span class="stamp">{{ strtoupper($typeLabel) }}</span></td>
       <td></td>
     </tr>
   </table>
