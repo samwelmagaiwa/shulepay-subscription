@@ -44,25 +44,7 @@
         </div>
       </div>
 
-      <!-- Year progress + budget utilisation ── two stacked bars -->
-      <div v-if="yearProgress !== null" class="bud-bars">
-        <div class="bud-bar-row">
-          <span class="bud-bar-label">Year elapsed</span>
-          <div class="bud-bar-track">
-            <div class="bud-bar-fill bud-bar--gray" :style="{ width: yearProgress + '%' }"></div>
-          </div>
-          <span class="bud-bar-pct">{{ yearProgress }}%</span>
-        </div>
-        <div class="bud-bar-row">
-          <span class="bud-bar-label">Budget used</span>
-          <div class="bud-bar-track">
-            <div class="bud-bar-fill" :class="utilisationBarClass" :style="{ width: Math.min(100, usedPct) + '%' }"></div>
-          </div>
-          <span class="bud-bar-pct" :class="usedPct > 100 ? 'text-danger fw-bold' : ''">{{ usedPct }}%</span>
-        </div>
-      </div>
-
-      <!-- Key metrics row -->
+      <!-- Key metrics row + inline progress bars -->
       <div class="bud-metrics">
         <div class="bud-metric">
           <span class="bud-metric-label">Daily burn</span>
@@ -82,6 +64,23 @@
           <span class="bud-metric-label">Over-budget lines</span>
           <span class="bud-metric-value text-danger fw-bold">{{ summary.over_count }} ⚠</span>
         </div>
+        <!-- Inline progress bars -->
+        <div v-if="yearProgress !== null" class="bud-metric bud-metric--bars">
+          <div class="bud-inline-bar-row">
+            <span class="bud-inline-label">Year elapsed</span>
+            <div class="bud-inline-track">
+              <div class="bud-bar-fill bud-bar--gray" :style="{ width: yearProgress + '%' }"></div>
+            </div>
+            <span class="bud-inline-pct">{{ yearProgress }}%</span>
+          </div>
+          <div class="bud-inline-bar-row">
+            <span class="bud-inline-label">Budget used</span>
+            <div class="bud-inline-track">
+              <div class="bud-bar-fill" :class="utilisationBarClass" :style="{ width: Math.min(100, usedPct) + '%' }"></div>
+            </div>
+            <span class="bud-inline-pct" :class="usedPct > 100 ? 'text-danger fw-bold' : ''">{{ usedPct }}%</span>
+          </div>
+        </div>
       </div>
 
       <CAlert v-if="current.status === 'closed'" color="light" class="mb-0 mt-2 py-2 small">🔒 {{ t('budgetx.closedLocked') }}</CAlert>
@@ -90,7 +89,7 @@
 
     <!-- ── Main grid ── -->
     <XGrid v-model:selected-id="selLineId" :columns="columns" :rows="lines" :loading="store.loading" :min-width="980"
-           :empty="current ? t('budgetx.noLines') : t('budgetx.none')" :menu="lineMenu" :row-class="rowClass" @open="(l) => editable && openLine(l)">
+           :empty="current ? t('budgetx.noLines') : t('budgetx.none')" :menu="editable ? lineMenu : null" :row-class="rowClass" @open="(l) => editable && openLine(l)">
       <template #cell-line="{ row }">
         <div class="xg-two"><span class="xg-name">{{ lineName(row) }}</span><span v-if="row.description" class="xg-sub">{{ row.description }}</span></div>
       </template>
@@ -484,30 +483,7 @@ onMounted(async () => {
 .bud-health--amber { background: #fef3c7; color: #92400e; }
 .bud-health--red   { background: #fee2e2; color: #991b1b; }
 
-/* ── Progress bars ────────────────────────────────────────────────────────── */
-.bud-bars { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.9rem; }
-
-.bud-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.bud-bar-label {
-  width: 110px;
-  font-size: 0.75rem;
-  color: var(--cui-secondary-color, #6c757d);
-  flex-shrink: 0;
-}
-
-.bud-bar-track {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--cui-tertiary-bg, #e9ecef);
-  overflow: hidden;
-}
-
+/* ── Bar fill colours (shared) ────────────────────────────────────────────── */
 .bud-bar-fill {
   height: 100%;
   border-radius: 4px;
@@ -518,10 +494,42 @@ onMounted(async () => {
 .bud-bar--amber { background: #f59e0b; }
 .bud-bar--red   { background: #ef4444; }
 
-.bud-bar-pct {
-  width: 40px;
+/* ── Inline progress bars inside the metrics row ─────────────────────────── */
+.bud-metric--bars {
+  flex: 1;
+  min-width: 180px;
+  border-right: none !important;
+}
+
+.bud-inline-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 3px;
+}
+.bud-inline-bar-row:last-child { margin-bottom: 0; }
+
+.bud-inline-label {
+  width: 80px;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--cui-secondary-color, #6c757d);
+  flex-shrink: 0;
+}
+
+.bud-inline-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--cui-tertiary-bg, #e9ecef);
+  overflow: hidden;
+}
+
+.bud-inline-pct {
+  width: 34px;
   text-align: right;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 600;
   color: var(--cui-body-color, #212529);
 }
