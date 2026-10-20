@@ -89,7 +89,7 @@
 
     <!-- ── Main grid ── -->
     <XGrid v-model:selected-id="selLineId" :columns="columns" :rows="lines" :loading="store.loading" :min-width="980"
-           :empty="current ? t('budgetx.noLines') : t('budgetx.none')" :menu="editable ? lineMenu : null" :row-class="rowClass" @open="(l) => editable && openLine(l)">
+           :empty="current ? t('budgetx.noLines') : t('budgetx.none')" :menu="lineMenu" :row-class="rowClass" @open="(l) => editable && openLine(l)">
       <template #cell-line="{ row }">
         <div class="xg-two"><span class="xg-name">{{ lineName(row) }}</span><span v-if="row.description" class="xg-sub">{{ row.description }}</span></div>
       </template>
@@ -310,10 +310,10 @@ const columns = computed(() => [
   { key: 'state',          label: t('budgetx.col.status'),    w: 'minmax(110px, 1fr)'  },
 ])
 
-const lineMenu = () => (editable.value ? [
+const lineMenu = () => [
   { label: '✏️ ' + t('budgetx.editLine'),   run: openLine },
   { label: '🗑️ ' + t('budgetx.deleteLine'), run: (l) => { lineToDelete.value = l }, danger: true },
-] : [])
+]
 
 // ── Print ────────────────────────────────────────────────────────────────────
 const printColumns = computed(() => [
