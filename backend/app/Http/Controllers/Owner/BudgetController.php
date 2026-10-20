@@ -125,6 +125,15 @@ class BudgetController extends Controller
         });
     }
 
+    public function destroy(Budget $budget): JsonResponse
+    {
+        AuditLog::record('budget.deleted', $budget, $budget->toArray(), []);
+        $budget->items()->delete();
+        $budget->delete();
+
+        return response()->json(null, 204);
+    }
+
     /** Remove one line of a budget (a closed budget is history and stays as it is). */
     public function destroyItem(Budget $budget, BudgetItem $item): JsonResponse
     {
