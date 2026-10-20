@@ -23,8 +23,8 @@
         <button class="xg-tb-btn is-danger" :disabled="!editable || !selLine" @click="selLine && (lineToDelete = selLine)">🗑️ {{ t('budgetx.deleteLine') }}</button>
         <span class="mx-1">|</span>
         <button class="xg-tb-btn" :disabled="!current" @click="openEdit">✏️ {{ t('budgetx.editBudget') }}</button>
-        <button class="xg-tb-btn is-ok" :disabled="!current || current.status !== 'draft'" @click="doActivate">✅ {{ t('budgets.activate') }}</button>
-        <button class="xg-tb-btn" :disabled="!current || current.status !== 'active'" @click="doClose">🔒 {{ t('budgetx.close') }}</button>
+        <button class="xg-tb-btn is-ok" :disabled="!current || current.status !== 'draft'" @click="confirmActivate = true">✅ {{ t('budgets.activate') }}</button>
+        <button class="xg-tb-btn" :disabled="!current || current.status !== 'active'" @click="confirmClose = true">🔒 {{ t('budgetx.close') }}</button>
         <button class="xg-tb-btn is-danger" :disabled="!current" @click="budgetToDelete = current">🗑️ {{ t('budgetx.deleteBudget') }}</button>
       </template>
     </XBar>
@@ -192,6 +192,26 @@
       </CModalFooter>
     </CModal>
 
+    <!-- ── Activate confirm ── -->
+    <CModal :visible="confirmActivate" size="sm" @close="confirmActivate = false">
+      <CModalHeader><CModalTitle>✅ {{ t('budgets.activate') }}</CModalTitle></CModalHeader>
+      <CModalBody>Activate <strong>{{ current?.name }}</strong>? This will make it the live budget for the academic year.</CModalBody>
+      <CModalFooter>
+        <CButton color="light" @click="confirmActivate = false">{{ t('common.cancel') }}</CButton>
+        <CButton color="success" :disabled="saving" @click="doActivate"><CSpinner v-if="saving" size="sm" class="me-1" />Yes, Activate</CButton>
+      </CModalFooter>
+    </CModal>
+
+    <!-- ── Close budget confirm ── -->
+    <CModal :visible="confirmClose" size="sm" @close="confirmClose = false">
+      <CModalHeader><CModalTitle>🔒 {{ t('budgetx.close') }}</CModalTitle></CModalHeader>
+      <CModalBody>Close <strong>{{ current?.name }}</strong>? A closed budget cannot be edited and becomes a permanent record.</CModalBody>
+      <CModalFooter>
+        <CButton color="light" @click="confirmClose = false">{{ t('common.cancel') }}</CButton>
+        <CButton color="warning" :disabled="saving" @click="doClose"><CSpinner v-if="saving" size="sm" class="me-1" />Yes, Close</CButton>
+      </CModalFooter>
+    </CModal>
+
     <PrintSheet v-model="printing" :title="t('budgetx.printTitle') + (current ? ' — ' + current.name : '')" :lines="printLines" :columns="printColumns" :rows="lines" :footer="printFooter" landscape />
   </CContainer>
 </template>
@@ -335,6 +355,8 @@ const form     = ref({ name: '', academic_year_id: '' })
 const formError   = ref('')
 const formTouched = ref(false)
 const budgetToDelete = ref(null)
+const confirmActivate = ref(false)
+const confirmClose    = ref(false)
 
 function pickBudget() { selLineId.value = null }
 function openCreate() { editing.value = null; form.value = { name: '', academic_year_id: '' }; formError.value = ''; formTouched.value = false; showForm.value = true }
@@ -365,12 +387,16 @@ async function saveForm() {
 }
 
 async function doActivate() {
-  try { await store.activateBudget(current.value.id); successMsg.value = t('budgets.messages.activated'); await reload(current.value.id) }
+  saving.value = true
+  try { await store.activateBudget(current.value.id); confirmActivate.value = false; successMsg.value = t('budgets.messages.activated'); await reload(current.value.id) }
   catch (e) { store.error = e?.response?.data?.message || t('common.error') }
+  finally { saving.value = false }
 }
 async function doClose() {
-  try { await store.closeBudget(current.value.id); successMsg.value = t('budgets.messages.closed'); await reload(current.value.id) }
+  saving.value = true
+  try { await store.closeBudget(current.value.id); confirmClose.value = false; successMsg.value = t('budgets.messages.closed'); await reload(current.value.id) }
   catch (e) { store.error = e?.response?.data?.message || t('common.error') }
+  finally { saving.value = false }
 }
 async function doDeleteBudget() {
   saving.value = true
