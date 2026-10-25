@@ -43,6 +43,7 @@ const navItemEls      = ref([])        // refs to each wrapper div
 const visibleUpTo     = ref(99)        // items 0..visibleUpTo-1 are shown inline
 const moreOpen        = ref(false)
 const moreOpenSub     = ref(null)      // label of the open sub-group inside More
+const moreWrapRef     = ref(null)
 
 function setNavEl(i) {
   return (el) => { navItemEls.value[i] = el }
@@ -81,6 +82,13 @@ function recalcMore() {
   })
 }
 
+function onDocClickCloseMore(e) {
+  if (moreWrapRef.value && !moreWrapRef.value.contains(e.target)) {
+    moreOpen.value = false
+    moreOpenSub.value = null
+  }
+}
+
 let ro = null
 onMounted(() => {
   nextTick(recalcMore)
@@ -88,8 +96,12 @@ onMounted(() => {
     ro = new ResizeObserver(recalcMore)
     ro.observe(desktopNavRef.value)
   }
+  document.addEventListener('click', onDocClickCloseMore)
 })
-onUnmounted(() => ro?.disconnect())
+onUnmounted(() => {
+  ro?.disconnect()
+  document.removeEventListener('click', onDocClickCloseMore)
+})
 
 if (typeof window !== 'undefined') {
   document.addEventListener('scroll', () => {
@@ -121,6 +133,8 @@ function switchLang(lang) {
 function go(path) {
   router.push(path)
   mobileNavOpen.value = false
+  moreOpen.value = false
+  moreOpenSub.value = null
 }
 </script>
 
@@ -396,15 +410,15 @@ function go(path) {
         </div>
 
         <!-- ── More ▾ overflow menu ────────────────────────────────────── -->
-        <div v-if="visibleUpTo < 99" class="nav-item-wrap nav-more-wrap">
-          <div class="nav-more-btn" @click="moreOpen = !moreOpen" @blur.self="moreOpen = false" tabindex="0">
+        <div v-if="visibleUpTo < 99" ref="moreWrapRef" class="nav-item-wrap nav-more-wrap">
+          <div class="nav-more-btn" @click="moreOpen = !moreOpen" tabindex="0">
             More <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" style="margin-left:3px; opacity:.7;"><path d="M1 3l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
           </div>
-          <div v-show="moreOpen" class="nav-more-dropdown" @mouseleave="moreOpen = false">
+          <div v-show="moreOpen" class="nav-more-dropdown">
 
             <!-- Students in More -->
             <template v-if="visibleUpTo <= 1 && (auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicPri || auth.isAcademicSec || auth.isSuperAdmin)">
-              <div class="more-group" @mouseenter="moreOpenSub = 'students'" @mouseleave="moreOpenSub = null">
+              <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'students' ? null : 'students'">
                 <div class="more-group-toggle"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.students') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'students'" class="more-sub-menu">
                   <div class="more-sub-item" @click="go('/wanafunzi'); moreOpen=false">{{ t('nav.studentList') }}</div>
@@ -419,7 +433,7 @@ function go(path) {
 
             <!-- Finance in More -->
             <template v-if="visibleUpTo <= 2 && (auth.isAccountant || auth.isOwner || auth.isSuperAdmin)">
-              <div class="more-group" @mouseenter="moreOpenSub = 'finance'" @mouseleave="moreOpenSub = null">
+              <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'finance' ? null : 'finance'">
                 <div class="more-group-toggle"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.finance') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'finance'" class="more-sub-menu">
                   <div class="more-sub-item" @click="go('/ada-madeni'); moreOpen=false">{{ t('nav.invoices') }}</div>
@@ -434,7 +448,7 @@ function go(path) {
 
             <!-- Expenses in More -->
             <template v-if="visibleUpTo <= 3 && (auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && (sub.isPro || auth.isSuperAdmin)">
-              <div class="more-group" @mouseenter="moreOpenSub = 'expenses'" @mouseleave="moreOpenSub = null">
+              <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'expenses' ? null : 'expenses'">
                 <div class="more-group-toggle"><CIcon icon="cilClipboard" class="me-2" />{{ t('nav.expenses') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'expenses'" class="more-sub-menu">
                   <div class="more-sub-item" @click="go('/matumizi'); moreOpen=false">{{ t('nav.expenses') }}</div>
@@ -453,7 +467,7 @@ function go(path) {
 
             <!-- School in More -->
             <template v-if="visibleUpTo <= 4 && !auth.isParent">
-              <div class="more-group" @mouseenter="moreOpenSub = 'school'" @mouseleave="moreOpenSub = null">
+              <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'school' ? null : 'school'">
                 <div class="more-group-toggle"><CIcon icon="cilSchool" class="me-2" />{{ t('nav.schoolLife') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'school'" class="more-sub-menu">
                   <div v-if="sub.isPro" class="more-sub-item" @click="go('/mahudhurio'); moreOpen=false">📋 {{ t('nav.attendance') }}</div>
@@ -475,7 +489,7 @@ function go(path) {
 
             <!-- Administration in More -->
             <template v-if="visibleUpTo <= 6 && (auth.isOwner || auth.isAccountant || auth.isSuperAdmin)">
-              <div class="more-group" @mouseenter="moreOpenSub = 'admin'" @mouseleave="moreOpenSub = null">
+              <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'admin' ? null : 'admin'">
                 <div class="more-group-toggle"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.admin') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'admin'" class="more-sub-menu">
                   <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/schools'); moreOpen=false">{{ t('nav.schools') }}</div>
@@ -787,7 +801,7 @@ function go(path) {
   align-items: center;
   padding: 8px 16px;
   font-size: .88rem;
-  cursor: default;
+  cursor: pointer;
   transition: background .12s;
 }
 .more-group-toggle:hover { background: rgba(0,127,62,.08); color: #007f3e; }
