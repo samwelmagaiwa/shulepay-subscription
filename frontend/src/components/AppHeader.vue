@@ -735,6 +735,8 @@ function go(path) {
   border-radius: 12px !important;
   border: none !important;
   box-shadow: 0 8px 24px rgba(0,0,0,.12) !important;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
 }
 
 /* ── More ▾ button & dropdown ─────────────────────────────── */
@@ -802,6 +804,8 @@ function go(path) {
   box-shadow: 0 8px 28px rgba(0,0,0,.14);
   padding: 6px 0;
   z-index: 1070;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
 }
 
 .more-sub-item {
