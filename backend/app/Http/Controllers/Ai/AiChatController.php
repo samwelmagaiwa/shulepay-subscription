@@ -19,8 +19,9 @@ class AiChatController extends Controller
 
     /** Models tried in order; next is used when the current one returns 429/404 or times out. */
     private const MODEL_CHAIN = [
-        'gemini-2.5-flash',  // primary
-        'gemini-2.5-pro',    // fallback — slower but higher quota cap
+        'gemini-3.6-flash',      // primary — fast, capable
+        'gemini-3.5-flash',      // fallback 1
+        'gemini-3.5-flash-lite', // fallback 2 — lightest, highest quota
     ];
 
     private const MAX_TURNS = 8;

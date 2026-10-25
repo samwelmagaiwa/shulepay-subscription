@@ -414,9 +414,11 @@ onUnmounted(() => {
 
         <div class="ai-quota-models">
           <span class="ai-qm-label">Model fallback chain:</span>
-          <span class="ai-qm-tag">gemini-2.5-flash</span>
+          <span class="ai-qm-tag">gemini-3.6-flash</span>
           <span class="ai-qm-arrow">→</span>
-          <span class="ai-qm-tag">2.5-pro</span>
+          <span class="ai-qm-tag">3.5-flash</span>
+          <span class="ai-qm-arrow">→</span>
+          <span class="ai-qm-tag">3.5-flash-lite</span>
         </div>
 
         <div v-if="usageLabel" class="ai-quota-warn" :style="{ color: usageColor }">{{ usageLabel }}</div>
