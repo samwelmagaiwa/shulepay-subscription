@@ -176,11 +176,12 @@ class AiChatController extends Controller
     {
         foreach (self::MODEL_CHAIN as $model) {
             $url = self::GEMINI_BASE.$model.':generateContent';
-            $delay = 1;
 
-            for ($attempt = 0; $attempt < 3; $attempt++) {
+            // Two fast attempts per model (no sleep): total worst-case ≈ 5 models × 2 × 20s = 200s
+            // but quota/404 skips are instant, so typical failure chain is much faster.
+            for ($attempt = 0; $attempt < 2; $attempt++) {
                 $response = Http::withQueryParameters(['key' => $apiKey])
-                    ->timeout(60)
+                    ->timeout(20)
                     ->post($url, $payload);
 
                 if ($response->successful()) {
@@ -204,11 +205,7 @@ class AiChatController extends Controller
                     break;
                 }
 
-                // Transient 5xx: wait and retry same model
-                if ($attempt < 2) {
-                    sleep($delay);
-                    $delay *= 2;
-                }
+                // Transient 5xx: one retry immediately, no sleep — nginx timeout is 120s
             }
         }
 
