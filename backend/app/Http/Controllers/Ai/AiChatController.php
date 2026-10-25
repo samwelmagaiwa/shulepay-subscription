@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ai;
 use App\Ai\AiToolExecutor;
 use App\Ai\AiToolRegistry;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,13 +17,12 @@ class AiChatController extends Controller
 {
     private const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
-    /** Models tried in order; next is used when the current one returns 429 or 404. */
+    /** Models tried in order; next is used when the current one returns 429/404 or times out. */
     private const MODEL_CHAIN = [
-        'gemini-3.8-flash',   // most capable — try first
-        'gemini-3.7-flash',   // fallback 1
-        'gemini-3.6-flash',   // fallback 2
-        'gemini-3.5-flash',   // fallback 3
-        'gemini-3.1-flash-lite', // fallback 4 — lightest, highest quota
+        'gemini-2.5-flash',        // most capable — try first
+        'gemini-2.0-flash',        // fallback 1
+        'gemini-1.5-flash',        // fallback 2
+        'gemini-1.5-flash-8b',     // fallback 3 — lightest, highest quota
     ];
 
     private const MAX_TURNS = 8;
@@ -180,9 +180,15 @@ class AiChatController extends Controller
             // Two fast attempts per model (no sleep): total worst-case ≈ 5 models × 2 × 20s = 200s
             // but quota/404 skips are instant, so typical failure chain is much faster.
             for ($attempt = 0; $attempt < 2; $attempt++) {
-                $response = Http::withQueryParameters(['key' => $apiKey])
-                    ->timeout(20)
-                    ->post($url, $payload);
+                try {
+                    $response = Http::withQueryParameters(['key' => $apiKey])
+                        ->timeout(20)
+                        ->post($url, $payload);
+                } catch (ConnectionException $e) {
+                    Log::warning('Gemini connection timeout', ['model' => $model, 'attempt' => $attempt + 1, 'error' => $e->getMessage()]);
+                    // Treat timeout like a transient error — try next model
+                    break;
+                }
 
                 if ($response->successful()) {
                     $this->activeModel = $model;
