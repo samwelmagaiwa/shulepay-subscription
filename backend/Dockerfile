@@ -1,4 +1,4 @@
-FROM php:8.2.35-fpm-alpine
+FROM php:8.5.12-fpm-alpine
 
 # System dependencies
 RUN apk add --no-cache \
