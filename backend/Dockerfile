@@ -10,22 +10,17 @@ RUN apk add --no-cache \
     freetype-dev \
     libzip-dev \
     icu-dev \
+    icu-libs \
     mysql-client \
     nginx \
     supervisor
 
-# PHP extensions — no parallel install (-j) on PHP 8.5; oniguruma now bundled
+# PHP extensions — split into steps so failures are easier to see
+RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath opcache
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
- && docker-php-ext-install \
-    pdo_mysql \
-    mbstring \
-    exif \
-    pcntl \
-    bcmath \
-    gd \
-    zip \
-    intl \
-    opcache
+ && docker-php-ext-install gd
+RUN docker-php-ext-install zip
+RUN docker-php-ext-install intl
 
 # Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
