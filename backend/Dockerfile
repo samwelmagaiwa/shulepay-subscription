@@ -9,15 +9,14 @@ RUN apk add --no-cache \
     libwebp-dev \
     freetype-dev \
     libzip-dev \
-    oniguruma-dev \
     icu-dev \
     mysql-client \
     nginx \
     supervisor
 
-# PHP extensions
+# PHP extensions — no parallel install (-j) on PHP 8.5; oniguruma now bundled
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
- && docker-php-ext-install -j$(nproc) \
+ && docker-php-ext-install \
     pdo_mysql \
     mbstring \
     exif \
