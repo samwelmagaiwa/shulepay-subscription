@@ -22,8 +22,7 @@ RUN docker-php-ext-install pdo_mysql mbstring exif pcntl
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
  && docker-php-ext-install gd
 RUN docker-php-ext-install zip intl
-# opcache is pre-compiled in PHP 8.5 — just enable it
-RUN docker-php-ext-enable opcache
+# opcache is a built-in in PHP 8.5 — no install or enable step needed
 
 # Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
