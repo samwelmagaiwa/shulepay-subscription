@@ -11,6 +11,7 @@ RUN apk add --no-cache \
     libzip-dev \
     icu-dev \
     icu-libs \
+    oniguruma-dev \
     mysql-client \
     nginx \
     supervisor
