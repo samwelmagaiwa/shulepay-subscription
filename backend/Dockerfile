@@ -16,7 +16,8 @@ RUN apk add --no-cache \
     supervisor
 
 # PHP extensions
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath
+# bcmath is core in PHP 8.4+ — no separate install needed
+RUN docker-php-ext-install pdo_mysql mbstring exif pcntl
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
  && docker-php-ext-install gd
 RUN docker-php-ext-install zip intl
