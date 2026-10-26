@@ -32,7 +32,7 @@ WORKDIR /var/www/html
 
 # Install PHP dependencies
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-scripts --ignore-platform-req=php*
 
 # Copy application
 COPY . .
