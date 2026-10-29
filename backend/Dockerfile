@@ -49,6 +49,7 @@ RUN rm -rf /var/www/html/public/storage \
 # Copy configs
 COPY docker/supervisord.conf /etc/supervisord.conf
 COPY docker/nginx.conf /etc/nginx/http.d/default.conf
+COPY docker/php-security.ini /usr/local/etc/php/conf.d/99-security.ini
 COPY docker/start.sh /start.sh
 RUN chmod +x /start.sh
 

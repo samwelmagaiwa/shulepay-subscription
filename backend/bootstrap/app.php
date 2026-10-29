@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureDashboardUnlocked;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\EnsureParentOwnsStudent;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\InitializeTenancy;
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(HandleCors::class);
+        $middleware->append(SecurityHeaders::class);
         $middleware->throttleApi();
 
         // This backend has no `login` route. Laravel builds the redirect target
