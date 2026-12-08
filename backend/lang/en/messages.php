@@ -101,6 +101,7 @@ return [
     'phone_number_not_available' => 'Phone number not available.',
     'please_correct_the_following_and_try_again' => 'Please correct the following and try again.',
     'please_select_a_school' => 'Please select a school.',
+    'vehicle_plate_not_found' => 'Vehicle plate number not found in this school\'s fleet.',
     'provisioning_started_the_school_database_is_being' => 'Provisioning started. The school database is being created in the background.',
     'refund_amount_exceeds_total_paid_amount' => 'Refund amount exceeds total paid amount.',
     'refund_deleted' => 'Refund deleted.',

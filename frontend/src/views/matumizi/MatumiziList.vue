@@ -350,6 +350,7 @@ import { useI18n } from 'vue-i18n'
 import { useExpensesStore } from '@/stores/expenses'
 import { useAuthStore } from '@/stores/auth'
 import { useTransportStore } from '@/stores/transport'
+import { useSchoolStore } from '@/stores/school'
 import api from '@/services/api'
 import ExpenseCategoriesModal from '@/components/ExpenseCategoriesModal.vue'
 import SupplierPicker from '@/components/SupplierPicker.vue'
@@ -360,7 +361,13 @@ const { t } = useI18n()
 const store = useExpensesStore()
 const auth = useAuthStore()
 const transportStore = useTransportStore()
+const schoolStore = useSchoolStore()
 const transportVehicles = computed(() => transportStore.vehicles)
+
+function loadVehicles() {
+  const params = schoolStore.activeSchoolId ? { school_id: schoolStore.activeSchoolId } : {}
+  transportStore.fetchVehicles(params)
+}
 
 const blankFilters = () => ({ category_id: '', status: '', payment_mode: '', date_from: '', date_to: '', search: '' })
 const filters = ref(blankFilters())
@@ -466,7 +473,7 @@ function openAddModal() {
   addForm.value = blankForm()
   addError.value = ''
   triedSubmit.value = false
-  if (!transportStore.vehicles.length) transportStore.fetchVehicles()
+  if (!transportStore.vehicles.length) loadVehicles()
   showAddModal.value = true
 }
 function openEditModal(e) {
@@ -484,7 +491,7 @@ function openEditModal(e) {
   }
   addError.value = ''
   triedSubmit.value = false
-  if (!transportStore.vehicles.length) transportStore.fetchVehicles()
+  if (!transportStore.vehicles.length) loadVehicles()
   showAddModal.value = true
 }
 async function submitExpense() {

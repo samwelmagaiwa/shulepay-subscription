@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Refund;
+use App\Models\Vehicle;
 use App\Services\Budget\BudgetActuals;
 use App\Services\Suppliers\SupplierSetup;
 use App\Support\Tenant;
@@ -17,6 +18,16 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ExpenseController extends Controller
 {
+    /** Return a 422 response if the plate does not belong to this school's fleet, or null if valid/absent. */
+    private function validateVehiclePlate(?string $plate): ?JsonResponse
+    {
+        if (!$plate) return null;
+        if (!Vehicle::where('plate_number', $plate)->exists()) {
+            return response()->json(['message' => __('messages.vehicle_plate_not_found'), 'errors' => ['vehicle_plate' => [__('messages.vehicle_plate_not_found')]]], 422);
+        }
+        return null;
+    }
+
     /** The filters of the list, applied to any query (the list itself and its totals). */
     private function filtered(Request $request, $query, bool $withDates = true)
     {
@@ -81,6 +92,8 @@ class ExpenseController extends Controller
             'vehicle_plate' => 'nullable|string|max:20',
         ]);
 
+        if ($err = $this->validateVehiclePlate($data['vehicle_plate'] ?? null)) return $err;
+
         $data['recorded_by'] = Tenant::actorId();
         $data['status'] = 'pending';
         if ($link = SupplierSetup::linkFrom($request)) {
@@ -115,6 +128,8 @@ class ExpenseController extends Controller
             'notes' => 'nullable|string',
             'vehicle_plate' => 'nullable|string|max:20',
         ]);
+
+        if ($err = $this->validateVehiclePlate($data['vehicle_plate'] ?? null)) return $err;
 
         if ($link = SupplierSetup::linkFrom($request)) {
             $data['supplier_id'] = $link['id'];
