@@ -15,6 +15,7 @@ class Expense extends Model
         'school_id', 'category_id', 'amount_cents', 'description', 'vendor',
         'receipt_reference', 'expense_date', 'recorded_by', 'approved_by',
         'approved_at', 'status', 'notes', 'supplier_id', 'supplier_bill_id', 'payment_mode', 'rejection_reason',
+        'vehicle_plate',
     ];
 
     protected $casts = [

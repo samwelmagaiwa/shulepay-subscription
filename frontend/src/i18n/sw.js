@@ -1453,6 +1453,8 @@ export default {
     errorDescription: 'Weka maelezo',
     errorAmount: 'Weka kiasi',
     errorCategory: 'Chagua kategoria',
+    vehiclePlate: 'Nambari ya Gari',
+    errorVehiclePlate: 'Chagua gari kwa matumizi ya mafuta',
     cancel:      'Ghairi',
     save:        'Hifadhi',
     no:          'Hapana',

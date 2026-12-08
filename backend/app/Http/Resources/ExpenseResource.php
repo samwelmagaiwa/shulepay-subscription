@@ -36,6 +36,7 @@ class ExpenseResource extends JsonResource
             'status' => $this->status,
             'rejection_reason' => $this->rejection_reason,
             'notes' => $this->notes,
+            'vehicle_plate' => $this->vehicle_plate,
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
         ];

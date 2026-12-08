@@ -1465,6 +1465,8 @@ export default {
     errorDescription: 'Please enter a description',
     errorAmount: 'Please enter an amount',
     errorCategory: 'Please select a category',
+    vehiclePlate: 'Vehicle Plate Number',
+    errorVehiclePlate: 'Please select a vehicle for fuel expenses',
     cancel:      'Cancel',
     save:        'Save',
     no:          'No',

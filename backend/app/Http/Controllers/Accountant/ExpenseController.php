@@ -78,6 +78,7 @@ class ExpenseController extends Controller
             'receipt_reference' => 'nullable|string|max:255',
             'expense_date' => 'required|date',
             'notes' => 'nullable|string',
+            'vehicle_plate' => 'nullable|string|max:20',
         ]);
 
         $data['recorded_by'] = Tenant::actorId();
@@ -112,6 +113,7 @@ class ExpenseController extends Controller
             'receipt_reference' => 'nullable|string|max:255',
             'expense_date' => 'sometimes|required|date',
             'notes' => 'nullable|string',
+            'vehicle_plate' => 'nullable|string|max:20',
         ]);
 
         if ($link = SupplierSetup::linkFrom($request)) {

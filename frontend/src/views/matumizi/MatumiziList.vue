@@ -118,6 +118,7 @@
             <div class="ex-cell">{{ t('expenses.description') }}</div>
             <div class="ex-cell">{{ t('expenses.vendor') }}</div>
             <div class="ex-cell">{{ t('expenses.category') }}</div>
+            <div class="ex-cell">{{ t('expenses.vehiclePlate') }}</div>
             <div class="ex-cell">{{ t('expensex.col.mode') }}</div>
             <div class="ex-cell ex-num">{{ t('common.amount') }}</div>
             <div class="ex-cell">{{ t('common.status') }}</div>
@@ -140,6 +141,10 @@
             </div>
             <div class="ex-cell">{{ e.vendor || '—' }}</div>
             <div class="ex-cell">{{ e.category_name || '—' }}</div>
+            <div class="ex-cell">
+              <span v-if="e.vehicle_plate" class="badge bg-secondary-subtle text-secondary-emphasis fw-semibold">{{ e.vehicle_plate }}</span>
+              <span v-else class="text-muted">—</span>
+            </div>
             <div class="ex-cell">
               <span class="ex-mode" :class="e.payment_mode === 'credit' ? 'ex-mode--credit' : 'ex-mode--paid'">
                 {{ e.payment_mode === 'credit' ? t('expensex.mode.credit') : t('expensex.mode.paid') }}
@@ -182,6 +187,10 @@
           <CCol xs="12" sm="6">
             <div class="text-muted small fw-semibold mb-1">{{ t('expenses.category') }}</div>
             <CBadge color="info" shape="rounded-pill">{{ viewTarget.category_name || '—' }}</CBadge>
+          </CCol>
+          <CCol v-if="viewTarget.vehicle_plate" xs="12" sm="6">
+            <div class="text-muted small fw-semibold mb-1">{{ t('expenses.vehiclePlate') }}</div>
+            <div class="fw-semibold">{{ viewTarget.vehicle_plate }}</div>
           </CCol>
           <CCol xs="12" sm="6">
             <div class="text-muted small fw-semibold mb-1">{{ t('common.amount') }}</div>
@@ -250,6 +259,14 @@
               <option value="">— {{ t('common.select') }} —</option>
               <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
             </CFormSelect>
+          </CCol>
+          <CCol v-if="isFuelCategory" xs="12" sm="6">
+            <label class="form-label fw-semibold">{{ t('expenses.vehiclePlate') }} <span class="text-danger">*</span></label>
+            <CFormSelect v-model="addForm.vehicle_plate" :invalid="!addForm.vehicle_plate && triedSubmit">
+              <option value="">— {{ t('common.select') }} —</option>
+              <option v-for="v in transportVehicles" :key="v.id" :value="v.plate_number">{{ v.plate_number }}{{ v.make ? ` — ${v.make} ${v.model || ''}`.trimEnd() : '' }}</option>
+            </CFormSelect>
+            <div v-if="!addForm.vehicle_plate && triedSubmit" class="invalid-feedback d-block">{{ t('expenses.errorVehiclePlate') }}</div>
           </CCol>
           <CCol xs="12" sm="6">
             <label class="form-label fw-semibold">{{ t('expenses.amount') }} <span class="text-danger">*</span></label>
@@ -332,6 +349,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useExpensesStore } from '@/stores/expenses'
 import { useAuthStore } from '@/stores/auth'
+import { useTransportStore } from '@/stores/transport'
 import api from '@/services/api'
 import ExpenseCategoriesModal from '@/components/ExpenseCategoriesModal.vue'
 import SupplierPicker from '@/components/SupplierPicker.vue'
@@ -341,6 +359,8 @@ import { openVoucher } from '@/services/voucher'
 const { t } = useI18n()
 const store = useExpensesStore()
 const auth = useAuthStore()
+const transportStore = useTransportStore()
+const transportVehicles = computed(() => transportStore.vehicles)
 
 const blankFilters = () => ({ category_id: '', status: '', payment_mode: '', date_from: '', date_to: '', search: '' })
 const filters = ref(blankFilters())
@@ -421,7 +441,12 @@ const saving = ref(false)
 const addError = ref('')
 const editingId = ref(null)
 const today = new Date().toISOString().slice(0, 10)
-const blankForm = () => ({ description: '', category_id: '', amount: '', vendor_name: '', supplier_id: '', expense_date: today, receipt_reference: '', notes: '' })
+const triedSubmit = ref(false)
+const isFuelCategory = computed(() => {
+  const cat = store.categories.find(c => String(c.id) === String(addForm.value.category_id))
+  return cat && /^fuels?$/i.test(cat.name.trim())
+})
+const blankForm = () => ({ description: '', category_id: '', amount: '', vendor_name: '', supplier_id: '', expense_date: today, receipt_reference: '', notes: '', vehicle_plate: '' })
 const addForm = ref(blankForm())
 
 // The field shows a grouped figure (500,000) while the form keeps a plain number; separators are stripped on the way in.
@@ -440,6 +465,8 @@ function openAddModal() {
   editingId.value = null
   addForm.value = blankForm()
   addError.value = ''
+  triedSubmit.value = false
+  if (!transportStore.vehicles.length) transportStore.fetchVehicles()
   showAddModal.value = true
 }
 function openEditModal(e) {
@@ -453,15 +480,20 @@ function openEditModal(e) {
     expense_date: (e.expense_date || today).slice(0, 10),
     receipt_reference: e.receipt_reference || '',
     notes: e.notes || '',
+    vehicle_plate: e.vehicle_plate || '',
   }
   addError.value = ''
+  triedSubmit.value = false
+  if (!transportStore.vehicles.length) transportStore.fetchVehicles()
   showAddModal.value = true
 }
 async function submitExpense() {
   addError.value = ''
+  triedSubmit.value = true
   if (!addForm.value.description.trim()) { addError.value = t('expenses.errorDescription'); return }
   if (!addForm.value.amount || addForm.value.amount <= 0) { addError.value = t('expenses.errorAmount'); return }
   if (!addForm.value.category_id) { addError.value = t('expenses.errorCategory'); return }
+  if (isFuelCategory.value && !addForm.value.vehicle_plate) { addError.value = t('expenses.errorVehiclePlate'); return }
   saving.value = true
   const payload = {
     description: addForm.value.description,
@@ -472,6 +504,7 @@ async function submitExpense() {
     expense_date: addForm.value.expense_date,
     receipt_reference: addForm.value.receipt_reference || null,
     notes: addForm.value.notes || null,
+    vehicle_plate: addForm.value.vehicle_plate || null,
   }
   try {
     const saved = editingId.value ? await store.updateExpense(editingId.value, payload) : await store.createExpense(payload)
@@ -533,13 +566,14 @@ const printColumns = computed(() => [
   { label: t('expensex.col.receipt'), value: r => r.receipt_reference },
   { label: t('expenses.vendor'), value: r => r.vendor },
   { label: t('expenses.category'), value: r => r.category_name },
+  { label: t('expenses.vehiclePlate'), value: r => r.vehicle_plate || '' },
   { label: t('expensex.col.mode'), value: r => (r.payment_mode === 'credit' ? t('expensex.mode.credit') : t('expensex.mode.paid')) },
   { label: t('common.status'), value: r => statusLabel(r.status) },
   { label: t('common.amount'), value: r => formatTZS(r.amount_cents), align: 'end' },
 ])
 const printFooter = computed(() => {
   const cents = printRows.value.filter(r => r.status === 'approved').reduce((s, r) => s + (r.amount_cents || 0), 0)
-  return printRows.value.length ? [[t('expensex.cards.spent'), '', '', '', '', '', '', formatTZS(cents)]] : []
+  return printRows.value.length ? [[t('expensex.cards.spent'), '', '', '', '', '', '', '', formatTZS(cents)]] : []
 })
 const printLines = computed(() => {
   const f = filters.value
