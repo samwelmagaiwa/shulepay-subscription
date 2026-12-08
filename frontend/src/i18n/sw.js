@@ -1455,6 +1455,8 @@ export default {
     errorCategory: 'Chagua kategoria',
     vehiclePlate: 'Nambari ya Gari',
     errorVehiclePlate: 'Chagua gari kwa matumizi ya mafuta',
+    vehicleLoadError: 'Imeshindwa kupakia magari. Angalia moduli ya usafiri.',
+    noVehiclesRegistered: 'Hakuna magari yaliyosajiliwa katika moduli ya usafiri.',
     cancel:      'Ghairi',
     save:        'Hifadhi',
     no:          'Hapana',

@@ -18,14 +18,52 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ExpenseController extends Controller
 {
-    /** Return a 422 response if the plate does not belong to this school's fleet, or null if valid/absent. */
+    /**
+     * Normalize a plate: uppercase, strip non-alphanumeric except hyphens/spaces,
+     * collapse whitespace. Returns null when input is blank.
+     */
+    private function normalizePlate(?string $plate): ?string
+    {
+        if ($plate === null || trim($plate) === '') return null;
+        $clean = preg_replace('/[^A-Z0-9\- ]/u', '', strtoupper(trim($plate)));
+        return $clean === '' ? null : $clean;
+    }
+
+    /**
+     * Return a 422 response if the plate is not found in this school's fleet, or null if valid.
+     * Uses the BelongsToSchool global scope plus an explicit school_id guard in shared-DB mode
+     * so a stale container binding can never leak vehicles from another school.
+     */
     private function validateVehiclePlate(?string $plate): ?JsonResponse
     {
         if (!$plate) return null;
-        if (!Vehicle::where('plate_number', $plate)->exists()) {
+
+        $q = Vehicle::where('plate_number', $plate);
+
+        // Extra guard in shared-DB mode: even if the global scope is somehow absent,
+        // we still anchor to the active school so we cannot match another school's vehicle.
+        if (!Tenant::active()) {
+            $school = Tenant::school();
+            if (!$school) {
+                return response()->json(['message' => __('messages.vehicle_plate_not_found'), 'errors' => ['vehicle_plate' => [__('messages.vehicle_plate_not_found')]]], 422);
+            }
+            $q->where('school_id', $school->id);
+        }
+
+        if (!$q->exists()) {
             return response()->json(['message' => __('messages.vehicle_plate_not_found'), 'errors' => ['vehicle_plate' => [__('messages.vehicle_plate_not_found')]]], 422);
         }
         return null;
+    }
+
+    /**
+     * Return true when the given category name indicates a fuel expense.
+     * Checked on the backend so direct API calls cannot bypass the plate requirement.
+     */
+    private function isFuelCategory(int $categoryId): bool
+    {
+        $name = ExpenseCategory::find($categoryId)?->name ?? '';
+        return (bool) preg_match('/^fuels?$/iu', trim($name));
     }
 
     /** The filters of the list, applied to any query (the list itself and its totals). */
@@ -82,23 +120,34 @@ class ExpenseController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'category_id' => 'required|exists:expense_categories,id',
-            'amount_cents' => 'required|integer|min:1',
-            'description' => 'required|string|max:500',
-            'vendor' => 'nullable|string|max:255',
-            'receipt_reference' => 'nullable|string|max:255',
-            'expense_date' => 'required|date',
-            'notes' => 'nullable|string',
-            'vehicle_plate' => 'nullable|string|max:20',
+            'category_id'       => 'required|integer|exists:expense_categories,id',
+            'amount_cents'       => 'required|integer|min:1|max:999999999999',
+            'description'        => 'required|string|min:3|max:500',
+            'vendor'             => 'nullable|string|max:255',
+            'receipt_reference'  => 'nullable|string|max:255',
+            'expense_date'       => 'required|date|before_or_equal:today',
+            'notes'              => 'nullable|string|max:5000',
+            'vehicle_plate'      => 'nullable|string|max:20',
         ]);
 
-        if ($err = $this->validateVehiclePlate($data['vehicle_plate'] ?? null)) return $err;
+        $data['vehicle_plate'] = $this->normalizePlate($data['vehicle_plate'] ?? null);
+
+        if ($this->isFuelCategory((int) $data['category_id']) && !$data['vehicle_plate']) {
+            return response()->json(['message' => __('messages.vehicle_plate_required_for_fuel'), 'errors' => ['vehicle_plate' => [__('messages.vehicle_plate_required_for_fuel')]]], 422);
+        }
+
+        if ($err = $this->validateVehiclePlate($data['vehicle_plate'])) return $err;
 
         $data['recorded_by'] = Tenant::actorId();
         $data['status'] = 'pending';
         if ($link = SupplierSetup::linkFrom($request)) {
             $data['supplier_id'] = $link['id'];
             $data['vendor'] = $link['name'];
+        }
+
+        // Non-fuel expenses must never carry a plate (clean up accidental submission)
+        if (!$this->isFuelCategory((int) $data['category_id'])) {
+            $data['vehicle_plate'] = null;
         }
 
         $expense = Expense::create($data);
@@ -119,17 +168,31 @@ class ExpenseController extends Controller
         }
 
         $data = $request->validate([
-            'category_id' => 'sometimes|required|exists:expense_categories,id',
-            'amount_cents' => 'sometimes|required|integer|min:1',
-            'description' => 'sometimes|required|string|max:500',
-            'vendor' => 'nullable|string|max:255',
-            'receipt_reference' => 'nullable|string|max:255',
-            'expense_date' => 'sometimes|required|date',
-            'notes' => 'nullable|string',
-            'vehicle_plate' => 'nullable|string|max:20',
+            'category_id'       => 'sometimes|required|integer|exists:expense_categories,id',
+            'amount_cents'       => 'sometimes|required|integer|min:1|max:999999999999',
+            'description'        => 'sometimes|required|string|min:3|max:500',
+            'vendor'             => 'nullable|string|max:255',
+            'receipt_reference'  => 'nullable|string|max:255',
+            'expense_date'       => 'sometimes|required|date|before_or_equal:today',
+            'notes'              => 'nullable|string|max:5000',
+            'vehicle_plate'      => 'nullable|string|max:20',
         ]);
 
-        if ($err = $this->validateVehiclePlate($data['vehicle_plate'] ?? null)) return $err;
+        $data['vehicle_plate'] = $this->normalizePlate($data['vehicle_plate'] ?? null);
+
+        // Resolve effective category: use updated value if provided, else existing
+        $effectiveCategoryId = (int) ($data['category_id'] ?? $expense->category_id);
+
+        if ($this->isFuelCategory($effectiveCategoryId) && !$data['vehicle_plate']) {
+            return response()->json(['message' => __('messages.vehicle_plate_required_for_fuel'), 'errors' => ['vehicle_plate' => [__('messages.vehicle_plate_required_for_fuel')]]], 422);
+        }
+
+        if ($err = $this->validateVehiclePlate($data['vehicle_plate'])) return $err;
+
+        // Non-fuel expenses must never carry a plate
+        if (!$this->isFuelCategory($effectiveCategoryId)) {
+            $data['vehicle_plate'] = null;
+        }
 
         if ($link = SupplierSetup::linkFrom($request)) {
             $data['supplier_id'] = $link['id'];

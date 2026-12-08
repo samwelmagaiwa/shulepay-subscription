@@ -1467,6 +1467,8 @@ export default {
     errorCategory: 'Please select a category',
     vehiclePlate: 'Vehicle Plate Number',
     errorVehiclePlate: 'Please select a vehicle for fuel expenses',
+    vehicleLoadError: 'Could not load vehicles. Check transport module.',
+    noVehiclesRegistered: 'No vehicles registered in transport module.',
     cancel:      'Cancel',
     save:        'Save',
     no:          'No',

@@ -262,11 +262,15 @@
           </CCol>
           <CCol v-if="isFuelCategory" xs="12" sm="6">
             <label class="form-label fw-semibold">{{ t('expenses.vehiclePlate') }} <span class="text-danger">*</span></label>
-            <CFormSelect v-model="addForm.vehicle_plate" :invalid="!addForm.vehicle_plate && triedSubmit">
-              <option value="">— {{ t('common.select') }} —</option>
-              <option v-for="v in transportVehicles" :key="v.id" :value="v.plate_number">{{ v.plate_number }}{{ v.make ? ` — ${v.make} ${v.model || ''}`.trimEnd() : '' }}</option>
+            <CFormSelect v-model="addForm.vehicle_plate" :invalid="!addForm.vehicle_plate && triedSubmit" :disabled="transportStore.loading">
+              <option value="">{{ transportStore.loading ? t('common.loading') : `— ${t('common.select')} —` }}</option>
+              <option v-for="v in transportVehicles" :key="v.id" :value="v.plate_number">
+                {{ v.plate_number }}{{ v.make ? ` — ${v.make} ${v.model || ''}`.trimEnd() : '' }}
+              </option>
             </CFormSelect>
-            <div v-if="!addForm.vehicle_plate && triedSubmit" class="invalid-feedback d-block">{{ t('expenses.errorVehiclePlate') }}</div>
+            <div v-if="vehicleLoadError" class="text-danger small mt-1">{{ vehicleLoadError }}</div>
+            <div v-else-if="!addForm.vehicle_plate && triedSubmit" class="invalid-feedback d-block">{{ t('expenses.errorVehiclePlate') }}</div>
+            <div v-else-if="isFuelCategory && !transportStore.loading && !transportVehicles.length" class="text-warning small mt-1">{{ t('expenses.noVehiclesRegistered') }}</div>
           </CCol>
           <CCol xs="12" sm="6">
             <label class="form-label fw-semibold">{{ t('expenses.amount') }} <span class="text-danger">*</span></label>
@@ -345,7 +349,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useExpensesStore } from '@/stores/expenses'
 import { useAuthStore } from '@/stores/auth'
@@ -363,6 +367,8 @@ const auth = useAuthStore()
 const transportStore = useTransportStore()
 const schoolStore = useSchoolStore()
 const transportVehicles = computed(() => transportStore.vehicles)
+
+const vehicleLoadError = computed(() => transportStore.error ? t('expenses.vehicleLoadError') : '')
 
 function loadVehicles() {
   const params = schoolStore.activeSchoolId ? { school_id: schoolStore.activeSchoolId } : {}
@@ -473,7 +479,7 @@ function openAddModal() {
   addForm.value = blankForm()
   addError.value = ''
   triedSubmit.value = false
-  if (!transportStore.vehicles.length) loadVehicles()
+  loadVehicles()
   showAddModal.value = true
 }
 function openEditModal(e) {
@@ -491,9 +497,14 @@ function openEditModal(e) {
   }
   addError.value = ''
   triedSubmit.value = false
-  if (!transportStore.vehicles.length) loadVehicles()
+  loadVehicles()
   showAddModal.value = true
 }
+
+// Clear plate when switching away from a fuel category so stale values never get submitted
+watch(isFuelCategory, (isFuel) => {
+  if (!isFuel) addForm.value.vehicle_plate = ''
+})
 async function submitExpense() {
   addError.value = ''
   triedSubmit.value = true
@@ -511,7 +522,7 @@ async function submitExpense() {
     expense_date: addForm.value.expense_date,
     receipt_reference: addForm.value.receipt_reference || null,
     notes: addForm.value.notes || null,
-    vehicle_plate: addForm.value.vehicle_plate || null,
+    vehicle_plate: isFuelCategory.value ? (addForm.value.vehicle_plate || null) : null,
   }
   try {
     const saved = editingId.value ? await store.updateExpense(editingId.value, payload) : await store.createExpense(payload)
