@@ -175,70 +175,95 @@
       </div>
     </Teleport>
 
-    <!-- View -->
-    <CModal :visible="showViewModal" size="lg" class="modal-fullscreen-sm-down" @close="showViewModal = false">
-      <CModalHeader><CModalTitle>📋 {{ t('expenses.viewTitle') }}</CModalTitle></CModalHeader>
-      <CModalBody v-if="viewTarget" class="p-3">
-        <CRow class="g-3">
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expenses.description') }}</div>
-            <div class="fw-bold">{{ viewTarget.description }}</div>
-          </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expenses.category') }}</div>
-            <CBadge color="info" shape="rounded-pill">{{ viewTarget.category_name || '—' }}</CBadge>
-          </CCol>
-          <CCol v-if="viewTarget.vehicle_plate" xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expenses.vehiclePlate') }}</div>
-            <div class="fw-semibold">{{ viewTarget.vehicle_plate }}</div>
-          </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('common.amount') }}</div>
-            <div class="fw-bold fs-5 text-primary">{{ formatTZS(viewTarget.amount_cents) }}</div>
-          </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('common.status') }}</div>
-            <CBadge :color="statusColor(viewTarget.status)" shape="rounded-pill">{{ statusLabel(viewTarget.status) }}</CBadge>
-            <span class="ms-2 ex-mode" :class="viewTarget.payment_mode === 'credit' ? 'ex-mode--credit' : 'ex-mode--paid'">
-              {{ viewTarget.payment_mode === 'credit' ? t('expensex.mode.credit') : t('expensex.mode.paid') }}
-            </span>
-          </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('common.date') }}</div>
-            <div>{{ viewTarget.expense_date?.slice(0, 10) || '—' }}</div>
-          </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expensex.receipt') }}</div>
-            <div>{{ viewTarget.receipt_reference || '—' }}</div>
-          </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expenses.vendorName') }}</div>
-            <div>{{ viewTarget.vendor || '—' }}<span v-if="viewTarget.supplier_code" class="text-muted small"> ({{ viewTarget.supplier_code }})</span></div>
-          </CCol>
-          <CCol v-if="viewTarget.bill_number" xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expensex.bill') }}</div>
-            <div>{{ viewTarget.bill_number }} <span v-if="viewTarget.bill_status" class="text-muted small">· {{ viewTarget.bill_status }}</span></div>
-          </CCol>
-          <CCol xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expensex.recordedBy') }}</div>
-            <div>{{ viewTarget.recorder_name || '—' }}</div>
-          </CCol>
-          <CCol v-if="viewTarget.approver_name" xs="12" sm="6">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expensex.decidedBy') }}</div>
-            <div>{{ viewTarget.approver_name }} <span class="text-muted small">· {{ viewTarget.approved_at?.slice(0, 10) }}</span></div>
-          </CCol>
-          <CCol v-if="viewTarget.rejection_reason" xs="12">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expensex.rejectionReason') }}</div>
-            <div class="p-2 rounded ex-reason">{{ viewTarget.rejection_reason }}</div>
-          </CCol>
-          <CCol v-if="viewTarget.notes" xs="12">
-            <div class="text-muted small fw-semibold mb-1">{{ t('expenses.additionalNotes') }}</div>
-            <div class="p-2 bg-light rounded">{{ viewTarget.notes }}</div>
-          </CCol>
-        </CRow>
+    <!-- View — rich detail card -->
+    <CModal :visible="showViewModal" size="lg" class="modal-fullscreen-sm-down ex-view-modal" @close="showViewModal = false">
+      <CModalBody v-if="viewTarget" class="p-0">
+
+        <!-- ── Hero header ── -->
+        <div class="vd-hero" :class="'vd-hero--' + (viewTarget.status || 'pending')">
+          <div class="vd-hero-top">
+            <div class="vd-hero-badges">
+              <span class="vd-pill">#{{ viewTarget.id }}</span>
+              <span class="vd-pill">{{ viewTarget.category_name || '—' }}</span>
+              <span class="vd-pill">📅 {{ viewTarget.expense_date?.slice(0, 10) }}</span>
+            </div>
+            <button class="vd-close" @click="showViewModal = false">✕</button>
+          </div>
+          <div class="vd-hero-body">
+            <div class="vd-hero-left">
+              <div class="vd-description">{{ viewTarget.description }}</div>
+              <div v-if="viewTarget.vendor" class="vd-vendor">🏪 {{ viewTarget.vendor }}<span v-if="viewTarget.supplier_code" class="vd-sup-code"> ({{ viewTarget.supplier_code }})</span></div>
+            </div>
+            <div class="vd-hero-right">
+              <div class="vd-amount">{{ formatTZS(viewTarget.amount_cents) }}</div>
+              <div class="vd-status-row">
+                <span class="vd-status-badge" :class="'vd-status--' + viewTarget.status">{{ statusLabel(viewTarget.status) }}</span>
+                <span class="vd-mode-badge" :class="viewTarget.payment_mode === 'credit' ? 'vd-mode--credit' : 'vd-mode--paid'">
+                  {{ viewTarget.payment_mode === 'credit' ? t('expensex.mode.credit') : t('expensex.mode.paid') }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Detail cards ── -->
+        <div class="vd-cards">
+
+          <!-- Payment card -->
+          <div class="vd-card">
+            <div class="vd-card-title">💳 {{ t('expensex.payment') }}</div>
+            <div class="vd-row"><span class="vd-label">{{ t('common.amount') }}</span><span class="vd-val vd-val--strong">{{ formatTZS(viewTarget.amount_cents) }}</span></div>
+            <div class="vd-row"><span class="vd-label">{{ t('expensex.col.mode') }}</span><span class="vd-val">{{ viewTarget.payment_mode === 'credit' ? t('expensex.mode.credit') : t('expensex.mode.paid') }}</span></div>
+            <div class="vd-row"><span class="vd-label">{{ t('expenses.vendorName') }}</span><span class="vd-val">{{ viewTarget.vendor || t('expensex.noSupplier') }}</span></div>
+            <div class="vd-row"><span class="vd-label">{{ t('expensex.receipt') }}</span><span class="vd-val">{{ viewTarget.receipt_reference || t('expensex.noReceipt') }}</span></div>
+            <div v-if="viewTarget.bill_number" class="vd-row">
+              <span class="vd-label">{{ t('expensex.bill') }}</span>
+              <span class="vd-val">{{ viewTarget.bill_number }}<span v-if="viewTarget.bill_status" class="vd-muted"> · {{ viewTarget.bill_status }}</span></span>
+            </div>
+          </div>
+
+          <!-- Fuel card — only for fuel expenses -->
+          <div v-if="viewTarget.vehicle_plate" class="vd-card vd-card--fuel">
+            <div class="vd-card-title">⛽ {{ t('expensex.fuelDetails') }}</div>
+            <div class="vd-vehicle">🚌 {{ viewTarget.vehicle_plate }}</div>
+          </div>
+
+          <!-- Notes card -->
+          <div v-if="viewTarget.notes || viewTarget.rejection_reason" class="vd-card vd-card--notes">
+            <div v-if="viewTarget.rejection_reason">
+              <div class="vd-card-title">⛔ {{ t('expensex.rejectionReason') }}</div>
+              <div class="vd-note vd-note--danger">{{ viewTarget.rejection_reason }}</div>
+            </div>
+            <div v-if="viewTarget.notes">
+              <div class="vd-card-title">📝 {{ t('expenses.additionalNotes') }}</div>
+              <div class="vd-note">{{ viewTarget.notes }}</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ── Approval trail ── -->
+        <div class="vd-trail">
+          <div class="vd-trail-title">📋 {{ t('expensex.approvalTrail') }}</div>
+          <div class="vd-trail-line">
+            <div class="vd-trail-dot vd-trail-dot--done"></div>
+            <div class="vd-trail-info">
+              <span class="vd-trail-event">{{ t('expensex.recorded') }}</span>
+              <span class="vd-trail-meta">{{ t('expensex.by') }} {{ viewTarget.recorder_name || '—' }} · {{ viewTarget.created_at?.slice(0, 16).replace('T', ', ') }}</span>
+            </div>
+          </div>
+          <div v-if="viewTarget.approver_name" class="vd-trail-line">
+            <div class="vd-trail-dot" :class="viewTarget.status === 'rejected' ? 'vd-trail-dot--rejected' : 'vd-trail-dot--done'"></div>
+            <div class="vd-trail-info">
+              <span class="vd-trail-event">{{ viewTarget.status === 'rejected' ? t('expensex.rejected') : t('expensex.approved') }}</span>
+              <span class="vd-trail-meta">{{ t('expensex.by') }} {{ viewTarget.approver_name }} · {{ viewTarget.approved_at?.slice(0, 16).replace('T', ', ') }}</span>
+            </div>
+          </div>
+        </div>
+
       </CModalBody>
-      <CModalFooter>
-        <CButton color="secondary" @click="showViewModal = false">{{ t('common.close') }}</CButton>
+      <CModalFooter class="border-top-0 pt-0 pb-3 px-3">
+        <CButton color="secondary" variant="ghost" @click="showViewModal = false">{{ t('common.close') }}</CButton>
         <CButton v-if="canApprove(viewTarget)" color="danger" variant="outline" @click="showViewModal = false; openReject(viewTarget)">⛔ {{ t('expensex.reject') }}</CButton>
         <CButton v-if="canApprove(viewTarget)" color="success" @click="approve(viewTarget); showViewModal = false">✅ {{ t('common.approve') }}</CButton>
       </CModalFooter>
@@ -793,6 +818,84 @@ onBeforeUnmount(() => {
 .ex-dots-btn:hover { background: #e8f0fe; border-color: #1565c0; }
 .ex-row--selected .ex-dots-btn { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.4); color: #fff; }
 .ex-empty { padding: 32px; text-align: center; color: #6c757d; font-size: 14px; }
+
+/* ── View detail modal ───────────────────────────────────────────────────── */
+.vd-hero {
+  border-radius: 0;
+  padding: 20px 24px 22px;
+  position: relative;
+}
+.vd-hero--pending  { background: linear-gradient(135deg, #1565c0 0%, #1976d2 100%); }
+.vd-hero--approved { background: linear-gradient(135deg, #1b7a3e 0%, #2e7d52 100%); }
+.vd-hero--rejected { background: linear-gradient(135deg, #b71c1c 0%, #c62828 100%); }
+
+.vd-hero-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+.vd-hero-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.vd-pill {
+  background: rgba(255,255,255,.18); color: #fff;
+  border-radius: 999px; padding: 3px 11px; font-size: .75rem; font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+.vd-close {
+  background: rgba(255,255,255,.18); border: none; color: #fff;
+  width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: .9rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: background .15s;
+}
+.vd-close:hover { background: rgba(255,255,255,.32); }
+
+.vd-hero-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.vd-hero-left { flex: 1; }
+.vd-description { font-size: 1.08rem; font-weight: 700; color: #fff; line-height: 1.35; margin-bottom: 5px; }
+.vd-vendor { font-size: .83rem; color: rgba(255,255,255,.8); }
+.vd-sup-code { opacity: .7; }
+.vd-hero-right { text-align: right; }
+.vd-amount { font-size: 1.9rem; font-weight: 800; color: #fff; letter-spacing: -.5px; line-height: 1; margin-bottom: 7px; }
+.vd-status-row { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.vd-status-badge, .vd-mode-badge {
+  border: 1.5px solid rgba(255,255,255,.55); color: #fff;
+  border-radius: 999px; padding: 2px 11px; font-size: .73rem; font-weight: 700;
+  letter-spacing: .03em; text-transform: uppercase;
+}
+
+/* detail cards row */
+.vd-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 16px 20px 4px; }
+@media (max-width: 540px) { .vd-cards { grid-template-columns: 1fr; } }
+
+.vd-card {
+  background: #fff; border: 1px solid #dde6f0; border-radius: 10px; padding: 14px 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.vd-card--fuel { background: #fffbf0; border-color: #f5d87a; }
+.vd-card--notes { grid-column: 1 / -1; }
+.vd-card-title { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #5a7290; margin-bottom: 10px; }
+
+.vd-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 0; border-bottom: 1px solid #f0f4f8; }
+.vd-row:last-child { border-bottom: none; }
+.vd-label { font-size: .79rem; color: #7a8fa6; white-space: nowrap; }
+.vd-val { font-size: .84rem; color: #1a2a3a; text-align: right; }
+.vd-val--strong { font-weight: 700; color: #1a2a3a; font-size: .92rem; }
+.vd-muted { color: #8899aa; }
+
+.vd-vehicle { font-size: 1.05rem; font-weight: 700; color: #7a5500; letter-spacing: .04em; padding: 4px 0; }
+
+.vd-note { font-size: .85rem; color: #2a3a4a; background: #f8faff; border-radius: 6px; padding: 8px 12px; margin-top: 2px; line-height: 1.5; }
+.vd-note--danger { background: #fff5f5; color: #7a1515; }
+
+/* approval trail */
+.vd-trail { margin: 12px 20px 4px; border: 1px solid #dde6f0; border-radius: 10px; padding: 14px 16px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.vd-trail-title { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #5a7290; margin-bottom: 12px; }
+.vd-trail-line { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.vd-trail-line:last-child { margin-bottom: 0; }
+.vd-trail-dot {
+  width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; margin-top: 2px;
+  border: 2px solid #aab8c8; background: #fff;
+}
+.vd-trail-dot--done { background: #1b7a3e; border-color: #1b7a3e; }
+.vd-trail-dot--rejected { background: #c62828; border-color: #c62828; }
+.vd-trail-info { display: flex; flex-direction: column; gap: 1px; }
+.vd-trail-event { font-size: .84rem; font-weight: 700; color: #1a2a3a; }
+.vd-trail-meta { font-size: .76rem; color: #7a8fa6; }
 </style>
 
 <style>
