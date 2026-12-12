@@ -121,129 +121,134 @@ watch(() => props.visible, (open) => {
       <CAlert v-if="error" color="danger" class="py-2 small mb-3">{{ error }}</CAlert>
 
       <!-- Add / edit MAIN category form -->
-      <div class="cat-form-card mb-3">
-        <CRow class="g-2 align-items-end">
-          <CCol xs="12" md="4">
-            <label class="form-label small fw-semibold mb-1">
-              {{ t('expenseCategories.name') }} <span class="text-danger">*</span>
-            </label>
-            <CFormInput v-model="form.name" size="sm" :placeholder="t('expenseCategories.namePlaceholder')" @keyup.enter="save" />
-          </CCol>
-          <CCol xs="12" md="3">
-            <label class="form-label small fw-semibold mb-1">{{ t('expenseCategories.type') }}</label>
-            <CFormSelect v-model="form.type" size="sm">
-              <option v-for="ty in TYPES" :key="ty" :value="ty">
-                {{ t('expenseCategories.types.' + ty) }}
-              </option>
-            </CFormSelect>
-            <div class="form-text" style="font-size:.7rem;">{{ t('expenseCategories.typeHints.' + form.type) }}</div>
-          </CCol>
-          <CCol xs="12" md="3">
-            <label class="form-label small fw-semibold mb-1">{{ t('expenseCategories.description') }}</label>
-            <CFormInput v-model="form.description" size="sm" :placeholder="t('common.optional')" @keyup.enter="save" />
-          </CCol>
-          <CCol xs="12" md="2" class="d-flex gap-1">
-            <CButton color="primary" size="sm" class="flex-fill" :disabled="busy" @click="save">
-              <CSpinner v-if="busy" size="sm" class="me-1" />
-              {{ form.id ? t('common.save') : t('common.add') }}
-            </CButton>
-            <CButton v-if="form.id" color="secondary" variant="outline" size="sm" :disabled="busy" @click="reset">✕</CButton>
-          </CCol>
-        </CRow>
-      </div>
+      <CRow class="g-2 align-items-end mb-3">
+        <CCol xs="12" md="4">
+          <label class="form-label small fw-semibold mb-1">
+            {{ t('expenseCategories.name') }} <span class="text-danger">*</span>
+          </label>
+          <CFormInput v-model="form.name" size="sm" :placeholder="t('expenseCategories.namePlaceholder')" @keyup.enter="save" />
+        </CCol>
+        <CCol xs="12" md="3">
+          <label class="form-label small fw-semibold mb-1">{{ t('expenseCategories.type') }}</label>
+          <CFormSelect v-model="form.type" size="sm">
+            <option v-for="ty in TYPES" :key="ty" :value="ty">
+              {{ t('expenseCategories.types.' + ty) }} — {{ t('expenseCategories.typeHints.' + ty) }}
+            </option>
+          </CFormSelect>
+          <div class="form-text" style="font-size:.7rem;">{{ t('expenseCategories.typeHints.' + form.type) }}</div>
+        </CCol>
+        <CCol xs="12" md="3">
+          <label class="form-label small fw-semibold mb-1">{{ t('expenseCategories.description') }}</label>
+          <CFormInput v-model="form.description" size="sm" :placeholder="t('common.optional')" @keyup.enter="save" />
+        </CCol>
+        <CCol xs="12" md="2" class="d-flex gap-1">
+          <CButton color="primary" size="sm" class="flex-fill" :disabled="busy" @click="save">
+            <CSpinner v-if="busy" size="sm" class="me-1" />
+            {{ form.id ? t('common.save') : t('common.add') }}
+          </CButton>
+          <CButton v-if="form.id" color="secondary" variant="outline" size="sm" :disabled="busy" @click="reset">✕</CButton>
+        </CCol>
+      </CRow>
 
       <!-- Empty state -->
       <div v-if="!store.categories.length" class="text-center text-muted py-5 border rounded bg-light">
-        <div style="font-size:2rem; opacity:.4;">📂</div>
+        <div style="font-size:2rem;opacity:.35;">📂</div>
         <div class="small mt-1">{{ t('expenseCategories.none') }}</div>
       </div>
 
-      <!-- Category list -->
-      <div v-else class="cat-list">
-        <template v-for="c in store.categories" :key="c.id">
+      <!-- Category table -->
+      <div v-else class="ec-table-wrap">
+        <table class="ec-table">
+          <thead>
+            <tr>
+              <th>{{ t('expenseCategories.name') }}</th>
+              <th>{{ t('expenseCategories.type') }}</th>
+              <th>{{ t('expenseCategories.description') }}</th>
+              <th>{{ t('expenseCategories.subcategoriesCol') }}</th>
+              <th class="text-end">{{ t('common.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="c in store.categories" :key="c.id">
 
-          <!-- Main category row -->
-          <div class="cat-row" :class="{ 'cat-row--active': expandedParentId === c.id }">
-            <button class="cat-toggle" :title="t('expenseCategories.manageSubcategories')"
-                    @click.prevent="toggleSubcategories(c.id)">
-              <span class="cat-chevron" :class="{ open: expandedParentId === c.id }">›</span>
-            </button>
+              <!-- Main category row -->
+              <tr class="ec-row" :class="{ 'ec-row--active': expandedParentId === c.id }">
+                <td class="ec-name">{{ c.name }}</td>
+                <td>
+                  <span class="ec-badge" :class="'ec-badge--' + (c.type || 'other')">
+                    {{ t('expenseCategories.types.' + (c.type || 'other')) }}
+                  </span>
+                </td>
+                <td class="ec-desc">{{ c.description || '—' }}</td>
+                <td>
+                  <button class="ec-sub-btn" :class="{ 'ec-sub-btn--open': expandedParentId === c.id }"
+                          @click.prevent="toggleSubcategories(c.id)">
+                    <span class="ec-sub-arrow">{{ expandedParentId === c.id ? '▾' : '▸' }}</span>
+                    {{ t('expenseCategories.subcategoriesCol') }}
+                    <span class="ec-sub-count">{{ c.subcategories?.length ?? 0 }}</span>
+                  </button>
+                </td>
+                <td class="ec-actions">
+                  <button class="ec-btn ec-btn--edit" @click.prevent="edit(c)">✏️</button>
+                  <button class="ec-btn ec-btn--del" @click.prevent="deleteTarget = c">🗑️</button>
+                </td>
+              </tr>
 
-            <div class="cat-name">
-              {{ c.name }}
-              <span v-if="c.subcategories && c.subcategories.length" class="cat-sub-count">
-                {{ c.subcategories.length }}
-              </span>
-            </div>
+              <!-- Subcategory accordion row -->
+              <tr v-if="expandedParentId === c.id" :key="'sub-' + c.id" class="ec-sub-row">
+                <td colspan="5" class="p-0">
+                  <div class="sub-panel">
 
-            <div class="cat-type">
-              <span class="cat-badge" :class="'cat-badge--' + (c.type || 'other')">
-                {{ t('expenseCategories.types.' + (c.type || 'other')) }}
-              </span>
-            </div>
+                    <div class="sub-panel-head">
+                      <span class="sub-panel-title">📂 {{ t('expenseCategories.subcategoriesOf', { name: c.name }) }}</span>
+                      <span class="sub-panel-hint">{{ t('expenseCategories.subcategoryHint') }}</span>
+                    </div>
 
-            <div class="cat-desc">{{ c.description || '' }}</div>
+                    <CAlert v-if="subError" color="danger" class="py-1 small mb-2">{{ subError }}</CAlert>
 
-            <div class="cat-actions">
-              <button class="cat-btn cat-btn--edit" @click.prevent="edit(c)" title="Edit">✏️</button>
-              <button class="cat-btn cat-btn--del" @click.prevent="deleteTarget = c" title="Delete">🗑️</button>
-            </div>
-          </div>
+                    <!-- Existing subcategory chips -->
+                    <div v-if="c.subcategories && c.subcategories.length" class="sub-chips">
+                      <div v-for="sub in c.subcategories" :key="sub.id"
+                           class="sub-chip" :class="{ 'sub-chip--editing': subForm.id === sub.id }">
+                        <span class="sub-chip-name">{{ sub.name }}</span>
+                        <span v-if="sub.description" class="sub-chip-desc">{{ sub.description }}</span>
+                        <div class="sub-chip-actions">
+                          <button class="sub-chip-btn" @click.prevent="editSub(sub)">✏️</button>
+                          <button class="sub-chip-btn sub-chip-btn--del" @click.prevent="subDeleteTarget = sub">×</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div v-else class="sub-empty">{{ t('expenseCategories.noSubcategories') }}</div>
 
-          <!-- Subcategory accordion panel -->
-          <div v-if="expandedParentId === c.id" class="sub-panel">
-            <div class="sub-panel-header">
-              <span class="sub-panel-title">
-                📂 {{ t('expenseCategories.subcategoriesOf', { name: c.name }) }}
-              </span>
-              <span class="sub-panel-hint">{{ t('expenseCategories.subcategoryHint') }}</span>
-            </div>
+                    <!-- Add / edit sub form -->
+                    <div class="sub-form">
+                      <div class="sub-form-label">
+                        {{ subForm.id ? t('expenseCategories.editSubcategory') : t('expenseCategories.addSubcategory') }}
+                      </div>
+                      <div class="sub-form-row">
+                        <CFormInput v-model="subForm.name" size="sm"
+                                    :placeholder="t('expenseCategories.subcategoryNamePlaceholder')"
+                                    class="sub-form-name" @keyup.enter="saveSub" />
+                        <CFormInput v-model="subForm.description" size="sm"
+                                    :placeholder="t('common.optional') + ' (' + t('expenseCategories.description') + ')'"
+                                    class="sub-form-desc" @keyup.enter="saveSub" />
+                        <CButton color="success" size="sm" :disabled="subBusy" @click.prevent="saveSub">
+                          <CSpinner v-if="subBusy" size="sm" class="me-1" />
+                          {{ subForm.id ? t('common.save') : '+ ' + t('common.add') }}
+                        </CButton>
+                        <CButton v-if="subForm.id" color="secondary" variant="outline" size="sm"
+                                 :disabled="subBusy" @click.prevent="resetSubForm(c.id)">
+                          {{ t('common.cancel') }}
+                        </CButton>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
 
-            <CAlert v-if="subError" color="danger" class="py-1 small mb-2">{{ subError }}</CAlert>
-
-            <!-- Existing subcategories chips -->
-            <div v-if="c.subcategories && c.subcategories.length" class="sub-chips">
-              <div v-for="sub in c.subcategories" :key="sub.id"
-                   class="sub-chip" :class="{ 'sub-chip--editing': subForm.id === sub.id }">
-                <span class="sub-chip-name">{{ sub.name }}</span>
-                <span v-if="sub.description" class="sub-chip-desc">{{ sub.description }}</span>
-                <div class="sub-chip-actions">
-                  <button class="sub-chip-btn" @click.prevent="editSub(sub)" title="Edit">✏️</button>
-                  <button class="sub-chip-btn sub-chip-btn--del" @click.prevent="subDeleteTarget = sub" title="Delete">×</button>
-                </div>
-              </div>
-            </div>
-            <div v-else class="sub-empty">
-              <span>{{ t('expenseCategories.noSubcategories') }}</span>
-            </div>
-
-            <!-- Add / edit subcategory form -->
-            <div class="sub-form">
-              <div class="sub-form-label">
-                {{ subForm.id ? t('expenseCategories.editSubcategory') : t('expenseCategories.addSubcategory') }}
-              </div>
-              <div class="sub-form-row">
-                <CFormInput v-model="subForm.name" size="sm"
-                            :placeholder="t('expenseCategories.subcategoryNamePlaceholder')"
-                            class="sub-form-name"
-                            @keyup.enter="saveSub" />
-                <CFormInput v-model="subForm.description" size="sm"
-                            :placeholder="t('common.optional') + ' (' + t('expenseCategories.description') + ')'"
-                            class="sub-form-desc"
-                            @keyup.enter="saveSub" />
-                <CButton color="success" size="sm" :disabled="subBusy" class="sub-form-btn" @click.prevent="saveSub">
-                  <CSpinner v-if="subBusy" size="sm" class="me-1" />
-                  {{ subForm.id ? t('common.save') : '+ ' + t('common.add') }}
-                </CButton>
-                <CButton v-if="subForm.id" color="secondary" variant="outline" size="sm"
-                         :disabled="subBusy" @click.prevent="resetSubForm(c.id)">
-                  {{ t('common.cancel') }}
-                </CButton>
-              </div>
-            </div>
-          </div>
-
-        </template>
+            </template>
+          </tbody>
+        </table>
       </div>
     </CModalBody>
 
@@ -280,116 +285,97 @@ watch(() => props.visible, (open) => {
 </template>
 
 <style scoped>
-/* ── form card ── */
-.cat-form-card {
-  background: #f8faff;
-  border: 1px solid #d0dae8;
-  border-radius: 8px;
-  padding: 12px 14px 8px;
+/* ── category table ── */
+.ec-table-wrap { border: 1px solid #d0dae8; border-radius: 8px; overflow: hidden; }
+.ec-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+
+.ec-table thead tr {
+  background: #f0f4fa;
+  border-bottom: 2px solid #d0dae8;
+}
+.ec-table thead th {
+  padding: 9px 12px; font-weight: 700; font-size: .78rem;
+  text-transform: uppercase; letter-spacing: .04em; color: #3a5070;
+  white-space: nowrap;
 }
 
-/* ── category list ── */
-.cat-list { border: 1px solid #d0dae8; border-radius: 8px; overflow: hidden; }
+.ec-row { border-bottom: 1px solid #e8edf4; background: #fff; transition: background .08s; }
+.ec-row:last-child { border-bottom: none; }
+.ec-row:hover { background: #f5f8ff; }
+.ec-row--active { background: #eef3ff !important; }
+.ec-row td { padding: 10px 12px; vertical-align: middle; }
 
-.cat-row {
-  display: grid;
-  grid-template-columns: 32px 1fr 110px 1fr 72px;
-  align-items: center;
-  padding: 0;
-  border-bottom: 1px solid #e8edf4;
-  background: #fff;
-  transition: background .08s;
-}
-.cat-row:last-child { border-bottom: none; }
-.cat-row:hover { background: #f0f6ff; }
-.cat-row--active { background: #e8f0fe !important; }
+.ec-name { font-weight: 600; color: #1a2a3a; }
+.ec-desc { color: #6b7c93; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.cat-toggle {
-  display: flex; align-items: center; justify-content: center;
-  width: 32px; height: 100%; min-height: 42px;
-  background: none; border: none; cursor: pointer; color: #5a7799; padding: 0;
+.ec-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap;
 }
-.cat-chevron {
-  font-size: 1.1rem; font-weight: 700; display: inline-block;
-  transition: transform .2s; line-height: 1;
-}
-.cat-chevron.open { transform: rotate(90deg); }
+.ec-badge--operational { background: #e3f2fd; color: #1565c0; }
+.ec-badge--capital      { background: #e8f5e9; color: #2e7d32; }
+.ec-badge--staff        { background: #fff3e0; color: #e65100; }
+.ec-badge--other        { background: #f3e5f5; color: #6a1b9a; }
 
-.cat-name {
-  padding: 10px 8px; font-weight: 600; font-size: .88rem;
-  display: flex; align-items: center; gap: 7px; color: #1a2a3a;
+/* Sub-categories column button */
+.ec-sub-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1.5px solid #c0cfe8; border-radius: 6px;
+  background: #fff; color: #1565c0; cursor: pointer;
+  padding: 4px 10px; font-size: .8rem; font-weight: 600;
+  transition: background .12s, border-color .12s;
+  white-space: nowrap;
 }
-.cat-sub-count {
+.ec-sub-btn:hover { background: #e8f0fe; border-color: #1565c0; }
+.ec-sub-btn--open { background: #e8f0fe; border-color: #1565c0; }
+
+.ec-sub-arrow { font-size: .75rem; }
+.ec-sub-count {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 20px; height: 20px; padding: 0 5px;
+  min-width: 20px; height: 20px; padding: 0 4px;
   background: #1565c0; color: #fff;
-  border-radius: 10px; font-size: .68rem; font-weight: 700;
+  border-radius: 10px; font-size: .68rem; font-weight: 800;
 }
 
-.cat-type { padding: 10px 8px; }
-.cat-badge {
-  display: inline-block; padding: 2px 9px; border-radius: 999px;
-  font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
-}
-.cat-badge--operational { background: #e3f2fd; color: #1565c0; }
-.cat-badge--capital      { background: #e8f5e9; color: #2e7d32; }
-.cat-badge--staff        { background: #fff3e0; color: #e65100; }
-.cat-badge--other        { background: #f3e5f5; color: #6a1b9a; }
-
-.cat-desc { padding: 10px 8px; font-size: .81rem; color: #6b7c93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.cat-actions { padding: 6px 8px; display: flex; gap: 2px; justify-content: flex-end; }
-.cat-btn { background: none; border: none; cursor: pointer; padding: 3px 5px; border-radius: 4px; font-size: .9rem; opacity: .7; transition: opacity .15s, background .15s; }
-.cat-btn:hover { opacity: 1; background: #f0f0f0; }
+.ec-actions { text-align: right; white-space: nowrap; }
+.ec-btn { background: none; border: none; cursor: pointer; padding: 3px 5px; border-radius: 4px; font-size: .88rem; opacity: .65; transition: opacity .15s, background .15s; }
+.ec-btn:hover { opacity: 1; background: #f0f0f0; }
 
 /* ── subcategory accordion panel ── */
+.ec-sub-row { background: #f4f8ff; }
 .sub-panel {
-  background: #f4f8ff;
-  border-bottom: 1px solid #d0dae8;
+  border-top: 1px solid #d0dae8;
   border-left: 4px solid #1565c0;
-  padding: 12px 16px 14px 20px;
+  padding: 14px 18px 16px 22px;
 }
-.sub-panel-header {
-  display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px;
-}
-.sub-panel-title { font-weight: 700; font-size: .84rem; color: #1a3a6a; }
-.sub-panel-hint { font-size: .72rem; color: #8899aa; }
+.sub-panel-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.sub-panel-title { font-weight: 700; font-size: .83rem; color: #1a3a6a; }
+.sub-panel-hint  { font-size: .71rem; color: #8899aa; }
 
-/* subcategory chips */
-.sub-chips {
-  display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px;
-}
+/* chips */
+.sub-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
 .sub-chip {
-  display: flex; align-items: center; gap: 6px;
-  background: #fff; border: 1px solid #c5d5e8; border-radius: 20px;
-  padding: 4px 6px 4px 12px; font-size: .82rem;
-  box-shadow: 0 1px 3px rgba(0,0,0,.06);
-  transition: border-color .15s;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #fff; border: 1.5px solid #c5d5e8; border-radius: 20px;
+  padding: 4px 6px 4px 12px; font-size: .81rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06); transition: border-color .15s;
 }
 .sub-chip:hover { border-color: #1565c0; }
 .sub-chip--editing { border-color: #1565c0; background: #e8f0fe; }
 .sub-chip-name { font-weight: 600; color: #1a2a3a; }
-.sub-chip-desc { color: #6b7c93; font-size: .76rem; }
+.sub-chip-desc { color: #6b7c93; font-size: .75rem; }
 .sub-chip-actions { display: flex; gap: 2px; }
-.sub-chip-btn {
-  background: none; border: none; cursor: pointer; padding: 2px 5px;
-  border-radius: 50%; font-size: .8rem; color: #6b7c93;
-  transition: background .15s, color .15s;
-}
+.sub-chip-btn { background: none; border: none; cursor: pointer; padding: 2px 5px; border-radius: 50%; font-size: .78rem; color: #6b7c93; transition: background .15s, color .15s; }
 .sub-chip-btn:hover { background: #e0e0e0; color: #333; }
-.sub-chip-btn--del { font-size: 1rem; font-weight: 700; }
+.sub-chip-btn--del { font-size: 1rem; font-weight: 800; }
 .sub-chip-btn--del:hover { background: #ffebee; color: #c62828; }
 
-.sub-empty {
-  font-size: .81rem; color: #8899aa; font-style: italic;
-  margin-bottom: 12px; padding: 6px 0;
-}
+.sub-empty { font-size: .8rem; color: #8899aa; font-style: italic; margin-bottom: 12px; }
 
-/* add / edit sub form */
+/* add/edit sub form */
 .sub-form { background: #fff; border: 1px dashed #bad0ea; border-radius: 8px; padding: 10px 12px; }
-.sub-form-label { font-size: .75rem; font-weight: 700; color: #3a6090; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 7px; }
+.sub-form-label { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #3a6090; margin-bottom: 7px; }
 .sub-form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sub-form-name { flex: 1 1 150px; min-width: 120px; }
 .sub-form-desc { flex: 1.5 1 180px; min-width: 140px; }
-.sub-form-btn { white-space: nowrap; }
 </style>
