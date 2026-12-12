@@ -110,7 +110,7 @@ class SupplierAccessMatrixTest extends TestCase
         $target = function (string $action) use ($tenant, $a): array {
             return $tenant($a, function () use ($action) {
                 $cat = ExpenseCategory::first() ?? ExpenseCategory::create(['name' => 'Supplies', 'type' => 'operational']);
-                $make = fn () => Supplier::create(['name' => 'ACL '.uniqid(), 'code' => 'T'.random_int(1000, 99999), 'status' => 'active', 'phone' => '0712345678']);
+                $make = fn () => Supplier::create(['name' => 'ACL '.uniqid(), 'code' => 'T'.uniqid(), 'status' => 'active', 'phone' => '0712345678']);
                 $s = $make();
                 $bill = fn () => SupplierBill::create([
                     'supplier_id' => $s->id, 'bill_number' => 'B'.uniqid(), 'bill_date' => now()->toDateString(), 'subtotal_cents' => 100000, 'vat_cents' => 0,
