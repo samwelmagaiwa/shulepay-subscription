@@ -31,7 +31,7 @@ class BudgetActualsTest extends ExamTestCase
         parent::setUp();
 
         $this->maker = User::factory()->create(['school_id' => $this->school->id]);
-        Vehicle::create(['school_id' => $this->school->id, 'plate_number' => $this->fuelPlate, 'make' => 'Toyota', 'model' => 'Hiace', 'year' => 2020, 'status' => 'active']);
+        Vehicle::create(['school_id' => $this->school->id, 'plate_number' => $this->fuelPlate, 'make' => 'Toyota', 'model' => 'Hiace', 'year' => 2020, 'capacity' => 14, 'status' => 'active']);
         $this->fuel = ExpenseCategory::create(['school_id' => $this->school->id, 'name' => 'Fuel']);
         $this->food = ExpenseCategory::create(['school_id' => $this->school->id, 'name' => 'Food']);
 
