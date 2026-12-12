@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Cookie;
 
 class AuthController extends Controller
 {
@@ -205,7 +206,7 @@ class AuthController extends Controller
         return response()->json(['message' => __('messages.logged_out_successfully')])->withCookie($cleared);
     }
 
-    private function makeSessionCookie(string $value, int $minutes = null): \Symfony\Component\HttpFoundation\Cookie
+    private function makeSessionCookie(string $value, ?int $minutes = null): Cookie
     {
         // Default lifetime: SANCTUM_COOKIE_LIFETIME env (minutes), fallback 10080 (7 days).
         // This is separate from SESSION_LIFETIME (which governs the PHP session, not API tokens).

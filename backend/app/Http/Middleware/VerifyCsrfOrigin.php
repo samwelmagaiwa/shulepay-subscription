@@ -32,14 +32,16 @@ class VerifyCsrfOrigin
             return $next($request);
         }
 
-        // If the request uses an explicit Authorization header it passed through the
-        // CORS preflight, which already validated the origin.
-        if ($request->bearerToken() && ! $request->hasCookie('shulepay_session')) {
+        // CSRF only matters when the session cookie is present (the attacker needs
+        // the victim to already be authenticated). Unauthenticated requests (login,
+        // 2FA, password reset) carry no cookie and are safe to pass through.
+        if (! $request->hasCookie('shulepay_session')) {
             return $next($request);
         }
 
-        // For cookie-authenticated requests, require the X-Requested-With header.
-        // The Axios instance sets this automatically; plain HTML forms cannot.
+        // For cookie-authenticated state-changing requests, require X-Requested-With.
+        // Axios sets this automatically; plain HTML forms and cross-origin fetches
+        // cannot set custom headers without a CORS preflight (which we already block).
         if (! $request->headers->has('X-Requested-With')) {
             return response()->json(['message' => 'CSRF validation failed.'], 403);
         }

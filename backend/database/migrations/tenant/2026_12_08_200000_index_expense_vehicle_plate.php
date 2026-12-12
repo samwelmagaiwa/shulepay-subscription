@@ -13,7 +13,7 @@ return new class extends Migration
         });
 
         // Normalize existing plate values to uppercase so lookups are consistent
-        \DB::statement("UPDATE expenses SET vehicle_plate = UPPER(vehicle_plate) WHERE vehicle_plate IS NOT NULL AND vehicle_plate != UPPER(vehicle_plate)");
+        DB::statement('UPDATE expenses SET vehicle_plate = UPPER(vehicle_plate) WHERE vehicle_plate IS NOT NULL AND vehicle_plate != UPPER(vehicle_plate)');
     }
 
     public function down(): void

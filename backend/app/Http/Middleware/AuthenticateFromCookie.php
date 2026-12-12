@@ -23,7 +23,7 @@ class AuthenticateFromCookie
             // is not in the middleware stack (API routes), so we get the raw token.
             $token = $request->cookie('shulepay_session');
             if ($token) {
-                $request->headers->set('Authorization', 'Bearer ' . $token);
+                $request->headers->set('Authorization', 'Bearer '.$token);
             }
         }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Accountant;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,16 +35,16 @@ class ExpenseCategoryController extends Controller
 
         $categories = $query->get()->map(function ($cat) {
             return [
-                'id'            => $cat->id,
-                'parent_id'     => null,
-                'name'          => $cat->name,
-                'type'          => $cat->type,
-                'description'   => $cat->description,
+                'id' => $cat->id,
+                'parent_id' => null,
+                'name' => $cat->name,
+                'type' => $cat->type,
+                'description' => $cat->description,
                 'subcategories' => $cat->subcategories->map(fn ($sub) => [
-                    'id'          => $sub->id,
-                    'parent_id'   => $sub->parent_id,
-                    'name'        => $sub->name,
-                    'type'        => $sub->type,
+                    'id' => $sub->id,
+                    'parent_id' => $sub->parent_id,
+                    'name' => $sub->name,
+                    'type' => $sub->type,
                     'description' => $sub->description,
                 ]),
             ];
@@ -55,19 +56,19 @@ class ExpenseCategoryController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name'        => 'required|string|min:2|max:100',
-            'type'        => 'required|in:operational,capital,staff,other',
+            'name' => 'required|string|min:2|max:100',
+            'type' => 'required|in:operational,capital,staff,other',
             'description' => 'nullable|string|max:500',
-            'parent_id'   => 'nullable|integer|exists:expense_categories,id',
+            'parent_id' => 'nullable|integer|exists:expense_categories,id',
         ]);
 
         // A subcategory cannot itself be a parent — only one level of nesting allowed.
-        if (!empty($data['parent_id'])) {
+        if (! empty($data['parent_id'])) {
             $parent = ExpenseCategory::find($data['parent_id']);
-            if (!$parent || $parent->parent_id !== null) {
+            if (! $parent || $parent->parent_id !== null) {
                 return response()->json([
                     'message' => __('messages.subcategory_nesting_not_allowed'),
-                    'errors'  => ['parent_id' => [__('messages.subcategory_nesting_not_allowed')]],
+                    'errors' => ['parent_id' => [__('messages.subcategory_nesting_not_allowed')]],
                 ], 422);
             }
             // Subcategories inherit the parent's type — they cannot have a different accounting type
@@ -90,10 +91,10 @@ class ExpenseCategoryController extends Controller
     public function update(Request $request, ExpenseCategory $expenseCategory): JsonResponse
     {
         $data = $request->validate([
-            'name'        => 'sometimes|required|string|min:2|max:100',
-            'type'        => 'sometimes|required|in:operational,capital,staff,other',
+            'name' => 'sometimes|required|string|min:2|max:100',
+            'type' => 'sometimes|required|in:operational,capital,staff,other',
             'description' => 'nullable|string|max:500',
-            'parent_id'   => 'nullable|integer|exists:expense_categories,id',
+            'parent_id' => 'nullable|integer|exists:expense_categories,id',
         ]);
 
         // Cannot move a parent-category under itself or under one of its own children.
@@ -102,7 +103,7 @@ class ExpenseCategoryController extends Controller
                 return response()->json(['message' => __('messages.category_cannot_be_own_parent'), 'errors' => ['parent_id' => [__('messages.category_cannot_be_own_parent')]]], 422);
             }
             $proposedParent = ExpenseCategory::find($data['parent_id']);
-            if (!$proposedParent || $proposedParent->parent_id !== null) {
+            if (! $proposedParent || $proposedParent->parent_id !== null) {
                 return response()->json(['message' => __('messages.subcategory_nesting_not_allowed'), 'errors' => ['parent_id' => [__('messages.subcategory_nesting_not_allowed')]]], 422);
             }
             // Cannot re-parent a category that already has subcategories (would create grandchildren)
@@ -134,12 +135,12 @@ class ExpenseCategoryController extends Controller
         // Count expenses filed against any of its subcategories
         if ($expenseCategory->isParent()) {
             $subIds = $expenseCategory->subcategories()->pluck('id');
-            $inUse += \App\Models\Expense::whereIn('category_id', $subIds)->count();
+            $inUse += Expense::whereIn('category_id', $subIds)->count();
         }
 
         if ($inUse > 0) {
             return response()->json([
-                'message'        => "This category is used by {$inUse} expense(s) and cannot be deleted. Re-file those expenses under another category first.",
+                'message' => "This category is used by {$inUse} expense(s) and cannot be deleted. Re-file those expenses under another category first.",
                 'expenses_count' => $inUse,
             ], 422);
         }
@@ -154,16 +155,16 @@ class ExpenseCategoryController extends Controller
     private function formatCategory(ExpenseCategory $cat): array
     {
         return [
-            'id'            => $cat->id,
-            'parent_id'     => $cat->parent_id,
-            'name'          => $cat->name,
-            'type'          => $cat->type,
-            'description'   => $cat->description,
+            'id' => $cat->id,
+            'parent_id' => $cat->parent_id,
+            'name' => $cat->name,
+            'type' => $cat->type,
+            'description' => $cat->description,
             'subcategories' => ($cat->subcategories ?? collect())->map(fn ($sub) => [
-                'id'          => $sub->id,
-                'parent_id'   => $sub->parent_id,
-                'name'        => $sub->name,
-                'type'        => $sub->type,
+                'id' => $sub->id,
+                'parent_id' => $sub->parent_id,
+                'name' => $sub->name,
+                'type' => $sub->type,
                 'description' => $sub->description,
             ])->values(),
         ];

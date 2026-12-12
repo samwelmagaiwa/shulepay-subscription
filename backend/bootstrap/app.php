@@ -1,15 +1,15 @@
 <?php
 
 use App\Http\Middleware\AuthenticateFromCookie;
-use App\Http\Middleware\VerifyCsrfOrigin;
 use App\Http\Middleware\EnsureDashboardUnlocked;
-use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\EnsureParentOwnsStudent;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\InitializeTenancy;
 use App\Http\Middleware\PlanGate;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetActiveSchool;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\VerifyCsrfOrigin;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
