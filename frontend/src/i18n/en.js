@@ -1470,6 +1470,8 @@ export default {
     errorDescription: 'Please enter a description',
     errorAmount: 'Please enter an amount',
     errorCategory: 'Please select a category',
+    subcategory: 'Subcategory',
+    errorSubcategory: 'Please select a subcategory',
     vehiclePlate: 'Vehicle Plate Number',
     errorVehiclePlate: 'Please select a vehicle for fuel expenses',
     vehicleLoadError: 'Could not load vehicles. Check transport module.',

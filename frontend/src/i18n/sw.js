@@ -1458,6 +1458,8 @@ export default {
     errorDescription: 'Weka maelezo',
     errorAmount: 'Weka kiasi',
     errorCategory: 'Chagua kategoria',
+    subcategory: 'Kategoria ndogo',
+    errorSubcategory: 'Chagua kategoria ndogo',
     vehiclePlate: 'Nambari ya Gari',
     errorVehiclePlate: 'Chagua gari kwa matumizi ya mafuta',
     vehicleLoadError: 'Imeshindwa kupakia magari. Angalia moduli ya usafiri.',

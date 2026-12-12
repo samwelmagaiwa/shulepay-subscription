@@ -255,16 +255,16 @@
           </CCol>
           <CCol xs="12" sm="6">
             <label class="form-label fw-semibold">{{ t('expenses.category') }} <span class="text-danger">*</span></label>
-            <CFormSelect v-model="addForm.category_id">
+            <CFormSelect v-model="selectedParentId">
               <option value="">— {{ t('common.select') }} —</option>
-              <template v-for="c in store.categories" :key="c.id">
-                <!-- Category has subcategories: render as optgroup, children are the options -->
-                <optgroup v-if="c.subcategories && c.subcategories.length" :label="c.name">
-                  <option v-for="sub in c.subcategories" :key="sub.id" :value="sub.id">{{ sub.name }}</option>
-                </optgroup>
-                <!-- Category has no subcategories: render directly -->
-                <option v-else :value="c.id">{{ c.name }}</option>
-              </template>
+              <option v-for="c in store.categories" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
+            </CFormSelect>
+          </CCol>
+          <CCol v-if="parentHasSubs" xs="12" sm="6">
+            <label class="form-label fw-semibold">{{ t('expenses.subcategory') }} <span class="text-danger">*</span></label>
+            <CFormSelect v-model="selectedSubId">
+              <option value="">— {{ t('common.select') }} —</option>
+              <option v-for="s in selectedParent.subcategories" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
             </CFormSelect>
           </CCol>
           <CCol v-if="isFuelCategory" xs="12" sm="6">
@@ -463,12 +463,33 @@ const addError = ref('')
 const editingId = ref(null)
 const today = new Date().toISOString().slice(0, 10)
 const triedSubmit = ref(false)
+// selectedParentId tracks the parent category; actual category_id sent to API is
+// selectedSubId when parent has subcategories, else selectedParentId directly.
+const selectedParentId = ref('')
+const selectedSubId = ref('')
+
+const selectedParent = computed(() => store.categories.find(c => String(c.id) === String(selectedParentId.value)) || null)
+const parentHasSubs = computed(() => !!(selectedParent.value?.subcategories?.length))
+
+// The effective category_id: if the parent has subs, the user must pick a sub; else use parent directly
+const effectiveCategoryId = computed(() => {
+  if (parentHasSubs.value) return selectedSubId.value
+  return selectedParentId.value
+})
+
 const isFuelCategory = computed(() => {
-  const cat = store.allCategories.find(c => String(c.id) === String(addForm.value.category_id))
+  const id = effectiveCategoryId.value
+  const cat = store.allCategories.find(c => String(c.id) === String(id))
   return cat && /^fuels?$/i.test(cat.name.trim())
 })
+
 const blankForm = () => ({ description: '', category_id: '', amount: '', vendor_name: '', supplier_id: '', expense_date: today, receipt_reference: '', notes: '', vehicle_plate: '' })
 const addForm = ref(blankForm())
+
+// Keep addForm.category_id in sync with the two-step picker
+watch(effectiveCategoryId, (id) => { addForm.value.category_id = id })
+// When parent changes, reset sub selection
+watch(selectedParentId, () => { selectedSubId.value = '' })
 
 // The field shows a grouped figure (500,000) while the form keeps a plain number; separators are stripped on the way in.
 const amountDisplay = computed({
@@ -485,6 +506,8 @@ const amountDisplay = computed({
 function openAddModal() {
   editingId.value = null
   addForm.value = blankForm()
+  selectedParentId.value = ''
+  selectedSubId.value = ''
   addError.value = ''
   triedSubmit.value = false
   loadVehicles()
@@ -503,6 +526,20 @@ function openEditModal(e) {
     notes: e.notes || '',
     vehicle_plate: e.vehicle_plate || '',
   }
+  // Restore two-step picker from existing category_id
+  const existingId = String(e.category_id || '')
+  const parent = store.categories.find(c =>
+    String(c.id) === existingId ||
+    c.subcategories?.some(s => String(s.id) === existingId)
+  )
+  if (parent) {
+    selectedParentId.value = String(parent.id)
+    const isSub = String(parent.id) !== existingId
+    selectedSubId.value = isSub ? existingId : ''
+  } else {
+    selectedParentId.value = existingId
+    selectedSubId.value = ''
+  }
   addError.value = ''
   triedSubmit.value = false
   loadVehicles()
@@ -518,6 +555,8 @@ async function submitExpense() {
   triedSubmit.value = true
   if (!addForm.value.description.trim()) { addError.value = t('expenses.errorDescription'); return }
   if (!addForm.value.amount || addForm.value.amount <= 0) { addError.value = t('expenses.errorAmount'); return }
+  if (!selectedParentId.value) { addError.value = t('expenses.errorCategory'); return }
+  if (parentHasSubs.value && !selectedSubId.value) { addError.value = t('expenses.errorSubcategory'); return }
   if (!addForm.value.category_id) { addError.value = t('expenses.errorCategory'); return }
   if (isFuelCategory.value && !addForm.value.vehicle_plate) { addError.value = t('expenses.errorVehiclePlate'); return }
   saving.value = true
@@ -708,11 +747,12 @@ onBeforeUnmount(() => {
     minmax(170px, 2.2fr)  /* Description + receipt */
     minmax(110px, 1.3fr)  /* Vendor */
     minmax(100px, 1.1fr)  /* Category */
-    minmax(84px, .8fr)    /* Payment */
+    minmax(90px, .8fr)    /* Vehicle Plate */
+    minmax(80px, .75fr)   /* Payment */
     minmax(110px, 1.1fr)  /* Amount */
-    minmax(92px, .9fr)    /* Status */
+    minmax(88px, .85fr)   /* Status */
     minmax(100px, 1fr)    /* Recorded by */
-    84px;                 /* Actions */
+    60px;                 /* Actions */
   align-items: center;
   border-bottom: 1px solid #d0dae6;
 }
