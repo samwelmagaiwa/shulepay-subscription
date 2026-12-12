@@ -221,6 +221,11 @@ export default {
     deleteFailed:    'Could not delete. It may already be used by an expense.',
     deleteTitle:     'Delete category?',
     deleteBody:      'Delete "{name}"? Expenses already filed under it are not removed.',
+    manageSubcategories:         'Manage subcategories',
+    subcategoriesOf:             'Subcategories of {name}',
+    noSubcategories:             'No subcategories yet. Add one below.',
+    subcategoryNamePlaceholder:  'e.g. Cooking Oil',
+    editing:                     'Editing',
     types: {
       operational: 'Operational',
       capital:     'Capital',

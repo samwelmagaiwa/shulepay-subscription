@@ -257,7 +257,14 @@
             <label class="form-label fw-semibold">{{ t('expenses.category') }} <span class="text-danger">*</span></label>
             <CFormSelect v-model="addForm.category_id">
               <option value="">— {{ t('common.select') }} —</option>
-              <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+              <template v-for="c in store.categories" :key="c.id">
+                <!-- Category has subcategories: render as optgroup, children are the options -->
+                <optgroup v-if="c.subcategories && c.subcategories.length" :label="c.name">
+                  <option v-for="sub in c.subcategories" :key="sub.id" :value="sub.id">{{ sub.name }}</option>
+                </optgroup>
+                <!-- Category has no subcategories: render directly -->
+                <option v-else :value="c.id">{{ c.name }}</option>
+              </template>
             </CFormSelect>
           </CCol>
           <CCol v-if="isFuelCategory" xs="12" sm="6">
@@ -383,7 +390,8 @@ const page = ref(1)
 const actionError = ref('')
 const budgetWarning = ref(null)
 
-const categories = computed(() => store.categories)
+// Flat list for filter dropdown — all categories including subcategories
+const categories = computed(() => store.allCategories)
 const summary = computed(() => store.summary || {})
 const meta = computed(() => ({ total: 0, last_page: 1, per_page: Number(perPage.value), current_page: 1, ...(store.pagination || {}) }))
 const hasActiveFilters = computed(() => Object.values(filters.value).some(Boolean))
@@ -456,7 +464,7 @@ const editingId = ref(null)
 const today = new Date().toISOString().slice(0, 10)
 const triedSubmit = ref(false)
 const isFuelCategory = computed(() => {
-  const cat = store.categories.find(c => String(c.id) === String(addForm.value.category_id))
+  const cat = store.allCategories.find(c => String(c.id) === String(addForm.value.category_id))
   return cat && /^fuels?$/i.test(cat.name.trim())
 })
 const blankForm = () => ({ description: '', category_id: '', amount: '', vendor_name: '', supplier_id: '', expense_date: today, receipt_reference: '', notes: '', vehicle_plate: '' })

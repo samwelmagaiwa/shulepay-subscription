@@ -218,6 +218,11 @@ export default {
     deleteFailed:    'Imeshindwa kufuta. Huenda linatumika kwenye matumizi.',
     deleteTitle:     'Futa kundi?',
     deleteBody:      'Futa "{name}"? Matumizi yaliyokwisha rekodiwa hayataondolewa.',
+    manageSubcategories:         'Simamia makundi madogo',
+    subcategoriesOf:             'Makundi madogo ya {name}',
+    noSubcategories:             'Hakuna kundi dogo bado. Ongeza moja hapa chini.',
+    subcategoryNamePlaceholder:  'mfano: Mafuta ya Kupikia',
+    editing:                     'Kuhariri',
     types: {
       operational: 'Uendeshaji',
       capital:     'Mtaji',
