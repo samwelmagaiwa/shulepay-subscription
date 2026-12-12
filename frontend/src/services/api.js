@@ -6,7 +6,11 @@ const api = axios.create({
   // withCredentials sends the httpOnly shulepay_session cookie on every request.
   // The backend's AuthenticateFromCookie middleware reads it and injects the Bearer token.
   withCredentials: true,
-  headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+  headers: {
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+  },
   transformResponse: [
     (data) => {
       if (typeof data === 'string') {
