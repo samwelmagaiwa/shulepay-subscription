@@ -375,7 +375,7 @@ watch(() => props.visible, (open) => {
 /* add/edit sub form */
 .sub-form { background: #fff; border: 1px dashed #bad0ea; border-radius: 8px; padding: 10px 12px; }
 .sub-form-label { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #3a6090; margin-bottom: 7px; }
-.sub-form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.sub-form-name { flex: 1 1 150px; min-width: 120px; }
-.sub-form-desc { flex: 1.5 1 180px; min-width: 140px; }
+.sub-form-row { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }
+.sub-form-name { flex: 1 1 0; min-width: 0; }
+.sub-form-desc { flex: 1.5 1 0; min-width: 0; }
 </style>
