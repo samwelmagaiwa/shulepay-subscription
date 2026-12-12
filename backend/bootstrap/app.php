@@ -9,7 +9,6 @@ use App\Http\Middleware\PlanGate;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetActiveSchool;
 use App\Http\Middleware\SetLocale;
-use App\Http\Middleware\VerifyCsrfOrigin;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -77,8 +76,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToGroup('api', SetLocale::class);
         // Cookie → Bearer injection must run before InitializeTenancy (which triggers auth).
         $middleware->prependToGroup('api', AuthenticateFromCookie::class);
-        // CSRF defence: reject cookie-authenticated non-GET requests without X-Requested-With.
-        $middleware->prependToGroup('api', VerifyCsrfOrigin::class);
         $middleware->appendToGroup('api', InitializeTenancy::class);
         $middleware->appendToGroup('api', SetActiveSchool::class);
         $middleware->appendToGroup('api', EnsureUserIsActive::class);
