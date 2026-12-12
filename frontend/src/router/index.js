@@ -285,8 +285,11 @@ const router = createRouter({
 })
 
 router.beforeEach((to, _from, next) => {
-  const token = localStorage.getItem('shulepay_token')
-  const valid = !!token && token !== 'undefined' && token !== 'null'
+  // Authentication is now cookie-based (httpOnly shulepay_session).
+  // The presence of user data in localStorage is a lightweight proxy for
+  // "was logged in" — the server authoritative check happens on the first API call.
+  const userStr = localStorage.getItem('shulepay_user')
+  const valid = !!userStr && userStr !== 'undefined' && userStr !== 'null'
 
   // Redirect authenticated users away from the landing page
   if (to.name === 'Landing' && valid) return next('/dashibodi')

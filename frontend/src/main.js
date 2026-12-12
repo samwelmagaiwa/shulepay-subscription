@@ -30,12 +30,14 @@ const branding = useBrandingStore()
 const school = useSchoolStore()
 const subscription = useSubscriptionStore()
 
-// Always re-sync user from server on startup so stale localStorage roles are corrected
-if (auth.token) {
+// Always re-sync user from server on startup so stale localStorage roles are corrected.
+// The httpOnly cookie is sent automatically; if it has expired the server returns 401
+// which triggers auth.logout() and redirects to login.
+if (auth.isAuthenticated) {
   auth.fetchMe().catch(() => auth.logout())
 }
 // Load branding, school list and subscription plan if logged in (non-blocking)
-if (auth.token) {
+if (auth.isAuthenticated) {
   branding.watchSchool()          // installs watcher; fires immediately for current activeSchoolId
   school.fetchSchools(auth.user?.school_id)
   // Only fetch subscription for non-superadmin (tenant context)

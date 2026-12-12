@@ -3,6 +3,9 @@ import { clearSession } from '@/utils/sharedSession'
 
 const api = axios.create({
   baseURL: '/api',
+  // withCredentials sends the httpOnly shulepay_session cookie on every request.
+  // The backend's AuthenticateFromCookie middleware reads it and injects the Bearer token.
+  withCredentials: true,
   headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
   transformResponse: [
     (data) => {
@@ -17,9 +20,6 @@ const api = axios.create({
 })
 
 api.interceptors.request.use(config => {
-  const token = localStorage.getItem('shulepay_token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
-
   const schoolId = localStorage.getItem('active_school_id')
   if (schoolId && Number(schoolId) > 0) {
     config.headers['X-School-Id'] = schoolId
@@ -38,14 +38,14 @@ api.interceptors.response.use(
     const status = err.response?.status
 
     // Force-logout on 401 if this was an authenticated request.
-    // clearSession() removes both localStorage keys AND the shared domain cookie
-    // (sp_token / sp_user) so readSession() cannot restore a stale token on the
-    // next page load and trigger another 401 cascade.
+    // clearSession() cleans up user data from localStorage and shared cookie.
+    // The httpOnly shulepay_session cookie is cleared by the backend on /auth/logout;
+    // an expired/revoked cookie simply stops being accepted — no JS action needed.
     if (status === 401) {
-      const hadToken = !!localStorage.getItem('shulepay_token')
+      const wasLoggedIn = !!localStorage.getItem('shulepay_user')
       clearSession()
       localStorage.removeItem('active_school_id')
-      if (hadToken && !window.location.pathname.includes('/login')) {
+      if (wasLoggedIn && !window.location.pathname.includes('/login')) {
         window.location.href = '/login'
       }
     }

@@ -4,12 +4,14 @@ import api from '@/services/api'
 import { saveSession, readSession, clearSession } from '@/utils/sharedSession'
 
 export const useAuthStore = defineStore('auth', () => {
-  const { token: _initToken, user: _initUser } = readSession()
+  const { user: _initUser } = readSession()
 
-  const token = ref(_initToken)
   const user  = ref(_initUser)
 
-  const isAuthenticated       = computed(() => !!token.value && token.value !== 'undefined')
+  // Authentication is determined by the httpOnly shulepay_session cookie (server-side).
+  // We track it on the frontend via the user object: if we have user data we consider
+  // the session active; a 401 from the server clears it and redirects to login.
+  const isAuthenticated       = computed(() => !!user.value)
   const role                  = computed(() => user.value?.role ?? null)
   const permissions           = computed(() => user.value?.permissions ?? [])
   const isSuperAdmin          = computed(() => role.value === 'superadmin')
@@ -54,15 +56,15 @@ export const useAuthStore = defineStore('auth', () => {
       return { requires_2fa: true, user_id: res.data.user_id }
     }
 
-    const { token: t, user: u } = res.data
+    const { user: u } = res.data
 
-    if (!t) throw new Error('Seva haikutoa tokeni sahihi.')
+    if (!u) throw new Error('Seva haikutoa data ya mtumiaji.')
 
-    // Persist to localStorage + shared domain cookie
-    saveSession(t, u)
+    // Token is now in the httpOnly shulepay_session cookie set by the backend.
+    // We only persist user metadata for fast UI reads; the token never touches JS.
+    saveSession(u)
 
     // Then update reactive state
-    token.value = t
     user.value = u
 
     // Force the login-selected school as active (override any stale localStorage value)
@@ -77,12 +79,11 @@ export const useAuthStore = defineStore('auth', () => {
     brandingStore.watchSchool()   // installs once; immediate watcher fires for activeSchoolId
     schoolStore.fetchSchools()
 
-    return { token: t, user: u }
+    return { user: u }
   }
 
   function logout() {
     api.post('/auth/logout').catch(() => { })
-    token.value = null
     user.value = null
     clearSession()
   }
@@ -90,12 +91,12 @@ export const useAuthStore = defineStore('auth', () => {
   async function fetchMe() {
     const res = await api.get('/auth/me')
     user.value = res.data
-    saveSession(token.value, res.data)
+    saveSession(res.data)
     return res.data
   }
 
   return {
-    token, user,
+    user,
     isAuthenticated, role, permissions, hasPermission, isRestricted,
     hasMultiSchool, accessibleSchoolIds,
     isAccountant, isOwner, isParent, isSuperAdmin,

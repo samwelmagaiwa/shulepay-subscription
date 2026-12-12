@@ -87,7 +87,6 @@ function isSuperAdmin() {
 const superAdmin = isSuperAdmin()
 
 function logout() {
-  localStorage.removeItem('shulepay_token')
   localStorage.removeItem('shulepay_user')
   window.location.href = '/login'
 }

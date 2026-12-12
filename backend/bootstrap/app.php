@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateFromCookie;
 use App\Http\Middleware\EnsureDashboardUnlocked;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\EnsureParentOwnsStudent;
@@ -58,6 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AddQueuedCookiesToResponse::class,
             StartSession::class,
             ShareErrorsFromSession::class,
+            AuthenticateFromCookie::class,
             InitializeTenancy::class,
             AuthenticatesRequests::class,
             ThrottleRequests::class,
@@ -70,8 +72,15 @@ return Application::configure(basePath: dirname(__DIR__))
             SubstituteBindings::class,
             Authorize::class,
         ]);
+        // shulepay_session is the raw Sanctum token stored in an httpOnly cookie.
+        // It must NOT be encrypted so the AuthenticateFromCookie middleware can read
+        // the plaintext token and hand it to Sanctum's standard bearer-token guard.
+        $middleware->encryptCookiesExcept(['shulepay_session']);
+
         // First, so everything below (and every response) renders in the user's language.
         $middleware->prependToGroup('api', SetLocale::class);
+        // Cookie → Bearer injection must run before InitializeTenancy (which triggers auth).
+        $middleware->prependToGroup('api', AuthenticateFromCookie::class);
         $middleware->appendToGroup('api', InitializeTenancy::class);
         $middleware->appendToGroup('api', SetActiveSchool::class);
         $middleware->appendToGroup('api', EnsureUserIsActive::class);

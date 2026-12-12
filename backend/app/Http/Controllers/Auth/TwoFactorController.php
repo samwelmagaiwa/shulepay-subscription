@@ -82,8 +82,20 @@ class TwoFactorController extends Controller
         $user->tokens()->delete();
         $token = $user->createToken('shulepay')->plainTextToken;
 
+        $lifetime = (int) env('SANCTUM_COOKIE_LIFETIME', 10080);
+        $sessionCookie = cookie(
+            name: 'shulepay_session',
+            value: $token,
+            minutes: $lifetime,
+            path: '/',
+            domain: config('session.domain'),
+            secure: app()->environment('production'),
+            httpOnly: true,
+            raw: false,
+            sameSite: 'lax',
+        );
+
         return response()->json([
-            'token' => $token,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -94,6 +106,6 @@ class TwoFactorController extends Controller
                 'accessible_school_ids' => $user->hasRole('superadmin') ? null : $user->allAccessibleSchoolIds(),
                 'must_change_password' => (bool) $user->must_change_password,
             ],
-        ]);
+        ])->withCookie($sessionCookie);
     }
 }

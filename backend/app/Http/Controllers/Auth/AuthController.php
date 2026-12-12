@@ -161,8 +161,9 @@ class AuthController extends Controller
             ? null
             : ($schoolId ? [$schoolId] : $user->allAccessibleSchoolIds());
 
+        $sessionCookie = $this->makeSessionCookie($token);
+
         return response()->json([
-            'token' => $token,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -173,7 +174,7 @@ class AuthController extends Controller
                 'accessible_school_ids' => $accessibleSchoolIds,
                 'must_change_password' => (bool) $user->must_change_password,
             ],
-        ]);
+        ])->withCookie($sessionCookie);
     }
 
     private function recordLogin(?int $userId, Request $request, string $status): void
@@ -199,7 +200,28 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => __('messages.logged_out_successfully')]);
+        $cleared = $this->makeSessionCookie('', -1);
+
+        return response()->json(['message' => __('messages.logged_out_successfully')])->withCookie($cleared);
+    }
+
+    private function makeSessionCookie(string $value, int $minutes = null): \Symfony\Component\HttpFoundation\Cookie
+    {
+        // Default lifetime: SANCTUM_COOKIE_LIFETIME env (minutes), fallback 10080 (7 days).
+        // This is separate from SESSION_LIFETIME (which governs the PHP session, not API tokens).
+        $lifetime = $minutes ?? (int) env('SANCTUM_COOKIE_LIFETIME', 10080);
+
+        return cookie(
+            name: 'shulepay_session',
+            value: $value,
+            minutes: $lifetime,
+            path: '/',
+            domain: config('session.domain'),   // null locally; set SESSION_DOMAIN in prod
+            secure: app()->environment('production'),
+            httpOnly: true,
+            raw: false,
+            sameSite: 'lax',
+        );
     }
 
     public function me(Request $request): JsonResponse
