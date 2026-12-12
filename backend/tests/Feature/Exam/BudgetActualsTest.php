@@ -8,6 +8,7 @@ use App\Models\BudgetItem;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\User;
+use App\Models\Vehicle;
 
 /**
  * Budget vs actual: the actual of a line follows the approved expenses of its category inside the budget's year;
@@ -23,11 +24,14 @@ class BudgetActualsTest extends ExamTestCase
 
     private User $maker;
 
+    private string $fuelPlate = 'T 123 ABC';
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->maker = User::factory()->create(['school_id' => $this->school->id]);
+        Vehicle::create(['school_id' => $this->school->id, 'plate_number' => $this->fuelPlate, 'make' => 'Toyota', 'model' => 'Hiace', 'year' => 2020, 'status' => 'active']);
         $this->fuel = ExpenseCategory::create(['school_id' => $this->school->id, 'name' => 'Fuel']);
         $this->food = ExpenseCategory::create(['school_id' => $this->school->id, 'name' => 'Food']);
 
@@ -87,10 +91,10 @@ class BudgetActualsTest extends ExamTestCase
         $this->expense($this->fuel, 95_000, 'approved');
         $this->actingAsRole('accountant');
 
-        $ok = $this->postJson('/api/expenses', ['category_id' => $this->fuel->id, 'amount_cents' => 4_000_00, 'description' => 'Small top-up', 'expense_date' => '2026-06-01', 'vehicle_plate' => 'T123ABC'])->assertCreated();
+        $ok = $this->postJson('/api/expenses', ['category_id' => $this->fuel->id, 'amount_cents' => 4_000_00, 'description' => 'Small top-up', 'expense_date' => '2026-06-01', 'vehicle_plate' => $this->fuelPlate])->assertCreated();
         $this->assertNull($ok->json('budget_warning'));
 
-        $over = $this->postJson('/api/expenses', ['category_id' => $this->fuel->id, 'amount_cents' => 8_000_00, 'description' => 'Big top-up', 'expense_date' => '2026-06-02', 'vehicle_plate' => 'T123ABC'])->assertCreated();
+        $over = $this->postJson('/api/expenses', ['category_id' => $this->fuel->id, 'amount_cents' => 8_000_00, 'description' => 'Big top-up', 'expense_date' => '2026-06-02', 'vehicle_plate' => $this->fuelPlate])->assertCreated();
         $this->assertSame(300_000, $over->json('budget_warning.over_cents'));
         $this->assertSame('Fuel', $over->json('budget_warning.category'));
     }
