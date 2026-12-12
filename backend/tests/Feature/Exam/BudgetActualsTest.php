@@ -87,10 +87,10 @@ class BudgetActualsTest extends ExamTestCase
         $this->expense($this->fuel, 95_000, 'approved');
         $this->actingAsRole('accountant');
 
-        $ok = $this->postJson('/api/expenses', ['category_id' => $this->fuel->id, 'amount_cents' => 4_000_00, 'description' => 'Small top-up', 'expense_date' => '2026-06-01'])->assertCreated();
+        $ok = $this->postJson('/api/expenses', ['category_id' => $this->fuel->id, 'amount_cents' => 4_000_00, 'description' => 'Small top-up', 'expense_date' => '2026-06-01', 'vehicle_plate' => 'T123ABC'])->assertCreated();
         $this->assertNull($ok->json('budget_warning'));
 
-        $over = $this->postJson('/api/expenses', ['category_id' => $this->fuel->id, 'amount_cents' => 8_000_00, 'description' => 'Big top-up', 'expense_date' => '2026-06-02'])->assertCreated();
+        $over = $this->postJson('/api/expenses', ['category_id' => $this->fuel->id, 'amount_cents' => 8_000_00, 'description' => 'Big top-up', 'expense_date' => '2026-06-02', 'vehicle_plate' => 'T123ABC'])->assertCreated();
         $this->assertSame(300_000, $over->json('budget_warning.over_cents'));
         $this->assertSame('Fuel', $over->json('budget_warning.category'));
     }

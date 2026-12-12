@@ -342,7 +342,7 @@ class SupplierPurchasingTest extends TestCase
         $this->assertSame($a['id'], $exp['supplier_id']);
         $this->assertSame('Merge Keep Ltd', $exp['vendor'], 'the vendor text follows the chosen supplier');
         $as($accountant)->postJson('/api/expenses', [
-            'category_id' => $category->id, 'amount_cents' => 1000, 'description' => 'x', 'expense_date' => now()->toDateString(), 'supplier_id' => 999999,
+            'category_id' => $category->id, 'amount_cents' => 1000, 'description' => 'Test expense', 'expense_date' => now()->toDateString(), 'supplier_id' => 999999,
         ])->assertNotFound();
         $billExpense = $tenant(fn () => Expense::where('supplier_bill_id', $bid)->value('id'));
         $as($owner)->deleteJson("/api/expenses/{$billExpense}")->assertStatus(422); // only by cancelling the bill
