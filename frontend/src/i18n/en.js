@@ -225,6 +225,9 @@ export default {
     subcategoriesOf:             'Subcategories of {name}',
     noSubcategories:             'No subcategories yet. Add one below.',
     subcategoryNamePlaceholder:  'e.g. Cooking Oil',
+    subcategoryHint:             'You can add as many subcategories as needed',
+    addSubcategory:              'Add subcategory',
+    editSubcategory:             'Edit subcategory',
     editing:                     'Editing',
     types: {
       operational: 'Operational',

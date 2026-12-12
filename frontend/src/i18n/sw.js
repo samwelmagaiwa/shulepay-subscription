@@ -222,6 +222,9 @@ export default {
     subcategoriesOf:             'Makundi madogo ya {name}',
     noSubcategories:             'Hakuna kundi dogo bado. Ongeza moja hapa chini.',
     subcategoryNamePlaceholder:  'mfano: Mafuta ya Kupikia',
+    subcategoryHint:             'Unaweza kuongeza makundi madogo mengi unavyotaka',
+    addSubcategory:              'Ongeza kundi dogo',
+    editSubcategory:             'Hariri kundi dogo',
     editing:                     'Kuhariri',
     types: {
       operational: 'Uendeshaji',
