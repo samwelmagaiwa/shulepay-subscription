@@ -17,6 +17,8 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('X-XSS-Protection', '1; mode=block');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=(), payment=()');
+        $response->headers->set('Cross-Origin-Resource-Policy', 'same-site');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;

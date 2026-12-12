@@ -362,6 +362,7 @@ async function handleLogin() {
               <input
                 v-model="email"
                 type="email"
+                name="email"
                 :placeholder="t('auth.emailPlaceholder')"
                 required
                 autocomplete="email"
@@ -377,6 +378,7 @@ async function handleLogin() {
               <input
                 v-model="password"
                 type="password"
+                name="password"
                 :placeholder="t('auth.passwordPlaceholder')"
                 required
                 autocomplete="current-password"
