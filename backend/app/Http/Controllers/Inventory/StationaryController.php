@@ -47,6 +47,16 @@ class StationaryController extends Controller
      */
     public function availableItems(Request $request): JsonResponse
     {
+        $items = $this->requestableItems($request)
+            ->orderBy('name')
+            ->get(['id', 'name', 'quantity', 'unit']);
+
+        return response()->json($items);
+    }
+
+    /** What a teacher may request: this school's active consumables that are in stock. */
+    private function requestableItems(Request $request)
+    {
         $query = InventoryItem::where('type', 'consumable');
 
         if (! $this->isTenantMode()) {
@@ -56,13 +66,9 @@ class StationaryController extends Controller
             }
         }
 
-        $items = $query
+        return $query
             ->where('is_active', true)
-            ->where('quantity', '>', 0)
-            ->orderBy('name')
-            ->get(['id', 'name', 'quantity', 'unit']);
-
-        return response()->json($items);
+            ->where('quantity', '>', 0);
     }
 
     /**
@@ -77,7 +83,13 @@ class StationaryController extends Controller
         ]);
 
         $user = $request->user();
-        $item = InventoryItem::findOrFail($data['item_id']);
+        $item = $this->requestableItems($request)->find($data['item_id']);
+
+        if (! $item) {
+            $message = __('messages.stationary_item_not_available');
+
+            return response()->json(['message' => $message, 'errors' => ['item_id' => [$message]]], 422);
+        }
 
         $reqData = [
             'user_id' => $user->id,

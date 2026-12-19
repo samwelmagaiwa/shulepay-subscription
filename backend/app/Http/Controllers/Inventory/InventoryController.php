@@ -122,7 +122,8 @@ class InventoryController extends Controller
 
         $validated['type'] = 'consumable';
         $validated['school_id'] = $this->resolveSchoolId($request);
-        $item = InventoryItem::create($validated);
+        // A school's own database has no school_id column on inventory_items.
+        $item = InventoryItem::create(Tenant::stripSchoolId($validated));
 
         return response()->json($item, 201);
     }

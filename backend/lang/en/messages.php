@@ -89,6 +89,7 @@ return [
     'only_pending_expenses_can_be_deleted_an' => 'Only pending expenses can be deleted. An approved expense can only be removed by a superadmin.',
     'only_pending_expenses_can_be_updated' => 'Only pending expenses can be updated.',
     'only_pending_requests_can_be_approved' => 'Only pending requests can be approved.',
+    'stationary_item_not_available' => 'This item is not available for request. It may be out of stock or no longer active.',
     'only_pending_requests_can_be_rejected' => 'Only pending requests can be rejected.',
     'otp_sent_to_your_registered_phone_number' => 'OTP sent to your registered phone number.',
     'otp_verified' => 'OTP verified.',

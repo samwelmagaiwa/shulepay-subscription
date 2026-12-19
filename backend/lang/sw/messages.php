@@ -94,6 +94,7 @@ return [
     'only_pending_expenses_can_be_deleted_an' => 'Matumizi yanayosubiri pekee ndiyo yanaweza kufutwa. Matumizi yaliyoidhinishwa yanaweza kuondolewa na msimamizi mkuu pekee.',
     'only_pending_expenses_can_be_updated' => 'Matumizi yanayosubiri pekee ndiyo yanaweza kusasishwa.',
     'only_pending_requests_can_be_approved' => 'Maombi yanayosubiri pekee ndiyo yanaweza kuidhinishwa.',
+    'stationary_item_not_available' => 'Kifaa hiki hakipatikani kuombwa. Huenda kimeisha au hakitumiki tena.',
     'only_pending_requests_can_be_rejected' => 'Maombi yanayosubiri pekee ndiyo yanaweza kukataliwa.',
     'otp_sent_to_your_registered_phone_number' => 'OTP imetumwa kwa namba yako ya simu iliyosajiliwa.',
     'otp_verified' => 'OTP imethibitishwa.',
