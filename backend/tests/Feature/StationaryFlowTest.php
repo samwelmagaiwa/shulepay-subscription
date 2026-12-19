@@ -184,6 +184,19 @@ class StationaryFlowTest extends TestCase
         $this->assertSame(1.0, $this->stockOf($school, $itemId));
     }
 
+    public function test_stationery_is_an_enterprise_feature_like_inventory(): void
+    {
+        $school = $this->school();
+        $accountant = $this->user('accountant', $school, 'Amina Accountant');
+        $teacher = $this->user('teacher_pri', $school, 'Tumaini Teacher');
+        Subscription::where('school_id', $school->id)->update(['plan' => 'pro']);
+
+        $this->as($teacher, $school)->getJson('/api/stationary/items')->assertForbidden();
+        $this->as($teacher, $school)->postJson('/api/stationary', ['item_id' => 1, 'quantity_requested' => 1])->assertForbidden();
+        $this->as($accountant, $school)->getJson('/api/stationary')->assertForbidden();
+        $this->as($accountant, $school)->postJson('/api/inventory/items', ['name' => 'Pens', 'unit' => 'box', 'quantity' => 5])->assertForbidden();
+    }
+
     public function test_inactive_items_and_fixed_assets_cannot_be_requested(): void
     {
         $school = $this->school();

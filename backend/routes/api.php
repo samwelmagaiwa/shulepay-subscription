@@ -148,12 +148,12 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
     Route::post('settings/verify-2fa-enable', [UserSettingsController::class, 'verify2faEnable'])
         ->middleware('throttle:5,15');
 
-    // Stationary requests — teaching staff can request; finance can manage
+    // Stationary requests (enterprise only, like the Inventory that stocks them) — teaching staff can request; finance can manage
     Route::get('stationary/items', [StationaryController::class, 'availableItems'])
-        ->middleware('role:'.UserRole::guard(UserRole::teachingStaff()));
+        ->middleware(['plan:enterprise', 'role:'.UserRole::guard(UserRole::teachingStaff())]);
     Route::get('stationary/summary', [StationaryController::class, 'summary'])
-        ->middleware('role:'.UserRole::guard(UserRole::adminStaff()));
-    Route::middleware('role:'.UserRole::guard([...UserRole::teachingStaff(), ...UserRole::financeStaff()]))->group(function () {
+        ->middleware(['plan:enterprise', 'role:'.UserRole::guard(UserRole::adminStaff())]);
+    Route::middleware(['plan:enterprise', 'role:'.UserRole::guard([...UserRole::teachingStaff(), ...UserRole::financeStaff()])])->group(function () {
         Route::get('stationary', [StationaryController::class, 'index']);
         Route::post('stationary', [StationaryController::class, 'store'])
             ->middleware('role:'.UserRole::guard(UserRole::teachingStaff()));

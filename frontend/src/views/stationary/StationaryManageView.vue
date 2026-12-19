@@ -11,8 +11,8 @@
     <CAlert v-if="error" color="danger" dismissible class="xg-alert" @close="error=''">{{ error }}</CAlert>
 
     <CAlert v-if="!loading && !requests.length" color="info" class="xg-alert small">
-      ℹ️ {{ sub.isEnterprise ? t('stationary.emptyHint') : t('stationary.needsEnterprise') }}
-      <button v-if="sub.isEnterprise" class="xg-tb-btn ms-2" @click="goInventory">📦 {{ t('stationary.addItems') }}</button>
+      ℹ️ {{ t('stationary.emptyHint') }}
+      <button class="xg-tb-btn ms-2" @click="goInventory">📦 {{ t('stationary.addItems') }}</button>
     </CAlert>
 
     <XBar :meta="{}" no-per-page :total="filtered.length">
@@ -24,10 +24,8 @@
         <button class="xg-tb-btn is-ok" :disabled="!canApprove(sel)" @click="canApprove(sel) && doApprove(sel)">✅ {{ t('stationary.approve') }}</button>
         <button class="xg-tb-btn is-ok" :disabled="!canProvide(sel)" @click="canProvide(sel) && openProvide(sel)">📦 {{ t('stationary.provide') }}</button>
         <button class="xg-tb-btn is-danger" :disabled="!canApprove(sel)" @click="canApprove(sel) && openReject(sel)">⛔ {{ t('common.reject') }}</button>
-        <template v-if="sub.isEnterprise">
-          <span class="mx-1">|</span>
-          <button class="xg-tb-btn" @click="goInventory">📦 {{ t('stationary.addItems') }}</button>
-        </template>
+        <span class="mx-1">|</span>
+        <button class="xg-tb-btn" @click="goInventory">📦 {{ t('stationary.addItems') }}</button>
       </template>
     </XBar>
 
@@ -95,12 +93,10 @@ import XStats from '@/components/XStats.vue'
 import XBar from '@/components/XBar.vue'
 import XGrid from '@/components/XGrid.vue'
 import { useAuthStore } from '@/stores/auth'
-import { useSubscriptionStore } from '@/stores/subscription'
 import { useRouter } from 'vue-router'
 
 const { t } = useI18n()
 const auth = useAuthStore()
-const sub = useSubscriptionStore()
 const router = useRouter()
 const goInventory = () => router.push('/inventory')
 

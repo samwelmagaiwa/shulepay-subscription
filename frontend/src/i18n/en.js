@@ -2384,7 +2384,6 @@ export default {
     manageSubtitle:   'Review and process stationary requests',
     addItems:         'Add stationery items',
     emptyHint:        'No requests yet. Register stationery items under Inventory › Stock (Add Item); teachers can then request them here.',
-    needsEnterprise:  'Stationery items are registered in Inventory, which is part of the Enterprise plan. Upgrade the plan to register items for teachers to request.',
     request:          'Request Item',
     item:             'Item',
     qty:              'Qty',

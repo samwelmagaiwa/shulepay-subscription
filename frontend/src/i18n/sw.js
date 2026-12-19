@@ -2372,7 +2372,6 @@ export default {
     manageSubtitle:   'Kagua na simamia maombi ya vifaa',
     addItems:         'Ongeza vifaa vya stationery',
     emptyHint:        'Hakuna maombi bado. Sajili vifaa kupitia Inventory › Stock (Add Item); walimu wataweza kuviomba hapa.',
-    needsEnterprise:  'Vifaa vya stationery husajiliwa kwenye Inventory, ambayo ni sehemu ya mpango wa Enterprise. Pandisha mpango ili usajili vifaa vya walimu kuomba.',
     request:          'Omba Kifaa',
     item:             'Kifaa',
     qty:              'Idadi',

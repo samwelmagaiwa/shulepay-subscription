@@ -210,8 +210,8 @@ function go(path) {
           <RouterLink v-if="showExams" class="btn btn-ghost-secondary text-start" to="/mitihani" @click="mobileNavOpen=false">📝 {{ t('nav.exams') }}</RouterLink>
           <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/usafiri" @click="mobileNavOpen=false">🚌 {{ t('nav.transport') }}</RouterLink>
           <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/inventory" @click="mobileNavOpen=false">📦 {{ t('nav.inventory') }}</RouterLink>
-          <RouterLink v-if="auth.isStaff" class="btn btn-ghost-secondary text-start" to="/stationary/mine" @click="mobileNavOpen=false">{{ t('stationary.navMine') }}</RouterLink>
-          <RouterLink v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/stationary/manage" @click="mobileNavOpen=false">{{ t('stationary.navManage') }}</RouterLink>
+          <RouterLink v-if="auth.isStaff && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/stationary/mine" @click="mobileNavOpen=false">{{ t('stationary.navMine') }}</RouterLink>
+          <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/stationary/manage" @click="mobileNavOpen=false">{{ t('stationary.navManage') }}</RouterLink>
           <RouterLink v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/my-payslips" @click="mobileNavOpen=false">{{ t('ui.appHeader.myPayslips') }}</RouterLink>
           <RouterLink v-if="auth.isAccountant || auth.isOwner" class="btn btn-ghost-secondary text-start" to="/ada/msingi" @click="mobileNavOpen=false">💵 {{ t('nav.primaryFees') }}</RouterLink>
         </template>
@@ -362,8 +362,8 @@ function go(path) {
               <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/terms')" :class="{ active: route.path.startsWith('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
               <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/usafiri')" :class="{ active: route.path.startsWith('/usafiri') }">🚌 {{ t('nav.transport') }}</CDropdownItem>
               <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/inventory')" :class="{ active: route.path.startsWith('/inventory') }">📦 {{ t('nav.inventory') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isStaff" @click="go('/stationary/mine')" :class="{ active: route.path.startsWith('/stationary/mine') }">{{ t('stationary.navMine') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isAccountant || auth.isOwner || auth.isSuperAdmin" @click="go('/stationary/manage')" :class="{ active: route.path.startsWith('/stationary/manage') }">{{ t('stationary.navManage') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isStaff && sub.isEnterprise" @click="go('/stationary/mine')" :class="{ active: route.path.startsWith('/stationary/mine') }">{{ t('stationary.navMine') }}</CDropdownItem>
+              <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/stationary/manage')" :class="{ active: route.path.startsWith('/stationary/manage') }">{{ t('stationary.navManage') }}</CDropdownItem>
               <CDropdownItem v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" @click="go('/my-payslips')" :class="{ active: route.path.startsWith('/my-payslips') }">{{ t('ui.appHeader.myPayslips') }}</CDropdownItem>
               <CDropdownDivider v-if="auth.isAccountant || auth.isOwner" />
               <CDropdownItem v-if="auth.isAccountant || auth.isOwner" @click="go('/ada/msingi')" :class="{ active: route.path.startsWith('/ada/msingi') }">💵 {{ t('nav.primaryFees') }}</CDropdownItem>
