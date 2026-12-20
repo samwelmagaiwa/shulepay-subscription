@@ -66,10 +66,11 @@ async function loadOptions() {
   }
 }
 
-async function setMonths(m) {
-  months.value = m
-  await loadOptions()
-}
+// The total always follows the chosen period: rate × students × months, worked out here so a
+// slow or failed reload can never leave an old amount next to a new period. The server prices
+// the preview and the signature again from the same rate, so this is only what is displayed.
+const totalFor = p => (p.price_per_student || 0) * (options.value?.student_count || 0) * months.value
+function setMonths(m) { months.value = m }
 
 async function openDocument() {
   loadingDoc.value = true
@@ -238,7 +239,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
               <div class="rate"><b>{{ money(p.price_per_student, p.currency) }}</b><small>{{ t('agreement.pkg.perStudent') }}</small></div>
               <div class="total">
                 <small>{{ t('agreement.pkg.totalFor', { n: options.student_count, m: months }) }}</small>
-                <b>{{ money(p.amount_cents, p.currency) }}</b>
+                <b>{{ money(totalFor(p), p.currency) }}</b>
               </div>
             </template>
             <p v-else class="na">{{ t('agreement.pkg.unavailable') }}</p>
