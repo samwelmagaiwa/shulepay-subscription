@@ -79,6 +79,7 @@ use App\Http\Controllers\Superadmin\PricingTierController;
 use App\Http\Controllers\Superadmin\RegistrationRequestAdminController;
 use App\Http\Controllers\Superadmin\RolePermissionController;
 use App\Http\Controllers\Superadmin\SchoolProvisionController;
+use App\Http\Controllers\Superadmin\SmsServiceController;
 use App\Http\Controllers\Superadmin\SubscriptionController;
 use App\Http\Controllers\Superadmin\SuperadminUserController;
 use App\Http\Controllers\Transport\FuelLogController;
@@ -633,6 +634,11 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         Route::put('users/{user}/permissions', [SuperadminUserController::class, 'syncPermissions']);
         Route::put('users/{user}/restrict', [SuperadminUserController::class, 'restrictPermissions']);
         Route::post('schools/{school}/set-owner', [SuperadminUserController::class, 'setOwner']);
+
+        // Per-school SMS service (own sender ID and provider keys, or switched off)
+        Route::get('sms-service', [SmsServiceController::class, 'index']);
+        Route::put('schools/{school}/sms-service', [SmsServiceController::class, 'update']);
+        Route::post('schools/{school}/sms-service/test', [SmsServiceController::class, 'test'])->middleware('throttle:5,1');
 
         // Registration requests
         Route::get('registration-requests', [RegistrationRequestAdminController::class, 'index']);

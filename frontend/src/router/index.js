@@ -202,6 +202,12 @@ const routes = [
         meta: { requiresAuth: true, roles: ['superadmin'] },
       },
       {
+        path: 'superadmin/sms-service',
+        name: 'SmsService',
+        component: () => import('@/views/superadmin/SmsServiceView.vue'),
+        meta: { requiresAuth: true, roles: ['superadmin'] },
+      },
+      {
         path: 'superadmin/subscriptions',
         name: 'SchoolSubscriptions',
         component: () => import('@/views/superadmin/SchoolSubscriptionsView.vue'),

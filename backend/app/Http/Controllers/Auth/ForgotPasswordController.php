@@ -46,7 +46,7 @@ class ForgotPasswordController extends Controller
 
         try {
             $masked = substr($user->phone, 0, -4).'****';
-            $this->sms->send($user->phone, "ShulePay: Your password reset code is {$code}. Valid for 10 minutes. Do not share this code.");
+            $this->sms->platform()->send($user->phone, "ShulePay: Your password reset code is {$code}. Valid for 10 minutes. Do not share this code.");
         } catch (\Throwable) {
             // SMS failure logged silently — OTP is still created
         }

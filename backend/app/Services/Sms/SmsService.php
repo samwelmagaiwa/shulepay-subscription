@@ -13,6 +13,15 @@ class SmsService
     public function __construct(private SmsGatewayInterface $gateway) {}
 
     /**
+     * The same service, always sending from the platform's own account. For messages that
+     * come from ShulePay itself (login codes, subscription reminders), not from a school.
+     */
+    public function platform(): static
+    {
+        return new static(SmsGateways::platform());
+    }
+
+    /**
      * Send a single SMS. Formats Tanzanian numbers automatically.
      */
     public function send(string $phone, string $message): bool

@@ -1,0 +1,281 @@
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import api from '@/services/api'
+
+const { t } = useI18n()
+
+const schools = ref([])
+const platform = ref(null)
+const loading = ref(false)
+const error = ref('')
+const search = ref('')
+
+const target = ref(null)        // the school whose settings are open
+const form = ref({})
+const testPhone = ref('')
+const saving = ref(false)
+const testing = ref(false)
+const modalMsg = ref({ type: '', text: '' })
+
+const filtered = computed(() => {
+  const q = search.value.trim().toLowerCase()
+  return q ? schools.value.filter(s => s.name.toLowerCase().includes(q) || s.slug.toLowerCase().includes(q)) : schools.value
+})
+const count = mode => schools.value.filter(s => s.mode === mode).length
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const { data } = await api.get('/superadmin/sms-service')
+    schools.value = data.data
+    platform.value = data.platform
+  } catch (e) {
+    error.value = e.response?.data?.message || t('smsService.loadFailed')
+  } finally {
+    loading.value = false
+  }
+}
+
+function open(s) {
+  target.value = s
+  form.value = { mode: s.mode, provider: s.provider || 'kilakona', sender_id: s.sender_id || '', api_key: '', secret_key: '' }
+  testPhone.value = ''
+  modalMsg.value = { type: '', text: '' }
+}
+function close() { target.value = null }
+
+function merge(updated) {
+  const i = schools.value.findIndex(s => s.school_id === updated.school_id)
+  if (i >= 0) schools.value[i] = updated
+  target.value = updated
+}
+
+function errorText(e) {
+  const errs = e.response?.data?.errors
+  return (errs && Object.values(errs).flat()[0]) || e.response?.data?.message || t('smsService.saveFailed')
+}
+
+async function save() {
+  saving.value = true
+  modalMsg.value = { type: '', text: '' }
+  try {
+    const { data } = await api.put(`/superadmin/schools/${target.value.school_id}/sms-service`, form.value)
+    merge(data.data)
+    form.value.api_key = ''
+    form.value.secret_key = ''
+    form.value.mode = data.data.mode
+    modalMsg.value = data.reverted_to_platform
+      ? { type: 'warn', text: t('smsService.revertedToPlatform') }
+      : { type: 'ok', text: t('smsService.saved') }
+  } catch (e) {
+    modalMsg.value = { type: 'err', text: errorText(e) }
+  } finally {
+    saving.value = false
+  }
+}
+
+async function sendTest() {
+  testing.value = true
+  modalMsg.value = { type: '', text: '' }
+  try {
+    // Keys typed but not saved yet are saved first, so the test uses exactly what is on screen.
+    if (form.value.api_key || form.value.secret_key || form.value.sender_id !== (target.value.sender_id || '') || form.value.provider !== target.value.provider) {
+      const keepMode = target.value.mode
+      const { data } = await api.put(`/superadmin/schools/${target.value.school_id}/sms-service`, { ...form.value, mode: keepMode })
+      merge(data.data)
+      form.value.api_key = ''
+      form.value.secret_key = ''
+      form.value.mode = data.data.mode
+    }
+    const { data } = await api.post(`/superadmin/schools/${target.value.school_id}/sms-service/test`, { phone: testPhone.value })
+    merge(data.data)
+    modalMsg.value = { type: 'ok', text: t('smsService.testOk') }
+  } catch (e) {
+    if (e.response?.data?.data) merge(e.response.data.data)
+    modalMsg.value = { type: 'err', text: e.response?.data?.error || errorText(e) }
+  } finally {
+    testing.value = false
+  }
+}
+
+const canUseOwn = computed(() => !!target.value?.verified_at && !!target.value?.has_keys)
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="sms-page">
+    <div class="toolbar">
+      <input v-model="search" class="search-input" :placeholder="t('smsService.search')" />
+      <button class="btn-refresh" :disabled="loading" @click="load">{{ loading ? '…' : t('smsService.refresh') }}</button>
+    </div>
+
+    <p v-if="error" class="msg err">{{ error }}</p>
+
+    <div v-if="platform" class="platform-card">
+      <div>
+        <strong>{{ t('smsService.platformAccount') }}</strong>
+        <div class="muted">{{ t('smsService.platformHint') }}</div>
+      </div>
+      <div class="platform-facts">
+        <span>{{ t('smsService.provider') }}: <b>{{ platform.driver }}</b></span>
+        <span>{{ t('smsService.sender') }}: <b>{{ platform.sender_id }}</b></span>
+        <span class="badge" :class="platform.enabled ? 'b-green' : 'b-red'">{{ platform.enabled ? t('smsService.globalOn') : t('smsService.globalOff') }}</span>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat"><span class="num">{{ schools.length }}</span><span class="lbl">{{ t('smsService.total') }}</span></div>
+      <div class="stat"><span class="num">{{ count('platform') }}</span><span class="lbl">{{ t('smsService.modes.platform') }}</span></div>
+      <div class="stat"><span class="num">{{ count('custom') }}</span><span class="lbl">{{ t('smsService.modes.custom') }}</span></div>
+      <div class="stat"><span class="num">{{ count('disabled') }}</span><span class="lbl">{{ t('smsService.modes.disabled') }}</span></div>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t('smsService.school') }}</th>
+            <th>{{ t('smsService.mode') }}</th>
+            <th>{{ t('smsService.provider') }}</th>
+            <th>{{ t('smsService.sender') }}</th>
+            <th>{{ t('smsService.verified') }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-if="loading && !schools.length"><td colspan="6" class="empty">…</td></tr>
+          <tr v-else-if="!filtered.length"><td colspan="6" class="empty">{{ t('smsService.none') }}</td></tr>
+          <tr v-for="s in filtered" :key="s.school_id">
+            <td><div class="name">{{ s.name }}</div><div class="muted small">{{ s.slug }}</div></td>
+            <td><span class="badge" :class="{ 'b-green': s.mode === 'custom', 'b-gray': s.mode === 'platform', 'b-red': s.mode === 'disabled' }">{{ t('smsService.modes.' + s.mode) }}</span></td>
+            <td>{{ s.provider || '—' }}</td>
+            <td>{{ s.mode === 'custom' ? s.sender_id : (s.mode === 'platform' ? platform?.sender_id : '—') }}</td>
+            <td>
+              <span v-if="s.verified_at" class="ok">✓ {{ s.verified_at.slice(0, 10) }}</span>
+              <span v-else-if="s.last_error" class="bad" :title="s.last_error">✕ {{ t('smsService.failed') }}</span>
+              <span v-else class="muted">—</span>
+            </td>
+            <td class="right"><button class="btn-manage" @click="open(s)">{{ t('smsService.manage') }}</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-if="target" class="overlay" @click.self="close">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div><strong>{{ target.name }}</strong><div class="muted small">{{ t('smsService.title') }}</div></div>
+          <button class="x" :aria-label="t('common.close')" @click="close">×</button>
+        </div>
+
+        <div class="modal-body">
+          <label class="lbl-block">{{ t('smsService.mode') }}</label>
+          <div class="modes">
+            <label class="mode"><input v-model="form.mode" type="radio" value="platform" /> <span><b>{{ t('smsService.modes.platform') }}</b><small>{{ t('smsService.modeHelp.platform') }}</small></span></label>
+            <label class="mode" :class="{ off: !canUseOwn }"><input v-model="form.mode" type="radio" value="custom" :disabled="!canUseOwn" /> <span><b>{{ t('smsService.modes.custom') }}</b><small>{{ canUseOwn ? t('smsService.modeHelp.custom') : t('smsService.modeHelp.customLocked') }}</small></span></label>
+            <label class="mode"><input v-model="form.mode" type="radio" value="disabled" /> <span><b>{{ t('smsService.modes.disabled') }}</b><small>{{ t('smsService.modeHelp.disabled') }}</small></span></label>
+          </div>
+
+          <fieldset class="account">
+            <legend>{{ t('smsService.ownAccount') }}</legend>
+            <div class="grid">
+              <div>
+                <label class="lbl-block">{{ t('smsService.provider') }}</label>
+                <select v-model="form.provider" class="input"><option value="kilakona">Kilakona</option><option value="beem">Beem</option></select>
+              </div>
+              <div>
+                <label class="lbl-block">{{ t('smsService.sender') }}</label>
+                <input v-model="form.sender_id" class="input" maxlength="11" autocomplete="off" placeholder="MAGRETH SCH" />
+              </div>
+              <div>
+                <label class="lbl-block">API key</label>
+                <input v-model="form.api_key" class="input" type="password" autocomplete="new-password" :placeholder="target.api_key_hint || ''" />
+              </div>
+              <div>
+                <label class="lbl-block">Secret key</label>
+                <input v-model="form.secret_key" class="input" type="password" autocomplete="new-password" :placeholder="target.has_keys ? '••••••••' : ''" />
+              </div>
+            </div>
+            <p class="muted small">{{ t('smsService.keysHint') }}</p>
+
+            <div class="test-row">
+              <input v-model="testPhone" class="input" inputmode="tel" placeholder="07XXXXXXXX" />
+              <button class="btn-test" :disabled="testing || !testPhone" @click="sendTest">{{ testing ? '…' : t('smsService.sendTest') }}</button>
+            </div>
+            <p v-if="target.verified_at" class="ok small">✓ {{ t('smsService.verifiedOn', { date: target.verified_at }) }}</p>
+            <p v-else-if="target.last_error" class="bad small">✕ {{ target.last_error }}</p>
+          </fieldset>
+
+          <p v-if="modalMsg.text" class="msg" :class="modalMsg.type">{{ modalMsg.text }}</p>
+        </div>
+
+        <div class="modal-foot">
+          <button class="btn-cancel" @click="close">{{ t('common.close') }}</button>
+          <button class="btn-save" :disabled="saving" @click="save">{{ saving ? '…' : t('smsService.save') }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.sms-page { padding: 1.25rem 1.5rem; min-height: 100%; }
+.toolbar { display: flex; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.search-input { flex: 1; min-width: 200px; padding: .5rem .75rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: .875rem; background: #fff; color: #111827; outline: none; }
+.search-input:focus, .input:focus { border-color: #007f3e; box-shadow: 0 0 0 3px rgba(0,127,62,.1); }
+.btn-refresh { padding: .5rem 1rem; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #374151; font-size: .875rem; cursor: pointer; }
+.btn-refresh:hover { border-color: #007f3e; color: #007f3e; }
+.platform-card { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: center; background: #fff; border: 1px solid #e5e7eb; border-left: 4px solid #2563eb; border-radius: 10px; padding: .9rem 1.25rem; margin-bottom: 1rem; }
+.platform-facts { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; font-size: .875rem; color: #374151; }
+.stat-row { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.stat { flex: 1; min-width: 110px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: .9rem 1.1rem; display: flex; flex-direction: column; gap: .2rem; }
+.num { font-size: 1.5rem; font-weight: 700; color: #111827; line-height: 1; }
+.lbl { font-size: .72rem; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.table-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+thead th { text-align: left; padding: .7rem 1rem; background: #f9fafb; color: #6b7280; font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+tbody tr { border-bottom: 1px solid #f3f4f6; }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: .7rem 1rem; color: #374151; vertical-align: middle; }
+.name { font-weight: 600; color: #111827; }
+.muted { color: #6b7280; }
+.small { font-size: .75rem; }
+.empty { text-align: center; padding: 2.5rem 1rem; color: #9ca3af; }
+.right { text-align: right; }
+.badge { display: inline-block; padding: .2rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.b-green { background: #dcfce7; color: #15803d; }
+.b-gray { background: #f3f4f6; color: #4b5563; }
+.b-red { background: #fee2e2; color: #dc2626; }
+.ok { color: #15803d; }
+.bad { color: #dc2626; }
+.btn-manage { padding: .35rem .8rem; border: 1px solid #007f3e; border-radius: 8px; background: #f0fdf4; color: #007f3e; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.btn-manage:hover { background: #dcfce7; }
+.msg { padding: .6rem .8rem; border-radius: 8px; font-size: .85rem; margin: .75rem 0 0; }
+.msg.ok { background: #dcfce7; color: #15803d; }
+.msg.err { background: #fee2e2; color: #b91c1c; }
+.msg.warn { background: #fef9c3; color: #854d0e; }
+.overlay { position: fixed; inset: 0; background: rgba(17,24,39,.5); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 2000; }
+.modal { background: #fff; border-radius: 14px; width: 100%; max-width: 620px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.modal-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 1rem 1.25rem; border-bottom: 1px solid #e5e7eb; }
+.x { border: none; background: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #6b7280; }
+.modal-body { padding: 1rem 1.25rem; overflow-y: auto; }
+.modal-foot { display: flex; justify-content: flex-end; gap: .6rem; padding: .85rem 1.25rem; border-top: 1px solid #e5e7eb; }
+.lbl-block { display: block; font-size: .75rem; font-weight: 700; color: #374151; margin-bottom: .3rem; text-transform: uppercase; letter-spacing: .03em; }
+.modes { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.mode { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem .8rem; border: 1px solid #e5e7eb; border-radius: 10px; cursor: pointer; }
+.mode small { display: block; color: #6b7280; font-size: .75rem; }
+.mode.off { opacity: .6; cursor: not-allowed; }
+.account { border: 1px solid #e5e7eb; border-radius: 10px; padding: .75rem 1rem 1rem; }
+.account legend { font-size: .8rem; font-weight: 700; color: #374151; padding: 0 .4rem; width: auto; float: none; margin: 0; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.input { width: 100%; padding: .5rem .7rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: .875rem; background: #fff; color: #111827; outline: none; box-sizing: border-box; }
+.test-row { display: flex; gap: .6rem; margin-top: .5rem; }
+.btn-test { padding: .5rem .9rem; border: 1px solid #2563eb; border-radius: 8px; background: #eff6ff; color: #1d4ed8; font-weight: 600; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+.btn-test:disabled, .btn-save:disabled { opacity: .5; cursor: not-allowed; }
+.btn-cancel { padding: .5rem 1rem; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #374151; cursor: pointer; }
+.btn-save { padding: .5rem 1.2rem; border: none; border-radius: 8px; background: #007f3e; color: #fff; font-weight: 600; cursor: pointer; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+</style>

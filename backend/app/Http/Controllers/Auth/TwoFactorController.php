@@ -44,7 +44,7 @@ class TwoFactorController extends Controller
 
         try {
             $message = SmsTemplates::otpCode($code, 10);
-            $this->sms->send($user->phone, $message);
+            $this->sms->platform()->send($user->phone, $message);
         } catch (\Throwable $e) {
             // SMS failure must not prevent OTP creation
         }

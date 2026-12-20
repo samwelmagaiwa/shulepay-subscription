@@ -245,6 +245,7 @@ function go(path) {
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/users" @click="mobileNavOpen=false">👤 {{ t('nav.userManagement') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/roles" @click="mobileNavOpen=false">🔐 {{ t('nav.rolesPermissions') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/subscriptions" @click="mobileNavOpen=false">{{ t('ui.appHeader.subscriptions') }}</RouterLink>
+          <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/sms-service" @click="mobileNavOpen=false">✉️ {{ t('nav.smsService') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/registration-requests" @click="mobileNavOpen=false">📋 {{ t('nav.registrationRequests') }}</RouterLink>
           <RouterLink v-if="auth.isOwner || auth.isAccountant || auth.isAcademicPri || auth.isAcademicSec" class="btn btn-ghost-secondary text-start" to="/admin/academic-years" @click="mobileNavOpen=false">📅 {{ t('nav.academicYears') }}</RouterLink>
           <RouterLink v-if="auth.isOwner || auth.isAccountant || auth.isAcademicPri || auth.isAcademicSec" class="btn btn-ghost-secondary text-start" to="/admin/terms" @click="mobileNavOpen=false">🗓️ {{ t('nav.terms') }}</RouterLink>
@@ -403,6 +404,7 @@ function go(path) {
                 <CDropdownItem @click="go('/superadmin/users')" :class="{ active: route.path.startsWith('/superadmin/users') }">👤 {{ t('nav.userManagement') }}</CDropdownItem>
                 <CDropdownItem @click="go('/superadmin/roles')" :class="{ active: route.path.startsWith('/superadmin/roles') }">🔐 {{ t('nav.rolesPermissions') }}</CDropdownItem>
                 <CDropdownItem @click="go('/superadmin/subscriptions')" :class="{ active: route.path.startsWith('/superadmin/subscriptions') }">💳 {{ t('ui.appHeader.subscriptions') }}</CDropdownItem>
+                <CDropdownItem @click="go('/superadmin/sms-service')" :class="{ active: route.path.startsWith('/superadmin/sms-service') }">✉️ {{ t('nav.smsService') }}</CDropdownItem>
                 <CDropdownItem @click="go('/superadmin/registration-requests')" :class="{ active: route.path.startsWith('/superadmin/registration-requests') }">📋 {{ t('nav.registrationRequests') }}</CDropdownItem>
               </template>
             </CDropdownMenu>
@@ -507,6 +509,7 @@ function go(path) {
                     <div class="more-sub-item" @click="go('/superadmin/users'); moreOpen=false">👤 {{ t('nav.userManagement') }}</div>
                     <div class="more-sub-item" @click="go('/superadmin/roles'); moreOpen=false">🔐 {{ t('nav.rolesPermissions') }}</div>
                     <div class="more-sub-item" @click="go('/superadmin/subscriptions'); moreOpen=false">💳 {{ t('ui.appHeader.subscriptions') }}</div>
+                    <div class="more-sub-item" @click="go('/superadmin/sms-service'); moreOpen=false">✉️ {{ t('nav.smsService') }}</div>
                     <div class="more-sub-item" @click="go('/superadmin/registration-requests'); moreOpen=false">📋 {{ t('nav.registrationRequests') }}</div>
                   </template>
                 </div>

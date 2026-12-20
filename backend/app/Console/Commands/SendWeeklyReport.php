@@ -109,7 +109,7 @@ class SendWeeklyReport extends Command
                 ->first();
 
             if ($owner?->phone) {
-                app(SmsService::class)->sendTemplate($owner->phone, $message);
+                app(SmsService::class)->platform()->sendTemplate($owner->phone, $message);
                 $this->line("  [{$school->name}] SMS sent to owner ({$owner->phone})");
             } else {
                 $this->line("  [{$school->name}] No owner phone found -- SMS skipped");

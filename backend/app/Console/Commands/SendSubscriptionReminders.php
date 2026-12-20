@@ -164,7 +164,7 @@ class SendSubscriptionReminders extends Command
             return;
         }
 
-        $sent = $this->sms->send($phone, $message);
+        $sent = $this->sms->platform()->send($phone, $message);
 
         Log::info(
             '[SubscriptionReminder] '.$event.' '.($sent ? 'sent' : 'FAILED'),
