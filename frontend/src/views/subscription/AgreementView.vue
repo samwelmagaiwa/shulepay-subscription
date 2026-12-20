@@ -277,17 +277,25 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
         <article class="paper">
           <header class="paper-head">
-            <div class="seal">S</div>
-            <div class="ph-text">
-              <div class="kicker">ShulePay · nexoryaTECH</div>
-              <h1>{{ doc.title }}</h1>
-              <p>{{ doc.subtitle }}</p>
+            <div class="ph-left">
+              <div class="seal">S</div>
+              <div class="ph-text">
+                <div class="kicker">ShulePay · nexoryaTECH</div>
+                <h1>{{ doc.title }}</h1>
+                <p>{{ doc.subtitle }}</p>
+              </div>
             </div>
-            <dl class="ph-meta">
-              <div><dt>{{ t('agreement.doc.ref') }}</dt><dd>{{ doc.reference || t('agreement.doc.draft') }}</dd></div>
-              <div><dt>{{ t('agreement.doc.date') }}</dt><dd>{{ fmtDate(doc.date) }}</dd></div>
-              <div><dt>{{ t('agreement.doc.version') }}</dt><dd>{{ doc.version }}</dd></div>
-            </dl>
+            <aside class="ph-right">
+              <dl class="ph-meta">
+                <div><dt>{{ t('agreement.doc.ref') }}</dt><dd>{{ doc.reference || t('agreement.doc.draft') }}</dd></div>
+                <div><dt>{{ t('agreement.doc.date') }}</dt><dd>{{ fmtDate(doc.date) }}</dd></div>
+                <div><dt>{{ t('agreement.doc.version') }}</dt><dd>{{ doc.version }}</dd></div>
+              </dl>
+              <h3 class="ph-pkg-title">{{ t('agreement.doc.summary') }}</h3>
+              <dl class="ph-pkg">
+                <div v-for="row in doc.summary" :key="row.label" :class="{ grand: row.emphasis }"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+              </dl>
+            </aside>
           </header>
 
           <div class="parties">
@@ -310,13 +318,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
             </div>
           </div>
 
-          <div class="summary">
-            <h3>{{ t('agreement.doc.summary') }}</h3>
-            <dl>
-              <div v-for="row in doc.summary" :key="row.label" :class="{ emph: row.emphasis }"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
-            </dl>
-            <p class="postpaid">ℹ️ {{ t('agreement.doc.postpaid', { days: options.payment_due_days }) }}</p>
-          </div>
+          <p class="postpaid">{{ t('agreement.doc.postpaid', { days: options.payment_due_days }) }}</p>
 
           <section v-for="part in doc.parts" :key="part.key" class="part">
             <h2><span class="letter">{{ part.letter }}</span>{{ part.title }}</h2>
@@ -482,7 +484,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .ag-seg button.on { background: #fff; color: #007f3e; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .ag-students { text-align: center; color: #6b7280; margin: 0 0 1.1rem; font-size: .9rem; }
 .ag-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-.ag-plan { text-align: left; background: #fff; border: 2px solid #e5e7eb; border-radius: 16px; padding: 1.1rem 1.1rem 1.2rem; cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; font: inherit; color: inherit; --accent: #00aadd; }
+.ag-plan { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left; background: #fff; border: 2px solid #e5e7eb; border-radius: 16px; padding: 1.1rem 1.1rem 1.2rem; cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; font: inherit; color: inherit; --accent: #00aadd; }
 .ag-plan.pro { --accent: #7c3aed; } .ag-plan.enterprise { --accent: #c0188e; }
 .ag-plan:hover:not(.off) { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,.09); }
 .ag-plan.on { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent), 0 10px 24px rgba(0,0,0,.08); }
@@ -508,24 +510,24 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 /* The document */
 .ag-bar { display: flex; align-items: center; margin-bottom: 1rem; } .grow { flex: 1; }
 .paper { background: #fff; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 12px 40px rgba(17,24,39,.1); padding: 3rem 3.2rem; border-top: 6px solid #007f3e; font-family: Georgia, 'Times New Roman', serif; line-height: 1.65; }
-.paper-head { display: grid; grid-template-columns: auto 1fr auto; gap: 1.1rem; align-items: start; padding-bottom: 1.3rem; border-bottom: 2px solid #111827; margin-bottom: 1.5rem; }
-.seal { width: 56px; height: 56px; border-radius: 50%; font-size: 1.6rem; font-family: system-ui, sans-serif; }
+.paper-head { display: grid; grid-template-columns: 1fr minmax(240px, 300px); gap: 2rem; align-items: start; padding-bottom: 1.4rem; border-bottom: 2px solid #111827; margin-bottom: 1.5rem; }
+.ph-left { display: flex; gap: 1rem; align-items: flex-start; }
+.seal { flex: none; width: 56px; height: 56px; border-radius: 50%; font-size: 1.6rem; font-family: system-ui, sans-serif; }
 .kicker { font: 700 .7rem system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #007f3e; }
-.paper-head h1 { margin: .2rem 0; font-size: 1.85rem; letter-spacing: -.01em; }
+.paper-head h1 { margin: .2rem 0; font-size: 1.85rem; letter-spacing: -.01em; line-height: 1.2; }
 .paper-head p { margin: 0; color: #4b5563; font-size: .95rem; }
-.ph-meta { margin: 0; font-family: system-ui, sans-serif; font-size: .78rem; text-align: right; }
-.ph-meta div { margin-bottom: .35rem; } .ph-meta dt { color: #9ca3af; text-transform: uppercase; letter-spacing: .08em; font-size: .66rem; } .ph-meta dd { margin: 0; font-weight: 700; color: #111827; }
+.ph-right { border-left: 1px solid #e5e7eb; padding-left: 1.4rem; font-size: .92rem; }
+.ph-right dl { margin: 0; display: grid; gap: .25rem; }
+.ph-right dl div { display: flex; justify-content: space-between; gap: 1rem; }
+.ph-right dt { color: #6b7280; } .ph-right dd { margin: 0; text-align: right; color: #111827; }
+.ph-pkg-title { margin: 1rem 0 .35rem; padding-top: .8rem; border-top: 1px solid #e5e7eb; font: 700 .72rem system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #6b7280; }
+.ph-pkg dd { color: #007f3e; font-weight: 700; }
+.ph-pkg .grand { margin-top: .2rem; padding-top: .35rem; border-top: 1px dotted #d1d5db; } .ph-pkg .grand dd { font-size: 1.05rem; }
 .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.4rem; font-family: system-ui, sans-serif; }
 .party { border: 1px solid #e5e7eb; border-radius: 10px; padding: .9rem 1rem; display: grid; gap: .1rem; font-size: .86rem; background: #fafafa; }
 .party h3 { margin: 0 0 .3rem; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: #6b7280; }
 .party b { font-size: 1rem; } .party span { color: #4b5563; }
-.summary { margin-bottom: 2rem; padding: 1.1rem 1.3rem; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; font-family: system-ui, sans-serif; }
-.summary h3 { margin: 0 0 .6rem; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: #166534; }
-.summary dl { margin: 0; display: grid; gap: 0; }
-.summary dl div { display: flex; justify-content: space-between; padding: .45rem 0; border-bottom: 1px dashed #bbf7d0; font-size: .92rem; }
-.summary dl div.emph { border-bottom: 0; padding-top: .7rem; font-size: 1.1rem; font-weight: 800; color: #14532d; }
-.summary dt { color: #4b5563; } .summary dd { margin: 0; font-weight: 700; } .summary .emph dt { color: #14532d; }
-.postpaid { margin: .8rem 0 0; font-size: .8rem; color: #166534; }
+.postpaid { margin: 0 0 2rem; font-size: .92rem; color: #374151; font-style: italic; }
 .part { margin-top: 1.8rem; }
 .part h2 { display: flex; align-items: center; gap: .7rem; font: 800 1.05rem system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 1rem; padding-bottom: .5rem; border-bottom: 1px solid #e5e7eb; }
 .letter { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #111827; color: #fff; font-size: .9rem; }
@@ -575,7 +577,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 }
 @media (max-width: 860px) {
   .ag-steps .lbl { display: none; } .ag-plans { grid-template-columns: 1fr; } .ag-how ol { grid-template-columns: 1fr 1fr; }
-  .paper { padding: 1.6rem 1.2rem; } .paper-head { grid-template-columns: auto 1fr; } .ph-meta { grid-column: 1 / -1; text-align: left; display: flex; gap: 1.2rem; }
+  .paper { padding: 1.6rem 1.2rem; } .paper-head { grid-template-columns: 1fr; gap: 1.2rem; } .ph-right { border-left: 0; padding-left: 0; border-top: 1px solid #e5e7eb; padding-top: 1rem; }
   .parties, .sigblock { grid-template-columns: 1fr; } .ref-box { grid-template-columns: 1fr; }
 }
 .print-notice { display: none; }
@@ -589,6 +591,6 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   .ag-root:not(.printable) .print-notice { display: block; padding: 2rem; font-size: 1.1rem; }
   .no-print { display: none !important; }
   .ag-root { background: #fff; } .ag-main { padding: 0; } .paper { box-shadow: none; border-radius: 0; padding: 0; }
-  .clause, .summary, .party { break-inside: avoid; }
+  .clause, .ph-right, .party { break-inside: avoid; }
 }
 </style>

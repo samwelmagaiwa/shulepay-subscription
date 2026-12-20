@@ -6,7 +6,7 @@
       <div class="lp-wrap lp-nav-inner">
         <div class="lp-brand">
           <div class="lp-logo">SP</div>
-          <span class="lp-brand-name">ShulepayPlus</span>
+          <span class="lp-brand-name">ShulePay</span>
         </div>
         <div class="lp-nav-links">
           <a href="#plans" class="lp-nav-link">{{ t('ui.landingPage.pricing') }}</a>
@@ -229,9 +229,9 @@
       <div class="lp-wrap lp-footer-inner">
         <div class="lp-brand">
           <div class="lp-logo">SP</div>
-          <span class="lp-brand-name" style="color:#94a3b8">ShulepayPlus</span>
+          <span class="lp-brand-name" style="color:#94a3b8">ShulePay</span>
         </div>
-        <p class="lp-footer-copy">© {{ new Date().getFullYear() }} ShulepayPlus. All rights reserved.</p>
+        <p class="lp-footer-copy">© {{ new Date().getFullYear() }} ShulePay. All rights reserved.</p>
         <div class="lp-footer-links">
           <router-link to="/login" class="lp-footer-link">{{ t('landing.login') }}</router-link>
           <a href="#plans" class="lp-footer-link">{{ t('ui.landingPage.pricing') }}</a>
