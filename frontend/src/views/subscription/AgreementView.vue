@@ -28,11 +28,6 @@ const progress = ref(0)
 
 const user = (() => { try { return JSON.parse(localStorage.getItem('shulepay_user') || 'null') } catch { return null } })()
 
-const PLAN_FEATURES = {
-  basic: [['fees', 1], ['students', 1], ['invoices', 1], ['reports', 1], ['sms_basic', 1], ['exams', 0], ['payroll', 0], ['transport', 0]],
-  pro: [['fees', 1], ['students', 1], ['invoices', 1], ['reports', 1], ['sms_blast', 1], ['exams', 1], ['attendance', 1], ['expenses', 1], ['payroll', 1], ['transport', 0], ['inventory', 0]],
-  enterprise: [['fees', 1], ['students', 1], ['invoices', 1], ['reports', 1], ['sms_blast', 1], ['exams', 1], ['attendance', 1], ['expenses', 1], ['payroll', 1], ['transport', 1], ['inventory', 1], ['assets', 1], ['budget', 1], ['api', 1]],
-}
 const PLAN_ICON = { basic: '🏫', pro: '🚀', enterprise: '🏆' }
 
 const money = (cents, cur = 'TZS') => `${cur} ${Math.round((cents || 0) / 100).toLocaleString('en-US')}`
@@ -247,9 +242,6 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
               </div>
             </template>
             <p v-else class="na">{{ t('agreement.pkg.unavailable') }}</p>
-            <ul>
-              <li v-for="[key, on] in PLAN_FEATURES[p.plan]" :key="key" :class="on ? 'yes' : 'no'"><i>{{ on ? '✓' : '–' }}</i>{{ t('landing.feat_' + key) }}</li>
-            </ul>
           </button>
         </div>
 
@@ -484,7 +476,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .ag-seg button.on { background: #fff; color: #007f3e; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .ag-students { text-align: center; color: #6b7280; margin: 0 0 1.1rem; font-size: .9rem; }
 .ag-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-.ag-plan { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left; background: #fff; border: 2px solid #e5e7eb; border-radius: 16px; padding: 1.1rem 1.1rem 1.2rem; cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; font: inherit; color: inherit; --accent: #00aadd; }
+.ag-plan { display: flex; min-height: 0; flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left; background: #fff; border: 2px solid #e5e7eb; border-radius: 16px; padding: 1.1rem 1.1rem 1.2rem; cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; font: inherit; color: inherit; --accent: #00aadd; }
 .ag-plan.pro { --accent: #7c3aed; } .ag-plan.enterprise { --accent: #c0188e; }
 .ag-plan:hover:not(.off) { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,.09); }
 .ag-plan.on { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent), 0 10px 24px rgba(0,0,0,.08); }
@@ -493,12 +485,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .ag-plan-head .ico { font-size: 1.4rem; } .ag-plan-head .nm { font-weight: 800; letter-spacing: .06em; color: var(--accent); }
 .ag-plan-head .chk { margin-left: auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .78rem; }
 .rate b { font-size: 1.35rem; } .rate small { display: block; color: #6b7280; font-size: .75rem; }
-.total { margin: .8rem 0; padding: .6rem .7rem; border-radius: 10px; background: color-mix(in srgb, var(--accent) 9%, #fff); }
+.total { margin: .9rem 0 0; padding: .6rem .7rem; border-radius: 10px; background: color-mix(in srgb, var(--accent) 9%, #fff); }
 .total small { display: block; color: #6b7280; font-size: .72rem; } .total b { font-size: 1.1rem; color: var(--accent); }
 .na { color: #9ca3af; font-size: .85rem; margin: 1rem 0; }
-.ag-plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .82rem; }
-.ag-plan li i { display: inline-block; width: 18px; font-style: normal; font-weight: 800; }
-.ag-plan li.yes i { color: #16a34a; } .ag-plan li.no { color: #9ca3af; text-decoration: line-through; text-decoration-color: #d1d5db; } .ag-plan li.no i { color: #d1d5db; }
 .ag-actions { display: flex; margin-top: 1.4rem; justify-content: flex-end; gap: .7rem; }
 .ag-actions.center { justify-content: center; }
 .ag-btn { border: 0; border-radius: 12px; padding: .75rem 1.4rem; font-weight: 700; font-size: .95rem; cursor: pointer; transition: transform .1s, box-shadow .15s, opacity .15s; }
