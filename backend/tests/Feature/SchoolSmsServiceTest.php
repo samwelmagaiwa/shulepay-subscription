@@ -83,7 +83,7 @@ class SchoolSmsServiceTest extends TestCase
         }
 
         $this->actingAs($this->user('superadmin'))->getJson('/api/superadmin/sms-service')
-            ->assertOk()->assertJsonPath('platform.sender_id', 'ShulePay')->assertJsonFragment(['name' => 'Alpha', 'mode' => 'platform']);
+            ->assertOk()->assertJsonPath('platform.sender_id', 'ShulePay')->assertJsonFragment(['name' => 'Alpha', 'mode' => 'disabled']);
     }
 
     public function test_keys_are_encrypted_never_returned_and_never_audited(): void
@@ -92,7 +92,7 @@ class SchoolSmsServiceTest extends TestCase
         $admin = $this->user('superadmin');
 
         $res = $this->actingAs($admin)->putJson("/api/superadmin/schools/{$school->id}/sms-service", [
-            'mode' => 'platform', 'provider' => 'kilakona', 'sender_id' => 'ALPHA SCH', 'api_key' => 'school-key-1234', 'secret_key' => self::SECRET,
+            'mode' => 'disabled', 'provider' => 'kilakona', 'sender_id' => 'ALPHA SCH', 'api_key' => 'school-key-1234', 'secret_key' => self::SECRET,
         ])->assertOk()->assertJsonPath('data.has_keys', true)->assertJsonPath('data.api_key_hint', '••••1234');
 
         $this->assertStringNotContainsString(self::SECRET, $res->getContent());
@@ -144,12 +144,13 @@ class SchoolSmsServiceTest extends TestCase
         $this->actingAs($admin)->putJson($url, ['mode' => 'platform', 'api_key' => ''])->assertOk()->assertJsonPath('data.has_keys', true);
     }
 
-    public function test_each_school_sends_from_its_own_sender_and_unconfigured_schools_use_the_platform(): void
+    public function test_each_school_sends_from_its_own_sender_and_shared_schools_use_the_platform(): void
     {
         Http::fake(['*' => Http::response(['success' => true], 200)]);
         $alpha = $this->school('Alpha');
         $beta = $this->school('Beta');
         $this->own($alpha);
+        SchoolSmsSetting::create(['school_id' => $beta->id, 'mode' => 'platform']);
 
         $this->assertTrue($this->sendAs($alpha));
         $this->assertTrue($this->sendAs($beta));
@@ -161,6 +162,38 @@ class SchoolSmsServiceTest extends TestCase
         foreach ([1, 2] as $i) {
             $this->assertSame(['platform-key', 'platform-secret', 'ShulePay'], [$sent[$i][0]->header('api-key')[0], $sent[$i][0]->header('api_secret')[0], $sent[$i][0]['senderId']]);
         }
+    }
+
+    public function test_a_new_school_sends_nothing_until_the_superadmin_switches_sms_on(): void
+    {
+        Http::fake(['*' => Http::response(['success' => true], 200)]);
+        $fresh = $this->school('Fresh');
+        $admin = $this->user('superadmin');
+
+        $this->assertFalse($this->sendAs($fresh));
+        Http::assertNothingSent();
+        $this->actingAs($admin)->getJson('/api/superadmin/sms-service')->assertJsonFragment(['name' => 'Fresh', 'mode' => 'disabled']);
+
+        $this->actingAs($admin)->putJson("/api/superadmin/schools/{$fresh->id}/sms-service", ['mode' => 'platform'])->assertOk();
+        $this->assertTrue($this->sendAs($fresh));
+        Http::assertSentCount(1);
+
+        $this->actingAs($admin)->putJson("/api/superadmin/schools/{$fresh->id}/sms-service", ['mode' => 'disabled'])->assertOk();
+        $this->assertFalse($this->sendAs($fresh));
+        Http::assertSentCount(1);
+    }
+
+    public function test_existing_schools_keep_the_shared_account_through_the_backfill_migration(): void
+    {
+        $old = $this->school('Old');
+        $migration = require database_path('migrations/2026_12_21_100000_backfill_school_sms_settings.php');
+        $migration->up();
+        $migration->up(); // safe to run twice
+
+        $this->assertSame('platform', SchoolSmsSetting::where('school_id', $old->id)->value('mode'));
+        $this->assertSame(1, SchoolSmsSetting::where('school_id', $old->id)->count());
+        Http::fake(['*' => Http::response(['success' => true], 200)]);
+        $this->assertTrue($this->sendAs($old));
     }
 
     public function test_a_failing_own_account_never_falls_back_to_the_platform_account(): void

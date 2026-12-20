@@ -58,6 +58,25 @@ final class SubscriptionPricingService
         ];
     }
 
+    /**
+     * The price of a plan for a known number of students. Unlike calculate() it never touches
+     * the tenant connection, so it is safe inside a school's own request.
+     *
+     * @return array{amount_cents: ?int, price_per_student: ?int, student_count: int, months: int, currency: string}
+     */
+    public function quote(string $plan, int $months, int $studentCount): array
+    {
+        $tier = SubscriptionPricingTier::resolve($plan);
+
+        return [
+            'amount_cents' => $tier ? $tier->price_per_student_cents * $studentCount * $months : null,
+            'price_per_student' => $tier?->price_per_student_cents,
+            'student_count' => $studentCount,
+            'months' => $months,
+            'currency' => $tier?->currency ?? 'TZS',
+        ];
+    }
+
     /** One flat price per plan — picks the single active tier per plan. */
     public function allTiers(): array
     {

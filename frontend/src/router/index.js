@@ -13,6 +13,13 @@ const routes = [
     component: () => import('@/views/pages/Login.vue'),
   },
   {
+    // Reachable while the trial wall is up: that is exactly when the owner needs it.
+    path: '/subscription/agreement',
+    name: 'ServiceAgreement',
+    component: () => import('@/views/subscription/AgreementView.vue'),
+    meta: { requiresAuth: true, roles: ['admin'] },
+  },
+  {
     path: '/subscription-expired',
     name: 'SubscriptionExpired',
     component: () => import('@/views/pages/SubscriptionExpired.vue'),
@@ -199,6 +206,12 @@ const routes = [
         path: 'superadmin/registration-requests',
         name: 'RegistrationRequests',
         component: () => import('@/views/superadmin/RegistrationRequestsView.vue'),
+        meta: { requiresAuth: true, roles: ['superadmin'] },
+      },
+      {
+        path: 'superadmin/agreements',
+        name: 'SuperadminAgreements',
+        component: () => import('@/views/superadmin/AgreementsView.vue'),
         meta: { requiresAuth: true, roles: ['superadmin'] },
       },
       {

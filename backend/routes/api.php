@@ -53,6 +53,7 @@ use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Inventory\InventoryController;
 use App\Http\Controllers\Inventory\StationaryController;
+use App\Http\Controllers\Owner\AgreementController;
 use App\Http\Controllers\Owner\BudgetController;
 use App\Http\Controllers\Owner\DashboardController;
 use App\Http\Controllers\Owner\DashboardLockController;
@@ -75,6 +76,7 @@ use App\Http\Controllers\Shared\UserSettingsController;
 use App\Http\Controllers\Sms\SmsController;
 use App\Http\Controllers\Staff\MyPayrollController;
 use App\Http\Controllers\SubscriptionStatusController;
+use App\Http\Controllers\Superadmin\AgreementAdminController;
 use App\Http\Controllers\Superadmin\PricingTierController;
 use App\Http\Controllers\Superadmin\RegistrationRequestAdminController;
 use App\Http\Controllers\Superadmin\RolePermissionController;
@@ -93,6 +95,14 @@ Route::get('/subscription/status', [SubscriptionStatusController::class, 'show']
     ->middleware('auth:sanctum');
 Route::get('/subscription/billing', [SubscriptionStatusController::class, 'billing'])
     ->middleware('auth:sanctum');
+
+// ── Service agreement (school owner; exempt from the subscription block, see InitializeTenancy) ──
+Route::middleware(['auth:sanctum', 'role:'.UserRole::guard([UserRole::Owner->value])])->prefix('agreement')->group(function () {
+    Route::get('options', [AgreementController::class, 'options']);
+    Route::get('preview', [AgreementController::class, 'preview']);
+    Route::get('current', [AgreementController::class, 'current']);
+    Route::post('sign', [AgreementController::class, 'sign'])->middleware('throttle:5,1');
+});
 
 // ── Public: landing page endpoints (no auth) ─────────────────────────────────
 Route::get('/pricing-tiers/public', [PricingTierController::class, 'public'])->middleware('throttle:60,1');
@@ -634,6 +644,12 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         Route::put('users/{user}/permissions', [SuperadminUserController::class, 'syncPermissions']);
         Route::put('users/{user}/restrict', [SuperadminUserController::class, 'restrictPermissions']);
         Route::post('schools/{school}/set-owner', [SuperadminUserController::class, 'setOwner']);
+
+        // Service agreements signed by schools
+        Route::get('agreements', [AgreementAdminController::class, 'index']);
+        Route::get('agreements/{agreement}', [AgreementAdminController::class, 'show']);
+        Route::post('agreements/{agreement}/accept', [AgreementAdminController::class, 'accept']);
+        Route::post('agreements/{agreement}/reject', [AgreementAdminController::class, 'reject']);
 
         // Per-school SMS service (own sender ID and provider keys, or switched off)
         Route::get('sms-service', [SmsServiceController::class, 'index']);

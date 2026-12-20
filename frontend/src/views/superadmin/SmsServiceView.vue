@@ -100,6 +100,24 @@ async function sendTest() {
   }
 }
 
+const toggling = ref(null)
+async function toggle(s) {
+  // On: the school's own account if it has been tested, otherwise the shared ShulePay account.
+  const on = s.mode === 'disabled'
+  const mode = !on ? 'disabled' : (s.verified_at && s.has_keys ? 'custom' : 'platform')
+  toggling.value = s.school_id
+  error.value = ''
+  try {
+    const { data } = await api.put(`/superadmin/schools/${s.school_id}/sms-service`, { mode })
+    const i = schools.value.findIndex(x => x.school_id === s.school_id)
+    if (i >= 0) schools.value[i] = data.data
+  } catch (e) {
+    error.value = errorText(e)
+  } finally {
+    toggling.value = null
+  }
+}
+
 const canUseOwn = computed(() => !!target.value?.verified_at && !!target.value?.has_keys)
 
 onMounted(load)
@@ -138,6 +156,7 @@ onMounted(load)
         <thead>
           <tr>
             <th>{{ t('smsService.school') }}</th>
+            <th>{{ t('smsService.allowed') }}</th>
             <th>{{ t('smsService.mode') }}</th>
             <th>{{ t('smsService.provider') }}</th>
             <th>{{ t('smsService.sender') }}</th>
@@ -146,10 +165,16 @@ onMounted(load)
           </tr>
         </thead>
         <tbody>
-          <tr v-if="loading && !schools.length"><td colspan="6" class="empty">…</td></tr>
-          <tr v-else-if="!filtered.length"><td colspan="6" class="empty">{{ t('smsService.none') }}</td></tr>
+          <tr v-if="loading && !schools.length"><td colspan="7" class="empty">…</td></tr>
+          <tr v-else-if="!filtered.length"><td colspan="7" class="empty">{{ t('smsService.none') }}</td></tr>
           <tr v-for="s in filtered" :key="s.school_id">
             <td><div class="name">{{ s.name }}</div><div class="muted small">{{ s.slug }}</div></td>
+            <td>
+              <label class="switch" :title="s.mode === 'disabled' ? t('smsService.turnOn') : t('smsService.turnOff')">
+                <input type="checkbox" :checked="s.mode !== 'disabled'" :disabled="toggling === s.school_id" @change="toggle(s)" />
+                <span class="slider"></span>
+              </label>
+            </td>
             <td><span class="badge" :class="{ 'b-green': s.mode === 'custom', 'b-gray': s.mode === 'platform', 'b-red': s.mode === 'disabled' }">{{ t('smsService.modes.' + s.mode) }}</span></td>
             <td>{{ s.provider || '—' }}</td>
             <td>{{ s.mode === 'custom' ? s.sender_id : (s.mode === 'platform' ? platform?.sender_id : '—') }}</td>
@@ -251,6 +276,14 @@ tbody td { padding: .7rem 1rem; color: #374151; vertical-align: middle; }
 .b-red { background: #fee2e2; color: #dc2626; }
 .ok { color: #15803d; }
 .bad { color: #dc2626; }
+.switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; inset: 0; background: #d1d5db; border-radius: 999px; cursor: pointer; transition: background .15s; }
+.slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.switch input:checked + .slider { background: #007f3e; }
+.switch input:checked + .slider::before { transform: translateX(18px); }
+.switch input:focus-visible + .slider { box-shadow: 0 0 0 3px rgba(0,127,62,.25); }
+.switch input:disabled + .slider { opacity: .5; cursor: wait; }
 .btn-manage { padding: .35rem .8rem; border: 1px solid #007f3e; border-radius: 8px; background: #f0fdf4; color: #007f3e; font-size: .8rem; font-weight: 600; cursor: pointer; }
 .btn-manage:hover { background: #dcfce7; }
 .msg { padding: .6rem .8rem; border-radius: 8px; font-size: .85rem; margin: .75rem 0 0; }

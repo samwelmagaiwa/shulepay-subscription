@@ -29,7 +29,7 @@ const showActivate = ref(false)
 const activateTarget = ref(null)
 const activating = ref(false)
 const activateError = ref('')
-const activateForm = ref({ months: 3, amount: '', reference: '', plan: 'basic' })
+const activateForm = ref({ months: 3, amount: '', reference: '', plan: 'basic', skipAgreement: false })
 const activateStudentCount = ref(null)
 const loadingStudentCount = ref(false)
 const calculatedPrice = ref(null)   // result from /calculate endpoint
@@ -186,7 +186,7 @@ async function savePlanPrice(plan) {
 // ── Activate modal ─────────────────────────────────────────────────────────────
 async function openActivate(school) {
   activateTarget.value = school
-  activateForm.value = { months: 3, amount: '', reference: '', plan: 'basic' }
+  activateForm.value = { months: 3, amount: '', reference: '', plan: 'basic', skipAgreement: false }
   activateError.value = ''
   activateStudentCount.value = null
   calculatedPrice.value = null
@@ -273,6 +273,7 @@ async function confirmActivate() {
       amount_cents: Math.round(parseFloat(activateForm.value.amount) * 100),
       reference: activateForm.value.reference,
       plan: activateForm.value.plan,
+      skip_agreement: activateForm.value.skipAgreement,
     })
     closeActivate()
     await load()
@@ -502,6 +503,13 @@ function tierRange(tier) {
             <input v-model="activateForm.reference" :placeholder="t('ui.schoolSubscriptionsView.eGMPesaQwe1234abc')" />
           </div>
 
+          <div class="agr-row" :class="activateTarget?.agreement_status">
+            <span>📝 {{ t('agreements.badge.' + (activateTarget?.agreement_status || 'none')) }}</span>
+            <label v-if="!['accepted', 'active'].includes(activateTarget?.agreement_status)">
+              <input v-model="activateForm.skipAgreement" type="checkbox" /> {{ t('agreements.skip') }}
+            </label>
+          </div>
+
           <p v-if="activateError" class="error-msg">{{ activateError }}</p>
 
           <div class="sp-modal-actions">
@@ -690,6 +698,11 @@ tbody td { padding: 0.75rem 1rem; color: #374151; vertical-align: middle; }
 .badge-expired   { background: #fee2e2; color: #dc2626; }
 .badge-suspended { background: #ede9fe; color: #7c3aed; }
 .badge-none      { background: #f3f4f6; color: #6b7280; }
+.agr-row { display: grid; gap: .4rem; margin: .8rem 0; padding: .6rem .8rem; border-radius: 10px; background: #f3f4f6; font-size: .85rem; }
+.agr-row.accepted, .agr-row.active { background: #dcfce7; color: #166534; }
+.agr-row.submitted { background: #fef9c3; color: #854d0e; }
+.agr-row.rejected { background: #fee2e2; color: #991b1b; }
+.agr-row label { display: flex; gap: .5rem; align-items: flex-start; cursor: pointer; font-size: .8rem; }
 
 /* ── Spinner ── */
 .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #e5e7eb; border-top-color: #007f3e; border-radius: 50%; animation: spin 0.8s linear infinite; }

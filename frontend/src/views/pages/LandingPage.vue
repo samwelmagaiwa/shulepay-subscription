@@ -143,6 +143,16 @@
         <div class="lp-section-head">
           <div class="lp-section-tag">{{ t('ui.landingPage.pricing') }}</div>
           <h2 class="lp-section-title">{{ t('ui.landingPage.30DayFree') }}</h2>
+          <div class="lp-period">
+            <span class="lp-period-label">{{ t('landing.billingPeriod') }}</span>
+            <div class="lp-period-seg" role="group" :aria-label="t('landing.billingPeriod')">
+              <button
+                v-for="m in PERIODS" :key="m" type="button"
+                :class="{ on: period === m }" :aria-pressed="period === m"
+                @click="period = m"
+              >{{ periodLabel(m) }}</button>
+            </div>
+          </div>
           <p class="lp-section-sub">{{ t('landing.pricingSubtitle') }}</p>
         </div>
 
@@ -165,7 +175,7 @@
             <div :class="['lp-plan-header', `lp-plan-header--${plan.key}`]">
               <div class="lp-plan-icon">{{ plan.icon }}</div>
               <h3 class="lp-plan-name">{{ plan.key === 'enterprise' ? 'ENTERPRISE' : plan.key.toUpperCase() }}</h3>
-              <p class="lp-plan-cycle">{{ t('ui.landingPage.perStudentMonth') }}</p>
+              <p class="lp-plan-cycle">{{ periodUnit }}</p>
               <!-- Wave SVG -->
               <svg class="lp-wave" viewBox="0 0 400 36" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
                 <path d="M0,0 C60,36 140,36 200,18 C260,0 340,0 400,18 L400,36 L0,36 Z" fill="#fff"/>
@@ -178,8 +188,8 @@
               <!-- Price display -->
               <div :class="['lp-price-display', `lp-price-display--${plan.key}`]">
                 <template v-if="tiersByPlan[plan.key]">
-                  <span class="lp-price-main">TZS {{ tiersByPlan[plan.key].price_per_student.toLocaleString() }}</span>
-                  <span class="lp-price-sub">{{ t('ui.landingPage.perStudentMonth') }}</span>
+                  <span class="lp-price-main">TZS {{ (tiersByPlan[plan.key].price_per_student * period).toLocaleString() }}</span>
+                  <span class="lp-price-sub">{{ periodUnit }}</span>
                 </template>
                 <template v-else>
                   <span class="lp-price-main" style="font-size:18px">{{ t('ui.landingPage.contactUs') }}</span>
@@ -361,6 +371,14 @@ const submitReference = ref('')
 const submitError = ref('')
 const tiersLoading = ref(true)
 const tiersByPlan  = ref({})
+
+// Billing period selector: prices are per student per month, shown multiplied by the period.
+const PERIODS = [1, 3, 6, 12]
+const period = ref(1)
+const periodLabel = m => (m === 12 ? t('landing.periodYear') : t('landing.periodMonths', { n: m }))
+const periodUnit = computed(() => (period.value === 1
+  ? t('ui.landingPage.perStudentMonth')
+  : t('landing.perStudentPeriod', { p: period.value === 12 ? t('landing.periodYearLower') : t('landing.periodMonths', { n: period.value }) })))
 
 const plans = computed(() => [
   {
@@ -794,6 +812,12 @@ onUnmounted(() => {
   text-transform: uppercase; margin-bottom: 12px;
 }
 .lp-section-title { font-size: 36px; font-weight: 800; margin-bottom: 12px; color: #0f172a; }
+.lp-period { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 0 auto 18px; }
+.lp-period-label { font-weight: 700; color: #1e293b; font-size: 15px; }
+.lp-period-seg { display: inline-flex; background: #e5e7eb; border-radius: 999px; padding: 4px; }
+.lp-period-seg button { border: 0; background: transparent; padding: 7px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; color: #475569; cursor: pointer; transition: background .15s, color .15s; }
+.lp-period-seg button:hover:not(.on) { color: #0f172a; }
+.lp-period-seg button.on { background: #fff; color: #007f3e; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
 .lp-section-sub { font-size: 16px; color: #64748b; max-width: 500px; margin: 0 auto; }
 
 /* ─── Loading ────────────────────────────────────────────── */

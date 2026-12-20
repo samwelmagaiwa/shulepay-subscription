@@ -37,6 +37,7 @@ class InitializeTenancy
     private const SUBSCRIPTION_EXEMPT = [
         'api/subscription/status',
         'api/subscription/billing',
+        'api/agreement/*',
     ];
 
     public function handle(Request $request, Closure $next): mixed

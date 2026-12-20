@@ -81,6 +81,12 @@ const configs = {
 
 const info = computed(() => configs[code.value] || configs.EXPIRED)
 
+function isOwner() {
+  try { return JSON.parse(localStorage.getItem('shulepay_user') || 'null')?.role === 'admin' } catch { return false }
+}
+const owner = isOwner()
+const canSign = computed(() => owner && ['TRIAL_EXPIRED', 'EXPIRED', 'GRACE_EXPIRED'].includes(code.value))
+
 function isSuperAdmin() {
   try { return JSON.parse(localStorage.getItem('shulepay_user') || 'null')?.role === 'superadmin' } catch { return false }
 }
@@ -164,6 +170,11 @@ function goToAdmin() {
           <h1 class="card-title">{{ info.title }}</h1>
           <p class="card-body">{{ info.body }}</p>
 
+          <!-- The school owner continues by choosing a package and signing the agreement -->
+          <a v-if="canSign" href="/subscription/agreement" class="sign-cta">
+            📝 {{ t('agreement.cta') }} <span aria-hidden="true">→</span>
+          </a>
+
           <!-- Divider -->
           <div class="divider"/>
 
@@ -226,6 +237,8 @@ function goToAdmin() {
 </template>
 
 <style scoped>
+.sign-cta { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 1.2rem 0 .2rem; padding: .95rem 1.2rem; border-radius: 14px; background: linear-gradient(135deg, #007f3e, #00a651); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 8px 22px rgba(0,127,62,.4); transition: transform .12s; }
+.sign-cta:hover { transform: translateY(-2px); color: #fff; }
 .wall-root {
   min-height: 100vh;
   display: flex;

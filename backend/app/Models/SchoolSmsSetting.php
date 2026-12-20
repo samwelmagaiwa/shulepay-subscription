@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SchoolSmsSetting extends Model
 {
+    /** A school with no row is treated as MODE_DISABLED: SMS stays off until the superadmin turns it on. */
     public const MODE_PLATFORM = 'platform';
 
     public const MODE_CUSTOM = 'custom';

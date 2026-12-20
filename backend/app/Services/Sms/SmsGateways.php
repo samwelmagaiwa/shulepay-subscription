@@ -8,7 +8,10 @@ use App\Models\SchoolSmsSetting;
 /**
  * Decides which account an SMS leaves from.
  *
- *  - no settings row, or mode "platform": the platform's shared account (config / .env)
+ *  - no school (central / superadmin work): the platform's own account
+ *  - a school with no settings row: nothing is sent. SMS is off until the superadmin
+ *    switches it on, so a newly provisioned school never sends from the shared account unasked.
+ *  - mode "platform": the platform's shared account (config / .env)
  *  - mode "custom": the school's own provider account and sender ID. If that account is
  *    incomplete or fails, the message fails. It never silently borrows the platform's
  *    sender name and credits.
@@ -26,12 +29,16 @@ final class SmsGateways
 
     public static function forSchool(?School $school): SmsGatewayInterface
     {
-        $setting = $school ? SchoolSmsSetting::where('school_id', $school->id)->first() : null;
+        if ($school === null) {
+            return self::platform();
+        }
+
+        $setting = SchoolSmsSetting::where('school_id', $school->id)->first();
 
         return match ($setting?->mode) {
-            SchoolSmsSetting::MODE_DISABLED => new BlockedGateway('SMS is switched off for this school.'),
+            SchoolSmsSetting::MODE_PLATFORM => self::platform(),
             SchoolSmsSetting::MODE_CUSTOM => self::custom($setting),
-            default => self::platform(),
+            default => new BlockedGateway('SMS is switched off for this school.'),
         };
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Superadmin;
 use App\Actions\ActivateSubscription;
 use App\Http\Controllers\Controller;
 use App\Models\School;
+use App\Models\ServiceAgreement;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Services\AuditLogger;
@@ -93,7 +94,8 @@ final class SubscriptionController extends Controller
             $query->whereHas('subscription', fn ($q) => $q->where('status', $status));
         }
 
-        $schools = $query->get()->map(fn (School $s) => $this->format($s));
+        $latest = ServiceAgreement::orderBy('id')->get(['school_id', 'status'])->groupBy('school_id')->map(fn ($g) => $g->last()->status);
+        $schools = $query->get()->map(fn (School $s) => $this->format($s) + ['agreement_status' => $latest[$s->id] ?? null]);
 
         return response()->json(['data' => $schools]);
     }
@@ -110,7 +112,16 @@ final class SubscriptionController extends Controller
             'reference' => 'required|string|max:120',
             'plan' => 'sometimes|in:basic,pro,enterprise',
             'currency' => 'sometimes|string|size:3',
+            'skip_agreement' => 'sometimes|boolean',
         ]);
+
+        // The service is activated only after the school's agreement has been accepted. A school
+        // that predates agreements can still be activated, but the override is deliberate and audited.
+        $skipAgreement = $request->boolean('skip_agreement');
+        $hadAgreement = ServiceAgreement::coversActivation($school);
+        if (config('agreements.required_for_activation') && ! $skipAgreement && ! $hadAgreement) {
+            return response()->json(['message' => __('messages.agreement_required_before_activation'), 'code' => 'AGREEMENT_REQUIRED'], 422);
+        }
 
         $subscription = $action->execute(
             school       : $school,
@@ -122,7 +133,11 @@ final class SubscriptionController extends Controller
             activatedBy  : auth()->id(),
         );
 
+        ServiceAgreement::where('school_id', $school->id)->where('status', ServiceAgreement::ACCEPTED)
+            ->update(['status' => ServiceAgreement::ACTIVE, 'activated_at' => now()]);
+
         AuditLogger::log('subscription.activated', $school, [
+            'without_agreement' => ! $hadAgreement,
             'months' => $data['months'],
             'expires_at' => $subscription->expires_at,
             'reference' => $data['reference'],

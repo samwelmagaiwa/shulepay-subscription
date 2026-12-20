@@ -143,7 +143,7 @@ final class SmsServiceController extends Controller
             'name' => $school->name,
             'slug' => $school->slug,
             'is_active' => (bool) $school->is_active,
-            'mode' => $s?->mode ?? SchoolSmsSetting::MODE_PLATFORM,
+            'mode' => $s?->mode ?? SchoolSmsSetting::MODE_DISABLED,
             'provider' => $s?->provider,
             'sender_id' => $s?->sender_id,
             'has_keys' => $s?->hasKeys() ?? false,
