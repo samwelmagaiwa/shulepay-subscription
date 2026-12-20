@@ -2431,7 +2431,7 @@ export default {
       platform: 'Jumbe zinatoka kwa sender na credits za pamoja za ShulePay.',
       custom: 'Jumbe zinatoka kwa sender ID na akaunti ya provider ya shule hii yenyewe.',
       customLocked: 'Hifadhi funguo za shule na utume SMS ya majaribio iliyofanikiwa kwanza.',
-      disabled: 'Shule hii haitumi SMS kabisa.',
+      disabled: 'Shule hii haitumi SMS kwa wazazi wala wafanyakazi. Jumbe za ShulePay yenyewe (misimbo ya kuingia, vikumbusho vya subscription) zinaendelea kutoka.',
     },
     ownAccount: 'Akaunti ya shule yenyewe',
     keysHint: 'Funguo huhifadhiwa zikiwa zimesimbwa na hazionyeshwi tena. Acha wazi ili kubakiza zilizopo. Ukibadilisha chochote, jaribu tena. Sender ID lazima iwe imesajiliwa kwa provider.',

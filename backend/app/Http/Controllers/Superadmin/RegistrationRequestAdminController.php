@@ -199,8 +199,9 @@ final class RegistrationRequestAdminController extends Controller
                   "Tovuti: {$appUrl}";
 
             try {
-                $sms->send($phone, $smsText);
-                $smsSent = true;
+                // ShulePay's own message to the director: always the platform account, and
+                // reported as sent only if the gateway actually accepted it.
+                $smsSent = $sms->platform()->send($phone, $smsText);
             } catch (\Throwable $e) {
                 Log::warning("[Provision] SMS to director failed: {$e->getMessage()}");
             }

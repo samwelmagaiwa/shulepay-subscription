@@ -2443,7 +2443,7 @@ export default {
       platform: 'Messages leave from ShulePay\'s shared sender and credits.',
       custom: 'Messages leave from this school\'s own sender ID and provider account.',
       customLocked: 'Save the school\'s keys and send a successful test first.',
-      disabled: 'This school sends no SMS at all.',
+      disabled: 'This school sends no SMS to parents or staff. ShulePay\'s own messages (login codes, subscription reminders) still go out.',
     },
     ownAccount: 'School\'s own account',
     keysHint: 'Keys are stored encrypted and are never shown again. Leave them blank to keep the ones on file. Changing any detail means testing again. The sender ID must already be registered with the provider.',
