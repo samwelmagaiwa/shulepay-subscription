@@ -560,12 +560,21 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .m-note { font-size: .78rem; color: #6b7280; background: #f9fafb; border-radius: 8px; padding: .55rem .7rem; margin: 1rem 0 0; }
 .m-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.1rem; }
 
+/* The three packages always sit in one row; on small screens they just get tighter. */
+@media (max-width: 640px) {
+  .ag-plans { gap: .5rem; } .ag-plan { padding: .75rem .6rem; border-radius: 12px; }
+  .ag-plan-head { flex-wrap: wrap; gap: .25rem; margin-bottom: .5rem; } .ag-plan-head .ico { font-size: 1.1rem; } .ag-plan-head .nm { font-size: .72rem; letter-spacing: .03em; }
+  .ag-plan-head .chk { width: 18px; height: 18px; font-size: .65rem; }
+  .rate b { font-size: 1rem; } .rate small { font-size: .62rem; }
+  .total { padding: .4rem .45rem; margin-top: .6rem; } .total small { font-size: .6rem; } .total b { font-size: .8rem; }
+  .ag-how ol { grid-template-columns: 1fr 1fr; }
+}
 @media (max-width: 520px) {
   .ag-top { gap: .4rem; padding: .6rem .7rem; } .ag-brand div { display: none; } .ag-steps { margin: 0 auto 0 0; }
   .ag-steps li { padding: .25rem .3rem; } .ag-steps li + li::before { display: none; } .ag-link { font-size: .8rem; white-space: nowrap; }
 }
 @media (max-width: 860px) {
-  .ag-steps .lbl { display: none; } .ag-plans { grid-template-columns: 1fr; } .ag-how ol { grid-template-columns: 1fr 1fr; }
+  .ag-steps .lbl { display: none; }
   .paper { padding: 1.6rem 1.2rem; } .paper-head { grid-template-columns: 1fr; gap: 1.2rem; } .ph-right { border-left: 0; padding-left: 0; border-top: 1px solid #e5e7eb; padding-top: 1rem; }
   .parties, .sigblock { grid-template-columns: 1fr; } .ref-box { grid-template-columns: 1fr; }
 }
