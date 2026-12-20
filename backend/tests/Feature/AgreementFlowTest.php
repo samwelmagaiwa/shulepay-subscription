@@ -228,4 +228,73 @@ class AgreementFlowTest extends TestCase
         $this->assertSame([422, 422, 422, 422, 422, 429, 429], $codes);
         $this->assertSame(0, ServiceAgreement::where('school_id', $school->id)->count());
     }
+
+    public function test_the_owner_can_print_only_after_the_platform_has_signed_too(): void
+    {
+        Http::fake(['*' => Http::response(['success' => true], 200)]);
+        $school = $this->school();
+        $owner = $this->user('admin', $school);
+        $accountant = $this->user('accountant', $school);
+        $super = $this->user('superadmin', null);
+        $this->enrol($school, 8);
+        $print = fn () => $this->as($owner, $school)->getJson('/api/agreement/signed-document');
+
+        // Nothing signed yet.
+        $print()->assertStatus(409)->assertJsonPath('code', 'NOT_COUNTERSIGNED');
+
+        $this->as($owner, $school)->postJson('/api/agreement/sign', [
+            'plan' => 'basic', 'months' => 1, 'password' => 'Correct-horse-9', 'password_confirmation' => 'Correct-horse-9', 'accept_terms' => true, 'accept_privacy' => true,
+        ])->assertCreated()->assertJsonPath('current.can_print', false)->assertJsonPath('current.countersigned_at', null);
+        $a = ServiceAgreement::where('school_id', $school->id)->firstOrFail();
+
+        // Signed by the school only: still locked, on the status and on the document.
+        $print()->assertStatus(409)->assertJsonPath('code', 'NOT_COUNTERSIGNED');
+        $this->as($owner, $school)->getJson('/api/agreement/current')->assertJsonPath('current.can_print', false);
+
+        // "Accepted" without the platform's signature is not enough either.
+        $a->forceFill(['status' => 'accepted'])->save();
+        $print()->assertStatus(409);
+        $this->as($owner, $school)->getJson('/api/agreement/current')->assertJsonPath('current.can_print', false);
+        $a->forceFill(['status' => 'submitted'])->save();
+
+        // A rejection never unlocks it.
+        $this->actingAs($super)->postJson("/api/superadmin/agreements/{$a->id}/reject", ['note' => 'Please fix'])->assertOk();
+        $print()->assertStatus(409);
+        ServiceAgreement::whereKey($a->id)->update(['status' => 'submitted', 'review_note' => null, 'reviewed_at' => null, 'reviewed_by' => null]);
+        $a->refresh();
+
+        // Another school's countersigned agreement does not unlock this one.
+        $other = School::create(['name' => 'Other', 'code' => 'OT1', 'slug' => 'other-'.uniqid(), 'level' => 'primary', 'email' => 'o.'.uniqid().'@test.local']);
+        $this->schools[] = $other;
+        ServiceAgreement::create([
+            'reference' => 'NXT-9999-00001', 'school_id' => $other->id, 'status' => 'accepted', 'plan' => 'basic', 'months' => 1, 'student_count' => 1,
+            'price_per_student_cents' => 1, 'amount_cents' => 1, 'currency' => 'TZS', 'contract_version' => 'x', 'locale' => 'sw', 'content' => '{}',
+            'content_hash' => 'x', 'signature_hash' => 'x', 'signed_by' => $super->id, 'signer_name' => 'x', 'signer_email' => 'x', 'signed_at' => now(),
+            'countersigned_at' => now(), 'countersign_hash' => 'x', 'countersigned_by' => $super->id,
+        ]);
+        $print()->assertStatus(409);
+
+        // The platform signs (password required): now the school can print.
+        $this->actingAs($super)->postJson("/api/superadmin/agreements/{$a->id}/accept", ['password' => 'Correct-horse-9'])->assertOk();
+        $a->refresh();
+        $this->as($owner, $school)->getJson('/api/agreement/current')
+            ->assertJsonPath('current.status', 'accepted')->assertJsonPath('current.can_print', true);
+
+        $doc = $print()->assertOk()
+            ->assertJsonPath('verified', true)->assertJsonPath('reference', $a->reference)
+            ->assertJsonPath('signatures.client.name', $owner->name)->assertJsonPath('signatures.provider.name', $super->name)
+            ->assertJsonPath('document.reference', $a->reference);
+        $this->assertSame(16, strlen($doc->json('signatures.client.fingerprint')));
+        $this->assertSame(16, strlen($doc->json('signatures.provider.fingerprint')));
+        $this->assertStringNotContainsString($a->fresh()->signature_hash, $doc->getContent()); // only a short fingerprint leaves the server
+
+        // It stays available once the service is active, but not to other staff.
+        $a->forceFill(['status' => 'active'])->save();
+        $print()->assertOk();
+        $this->as($accountant, $school)->getJson('/api/agreement/signed-document')->assertForbidden();
+
+        // A document that no longer matches its signatures is flagged, not hidden.
+        $a->forceFill(['content_hash' => hash('sha256', 'other')])->save();
+        $print()->assertOk()->assertJsonPath('verified', false);
+    }
 }

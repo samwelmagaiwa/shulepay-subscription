@@ -77,6 +77,40 @@ final class AgreementController extends Controller
         return response()->json(['current' => $this->summary($this->latest())]);
     }
 
+    /**
+     * GET /agreement/signed-document — the agreement with both signatures, for printing or saving as PDF.
+     * Refused until the platform has countersigned: before that there is nothing final to print.
+     */
+    public function signedDocument(): JsonResponse
+    {
+        $a = ServiceAgreement::where('school_id', $this->school()->id)
+            ->whereIn('status', [ServiceAgreement::ACCEPTED, ServiceAgreement::ACTIVE])
+            ->whereNotNull('countersigned_at')->orderByDesc('id')->first();
+
+        if (! $a || ! $a->isCountersigned()) {
+            return response()->json(['message' => __('messages.agreement_not_countersigned'), 'code' => 'NOT_COUNTERSIGNED'], 409);
+        }
+
+        $integrity = $a->integrity();
+        $doc = $a->contentDocument();
+
+        return response()->json([
+            'document' => $doc,
+            'reference' => $a->reference,
+            'verified' => $integrity['content'] && $integrity['signature'] && $a->countersignatureValid() === true,
+            'signatures' => [
+                'client' => [
+                    'name' => $a->signer_name, 'role' => $doc['signatory']['role'] ?? null, 'company' => $this->school()->name,
+                    'signed_at' => $a->signed_at->toDateTimeString(), 'fingerprint' => substr((string) $a->signature_hash, 0, 16),
+                ],
+                'provider' => [
+                    'name' => $a->countersigner_name, 'company' => config('agreements.provider.name'),
+                    'signed_at' => $a->countersigned_at->toDateTimeString(), 'fingerprint' => substr((string) $a->countersign_hash, 0, 16),
+                ],
+            ],
+        ]);
+    }
+
     /** POST /agreement/sign */
     public function sign(Request $request): JsonResponse
     {
@@ -246,6 +280,8 @@ final class AgreementController extends Controller
             'signed_at' => $a->signed_at?->toDateTimeString(),
             'reviewed_at' => $a->reviewed_at?->toDateTimeString(),
             'review_note' => $a->status === ServiceAgreement::REJECTED ? $a->review_note : null,
+            'countersigned_at' => $a->isCountersigned() ? $a->countersigned_at->toDateTimeString() : null,
+            'can_print' => $a->isCountersigned(),
         ] : null;
     }
 

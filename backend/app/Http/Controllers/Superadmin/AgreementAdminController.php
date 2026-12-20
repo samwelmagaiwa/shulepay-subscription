@@ -9,6 +9,8 @@ use App\Services\AuditLogger;
 use App\Services\Sms\SmsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
 /** The platform's side: review what a school signed, then accept or reject it. */
@@ -44,6 +46,12 @@ final class AgreementAdminController extends Controller
                 'signature_hash' => $agreement->signature_hash,
             ],
             'integrity' => $agreement->integrity(),
+            'countersignature' => $agreement->countersigned_at ? [
+                'name' => $agreement->countersigner_name,
+                'signed_at' => $agreement->countersigned_at->toDateTimeString(),
+                'ip' => $agreement->countersigner_ip,
+                'valid' => $agreement->countersignatureValid(),
+            ] : null,
             'review_note' => $agreement->review_note,
         ]]);
     }
@@ -51,9 +59,19 @@ final class AgreementAdminController extends Controller
     /** POST /superadmin/agreements/{agreement}/accept */
     public function accept(Request $request, ServiceAgreement $agreement): JsonResponse
     {
-        $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
+        // Accepting is the platform's signature: the superadmin confirms with their own password.
+        $data = $request->validate([
+            'note' => ['nullable', 'string', 'max:500'],
+            'password' => ['required', 'string', 'max:255'],
+        ]);
 
-        return $this->review($agreement, ServiceAgreement::ACCEPTED, $data['note'] ?? null, 'agreement.accepted');
+        if (! Hash::check($data['password'], $request->user()->password)) {
+            Log::warning('[Agreement] wrong password on countersigning', ['user_id' => $request->user()->id, 'agreement' => $agreement->id]);
+
+            return response()->json(['message' => __('messages.agreement_wrong_password'), 'errors' => ['password' => [__('messages.agreement_wrong_password')]]], 422);
+        }
+
+        return $this->review($agreement, ServiceAgreement::ACCEPTED, $data['note'] ?? null, 'agreement.accepted', $request);
     }
 
     /** POST /superadmin/agreements/{agreement}/reject */
@@ -64,15 +82,33 @@ final class AgreementAdminController extends Controller
         return $this->review($agreement, ServiceAgreement::REJECTED, $data['note'], 'agreement.rejected');
     }
 
-    private function review(ServiceAgreement $agreement, string $status, ?string $note, string $audit): JsonResponse
+    private function review(ServiceAgreement $agreement, string $status, ?string $note, string $audit, ?Request $request = null): JsonResponse
     {
-        if ($agreement->status !== ServiceAgreement::SUBMITTED) {
+        $decided = DB::connection('mysql')->transaction(function () use ($agreement, $status, $note, $request) {
+            $locked = ServiceAgreement::lockForUpdate()->find($agreement->id);
+            if ($locked->status !== ServiceAgreement::SUBMITTED) {
+                return false;
+            }
+
+            $fields = ['status' => $status, 'reviewed_by' => auth()->id(), 'reviewed_at' => now(), 'review_note' => $note];
+            if ($status === ServiceAgreement::ACCEPTED) {
+                $at = now();
+                $user = auth()->user();
+                $fields += [
+                    'countersigned_by' => $user->id, 'countersigner_name' => $user->name, 'countersigned_at' => $at,
+                    'countersigner_ip' => $request?->ip(),
+                    'countersign_hash' => ServiceAgreement::countersign((string) $locked->signature_hash, $user->id, $at->toIso8601String(), (string) $locked->reference),
+                ];
+            }
+            $locked->forceFill($fields)->save();
+
+            return true;
+        });
+
+        if (! $decided) {
             return response()->json(['message' => __('messages.agreement_not_awaiting_review')], 422);
         }
-
-        $agreement->forceFill([
-            'status' => $status, 'reviewed_by' => auth()->id(), 'reviewed_at' => now(), 'review_note' => $note,
-        ])->save();
+        $agreement = $agreement->fresh();
 
         AuditLogger::log($audit, $agreement->school, ['reference' => $agreement->reference, 'note' => $note]);
         $this->notifyOwner($agreement, $status);
@@ -117,6 +153,7 @@ final class AgreementAdminController extends Controller
             'signed_at' => $a->signed_at?->toDateTimeString(),
             'reviewed_at' => $a->reviewed_at?->toDateTimeString(),
             'contract_version' => $a->contract_version,
+            'countersigned_at' => $a->countersigned_at?->toDateTimeString(),
         ];
     }
 }

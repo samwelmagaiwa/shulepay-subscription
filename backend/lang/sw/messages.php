@@ -100,6 +100,7 @@ return [
     'sms_globally_disabled' => 'SMS imezimwa kwa mfumo mzima (SMS_ENABLED), kwa hiyo jaribio haliwezi kutumwa.',
     'agreement_package_unavailable' => 'Kifurushi hiki bado hakijawekewa bei. Tafadhali wasiliana na msaada.',
     'agreement_owner_role' => 'Mmiliki',
+    'agreement_not_countersigned' => 'Makubaliano yanaweza kuchapishwa baada ya nexoryaTECH kusaini pia.',
     'agreement_wrong_password' => 'Nenosiri hilo si sahihi.',
     'agreement_no_students' => 'Sajili wanafunzi wako kwanza. Ada inakokotolewa kwa idadi ya wanafunzi waliosajiliwa.',
     'agreement_signed_method' => 'Kielektroniki, kwa kuingiza tena nenosiri la akaunti',

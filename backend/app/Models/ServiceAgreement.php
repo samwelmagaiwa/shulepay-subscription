@@ -30,6 +30,7 @@ class ServiceAgreement extends Model
         return [
             'signed_at' => 'datetime',
             'reviewed_at' => 'datetime',
+            'countersigned_at' => 'datetime',
             'activated_at' => 'datetime',
         ];
     }
@@ -48,6 +49,33 @@ class ServiceAgreement extends Model
     public static function sign(string $contentHash, int $userId, string $signedAtIso, string $reference): string
     {
         return hash_hmac('sha256', implode('|', [$contentHash, $userId, $signedAtIso, $reference]), (string) config('app.key'));
+    }
+
+    /** The platform's signature, bound to the school's signature so neither can be swapped out. */
+    public static function countersign(string $signatureHash, int $userId, string $signedAtIso, string $reference): string
+    {
+        return hash_hmac('sha256', implode('|', ['countersign', $signatureHash, $userId, $signedAtIso, $reference]), (string) config('app.key'));
+    }
+
+    /** Signed by the platform as well — the only state in which the school may print it. */
+    public function isCountersigned(): bool
+    {
+        return $this->countersigned_at !== null
+            && $this->countersign_hash !== null
+            && in_array($this->status, [self::ACCEPTED, self::ACTIVE], true);
+    }
+
+    /** null when not countersigned yet; otherwise whether the platform's signature still matches. */
+    public function countersignatureValid(): ?bool
+    {
+        if ($this->countersigned_at === null || $this->countersign_hash === null) {
+            return null;
+        }
+
+        return hash_equals(
+            $this->countersign_hash,
+            self::countersign((string) $this->signature_hash, (int) $this->countersigned_by, $this->countersigned_at->toIso8601String(), (string) $this->reference),
+        );
     }
 
     public function contentDocument(): array

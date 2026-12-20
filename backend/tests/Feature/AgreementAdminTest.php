@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Agreements\AgreementContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -94,7 +95,7 @@ class AgreementAdminTest extends TestCase
             $u = $this->user($role, $school);
             $this->actingAs($u)->getJson('/api/superadmin/agreements')->assertForbidden();
             $this->actingAs($u)->getJson("/api/superadmin/agreements/{$a->id}")->assertForbidden();
-            $this->actingAs($u)->postJson("/api/superadmin/agreements/{$a->id}/accept")->assertForbidden();
+            $this->actingAs($u)->postJson("/api/superadmin/agreements/{$a->id}/accept", ['password' => 'password'])->assertForbidden();
         }
         $this->assertSame('submitted', $a->fresh()->status);
 
@@ -121,22 +122,99 @@ class AgreementAdminTest extends TestCase
         $this->actingAs($admin)->getJson("/api/superadmin/agreements/{$b->id}")->assertJsonPath('data.integrity.signature', false);
     }
 
-    public function test_accepting_and_rejecting_follow_the_rules(): void
+    public function test_accepting_is_the_platforms_signature_and_needs_the_superadmins_password(): void
     {
         config(['sms.enabled' => false]);
         $school = $this->school();
         $admin = $this->user('superadmin');
-
         $a = $this->agreement($school);
-        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$a->id}/reject")->assertStatus(422); // a reason is required
+        $url = "/api/superadmin/agreements/{$a->id}/accept";
+
+        // No password, a wrong password: nothing changes and nothing is countersigned.
+        $this->actingAs($admin)->postJson($url)->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->actingAs($admin)->postJson($url, ['password' => 'not-my-password'])->assertStatus(422)->assertJsonValidationErrors('password');
+        $a->refresh();
+        $this->assertSame('submitted', $a->status);
+        $this->assertNull($a->countersigned_at);
+        $this->assertNull($a->countersign_hash);
+        $this->assertFalse($a->isCountersigned());
+
+        $this->actingAs($admin)->postJson($url, ['password' => 'password', 'note' => 'OK'])->assertOk()
+            ->assertJsonPath('data.status', 'accepted');
+        $a->refresh();
+        $this->assertTrue($a->isCountersigned());
+        $this->assertSame($admin->id, (int) $a->countersigned_by);
+        $this->assertSame($admin->name, $a->countersigner_name);
+        $this->assertTrue($a->countersignatureValid());
+        $this->assertSame($admin->id, (int) $a->reviewed_by);
+
+        // The platform's signature is shown to the reviewer, and a second decision is refused.
+        $this->actingAs($admin)->getJson("/api/superadmin/agreements/{$a->id}")
+            ->assertJsonPath('data.countersignature.name', $admin->name)->assertJsonPath('data.countersignature.valid', true);
+        $this->actingAs($admin)->postJson($url, ['password' => 'password'])->assertStatus(422);
+        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$a->id}/reject", ['note' => 'late'])->assertStatus(422);
+    }
+
+    public function test_rejecting_needs_a_reason_and_never_countersigns(): void
+    {
+        config(['sms.enabled' => false]);
+        $school = $this->school();
+        $admin = $this->user('superadmin');
+        $a = $this->agreement($school);
+
+        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$a->id}/reject")->assertStatus(422);
         $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$a->id}/reject", ['note' => 'Wrong package'])->assertOk()->assertJsonPath('data.status', 'rejected');
-        $this->assertSame('Wrong package', $a->fresh()->review_note);
-        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$a->id}/accept")->assertStatus(422); // already decided
+        $a->refresh();
+        $this->assertSame('Wrong package', $a->review_note);
+        $this->assertNull($a->countersigned_at);
+        $this->assertFalse($a->isCountersigned());
+        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$a->id}/accept", ['password' => 'password'])->assertStatus(422);
+        $this->assertSame('rejected', $a->fresh()->status);
+    }
+
+    public function test_a_tampered_countersignature_is_detected_and_accepted_alone_is_not_enough(): void
+    {
+        $school = $this->school();
+        $admin = $this->user('superadmin');
+
+        // "accepted" without the platform's signature is not a countersigned agreement.
+        $a = $this->agreement($school, ['status' => 'accepted']);
+        $this->assertFalse($a->isCountersigned());
+        $this->assertNull($a->countersignatureValid());
 
         $b = $this->agreement($school);
-        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$b->id}/accept", ['note' => 'OK'])->assertOk()->assertJsonPath('data.status', 'accepted');
-        $this->assertSame($admin->id, (int) $b->fresh()->reviewed_by);
-        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$b->id}/reject", ['note' => 'late'])->assertStatus(422);
+        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$b->id}/accept", ['password' => 'password'])->assertOk();
+        $b->forceFill(['countersign_hash' => hash('sha256', 'forged')])->save();
+        $this->assertFalse($b->fresh()->countersignatureValid());
+        $this->actingAs($admin)->getJson("/api/superadmin/agreements/{$b->id}")->assertJsonPath('data.countersignature.valid', false);
+    }
+
+    public function test_the_owner_gets_a_short_sms_on_acceptance_and_on_rejection(): void
+    {
+        Http::fake(['*' => Http::response(['success' => true], 200)]);
+        config(['sms.enabled' => true, 'sms.kilakona.api_key' => 'k', 'sms.kilakona.secret_key' => 's', 'sms.kilakona.sender_id' => 'ShulePay']);
+        $school = $this->school();
+        $this->user('admin', $school, '0713000222');
+        $admin = $this->user('superadmin');
+
+        $a = $this->agreement($school);
+        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$a->id}/accept", ['password' => 'password'])->assertOk();
+        Http::assertSent(fn ($r) => str_contains((string) ($r->data()['contacts'] ?? ''), '255713000222')
+            && str_contains((string) ($r->data()['message'] ?? ''), $a->reference) && str_contains($r->data()['message'], '600,000'));
+
+        $b = $this->agreement($school);
+        $this->actingAs($admin)->postJson("/api/superadmin/agreements/{$b->id}/reject", ['note' => 'Fix it'])->assertOk();
+        Http::assertSent(fn ($r) => str_contains((string) ($r->data()['message'] ?? ''), $b->reference) && str_contains($r->data()['message'], 'haujakubaliwa'));
+    }
+
+    public function test_only_the_superadmin_can_countersign(): void
+    {
+        $school = $this->school();
+        $a = $this->agreement($school);
+        foreach (['admin', 'accountant'] as $role) {
+            $this->actingAs($this->user($role, $school))->postJson("/api/superadmin/agreements/{$a->id}/accept", ['password' => 'password'])->assertForbidden();
+        }
+        $this->assertNull($a->fresh()->countersigned_at);
     }
 
     public function test_activation_needs_an_accepted_agreement_unless_deliberately_overridden(): void

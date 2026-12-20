@@ -42,13 +42,18 @@ const canContinue = computed(() => !!selected.value?.available && options.value?
 const canSign = computed(() => agreeTerms.value && agreePrivacy.value)
 
 const rejectedDismissed = ref(false)
+const signedView = ref(false)   // the final, countersigned copy (the only printable one)
+const signed = ref(null)
+const loadingSigned = ref(false)
 const view = computed(() => {
   const c = current.value
+  if (signedView.value && signed.value) return 'signed'
   if (c && ['submitted', 'accepted', 'active'].includes(c.status)) return 'status'
   if (c?.status === 'rejected' && !rejectedDismissed.value) return 'status'
   return step.value === 1 ? 'package' : step.value === 2 ? 'document' : 'status'
 })
 const stepNumber = computed(() => (view.value === 'package' ? 1 : view.value === 'document' ? 2 : 3))
+const canPrint = computed(() => view.value === 'signed' || current.value?.can_print === true)
 
 // ── Loading ──────────────────────────────────────────────────────────────────
 async function loadOptions() {
@@ -149,14 +154,35 @@ function logout() {
   window.location.href = '/login'
 }
 function toApp() { window.location.href = '/dashibodi' }
-const printDoc = () => window.print()
+// Printing is possible only for the copy signed by both parties, and the server refuses to send it earlier.
+async function openSigned() {
+  if (!current.value?.can_print) return
+  loadingSigned.value = true
+  loadError.value = ''
+  try {
+    const { data } = await api.get('/agreement/signed-document')
+    signed.value = data
+    doc.value = data.document
+    signedView.value = true
+    await nextTick()
+    window.scrollTo({ top: 0 })
+  } catch (e) {
+    loadError.value = e.response?.data?.message || t('agreement.err.load')
+    if (e.response?.status === 409) await loadOptions()
+  } finally {
+    loadingSigned.value = false
+  }
+}
+function closeSigned() { signedView.value = false }
+const printSigned = () => window.print()
 
 onMounted(() => { loadOptions(); window.addEventListener('scroll', onScroll, { passive: true }) })
 onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <template>
-  <div class="ag-root">
+  <div class="ag-root" :class="{ printable: view === 'signed' }">
+    <div class="print-notice">{{ t('agreement.print.notice') }}</div>
     <!-- Top bar -->
     <header class="ag-top no-print">
       <div class="ag-brand">
@@ -236,12 +262,18 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
       </section>
 
       <!-- ② The agreement -->
-      <section v-else-if="view === 'document' && doc" class="ag-wrap wide">
+      <section v-else-if="(view === 'document' || view === 'signed') && doc" class="ag-wrap wide">
         <div class="ag-bar no-print">
-          <button class="ag-btn ghost" @click="step = 1">← {{ t('agreement.back') }}</button>
+          <button v-if="view === 'document'" class="ag-btn ghost" @click="step = 1">← {{ t('agreement.back') }}</button>
+          <button v-else class="ag-btn ghost" @click="closeSigned">← {{ t('agreement.back') }}</button>
           <span class="grow"></span>
-          <button class="ag-btn ghost" @click="printDoc">🖨 {{ t('agreement.doc.print') }}</button>
+          <!-- Muted until nexoryaTECH has signed as well -->
+          <button v-if="view === 'document'" class="ag-btn ghost" disabled :title="t('agreement.print.locked')">🔒 {{ t('agreement.doc.print') }}</button>
+          <button v-else class="ag-btn primary" @click="printSigned">🖨 {{ t('agreement.doc.print') }}</button>
         </div>
+        <p v-if="view === 'document'" class="ag-alert warn no-print">{{ t('agreement.print.locked') }}</p>
+        <p v-else-if="signed?.verified" class="ag-alert ok no-print">✔ {{ t('agreement.doc.verified') }}</p>
+        <p v-else class="ag-alert err no-print">⚠ {{ t('agreement.doc.notVerified') }}</p>
 
         <article class="paper">
           <header class="paper-head">
@@ -294,7 +326,23 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
             </div>
           </section>
 
-          <footer class="sigblock">
+          <footer v-if="view === 'signed' && signed" class="sigblock signed">
+            <div class="sig">
+              <div class="sigline done"><span class="sigtext">{{ signed.signatures.client.name }}</span></div>
+              <b>{{ signed.signatures.client.name }}</b>
+              <small>{{ signed.signatures.client.role }} · {{ signed.signatures.client.company }}</small>
+              <small class="muted">{{ t('agreement.doc.signedOn', { date: signed.signatures.client.signed_at }) }}</small>
+              <small class="muted mono">{{ t('agreement.doc.sigId') }}: {{ signed.signatures.client.fingerprint }}</small>
+            </div>
+            <div class="sig">
+              <div class="sigline done"><span class="sigtext">{{ signed.signatures.provider.name }}</span></div>
+              <b>{{ signed.signatures.provider.name }}</b>
+              <small>{{ signed.signatures.provider.company }}</small>
+              <small class="muted">{{ t('agreement.doc.signedOn', { date: signed.signatures.provider.signed_at }) }}</small>
+              <small class="muted mono">{{ t('agreement.doc.sigId') }}: {{ signed.signatures.provider.fingerprint }}</small>
+            </div>
+          </footer>
+          <footer v-else class="sigblock">
             <div class="sig">
               <div class="sigline"><span>{{ t('agreement.doc.pendingSig') }}</span></div>
               <b>{{ doc.signatory?.name }}</b>
@@ -309,7 +357,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
           </footer>
         </article>
 
-        <div class="confirm no-print">
+        <div v-if="view === 'document'" class="confirm no-print">
           <label><input v-model="agreeTerms" type="checkbox" /><span>{{ t('agreement.confirm.terms') }}</span></label>
           <label><input v-model="agreePrivacy" type="checkbox" /><span>{{ t('agreement.confirm.privacy') }}</span></label>
           <div class="confirm-row">
@@ -342,6 +390,14 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
           </ol>
 
           <div v-if="current.status === 'rejected'" class="reason"><b>{{ t('agreement.done.reason') }}</b><p>{{ current.review_note }}</p></div>
+
+          <div v-if="current.status !== 'rejected'" class="print-box" :class="{ ready: current.can_print }">
+            <button class="ag-btn" :class="current.can_print ? 'primary' : 'ghost'" :disabled="!current.can_print || loadingSigned" @click="openSigned">
+              {{ current.can_print ? '🖨' : '🔒' }} {{ loadingSigned ? '…' : t('agreement.print.btn') }}
+            </button>
+            <small>{{ current.can_print ? t('agreement.print.ready') : t('agreement.print.locked') }}</small>
+          </div>
+          <p v-if="loadError" class="ag-alert err">{{ loadError }}</p>
 
           <div class="ag-actions center">
             <button v-if="current.status === 'rejected'" class="ag-btn primary" @click="startAgain">{{ t('agreement.done.again') }}</button>
@@ -410,6 +466,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .ag-alert { padding: .7rem .9rem; border-radius: 10px; font-size: .88rem; margin: .8rem 0; }
 .ag-alert.err { background: #fee2e2; color: #b91c1c; }
 .ag-alert.warn { background: #fef3c7; color: #92400e; }
+.ag-alert.ok { background: #dcfce7; color: #166534; }
 
 .ag-hero { text-align: center; margin-bottom: 1.4rem; }
 .ag-hero h1 { font-size: 1.9rem; font-weight: 800; margin: 0 0 .35rem; letter-spacing: -.01em; }
@@ -512,12 +569,24 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .m-note { font-size: .78rem; color: #6b7280; background: #f9fafb; border-radius: 8px; padding: .55rem .7rem; margin: 1rem 0 0; }
 .m-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.1rem; }
 
+@media (max-width: 520px) {
+  .ag-top { gap: .4rem; padding: .6rem .7rem; } .ag-brand div { display: none; } .ag-steps { margin: 0 auto 0 0; }
+  .ag-steps li { padding: .25rem .3rem; } .ag-steps li + li::before { display: none; } .ag-link { font-size: .8rem; white-space: nowrap; }
+}
 @media (max-width: 860px) {
   .ag-steps .lbl { display: none; } .ag-plans { grid-template-columns: 1fr; } .ag-how ol { grid-template-columns: 1fr 1fr; }
   .paper { padding: 1.6rem 1.2rem; } .paper-head { grid-template-columns: auto 1fr; } .ph-meta { grid-column: 1 / -1; text-align: left; display: flex; gap: 1.2rem; }
   .parties, .sigblock { grid-template-columns: 1fr; } .ref-box { grid-template-columns: 1fr; }
 }
+.print-notice { display: none; }
+.print-box { display: grid; gap: .4rem; justify-items: center; margin: 0 0 1.2rem; padding: .9rem; border: 1px dashed #d1d5db; border-radius: 12px; background: #f9fafb; }
+.print-box.ready { border-style: solid; border-color: #bbf7d0; background: #f0fdf4; } .print-box small { color: #6b7280; font-size: .78rem; max-width: 340px; }
+.sigline.done { border-bottom-color: #111827; } .sigtext { font: italic 1.5rem Georgia, serif; color: #111827 !important; padding-bottom: .15rem; }
+.mono { font-family: ui-monospace, monospace; }
 @media print {
+  /* Only the countersigned copy prints; anything else shows a short notice instead. */
+  .ag-root:not(.printable) > :not(.print-notice) { display: none !important; }
+  .ag-root:not(.printable) .print-notice { display: block; padding: 2rem; font-size: 1.1rem; }
   .no-print { display: none !important; }
   .ag-root { background: #fff; } .ag-main { padding: 0; } .paper { box-shadow: none; border-radius: 0; padding: 0; }
   .clause, .summary, .party { break-inside: avoid; }

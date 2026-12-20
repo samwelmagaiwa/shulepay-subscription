@@ -12,6 +12,7 @@ const filter = ref('submitted')
 const open = ref(null) // detail of the agreement being reviewed
 const loadingOne = ref(false)
 const note = ref('')
+const password = ref('')
 const busy = ref(false)
 const modalMsg = ref('')
 
@@ -36,6 +37,7 @@ async function load() {
 async function review(row) {
   loadingOne.value = true
   note.value = ''
+  password.value = ''
   modalMsg.value = ''
   open.value = { ...row, document: null }
   try {
@@ -51,15 +53,17 @@ async function review(row) {
 async function decide(kind) {
   modalMsg.value = ''
   if (kind === 'reject' && !note.value.trim()) { modalMsg.value = t('agreements.needsNote'); return }
+  if (kind === 'accept' && !password.value) { modalMsg.value = t('agreements.needsPassword'); return }
   busy.value = true
   try {
-    await api.post(`/superadmin/agreements/${open.value.id}/${kind}`, { note: note.value.trim() || undefined })
+    await api.post(`/superadmin/agreements/${open.value.id}/${kind}`, { note: note.value.trim() || undefined, password: kind === 'accept' ? password.value : undefined })
     open.value = null
     await load()
   } catch (e) {
     const errs = e.response?.data?.errors
     modalMsg.value = (errs && Object.values(errs).flat()[0]) || e.response?.data?.message || t('agreements.loadFailed')
   } finally {
+    password.value = ''
     busy.value = false
   }
 }
@@ -140,8 +144,16 @@ onMounted(load)
             <div v-if="open.status === 'submitted'" class="decide">
               <label>{{ t('agreements.note') }}</label>
               <textarea v-model="note" rows="2" maxlength="500" :placeholder="t('agreements.notePlaceholder')"></textarea>
+              <label>{{ t('agreements.signPassword') }}</label>
+              <input v-model="password" type="password" autocomplete="current-password" :placeholder="t('agreements.signPasswordHint')" @keyup.enter="decide('accept')" />
             </div>
-            <p v-else-if="open.review_note" class="agm-note">{{ open.review_note }}</p>
+            <template v-else>
+              <p v-if="open.review_note" class="agm-note">{{ open.review_note }}</p>
+              <p v-if="open.countersignature" :class="open.countersignature.valid ? 'agm-ok' : 'agm-err'">
+                {{ open.countersignature.valid ? '✔' : '⚠' }}
+                {{ t('agreements.countersigned', { name: open.countersignature.name, at: open.countersignature.signed_at }) }}
+              </p>
+            </template>
           </template>
           <p v-if="modalMsg" class="agm-err">{{ modalMsg }}</p>
         </div>
@@ -184,5 +196,6 @@ td { padding: .7rem .9rem; border-bottom: 1px solid #f3f4f6; vertical-align: mid
 .doc { border: 1px solid #e5e7eb; border-radius: 10px; padding: 1rem 1.2rem; max-height: 340px; overflow-y: auto; font-size: .85rem; line-height: 1.6; background: #fafafa; }
 .doc h3 { margin: 0 0 .6rem; font-size: 1.05rem; } .doc h4 { margin: 1rem 0 .3rem; font-size: .9rem; text-transform: uppercase; } .doc p { margin: 0 0 .4rem; }
 .sum { display: grid; gap: .2rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: .6rem .8rem; } .sum div { display: flex; justify-content: space-between; }
+.decide input { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: .5rem .7rem; font: inherit; }
 .decide label { display: block; font-size: .76rem; font-weight: 700; text-transform: uppercase; color: #374151; margin-bottom: .3rem; } .decide textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: .5rem .7rem; font: inherit; }
 </style>
