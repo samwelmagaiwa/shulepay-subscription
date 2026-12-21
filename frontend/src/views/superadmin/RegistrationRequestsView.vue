@@ -261,7 +261,7 @@
                 <CFormInput v-model="provisionForm.name" required />
               </CCol>
               <CCol :sm="4">
-                <CFormLabel>{{ t('regRequests.fieldCode') }} * <span class="text-secondary small">({{ t('regRequests.fieldCodeHint') }})</span></CFormLabel>
+                <CFormLabel>{{ t('regRequests.fieldCode') }} *</CFormLabel>
                 <CFormInput v-model="provisionForm.code" maxlength="10" style="text-transform:uppercase" @input="provisionForm.code = provisionForm.code.toUpperCase()" />
               </CCol>
               <CCol :sm="6">

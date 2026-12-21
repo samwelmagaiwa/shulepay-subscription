@@ -478,7 +478,6 @@
                 </div>
                 <div>
                   <CFormInput type="file" accept="image/jpeg,image/png,image/webp" @change="onLogoChange" :invalid="!!errors.logo" />
-                  <div class="form-text">{{ t('ui.schools.jpegPngWebpMax2') }}</div>
                   <ErrMsg :errors="errors.logo" />
                 </div>
               </div>

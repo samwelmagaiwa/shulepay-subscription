@@ -135,7 +135,6 @@ onMounted(load)
     <div v-if="platform" class="platform-card">
       <div>
         <strong>{{ t('smsService.platformAccount') }}</strong>
-        <div class="muted">{{ t('smsService.platformHint') }}</div>
       </div>
       <div class="platform-facts">
         <span>{{ t('smsService.provider') }}: <b>{{ platform.driver }}</b></span>
@@ -199,9 +198,9 @@ onMounted(load)
         <div class="modal-body">
           <label class="lbl-block">{{ t('smsService.mode') }}</label>
           <div class="modes">
-            <label class="mode"><input v-model="form.mode" type="radio" value="platform" /> <span><b>{{ t('smsService.modes.platform') }}</b><small>{{ t('smsService.modeHelp.platform') }}</small></span></label>
-            <label class="mode" :class="{ off: !canUseOwn }"><input v-model="form.mode" type="radio" value="custom" :disabled="!canUseOwn" /> <span><b>{{ t('smsService.modes.custom') }}</b><small>{{ canUseOwn ? t('smsService.modeHelp.custom') : t('smsService.modeHelp.customLocked') }}</small></span></label>
-            <label class="mode"><input v-model="form.mode" type="radio" value="disabled" /> <span><b>{{ t('smsService.modes.disabled') }}</b><small>{{ t('smsService.modeHelp.disabled') }}</small></span></label>
+            <label class="mode"><input v-model="form.mode" type="radio" value="platform" /> <span><b>{{ t('smsService.modes.platform') }}</b></span></label>
+            <label class="mode" :class="{ off: !canUseOwn }"><input v-model="form.mode" type="radio" value="custom" :disabled="!canUseOwn" /> <span><b>{{ t('smsService.modes.custom') }}</b></span></label>
+            <label class="mode"><input v-model="form.mode" type="radio" value="disabled" /> <span><b>{{ t('smsService.modes.disabled') }}</b></span></label>
           </div>
 
           <fieldset class="account">
@@ -224,7 +223,6 @@ onMounted(load)
                 <input v-model="form.secret_key" class="input" type="password" autocomplete="new-password" :placeholder="target.has_keys ? '••••••••' : ''" />
               </div>
             </div>
-            <p class="muted small">{{ t('smsService.keysHint') }}</p>
 
             <div class="test-row">
               <input v-model="testPhone" class="input" inputmode="tel" placeholder="07XXXXXXXX" />

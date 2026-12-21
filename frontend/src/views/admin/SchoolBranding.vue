@@ -243,7 +243,6 @@ const codeChanged = computed(() =>
                   maxlength="80"
                   :disabled="loadingBranding"
                 />
-                <div class="form-text">{{ t('ui.schoolBranding.shownInTheHeaderFooter') }}</div>
               </div>
 
               <!-- Tagline -->
@@ -257,16 +256,9 @@ const codeChanged = computed(() =>
                   maxlength="80"
                   :disabled="loadingBranding"
                 />
-                <div class="form-text">{{ t('ui.schoolBranding.shownBelowTheAppName') }}</div>
               </div>
 
               <!-- System Default has no school record to attach these to -->
-              <div v-if="isSystemDefault" class="col-12">
-                <div class="alert alert-info py-2 px-3 mb-0" style="font-size:.82rem;">
-                  <strong>{{ t('ui.schoolBranding.systemDefault') }}</strong> {{ t('ui.schoolBranding.setsTheFallbackNameTagline') }}
-                </div>
-              </div>
-
               <!-- School phone -->
               <template v-if="!isSystemDefault">
               <!-- School phone -->
@@ -282,7 +274,6 @@ const codeChanged = computed(() =>
                   :disabled="loadingBranding"
                 />
                 <div v-if="fieldErrors.phone" class="invalid-feedback d-block">{{ fieldErrors.phone[0] }}</div>
-                <div v-else class="form-text">{{ t('ui.schoolBranding.shownOnReceiptsAndStatements') }}</div>
               </div>
 
               <!-- School email -->
@@ -298,7 +289,6 @@ const codeChanged = computed(() =>
                   :disabled="loadingBranding"
                 />
                 <div v-if="fieldErrors.email" class="invalid-feedback d-block">{{ fieldErrors.email[0] }}</div>
-                <div v-else class="form-text">{{ t('ui.schoolBranding.shownOnReceiptsAndStatements') }}</div>
               </div>
 
               <!-- School code — drives admission numbers, so it carries a warning -->
@@ -315,10 +305,6 @@ const codeChanged = computed(() =>
                   style="letter-spacing:1px;font-weight:600;"
                 />
                 <div v-if="fieldErrors.code" class="invalid-feedback d-block">{{ fieldErrors.code[0] }}</div>
-                <div v-else class="form-text">
-                  {{ t('ui.schoolBranding.shortFormOfTheSchool') }}
-                  <code>{{ admissionPrefix }}/{{ (schoolCode || 'CODE').toUpperCase() }}/0001/{{ currentYear }}</code>
-                </div>
 
                 <!-- Changing this only affects numbers issued from now on -->
                 <div v-if="codeChanged" class="alert alert-warning py-2 px-3 mt-2 mb-0" style="font-size:.8rem;">
@@ -331,9 +317,6 @@ const codeChanged = computed(() =>
                 <hr class="my-2" />
                 <div class="fw-semibold text-uppercase text-muted small mb-1" style="letter-spacing:.06em;">
                   {{ t('ui.schoolBranding.letterheadPrintedOnReceiptsAnd') }}
-                </div>
-                <div class="form-text mb-2">
-                  {{ t('ui.schoolBranding.enterTheseExactlyAsThey') }}
                 </div>
               </div>
 
@@ -379,7 +362,6 @@ const codeChanged = computed(() =>
                 <label class="form-label fw-semibold mb-1">{{ t('schools.motto') }}</label>
                 <input v-model="lh.motto" type="text" class="form-control"
                        placeholder="Education for Excellence" maxlength="120" :disabled="loadingBranding" />
-                <div class="form-text">{{ t('ui.schoolBranding.replacesTheTaglineOnPrinted') }}</div>
               </div>
               </template>
 
@@ -424,7 +406,6 @@ const codeChanged = computed(() =>
                   :disabled="loadingBranding"
                   @change="onLogoChange"
                 />
-                <div class="form-text">{{ t('ui.schoolBranding.pngJpgSvgOrWebp') }}</div>
               </div>
 
             </div>
@@ -480,11 +461,6 @@ const codeChanged = computed(() =>
               <div class="text-muted" style="font-size:0.65rem;">{{ t('ui.schoolBranding.thankYou') }}</div>
             </div>
 
-            <div class="mt-auto pt-3">
-              <p class="text-muted small mb-0">
-                {{ t('ui.schoolBranding.changesAppearInTheHeader') }}
-              </p>
-            </div>
           </div>
 
         </div>

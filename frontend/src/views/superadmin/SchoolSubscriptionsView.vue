@@ -530,7 +530,6 @@ function tierRange(tier) {
             <h3>{{ t('subscriptions.pricing.modalTitle') }}</h3>
             <button class="sp-modal-close" @click="closePricingModal">✕</button>
           </div>
-          <p class="pricing-subtitle">{{ t('subscriptions.pricing.formula') }}</p>
 
           <!-- Plan tabs -->
           <div class="plan-tabs">

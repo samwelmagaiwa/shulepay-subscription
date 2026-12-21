@@ -339,10 +339,7 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
 
     <!-- Header -->
     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-      <div>
-        <h4 class="mb-0 fw-bold">{{ $t('ui.superadminUsersView.userManagement') }}</h4>
-        <p class="text-muted small mb-0">{{ $t('ui.superadminUsersView.createUsersAssignRolesPermissions') }}</p>
-      </div>
+      <div></div>
       <CButton color="success" @click="openCreate" style="min-height:44px;">{{ $t('ui.superadminUsersView.addUser') }}</CButton>
     </div>
 
@@ -617,7 +614,6 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
           <CCol v-if="!editTarget" md="6">
             <CFormLabel class="fw-semibold">{{ $t('common.password') }}</CFormLabel>
             <CFormInput value="SCHOOL" type="text" readonly class="bg-light text-muted fw-bold" />
-            <div class="text-muted small mt-1">{{ $t('ui.superadminUsersView.userWillBePromptedTo') }}</div>
           </CCol>
           <CCol md="6">
             <CFormLabel class="fw-semibold">{{ $t('nav.schoolLife') }}</CFormLabel>
@@ -637,7 +633,6 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
 
         <!-- Direct permissions (optional overrides) -->
         <div class="fw-semibold mb-2">{{ $t('ui.superadminUsersView.directPermissions') }}
-          <span class="text-muted fw-normal small ms-1">{{ $t('ui.superadminUsersView.optionalOverridesRoleDefaults') }}</span>
         </div>
         <CRow class="g-2">
           <CCol v-for="(perms, module) in allPermGrps" :key="module" xs="12" sm="6" lg="4">
@@ -709,9 +704,6 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CModalTitle>🔑 Permissions — {{ permsTarget?.name }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <p class="text-muted small mb-3">
-          {{ $t('ui.superadminUsersView.directPermissionsAre') }} <em>{{ $t('ui.superadminUsersView.addedOnTopOf') }}</em> {{ $t('ui.superadminUsersView.theUserSRolePermissions') }} <strong>{{ editorPerms.size }}</strong> {{ $t('ui.superadminUsersView.directPermissionSAssigned') }}
-        </p>
         <CRow class="g-2">
           <CCol v-for="(perms, module) in allPermGrps" :key="module" xs="12" sm="6" lg="4">
             <div class="border rounded-3 overflow-hidden">
@@ -822,7 +814,6 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
         <CModalTitle>🔑 Reset Password — {{ resetTarget?.name }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <p class="text-muted small mb-3">{{ $t('ui.superadminUsersView.setANewTemporaryPassword') }}</p>
         <CFormLabel class="fw-semibold">{{ $t('profile.newPassword') }} <span class="text-danger">*</span></CFormLabel>
         <CFormInput v-model="resetPwd" :placeholder="$t('ui.superadminUsersView.min8Characters')" type="text" />
       </CModalBody>

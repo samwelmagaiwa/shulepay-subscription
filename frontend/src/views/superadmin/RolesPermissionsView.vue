@@ -515,7 +515,7 @@ function initials(name) {
 
     <!-- Header row: title + both action buttons -->
     <div class="d-flex align-items-center justify-content-between mb-2 flex-shrink-0">
-      <h6 class="mb-0 fw-bold">{{ $t('nav.rolesPermissions') }}</h6>
+      <div></div>
       <div class="d-flex align-items-center gap-2">
         <CAlert v-if="error" color="danger" class="mb-0 py-1 px-3 small" dismissible @close="error = ''">{{ error }}</CAlert>
         <CButton v-if="isPlatform" color="success" size="sm" @click="showCreate = true; newRoleName = ''; createError = ''">

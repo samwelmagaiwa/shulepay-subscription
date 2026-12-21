@@ -387,7 +387,6 @@ async function deleteUser() {
           <CCol v-if="!editTarget" md="6">
             <CFormLabel class="fw-semibold">{{ t('staff.password') }}</CFormLabel>
             <CFormInput value="SHULEPAY" type="text" readonly class="bg-light text-muted fw-bold" />
-            <div class="text-muted small mt-1">{{ t('staff.passwordDefault') }}</div>
           </CCol>
           <CCol md="12">
             <CFormLabel class="fw-semibold">{{ t('staff.role') }} <span class="text-danger">*</span></CFormLabel>

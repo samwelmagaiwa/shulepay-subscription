@@ -235,7 +235,6 @@ function termNumberLabel(n) {
           </CCol>
           <CCol md="12">
             <CFormCheck v-model="form.is_current" :label="t('terms.isCurrent')" />
-            <div class="text-muted small mt-1">{{ t('terms.isCurrentHint') }}</div>
           </CCol>
         </CRow>
       </CModalBody>
