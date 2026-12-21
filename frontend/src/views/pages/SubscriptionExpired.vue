@@ -27,11 +27,11 @@ const configs = {
     title: t('ui.subscriptionExpired.trialHasEnded2'),
     subtitle: t('expiredPage.TRIAL_EXPIRED.badge'),
     body: t('expiredPage.TRIAL_EXPIRED.body'),
-    accentColor: '#f59e0b',
-    glowColor: 'rgba(245,158,11,0.15)',
-    badgeColor: 'rgba(245,158,11,0.15)',
-    badgeBorder: 'rgba(245,158,11,0.3)',
-    badgeText: '#fbbf24',
+    accentColor: '#007f3e',
+    glowColor: 'rgba(0,127,62,0.10)',
+    badgeColor: 'rgba(245,158,11,0.14)',
+    badgeBorder: 'rgba(245,158,11,0.40)',
+    badgeText: '#b45309',
     svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
     </svg>`,
@@ -40,11 +40,11 @@ const configs = {
     title: t('ui.subscriptionExpired.subscriptionHasEnded2'),
     subtitle: t('expiredPage.EXPIRED.badge'),
     body: t('expiredPage.EXPIRED.body'),
-    accentColor: '#ef4444',
-    glowColor: 'rgba(239,68,68,0.15)',
-    badgeColor: 'rgba(239,68,68,0.15)',
-    badgeBorder: 'rgba(239,68,68,0.3)',
-    badgeText: '#f87171',
+    accentColor: '#007f3e',
+    glowColor: 'rgba(0,127,62,0.10)',
+    badgeColor: 'rgba(245,158,11,0.14)',
+    badgeBorder: 'rgba(245,158,11,0.40)',
+    badgeText: '#b45309',
     svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
     </svg>`,
@@ -53,11 +53,11 @@ const configs = {
     title: t('ui.subscriptionExpired.gracePeriodHasEnded2'),
     subtitle: t('expiredPage.GRACE_EXPIRED.badge'),
     body: t('expiredPage.GRACE_EXPIRED.body'),
-    accentColor: '#f97316',
-    glowColor: 'rgba(249,115,22,0.15)',
-    badgeColor: 'rgba(249,115,22,0.15)',
-    badgeBorder: 'rgba(249,115,22,0.3)',
-    badgeText: '#fb923c',
+    accentColor: '#007f3e',
+    glowColor: 'rgba(0,127,62,0.10)',
+    badgeColor: 'rgba(245,158,11,0.14)',
+    badgeBorder: 'rgba(245,158,11,0.40)',
+    badgeText: '#b45309',
     svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
     </svg>`,
@@ -66,11 +66,11 @@ const configs = {
     title: t('ui.subscriptionExpired.accountSuspended'),
     subtitle: t('expiredPage.SUSPENDED.badge'),
     body: t('expiredPage.SUSPENDED.body'),
-    accentColor: '#8b5cf6',
-    glowColor: 'rgba(139,92,246,0.15)',
-    badgeColor: 'rgba(139,92,246,0.15)',
-    badgeBorder: 'rgba(139,92,246,0.3)',
-    badgeText: '#a78bfa',
+    accentColor: '#007f3e',
+    glowColor: 'rgba(0,127,62,0.10)',
+    badgeColor: 'rgba(245,158,11,0.14)',
+    badgeBorder: 'rgba(245,158,11,0.40)',
+    badgeText: '#b45309',
     svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
     </svg>`,
@@ -79,11 +79,11 @@ const configs = {
     title: t('ui.subscriptionExpired.noSubscription2'),
     subtitle: t('expiredPage.NO_SUBSCRIPTION.badge'),
     body: t('expiredPage.NO_SUBSCRIPTION.body'),
-    accentColor: '#06b6d4',
-    glowColor: 'rgba(6,182,212,0.15)',
-    badgeColor: 'rgba(6,182,212,0.15)',
-    badgeBorder: 'rgba(6,182,212,0.3)',
-    badgeText: '#22d3ee',
+    accentColor: '#007f3e',
+    glowColor: 'rgba(0,127,62,0.10)',
+    badgeColor: 'rgba(0,127,62,0.10)',
+    badgeBorder: 'rgba(0,127,62,0.30)',
+    badgeText: '#007f3e',
     svgIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
     </svg>`,
@@ -120,7 +120,7 @@ function goToAdmin() {
 
 <template>
   <div class="wall-root">
-    <!-- Animated background -->
+    <!-- Plain brand background -->
     <div class="bg-layer">
       <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -254,253 +254,52 @@ function goToAdmin() {
 </template>
 
 <style scoped>
-.sign-cta { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 1.2rem 0 .2rem; padding: .95rem 1.2rem; border-radius: 14px; background: linear-gradient(135deg, #007f3e, #00a651); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 8px 22px rgba(0,127,62,.4); transition: transform .12s; }
+.sign-cta { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 1.2rem 1.5rem .2rem; padding: .95rem 1.2rem; border-radius: 14px; background: linear-gradient(135deg, #007f3e, #00a651); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 8px 22px rgba(0,127,62,.3); transition: transform .12s; }
 .sign-cta:hover { transform: translateY(-2px); color: #fff; }
-.wall-root {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-  background: #080c14;
-  padding: 1.5rem;
-}
+.wall-root { min-height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; background: #f0f2f7; padding: 1.5rem; }
 
-/* ── Background ── */
-.bg-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.bg-layer svg { width: 100%; height: 100%; }
+/* The old dark artwork is not used: the page follows the app's light look. */
+.bg-layer, .bg-overlay { display: none; }
 
-.bg-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: linear-gradient(135deg, rgba(8,12,20,.7) 0%, rgba(13,25,41,.6) 100%);
-}
+.card-wrapper { position: relative; z-index: 10; width: 100%; max-width: 480px; }
+.glass-card { background: #fff; border-radius: 20px; border: 1px solid #e5e7eb; padding: 0 0 2rem; box-shadow: 0 12px 36px rgba(17,24,39,.10); text-align: center; overflow: hidden; }
 
-/* ── Card ── */
-.card-wrapper {
-  position: relative;
-  z-index: 10;
-  width: 100%;
-  max-width: 480px;
-}
+.accent-bar { height: 5px; background: linear-gradient(90deg, #007f3e, #00a651); margin-bottom: 2rem; }
 
-.glass-card {
-  background: rgba(255,255,255,0.06);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-radius: 24px;
-  border: 1px solid rgba(255,255,255,0.12);
-  padding: 0 0 2rem;
-  box-shadow:
-    0 30px 60px rgba(0,0,0,0.5),
-    0 0 0 1px rgba(255,255,255,0.04) inset,
-    0 1px 0 rgba(255,255,255,0.08) inset;
-  text-align: center;
-  overflow: hidden;
-}
-
-/* ── Accent bar ── */
-.accent-bar {
-  height: 4px;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  margin-bottom: 2rem;
-}
-
-/* ── Icon ── */
-.icon-ring {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: var(--glow);
-  border: 1.5px solid rgba(255,255,255,0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 1.25rem;
-  box-shadow: 0 0 32px var(--glow);
-}
-.icon-inner {
-  color: var(--accent);
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+.icon-ring { width: 80px; height: 80px; border-radius: 50%; background: var(--glow); border: 1.5px solid rgba(0,127,62,.25); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; }
+.icon-inner { color: var(--accent); width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
 .icon-inner :deep(svg) { width: 36px; height: 36px; }
 
-/* ── Badge ── */
-.status-badge {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 0.3rem 0.9rem;
-  border-radius: 999px;
-  margin-bottom: 1rem;
-}
+.status-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.35rem 0.9rem; border-radius: 999px; margin-bottom: 1rem; }
 
-/* ── Text ── */
-.card-title {
-  font-size: 1.65rem;
-  font-weight: 700;
-  color: #f1f5f9;
-  margin: 0 1.5rem 0.75rem;
-  line-height: 1.2;
-}
-.card-body {
-  font-size: 0.92rem;
-  color: rgba(255,255,255,0.55);
-  line-height: 1.65;
-  margin: 0 2rem 1.5rem;
-}
+.card-title { font-size: 1.65rem; font-weight: 800; color: #111827; margin: 0 1.5rem 0.75rem; line-height: 1.2; }
+.card-body { font-size: 0.93rem; color: #4b5563; line-height: 1.65; margin: 0 2rem 1.5rem; }
 
-/* ── Divider ── */
-.divider {
-  height: 1px;
-  background: rgba(255,255,255,0.07);
-  margin: 0 2rem 1.5rem;
-}
+.divider { height: 1px; background: #e5e7eb; margin: 0 2rem 1.5rem; }
 
-/* ── Contact ── */
-.contact-label {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: rgba(255,255,255,0.3);
-  margin-bottom: 0.85rem;
-}
-
-.contact-row {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin: 0 1.5rem 1.5rem;
-}
-
-.contact-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.25rem;
-  border-radius: 12px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
-  border: 1px solid transparent;
-}
+.contact-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; color: #6b7280; margin-bottom: 0.85rem; }
+.contact-row { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin: 0 1.5rem 1.5rem; }
+.contact-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1.25rem; border-radius: 12px; font-size: 0.88rem; font-weight: 600; text-decoration: none; transition: transform 0.15s, box-shadow 0.15s, background 0.15s; border: 1px solid transparent; }
 .contact-btn:hover { transform: translateY(-2px); }
+.contact-btn.phone { background: #007f3e; color: #fff; box-shadow: 0 6px 16px rgba(0,127,62,.25); }
+.contact-btn.phone:hover { background: #006a34; color: #fff; }
+.contact-btn.whatsapp { background: #f0fdf4; border-color: #86efac; color: #15803d; }
+.contact-btn.whatsapp:hover { background: #dcfce7; }
+.contact-btn.mail { background: #fff; border-color: #d1d5db; color: #374151; }
+.contact-btn.mail:hover { border-color: #007f3e; color: #007f3e; }
+.btn-icon { width: 16px; height: 16px; flex-shrink: 0; }
 
-.contact-btn.phone {
-  background: rgba(56,189,248,0.12);
-  border-color: rgba(56,189,248,0.25);
-  color: #38bdf8;
-}
-.contact-btn.phone:hover {
-  background: rgba(56,189,248,0.2);
-  box-shadow: 0 6px 20px rgba(56,189,248,0.2);
-}
+.safety-note { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: #166534; margin: 0 1.5rem 1.75rem; line-height: 1.4; background: #f0fdf4; border-radius: 10px; padding: 0.6rem 1rem; border: 1px solid #bbf7d0; }
+.safety-icon { width: 14px; height: 14px; flex-shrink: 0; color: #16a34a; }
 
-.contact-btn.mail { background: rgba(148,163,184,.08); border: 1px solid rgba(148,163,184,.3); color: #cbd5e1; }
-.contact-btn.mail:hover { background: rgba(148,163,184,.16); }
-.contact-btn.whatsapp {
-  background: rgba(74,222,128,0.12);
-  border-color: rgba(74,222,128,0.25);
-  color: #4ade80;
-}
-.contact-btn.whatsapp:hover {
-  background: rgba(74,222,128,0.2);
-  box-shadow: 0 6px 20px rgba(74,222,128,0.2);
-}
+.admin-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1.5rem; border-radius: 10px; border: 1px solid #007f3e; background: #f0fdf4; color: #007f3e; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.2s; width: 100%; justify-content: center; }
+.admin-btn:hover { background: #dcfce7; }
 
-.btn-icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
+.logout-btn { display: inline-flex; align-items: center; gap: 0.5rem; background: #fff; border: 1px solid #d1d5db; color: #4b5563; padding: 0.65rem 1.5rem; border-radius: 12px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; margin-bottom: 1.5rem; }
+.logout-btn:hover { border-color: #ef4444; color: #dc2626; background: #fef2f2; }
 
-/* ── Safety note ── */
-.safety-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.78rem;
-  color: rgba(255,255,255,0.35);
-  margin: 0 1.5rem 1.75rem;
-  line-height: 1.4;
-  background: rgba(255,255,255,0.04);
-  border-radius: 10px;
-  padding: 0.6rem 1rem;
-  border: 1px solid rgba(255,255,255,0.06);
-}
-.safety-icon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: rgba(255,255,255,0.4);
-}
+.card-footer { font-size: 0.72rem; color: #9ca3af; margin: 0; }
 
-/* ── Admin back button ── */
-.admin-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.5rem;
-  border-radius: 10px;
-  border: 1px solid rgba(99,179,237,0.4);
-  background: rgba(99,179,237,0.08);
-  color: #63b3ed;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
-  width: 100%;
-  justify-content: center;
-}
-.admin-btn:hover {
-  border-color: rgba(99,179,237,0.7);
-  background: rgba(99,179,237,0.15);
-}
-
-/* ── Logout ── */
-.logout-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: transparent;
-  border: 1px solid rgba(255,255,255,0.12);
-  color: rgba(255,255,255,0.4);
-  padding: 0.65rem 1.5rem;
-  border-radius: 12px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.2s, color 0.2s, background 0.2s;
-  margin-bottom: 1.5rem;
-}
-.logout-btn:hover {
-  border-color: rgba(239,68,68,0.5);
-  color: #f87171;
-  background: rgba(239,68,68,0.08);
-}
-
-/* ── Footer ── */
-.card-footer {
-  font-size: 0.7rem;
-  color: rgba(255,255,255,0.2);
-  margin: 0;
-}
-
-/* ── Transition ── */
 .slide-up-enter-active { transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 .slide-up-enter-from  { opacity: 0; transform: translateY(24px); }
 
