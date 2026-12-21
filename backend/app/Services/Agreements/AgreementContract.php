@@ -2,6 +2,8 @@
 
 namespace App\Services\Agreements;
 
+use App\Services\PlatformProfile;
+
 /**
  * The wording of the ShulePay service agreement, its terms and its privacy policy, in
  * Swahili and English. build() fills in the parties and the chosen package and returns the
@@ -19,7 +21,7 @@ final class AgreementContract
     public static function build(array $c, string $locale): array
     {
         $locale = $locale === 'en' ? 'en' : 'sw';
-        $provider = config('agreements.provider');
+        $provider = PlatformProfile::provider();
         $money = fn (int $cents) => number_format($cents / 100, 0, '.', ',');
 
         $v = [
@@ -32,7 +34,7 @@ final class AgreementContract
             '{currency}' => $c['currency'],
             '{rate}' => $money($c['rate_cents']),
             '{total}' => $money($c['amount_cents']),
-            '{due}' => (string) config('agreements.payment_due_days'),
+            '{due}' => (string) PlatformProfile::paymentDueDays(),
         ];
 
         $text = $locale === 'en' ? self::english() : self::swahili();

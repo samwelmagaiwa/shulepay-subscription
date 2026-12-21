@@ -28,7 +28,8 @@ const isFinanceActive   = computed(() => ['/ada-madeni', '/installments', '/mali
 const isExpensesActive  = computed(() => ['/matumizi', '/payroll', '/wasambazaji', '/mali', '/bajeti', '/malipo/refunds'].some(p => route.path.startsWith(p)))
 const isSchuleActive    = computed(() => ['/mahudhurio', '/mitihani', '/usafiri', '/inventory', '/stationary', '/my-payslips'].some(p => route.path.startsWith(p)))
 const showExams         = computed(() => sub.isPro && canEnterMarks(auth.role))
-const isAdminActive     = computed(() => ['/admin/schools', '/admin/wafanyakazi', '/admin/access', '/admin/rollover', '/admin/academic-years', '/admin/terms', '/admin/branding', '/admin/session-timeout', '/audit', '/superadmin'].some(p => route.path.startsWith(p)))
+const isAdminActive     = computed(() => ['/admin/schools', '/admin/wafanyakazi', '/admin/access', '/admin/rollover', '/admin/academic-years', '/admin/terms', '/admin/branding', '/admin/session-timeout', '/audit', '/superadmin/users', '/superadmin/roles'].some(p => route.path.startsWith(p)))
+const isPlatformActive  = computed(() => ['/superadmin/subscriptions', '/superadmin/agreements', '/superadmin/sms-service', '/superadmin/registration-requests', '/superadmin/company-profile', '/superadmin/schools'].some(p => route.path.startsWith(p)))
 const { t, locale } = useI18n()
 const { colorMode, setColorMode } = useColorModes('shulepay-theme')
 
@@ -248,6 +249,7 @@ function go(path) {
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/agreements" @click="mobileNavOpen=false">📝 {{ t('nav.agreements') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/sms-service" @click="mobileNavOpen=false">✉️ {{ t('nav.smsService') }}</RouterLink>
           <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/registration-requests" @click="mobileNavOpen=false">📋 {{ t('nav.registrationRequests') }}</RouterLink>
+          <RouterLink v-if="auth.isSuperAdmin" class="btn btn-ghost-secondary text-start" to="/superadmin/company-profile" @click="mobileNavOpen=false">🏢 {{ t('nav.companyProfile') }}</RouterLink>
           <RouterLink v-if="auth.isOwner || auth.isAccountant || auth.isAcademicPri || auth.isAcademicSec" class="btn btn-ghost-secondary text-start" to="/admin/academic-years" @click="mobileNavOpen=false">📅 {{ t('nav.academicYears') }}</RouterLink>
           <RouterLink v-if="auth.isOwner || auth.isAccountant || auth.isAcademicPri || auth.isAcademicSec" class="btn btn-ghost-secondary text-start" to="/admin/terms" @click="mobileNavOpen=false">🗓️ {{ t('nav.terms') }}</RouterLink>
           <RouterLink v-if="auth.isOwner" class="btn btn-ghost-secondary text-start" to="/admin/rollover" @click="mobileNavOpen=false">{{ t('nav.rollover') }}</RouterLink>
@@ -404,11 +406,23 @@ function go(path) {
                 <CDropdownDivider />
                 <CDropdownItem @click="go('/superadmin/users')" :class="{ active: route.path.startsWith('/superadmin/users') }">👤 {{ t('nav.userManagement') }}</CDropdownItem>
                 <CDropdownItem @click="go('/superadmin/roles')" :class="{ active: route.path.startsWith('/superadmin/roles') }">🔐 {{ t('nav.rolesPermissions') }}</CDropdownItem>
-                <CDropdownItem @click="go('/superadmin/subscriptions')" :class="{ active: route.path.startsWith('/superadmin/subscriptions') }">💳 {{ t('ui.appHeader.subscriptions') }}</CDropdownItem>
-                <CDropdownItem @click="go('/superadmin/agreements')" :class="{ active: route.path.startsWith('/superadmin/agreements') }">📝 {{ t('nav.agreements') }}</CDropdownItem>
-                <CDropdownItem @click="go('/superadmin/sms-service')" :class="{ active: route.path.startsWith('/superadmin/sms-service') }">✉️ {{ t('nav.smsService') }}</CDropdownItem>
-                <CDropdownItem @click="go('/superadmin/registration-requests')" :class="{ active: route.path.startsWith('/superadmin/registration-requests') }">📋 {{ t('nav.registrationRequests') }}</CDropdownItem>
               </template>
+            </CDropdownMenu>
+          </CDropdown>
+        </div>
+
+        <!-- 7: Platform Settings (superadmin) -->
+        <div v-if="auth.isSuperAdmin"
+             :ref="setNavEl(7)" class="nav-item-wrap" :style="visibleUpTo <= 7 ? 'display:none' : ''">
+          <CDropdown variant="nav-item" :caret="false">
+            <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isPlatformActive }" style="font-size:.9rem;">{{ t('nav.platformSettings') }}</CDropdownToggle>
+            <CDropdownMenu class="nav-dropdown-menu">
+              <CDropdownItem @click="go('/superadmin/subscriptions')" :class="{ active: route.path.startsWith('/superadmin/subscriptions') }">{{ t('ui.appHeader.subscriptions') }}</CDropdownItem>
+              <CDropdownItem @click="go('/superadmin/agreements')" :class="{ active: route.path.startsWith('/superadmin/agreements') }">📝 {{ t('nav.agreements') }}</CDropdownItem>
+              <CDropdownItem @click="go('/superadmin/sms-service')" :class="{ active: route.path.startsWith('/superadmin/sms-service') }">✉️ {{ t('nav.smsService') }}</CDropdownItem>
+              <CDropdownItem @click="go('/superadmin/registration-requests')" :class="{ active: route.path.startsWith('/superadmin/registration-requests') }">📋 {{ t('nav.registrationRequests') }}</CDropdownItem>
+              <CDropdownDivider />
+              <CDropdownItem @click="go('/superadmin/company-profile')" :class="{ active: route.path.startsWith('/superadmin/company-profile') }">🏢 {{ t('nav.companyProfile') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </div>
@@ -510,11 +524,22 @@ function go(path) {
                     <div class="more-sub-divider"></div>
                     <div class="more-sub-item" @click="go('/superadmin/users'); moreOpen=false">👤 {{ t('nav.userManagement') }}</div>
                     <div class="more-sub-item" @click="go('/superadmin/roles'); moreOpen=false">🔐 {{ t('nav.rolesPermissions') }}</div>
-                    <div class="more-sub-item" @click="go('/superadmin/subscriptions'); moreOpen=false">💳 {{ t('ui.appHeader.subscriptions') }}</div>
-                    <div class="more-sub-item" @click="go('/superadmin/agreements'); moreOpen=false">📝 {{ t('nav.agreements') }}</div>
-                    <div class="more-sub-item" @click="go('/superadmin/sms-service'); moreOpen=false">✉️ {{ t('nav.smsService') }}</div>
-                    <div class="more-sub-item" @click="go('/superadmin/registration-requests'); moreOpen=false">📋 {{ t('nav.registrationRequests') }}</div>
                   </template>
+                </div>
+              </div>
+            </template>
+
+            <!-- Platform Settings in More -->
+            <template v-if="visibleUpTo <= 7 && auth.isSuperAdmin">
+              <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'platform' ? null : 'platform'">
+                <div class="more-group-toggle"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.platformSettings') }} <span class="more-arrow">›</span></div>
+                <div v-show="moreOpenSub === 'platform'" class="more-sub-menu">
+                  <div class="more-sub-item" @click="go('/superadmin/subscriptions'); moreOpen=false">{{ t('ui.appHeader.subscriptions') }}</div>
+                  <div class="more-sub-item" @click="go('/superadmin/agreements'); moreOpen=false">📝 {{ t('nav.agreements') }}</div>
+                  <div class="more-sub-item" @click="go('/superadmin/sms-service'); moreOpen=false">✉️ {{ t('nav.smsService') }}</div>
+                  <div class="more-sub-item" @click="go('/superadmin/registration-requests'); moreOpen=false">📋 {{ t('nav.registrationRequests') }}</div>
+                  <div class="more-sub-divider"></div>
+                  <div class="more-sub-item" @click="go('/superadmin/company-profile'); moreOpen=false">🏢 {{ t('nav.companyProfile') }}</div>
                 </div>
               </div>
             </template>

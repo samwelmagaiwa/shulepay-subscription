@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ServiceAgreement;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\PlatformProfile;
 use App\Services\Sms\SmsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -128,7 +129,7 @@ final class AgreementAdminController extends Controller
 
             $amount = number_format($a->amount_cents / 100, 0, '.', ',');
             $message = $status === ServiceAgreement::ACCEPTED
-                ? "ShulePay: Mkataba {$a->reference} umekubaliwa. Lipa {$a->currency} {$amount} ndani ya siku ".config('agreements.payment_due_days').' ili huduma iwezeshwe.'
+                ? "ShulePay: Mkataba {$a->reference} umekubaliwa. Lipa {$a->currency} {$amount} ndani ya siku ".PlatformProfile::paymentDueDays().' ili huduma iwezeshwe.'
                 : "ShulePay: Mkataba {$a->reference} haujakubaliwa. Fungua ShulePay uone sababu na utume tena.";
             app(SmsService::class)->platform()->send($owner->phone, $message);
         } catch (\Throwable $e) {

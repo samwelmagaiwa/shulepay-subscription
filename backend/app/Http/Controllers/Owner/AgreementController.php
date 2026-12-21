@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\Agreements\AgreementContract;
 use App\Services\AuditLogger;
+use App\Services\PlatformProfile;
 use App\Services\Sms\SmsService;
 use App\Services\SubscriptionPricingService;
 use Illuminate\Http\JsonResponse;
@@ -47,7 +48,7 @@ final class AgreementController extends Controller
             'months' => $months,
             'months_options' => config('agreements.months'),
             'plans' => $plans,
-            'payment_due_days' => config('agreements.payment_due_days'),
+            'payment_due_days' => PlatformProfile::paymentDueDays(),
             'current' => $this->summary($this->latest()),
         ]);
     }
@@ -104,7 +105,7 @@ final class AgreementController extends Controller
                     'signed_at' => $a->signed_at->toDateTimeString(), 'fingerprint' => substr((string) $a->signature_hash, 0, 16),
                 ],
                 'provider' => [
-                    'name' => $a->countersigner_name, 'company' => config('agreements.provider.name'),
+                    'name' => $a->countersigner_name, 'company' => PlatformProfile::provider()['name'],
                     'signed_at' => $a->countersigned_at->toDateTimeString(), 'fingerprint' => substr((string) $a->countersign_hash, 0, 16),
                 ],
             ],

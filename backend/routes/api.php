@@ -77,6 +77,7 @@ use App\Http\Controllers\Sms\SmsController;
 use App\Http\Controllers\Staff\MyPayrollController;
 use App\Http\Controllers\SubscriptionStatusController;
 use App\Http\Controllers\Superadmin\AgreementAdminController;
+use App\Http\Controllers\Superadmin\PlatformSettingsController;
 use App\Http\Controllers\Superadmin\PricingTierController;
 use App\Http\Controllers\Superadmin\RegistrationRequestAdminController;
 use App\Http\Controllers\Superadmin\RolePermissionController;
@@ -645,6 +646,10 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         Route::put('users/{user}/permissions', [SuperadminUserController::class, 'syncPermissions']);
         Route::put('users/{user}/restrict', [SuperadminUserController::class, 'restrictPermissions']);
         Route::post('schools/{school}/set-owner', [SuperadminUserController::class, 'setOwner']);
+
+        // Company details and terms (agreement form, SMS to schools)
+        Route::get('platform-settings', [PlatformSettingsController::class, 'show']);
+        Route::put('platform-settings', [PlatformSettingsController::class, 'update']);
 
         // Service agreements signed by schools
         Route::get('agreements', [AgreementAdminController::class, 'index']);

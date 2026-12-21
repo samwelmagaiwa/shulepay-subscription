@@ -34,6 +34,7 @@ per-school SMS switch. Code: `backend/app/Http/Controllers/Owner/AgreementContro
 | Output encoding | All document and note text is rendered through Vue interpolation (escaped); no `v-html` is used for agreement content. |
 | Mass assignment | Controllers pass explicit field lists; the model uses `$guarded = []` only because nothing user-supplied is ever passed to `create/fill` directly. |
 | Secrets | Passwords are never stored or logged by this feature; the password fields are cleared in the UI after every attempt. Provider details come from env (`AGREEMENT_PROVIDER_*`), no secrets. |
+| Company details | Name, address, phone, email, TIN and payment-due days are edited only by the superadmin (`PUT /superadmin/platform-settings`, superadmin guard, tested 401/403 for everyone else). Phone, email, TIN and days are format/range validated; unknown fields are ignored; empty values fall back to the `.env` defaults; every change is audit-logged (field names only). Signed agreements keep the text they were signed with. |
 | SMS | Notifications use the platform's own account (`SmsService::platform()`), contain no signature material, and never block signing if sending fails. New schools send **no** SMS until the superadmin switches it on (`school_sms_settings`, default blocked). |
 
 ## Validation summary
@@ -54,5 +55,5 @@ rate limit, print gating across all states) plus `SchoolSmsServiceTest` (SMS def
   cannot be stopped from printing a page the user already legitimately holds.
 - This is an electronic signature by authenticated password re-entry with an audit trail; it is not a certified
   (PKI) qualified signature. Confirm with counsel that this meets the evidentiary standard you need.
-- Fill `AGREEMENT_PROVIDER_ADDRESS`, `_PHONE`, `_TIN` in the production `.env` (only the email is set today).
+- Company details (address, phone, TIN) are now set from *Platform Settings → Company Profile*; the `.env` values are only defaults.
 - Kilakona sender ID must be registered before a school uses its own sender.

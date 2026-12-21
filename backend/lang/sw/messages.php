@@ -101,6 +101,8 @@ return [
     'agreement_package_unavailable' => 'Kifurushi hiki bado hakijawekewa bei. Tafadhali wasiliana na msaada.',
     'agreement_owner_role' => 'Mmiliki',
     'agreement_not_countersigned' => 'Makubaliano yanaweza kuchapishwa baada ya nexoryaTECH kusaini pia.',
+    'platform_phone_invalid' => 'Weka namba sahihi ya simu, mfano +255 7XX XXX XXX.',
+    'platform_tin_invalid' => 'TIN iwe na herufi, tarakimu na alama ya (-) tu (herufi 4–20).',
     'agreement_wrong_password' => 'Nenosiri hilo si sahihi.',
     'agreement_no_students' => 'Sajili wanafunzi wako kwanza. Ada inakokotolewa kwa idadi ya wanafunzi waliosajiliwa.',
     'agreement_signed_method' => 'Kielektroniki, kwa kuingiza tena nenosiri la akaunti',

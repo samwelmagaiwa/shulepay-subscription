@@ -73,15 +73,12 @@ onMounted(load)
 
 <template>
   <div class="agm">
-    <div class="agm-head">
-      <h2>📝 {{ t('agreements.title') }}</h2>
-      <button class="btn-s" :disabled="loading" @click="load">↻ {{ t('agreements.refresh') }}</button>
-    </div>
-
-    <div class="agm-tabs" role="tablist">
+    <div class="agm-tabs" role="tablist" :aria-label="t('agreements.title')">
       <button v-for="s in STATUSES" :key="s" role="tab" :class="{ on: filter === s }" :aria-selected="filter === s" @click="filter = s">
         {{ t('agreements.filters.' + s) }} <span class="n">{{ counts[s] }}</span>
       </button>
+      <span class="grow"></span>
+      <button class="btn-s" :disabled="loading" @click="load">↻ {{ t('agreements.refresh') }}</button>
     </div>
 
     <p v-if="error" class="agm-err">{{ error }}</p>
@@ -171,9 +168,8 @@ onMounted(load)
 </template>
 
 <style scoped>
-.agm { padding: 1.2rem; max-width: 1200px; margin: 0 auto; }
-.agm-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; } .agm-head h2 { margin: 0; font-size: 1.35rem; }
-.agm-tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.agm { padding: .9rem 1.5rem 2rem; max-width: 1760px; margin: 0 auto; }
+.agm-tabs { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; } .grow { flex: 1; }
 .agm-tabs button { border: 1px solid #d1d5db; background: #fff; border-radius: 999px; padding: .35rem .9rem; cursor: pointer; font-size: .84rem; color: #374151; }
 .agm-tabs button.on { background: #007f3e; border-color: #007f3e; color: #fff; }
 .agm-tabs .n { margin-left: .3rem; background: rgba(0,0,0,.12); border-radius: 999px; padding: 0 .45rem; font-size: .72rem; }

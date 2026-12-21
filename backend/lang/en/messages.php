@@ -96,6 +96,8 @@ return [
     'agreement_package_unavailable' => 'This package has no price set yet. Please contact support.',
     'agreement_owner_role' => 'Owner',
     'agreement_not_countersigned' => 'The agreement can be printed once nexoryaTECH has signed it too.',
+    'platform_phone_invalid' => 'Enter a valid phone number, e.g. +255 7XX XXX XXX.',
+    'platform_tin_invalid' => 'The TIN may contain only letters, digits and dashes (4–20 characters).',
     'agreement_wrong_password' => 'That password is not correct.',
     'agreement_no_students' => 'Register your students first. The fee is calculated on the number of enrolled students.',
     'agreement_signed_method' => 'Electronically, by re-entering the account password',
