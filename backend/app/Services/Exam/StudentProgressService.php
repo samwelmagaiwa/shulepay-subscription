@@ -49,7 +49,7 @@ class StudentProgressService
         $columns = $exams->map(fn (Exam $exam) => $this->column($exam, $stored->get($exam->id, collect())))->values();
 
         $rows = $subjects->map(fn (Subject $subject) => $this->subjectRow($subject, $columns))
-            ->filter(fn (array $row) => $row['sat'] > 0)
+            ->filter(fn (array $row) => collect($row['cells'])->filter()->isNotEmpty())
             ->values();
 
         return [

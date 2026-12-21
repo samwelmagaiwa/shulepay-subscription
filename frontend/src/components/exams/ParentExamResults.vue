@@ -42,9 +42,12 @@ async function loadList() {
 
 async function loadProgress() {
   if (progress.value) return
+  const childId = props.child.id
   loading.value = true
   try {
-    progress.value = (await store.parentProgress(props.child.id)).data
+    const data = (await store.parentProgress(childId)).data
+    // The modal may have been reopened for another child while this was loading.
+    if (props.child?.id === childId) progress.value = data
   } catch (e) {
     tab.value = 'results'
     await notify.fromError(e)

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\Exam;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Exam\ExamResource;
+use App\Models\Enrollment;
 use App\Models\Exam;
+use App\Models\School;
 use App\Models\Student;
 use App\Services\Exam\ExamResultsService;
 use App\Services\Exam\ExamScope;
@@ -53,10 +55,11 @@ class ParentResultController extends Controller
     {
         $student = $this->ownChild($request);
 
+        // A child's marks must never sit in a shared device's or proxy's cache.
         return response()->json([
             'student' => ['id' => $student->id, 'name' => ExamScope::personName($student)],
             'data' => $this->progress->forStudent($student),
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function show(Request $request, string $exam): JsonResponse
@@ -101,6 +104,25 @@ class ParentResultController extends Controller
 
         abort_unless($student, 403, __('messages.access_denied_this_student_is_not_your'));
 
+        $this->pinSchool($student);
+
         return $student;
+    }
+
+    /**
+     * Central database with no school bound (the "all schools" header): model scoping is off, and
+     * grading would try to write defaults to no school. A parent always acts inside their child's
+     * school, so bind it from the child's enrollment — never from anything the request supplies.
+     */
+    private function pinSchool(Student $student): void
+    {
+        if (ExamScope::isTenantMode() || ExamScope::school() !== null) {
+            return;
+        }
+
+        $schoolId = Enrollment::query()->where('student_id', $student->id)->where('status', 'active')->value('school_id');
+        abort_unless($schoolId, 403, __('messages.access_denied_this_student_is_not_your'));
+
+        app()->instance('active_school', School::findOrFail($schoolId));
     }
 }

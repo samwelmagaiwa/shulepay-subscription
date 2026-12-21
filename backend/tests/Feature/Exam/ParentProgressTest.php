@@ -202,4 +202,114 @@ class ParentProgressTest extends ExamTestCase
 
         $this->progress('ali', $orphan)->assertForbidden();
     }
+
+    // ── hardening ────────────────────────────────────────────────────────────
+
+    public function test_the_response_is_never_cached(): void
+    {
+        $cache = $this->progress()->assertOk()->headers->get('Cache-Control');
+
+        $this->assertStringContainsString('no-store', $cache);
+        $this->assertStringContainsString('private', $cache);
+    }
+
+    /** @dataProvider badStudentIds */
+    public function test_malformed_student_ids_are_rejected(string $query): void
+    {
+        $this->actingAsUser($this->parent)->getJson('/api/parent/exam-progress?'.$query)->assertUnprocessable();
+    }
+
+    public static function badStudentIds(): array
+    {
+        return [
+            'text' => ['student_id=abc'],
+            'array' => ['student_id[]=1'],
+            'object' => ['student_id[a]=1'],
+            'decimal' => ['student_id=1.5'],
+            'empty' => ['student_id='],
+        ];
+    }
+
+    /** @dataProvider unownedStudentIds */
+    public function test_a_child_that_is_not_theirs_gives_the_same_refusal_whether_or_not_it_exists(int $id): void
+    {
+        $response = $this->actingAsUser($this->parent)->getJson('/api/parent/exam-progress?student_id='.$id)->assertForbidden();
+
+        $this->assertStringNotContainsString('Baraka', $response->getContent());
+    }
+
+    public static function unownedStudentIds(): array
+    {
+        return ['zero' => [0], 'negative' => [-1], 'missing' => [987654321]];
+    }
+
+    public function test_an_existing_pupil_of_another_family_is_refused_like_a_missing_one(): void
+    {
+        $mine = $this->actingAsUser($this->parent)->getJson('/api/parent/exam-progress?student_id='.$this->students['baraka']->id);
+        $missing = $this->actingAsUser($this->parent)->getJson('/api/parent/exam-progress?student_id=987654321');
+
+        $this->assertSame($mine->status(), $missing->status());
+        $this->assertSame($mine->json('message'), $missing->json('message'));
+    }
+
+    public function test_access_ends_the_moment_the_guardian_link_is_removed(): void
+    {
+        $this->progress()->assertOk();
+
+        $this->parent->guardian->students()->detach($this->students['ali']->id);
+
+        $this->progress()->assertForbidden();
+    }
+
+    public function test_unpublishing_an_exam_removes_it_from_progress(): void
+    {
+        $this->actingAsRole('head_teacher')
+            ->postJson("/api/exams/{$this->second->id}/unpublish", ['reason' => 'A wrong mark was found'])->assertOk();
+
+        $this->assertSame(['Term 1 Terminal'], collect($this->progress()->json('data.exams'))->pluck('name')->all());
+    }
+
+    public function test_a_subject_the_child_was_only_absent_for_is_still_listed(): void
+    {
+        $exam = $this->published('Science test', $this->term2, ['ali' => ['math' => 'absent']]);
+
+        $math = $this->subject($this->progress()->assertOk(), 'Mathematics');
+        $last = collect($math['cells'])->last();
+
+        $this->assertTrue($last['absent']);
+        $this->assertNull($last['marks']);
+        $this->assertSame($exam->id, collect($this->progress()->json('data.exams'))->last()['id']);
+    }
+
+    public function test_the_all_schools_header_does_not_widen_what_a_parent_can_see(): void
+    {
+        $foreignYear = AcademicYear::where('school_id', $this->otherSchool->id)->firstOrFail();
+        $foreignTerm = Term::create(['academic_year_id' => $foreignYear->id, 'name' => 'Term A', 'number' => 1, 'start_date' => '2026-01-01', 'end_date' => '2026-04-30', 'is_current' => true]);
+        $foreign = Exam::create([
+            'school_id' => $this->otherSchool->id, 'academic_year_id' => $foreignYear->id, 'term_id' => $foreignTerm->id,
+            'name' => 'Foreign exam', 'type' => 'terminal', 'status' => Exam::STATUS_PUBLISHED, 'published_at' => now(),
+        ]);
+        $this->seedMarks($foreign, ['ali' => ['math' => 99]]);
+
+        foreach (['all', '0'] as $value) {
+            $names = collect($this->actingAsUser($this->parent)
+                ->withHeaders(['X-School-Id' => $value])
+                ->getJson('/api/parent/exam-progress?student_id='.$this->students['ali']->id)
+                ->assertOk()->json('data.exams'))->pluck('name')->all();
+
+            $this->assertNotContains('Foreign exam', $names, "X-School-Id: {$value}");
+        }
+    }
+
+    public function test_it_is_rate_limited(): void
+    {
+        $this->actingAsUser($this->parent);
+        $url = '/api/parent/exam-progress?student_id='.$this->students['ali']->id;
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson($url)->assertOk();
+        }
+
+        $this->getJson($url)->assertStatus(429);
+    }
 }
