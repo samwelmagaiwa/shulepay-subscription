@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue'
+import api from '@/services/api'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
@@ -9,13 +10,23 @@ const route = useRoute()
 const code = computed(() => route.query.code || 'EXPIRED')
 const visible = ref(false)
 
-onMounted(() => { setTimeout(() => { visible.value = true }, 50) })
+// The contact details the superadmin keeps in Platform Settings. Public, because this page is
+// shown to people who are blocked and cannot log in.
+const contact = ref({ name: '', phone: null, email: null })
+const digits = computed(() => (contact.value.phone || '').replace(/\D/g, ''))
+// A local number (0712...) becomes international for WhatsApp.
+const waNumber = computed(() => digits.value.startsWith('0') ? '255' + digits.value.slice(1) : digits.value)
+
+onMounted(async () => {
+  setTimeout(() => { visible.value = true }, 50)
+  try { contact.value = (await api.get('/platform/contact')).data } catch { /* the page still works without it */ }
+})
 
 const configs = {
   TRIAL_EXPIRED: {
     title: t('ui.subscriptionExpired.trialHasEnded2'),
-    subtitle: 'Kipindi cha majaribio kimekwisha',
-    body: 'Asante kwa kutumia ShulePay! Ili kuendelea kufurahia huduma zetu bila kikwazo, wasiliana nasi kufanya malipo na kuanzisha subscription yako.',
+    subtitle: t('expiredPage.TRIAL_EXPIRED.badge'),
+    body: t('expiredPage.TRIAL_EXPIRED.body'),
     accentColor: '#f59e0b',
     glowColor: 'rgba(245,158,11,0.15)',
     badgeColor: 'rgba(245,158,11,0.15)',
@@ -27,8 +38,8 @@ const configs = {
   },
   EXPIRED: {
     title: t('ui.subscriptionExpired.subscriptionHasEnded2'),
-    subtitle: 'Muda wa uanachama umemalizika',
-    body: 'Subscription yako imekwisha. Data yako ipo salama. Lipa sasa ili ufungue tena akaunti yako na kuendelea bila usumbufu.',
+    subtitle: t('expiredPage.EXPIRED.badge'),
+    body: t('expiredPage.EXPIRED.body'),
     accentColor: '#ef4444',
     glowColor: 'rgba(239,68,68,0.15)',
     badgeColor: 'rgba(239,68,68,0.15)',
@@ -40,8 +51,8 @@ const configs = {
   },
   GRACE_EXPIRED: {
     title: t('ui.subscriptionExpired.gracePeriodHasEnded2'),
-    subtitle: 'Grace period imemalizika',
-    body: 'Muda wa neema wako umekwisha. Tafadhali lipa haraka ili data yako iendelee kuwa salama na upatikane tena.',
+    subtitle: t('expiredPage.GRACE_EXPIRED.badge'),
+    body: t('expiredPage.GRACE_EXPIRED.body'),
     accentColor: '#f97316',
     glowColor: 'rgba(249,115,22,0.15)',
     badgeColor: 'rgba(249,115,22,0.15)',
@@ -53,8 +64,8 @@ const configs = {
   },
   SUSPENDED: {
     title: t('ui.subscriptionExpired.accountSuspended'),
-    subtitle: 'Upatikanaji umezuiwa kwa muda',
-    body: 'Akaunti yako imesimamishwa. Data yako iko salama. Wasiliana na timu ya ShulePay mara moja ili kutatua suala hili.',
+    subtitle: t('expiredPage.SUSPENDED.badge'),
+    body: t('expiredPage.SUSPENDED.body'),
     accentColor: '#8b5cf6',
     glowColor: 'rgba(139,92,246,0.15)',
     badgeColor: 'rgba(139,92,246,0.15)',
@@ -66,8 +77,8 @@ const configs = {
   },
   NO_SUBSCRIPTION: {
     title: t('ui.subscriptionExpired.noSubscription2'),
-    subtitle: 'Shule haijasajiliwa',
-    body: 'Shule hii haijasajiliwa kwenye ShulePay. Wasiliana na msaada wetu ili kuanzisha akaunti yako na kupata huduma zetu zote.',
+    subtitle: t('expiredPage.NO_SUBSCRIPTION.badge'),
+    body: t('expiredPage.NO_SUBSCRIPTION.body'),
     accentColor: '#06b6d4',
     glowColor: 'rgba(6,182,212,0.15)',
     badgeColor: 'rgba(6,182,212,0.15)',
@@ -181,18 +192,24 @@ function goToAdmin() {
           <!-- Contact block -->
           <p class="contact-label">{{ $t('ui.trialBanner.contactUs') }}</p>
           <div class="contact-row">
-            <a href="tel:+255700000000" class="contact-btn phone">
+            <a v-if="contact.phone" :href="'tel:+' + waNumber" class="contact-btn phone">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.09 9.81a19.79 19.79 0 01-3.07-8.67A2 2 0 012 .9h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
               </svg>
-              +255 700 000 000
+              {{ contact.phone }}
             </a>
-            <a href="https://wa.me/255700000000" target="_blank" rel="noopener" class="contact-btn whatsapp">
+            <a v-if="contact.phone" :href="'https://wa.me/' + waNumber" target="_blank" rel="noopener" class="contact-btn whatsapp">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
                 <path d="M11.948 0C5.354 0 0 5.354 0 11.948c0 2.083.543 4.037 1.49 5.733L.055 23.4a.5.5 0 00.613.613l5.719-1.435a11.895 11.895 0 005.561 1.37C18.542 23.948 24 18.594 24 12c0-6.594-5.354-12-12.052-12zm0 21.948a9.9 9.9 0 01-5.078-1.397l-.363-.216-3.765.944.96-3.765-.235-.375A9.9 9.9 0 012 11.948C2 6.457 6.457 2 11.948 2 17.543 2 22 6.457 22 12c0 5.493-4.457 9.948-10.052 9.948z"/>
               </svg>
               WhatsApp
+            </a>
+            <a v-if="contact.email" :href="'mailto:' + contact.email" class="contact-btn mail">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/>
+              </svg>
+              {{ contact.email }}
             </a>
           </div>
 
@@ -393,6 +410,8 @@ function goToAdmin() {
   box-shadow: 0 6px 20px rgba(56,189,248,0.2);
 }
 
+.contact-btn.mail { background: rgba(148,163,184,.08); border: 1px solid rgba(148,163,184,.3); color: #cbd5e1; }
+.contact-btn.mail:hover { background: rgba(148,163,184,.16); }
 .contact-btn.whatsapp {
   background: rgba(74,222,128,0.12);
   border-color: rgba(74,222,128,0.25);

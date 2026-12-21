@@ -62,6 +62,7 @@ use App\Http\Controllers\Owner\UserSchoolAccessController;
 use App\Http\Controllers\ParentPortal\ChildController;
 use App\Http\Controllers\ParentPortal\DashboardController as ParentDashboardController;
 use App\Http\Controllers\ParentPortal\StatementController;
+use App\Http\Controllers\PlatformContactController;
 use App\Http\Controllers\RegistrationRequestController;
 use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\SessionSettingController;
@@ -109,6 +110,7 @@ Route::middleware(['auth:sanctum', 'role:'.UserRole::guard([UserRole::Owner->val
 
 // ── Public: landing page endpoints (no auth) ─────────────────────────────────
 Route::get('/pricing-tiers/public', [PricingTierController::class, 'public'])->middleware('throttle:60,1');
+Route::get('/platform/contact', [PlatformContactController::class, 'show'])->middleware('throttle:60,1');
 Route::post('/register-request', [RegistrationRequestController::class, 'store'])->middleware('throttle:5,1');
 
 // ── Public ────────────────────────────────────────────────────

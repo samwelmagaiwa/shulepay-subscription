@@ -2435,6 +2435,13 @@ export default {
     noMatch:            'Passwords do not match',
   },
 
+  expiredPage: {
+    TRIAL_EXPIRED: { badge: 'Free trial ended', body: 'Your free trial has ended. To keep using ShulePay, choose a package and complete payment. Contact us below and we will help you get started.' },
+    EXPIRED: { badge: 'Subscription expired: payment due', body: 'Your subscription has expired because payment for the new period has not been received. Your data is safe. Pay now to reopen your account and continue without interruption.' },
+    GRACE_EXPIRED: { badge: 'Payment overdue', body: 'Your grace period has ended and we have still not received your payment. Please pay as soon as possible to restore access. Your data is safe.' },
+    SUSPENDED: { badge: 'Suspended: payment not received', body: 'This school\'s account has been suspended because its payment has not been received or confirmed. Your data is safe. Please make the payment and send us the payment reference, or contact us below, and access is restored as soon as payment is confirmed.' },
+    NO_SUBSCRIPTION: { badge: 'No active subscription', body: 'This school has no active ShulePay subscription yet. Contact us below to set up your subscription and payment.' },
+  },
   smsService: {
     title: 'SMS service',
     search: 'Search schools…', refresh: 'Refresh', loadFailed: 'Could not load the schools.', saveFailed: 'Could not save.',

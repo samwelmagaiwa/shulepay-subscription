@@ -25,6 +25,8 @@ class InitializeTenancy
         'api/auth/reset-password',
         'api/2fa/*',
         'api/superadmin/*',
+        // Public company contact for the blocked-account page: central data, needed before any school is usable.
+        'api/platform/contact',
         // NOTE: school routes are intentionally NOT listed here.
         // School::$connection = 'mysql' so SchoolController always queries the central DB
         // regardless of tenant context. Bypassing tenancy would break staff auth because

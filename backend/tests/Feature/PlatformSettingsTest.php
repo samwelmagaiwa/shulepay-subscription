@@ -118,4 +118,16 @@ class PlatformSettingsTest extends TestCase
         $this->assertSame(['tin'], PlatformSetting::pluck('key')->all());
         $this->assertSame('ShulePay', PlatformProfile::provider()['product']);
     }
+
+    public function test_the_company_contact_is_public_and_shows_only_name_phone_and_email(): void
+    {
+        config(['agreements.provider.phone' => '', 'agreements.provider.tin' => '123-456-789']);
+        PlatformSetting::updateOrCreate(['key' => 'phone'], ['value' => '+255 743 519 104']);
+
+        $r = $this->getJson('/api/platform/contact')->assertOk();
+
+        $this->assertSame('+255 743 519 104', $r->json('phone'));
+        $this->assertSame(['name', 'phone', 'email'], array_keys($r->json()));
+        $this->assertStringNotContainsString('123-456-789', $r->getContent());
+    }
 }

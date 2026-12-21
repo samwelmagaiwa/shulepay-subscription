@@ -2423,6 +2423,13 @@ export default {
     noMatch:            'Maneno ya siri hayafanani',
   },
 
+  expiredPage: {
+    TRIAL_EXPIRED: { badge: 'Kipindi cha majaribio kimekwisha', body: 'Kipindi chako cha majaribio kimekwisha. Ili kuendelea kutumia ShulePay, chagua kifurushi na ukamilishe malipo. Wasiliana nasi hapa chini tukusaidie kuanza.' },
+    EXPIRED: { badge: 'Usajili umeisha: malipo yanadaiwa', body: 'Usajili wako umeisha kwa sababu malipo ya kipindi kipya hayajapokelewa. Data yako iko salama. Lipa sasa ili akaunti yako ifunguliwe na uendelee bila usumbufu.' },
+    GRACE_EXPIRED: { badge: 'Malipo yamechelewa', body: 'Muda wa nyongeza umekwisha na bado hatujapokea malipo yako. Tafadhali lipa haraka ili upatikanaji urudi. Data yako iko salama.' },
+    SUSPENDED: { badge: 'Imesimamishwa: malipo hayajapokelewa', body: 'Akaunti ya shule hii imesimamishwa kwa sababu malipo yake hayajapokelewa au kuthibitishwa. Data yako iko salama. Tafadhali fanya malipo na ututumie kumbukumbu ya malipo, au wasiliana nasi hapa chini; akaunti itafunguliwa mara malipo yakithibitishwa.' },
+    NO_SUBSCRIPTION: { badge: 'Hakuna usajili unaoendelea', body: 'Shule hii bado haina usajili wa ShulePay. Wasiliana nasi hapa chini ili kuanzisha usajili na malipo.' },
+  },
   smsService: {
     title: 'Huduma ya SMS',
     search: 'Tafuta shule…', refresh: 'Onyesha upya', loadFailed: 'Imeshindwa kupakia shule.', saveFailed: 'Imeshindwa kuhifadhi.',
