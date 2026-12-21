@@ -58,7 +58,6 @@ async function save() {
 }
 
 const fieldErr = f => errors.value[f]?.[0]
-const hint = f => (defaults.value[f] ? t('companyProfile.default', { value: defaults.value[f] }) : t('companyProfile.default', { value: t('companyProfile.none') }))
 
 onMounted(load)
 </script>
@@ -72,37 +71,36 @@ onMounted(load)
           <label class="f">
             <span>{{ t('companyProfile.name') }}</span>
             <input v-model="form.company_name" maxlength="120" :placeholder="defaults.company_name" />
-            <small>{{ t('companyProfile.nameHint') }}</small><em v-if="fieldErr('company_name')">{{ fieldErr('company_name') }}</em>
+            <em v-if="fieldErr('company_name')">{{ fieldErr('company_name') }}</em>
           </label>
           <label class="f">
             <span>{{ t('companyProfile.tin') }}</span>
             <input v-model="form.tin" maxlength="20" placeholder="123-456-789" autocomplete="off" />
-            <small>{{ t('companyProfile.tinHint') }}</small><em v-if="fieldErr('tin')">{{ fieldErr('tin') }}</em>
+            <em v-if="fieldErr('tin')">{{ fieldErr('tin') }}</em>
           </label>
           <label class="f">
             <span>{{ t('companyProfile.due') }}</span>
             <input v-model="form.payment_due_days" type="number" min="1" max="60" :placeholder="String(defaults.payment_due_days)" />
-            <small>{{ t('companyProfile.dueHint') }}</small><em v-if="fieldErr('payment_due_days')">{{ fieldErr('payment_due_days') }}</em>
+            <em v-if="fieldErr('payment_due_days')">{{ fieldErr('payment_due_days') }}</em>
           </label>
           <label class="f">
             <span>{{ t('companyProfile.address') }}</span>
             <input v-model="form.address" maxlength="255" :placeholder="defaults.address" />
-            <small>{{ t('companyProfile.addressHint') }} · {{ hint('address') }}</small><em v-if="fieldErr('address')">{{ fieldErr('address') }}</em>
+            <em v-if="fieldErr('address')">{{ fieldErr('address') }}</em>
           </label>
           <label class="f">
             <span>{{ t('companyProfile.phone') }}</span>
             <input v-model="form.phone" maxlength="20" inputmode="tel" placeholder="+255 7XX XXX XXX" />
-            <small>{{ t('companyProfile.phoneHint') }}</small><em v-if="fieldErr('phone')">{{ fieldErr('phone') }}</em>
+            <em v-if="fieldErr('phone')">{{ fieldErr('phone') }}</em>
           </label>
           <label class="f">
             <span>{{ t('companyProfile.email') }}</span>
             <input v-model="form.email" type="email" maxlength="120" :placeholder="defaults.email || 'info@example.com'" />
-            <small>{{ t('companyProfile.emailHint') }}</small><em v-if="fieldErr('email')">{{ fieldErr('email') }}</em>
+            <em v-if="fieldErr('email')">{{ fieldErr('email') }}</em>
           </label>
         </div>
 
         <p v-if="msg.text" class="msg" :class="msg.type">{{ msg.text }}</p>
-        <p class="note">ℹ️ {{ t('companyProfile.note') }}</p>
 
         <div class="actions">
           <button class="btn-save" type="submit" :disabled="saving">{{ saving ? t('companyProfile.saving') : t('companyProfile.save') }}</button>
@@ -134,12 +132,12 @@ onMounted(load)
 .cp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 1.4rem 1.5rem; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
 .cp-card h3 { margin: 1.2rem 0 .7rem; padding-bottom: .4rem; border-bottom: 1px solid #f1f5f9; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: #6b7280; }
 .cp-card h3:first-child { margin-top: 0; }
-.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem 1.2rem; }
-.f { display: grid; gap: .3rem; margin-bottom: .9rem; align-content: start; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem 1rem; }
+.f { display: grid; gap: .25rem; margin-bottom: .6rem; align-content: start; }
 .f span { font-size: .78rem; font-weight: 700; color: #374151; }
 .f input { padding: .6rem .75rem; border: 1px solid #d1d5db; border-radius: 9px; font: inherit; outline: none; }
 .f input:focus { border-color: #007f3e; box-shadow: 0 0 0 3px rgba(0,127,62,.14); }
-.f small { color: #9ca3af; font-size: .74rem; } .f em { color: #b91c1c; font-size: .78rem; font-style: normal; }
+.f em { color: #b91c1c; font-size: .78rem; font-style: normal; }
 .msg { padding: .6rem .8rem; border-radius: 9px; font-size: .86rem; margin: .4rem 0; } .msg.ok { background: #dcfce7; color: #166534; } .msg.err { background: #fee2e2; color: #b91c1c; }
 .note { color: #6b7280; font-size: .8rem; margin: .5rem 0 1rem; }
 .actions { display: flex; justify-content: flex-end; }
