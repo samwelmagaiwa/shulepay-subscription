@@ -256,30 +256,30 @@ function goToAdmin() {
 <style scoped>
 .sign-cta { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 1.2rem 1.5rem .2rem; padding: .95rem 1.2rem; border-radius: 14px; background: linear-gradient(135deg, #007f3e, #00a651); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 8px 22px rgba(0,127,62,.3); transition: transform .12s; }
 .sign-cta:hover { transform: translateY(-2px); color: #fff; }
-.wall-root { min-height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; background: #f0f2f7; padding: 1.5rem; }
+.wall-root { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; position: relative; overflow-x: hidden; background: #f0f2f7; padding: 1rem; box-sizing: border-box; }
 
 /* The old dark artwork is not used: the page follows the app's light look. */
 .bg-layer, .bg-overlay { display: none; }
 
-.card-wrapper { position: relative; z-index: 10; width: 100%; max-width: 480px; }
-.glass-card { background: #fff; border-radius: 20px; border: 1px solid #e5e7eb; padding: 0 0 2rem; box-shadow: 0 12px 36px rgba(17,24,39,.10); text-align: center; overflow: hidden; }
+.card-wrapper { position: relative; z-index: 10; width: 100%; max-width: 640px; margin: auto; }
+.glass-card { background: #fff; border-radius: 20px; border: 1px solid #e5e7eb; padding: 0 0 1.1rem; box-shadow: 0 12px 36px rgba(17,24,39,.10); text-align: center; overflow: hidden; }
 
-.accent-bar { height: 5px; background: linear-gradient(90deg, #007f3e, #00a651); margin-bottom: 2rem; }
+.accent-bar { height: 5px; background: linear-gradient(90deg, #007f3e, #00a651); margin-bottom: 1.1rem; }
 
-.icon-ring { width: 80px; height: 80px; border-radius: 50%; background: var(--glow); border: 1.5px solid rgba(0,127,62,.25); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; }
-.icon-inner { color: var(--accent); width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
-.icon-inner :deep(svg) { width: 36px; height: 36px; }
+.icon-ring { width: 64px; height: 64px; border-radius: 50%; background: var(--glow); border: 1.5px solid rgba(0,127,62,.25); display: flex; align-items: center; justify-content: center; margin: 0 auto .8rem; }
+.icon-inner { color: var(--accent); width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+.icon-inner :deep(svg) { width: 30px; height: 30px; }
 
-.status-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.35rem 0.9rem; border-radius: 999px; margin-bottom: 1rem; }
+.status-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.35rem 0.9rem; border-radius: 999px; margin-bottom: .7rem; }
 
-.card-title { font-size: 1.65rem; font-weight: 800; color: #111827; margin: 0 1.5rem 0.75rem; line-height: 1.2; }
-.card-body { font-size: 0.93rem; color: #4b5563; line-height: 1.65; margin: 0 2rem 1.5rem; }
+.card-title { font-size: 1.5rem; font-weight: 800; color: #111827; margin: 0 1.5rem .5rem; line-height: 1.2; }
+.card-body { font-size: 0.9rem; color: #4b5563; line-height: 1.5; margin: 0 2rem 1rem; }
 
-.divider { height: 1px; background: #e5e7eb; margin: 0 2rem 1.5rem; }
+.divider { height: 1px; background: #e5e7eb; margin: 0 2rem .9rem; }
 
-.contact-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; color: #6b7280; margin-bottom: 0.85rem; }
-.contact-row { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin: 0 1.5rem 1.5rem; }
-.contact-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1.25rem; border-radius: 12px; font-size: 0.88rem; font-weight: 600; text-decoration: none; transition: transform 0.15s, box-shadow 0.15s, background 0.15s; border: 1px solid transparent; }
+.contact-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; color: #6b7280; margin: 0 0 .6rem; }
+.contact-row { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; margin: 0 1.5rem 1rem; }
+.contact-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: .55rem 1rem; border-radius: 12px; font-size: 0.85rem; font-weight: 600; text-decoration: none; transition: transform 0.15s, box-shadow 0.15s, background 0.15s; border: 1px solid transparent; }
 .contact-btn:hover { transform: translateY(-2px); }
 .contact-btn.phone { background: #007f3e; color: #fff; box-shadow: 0 6px 16px rgba(0,127,62,.25); }
 .contact-btn.phone:hover { background: #006a34; color: #fff; }
@@ -289,13 +289,13 @@ function goToAdmin() {
 .contact-btn.mail:hover { border-color: #007f3e; color: #007f3e; }
 .btn-icon { width: 16px; height: 16px; flex-shrink: 0; }
 
-.safety-note { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: #166534; margin: 0 1.5rem 1.75rem; line-height: 1.4; background: #f0fdf4; border-radius: 10px; padding: 0.6rem 1rem; border: 1px solid #bbf7d0; }
+.safety-note { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: #166534; margin: 0 1.5rem 1rem; line-height: 1.4; background: #f0fdf4; border-radius: 10px; padding: 0.6rem 1rem; border: 1px solid #bbf7d0; }
 .safety-icon { width: 14px; height: 14px; flex-shrink: 0; color: #16a34a; }
 
 .admin-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1.5rem; border-radius: 10px; border: 1px solid #007f3e; background: #f0fdf4; color: #007f3e; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.2s; width: 100%; justify-content: center; }
 .admin-btn:hover { background: #dcfce7; }
 
-.logout-btn { display: inline-flex; align-items: center; gap: 0.5rem; background: #fff; border: 1px solid #d1d5db; color: #4b5563; padding: 0.65rem 1.5rem; border-radius: 12px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; margin-bottom: 1.5rem; }
+.logout-btn { display: inline-flex; align-items: center; gap: 0.5rem; background: #fff; border: 1px solid #d1d5db; color: #4b5563; padding: .5rem 1.4rem; border-radius: 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; margin-bottom: .8rem; }
 .logout-btn:hover { border-color: #ef4444; color: #dc2626; background: #fef2f2; }
 
 .card-footer { font-size: 0.72rem; color: #9ca3af; margin: 0; }
@@ -303,9 +303,18 @@ function goToAdmin() {
 .slide-up-enter-active { transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 .slide-up-enter-from  { opacity: 0; transform: translateY(24px); }
 
+@media (max-height: 760px) {
+  .accent-bar { margin-bottom: .7rem; }
+  .icon-ring { width: 48px; height: 48px; margin-bottom: .5rem; }
+  .icon-inner, .icon-inner :deep(svg) { width: 24px; height: 24px; }
+  .card-body { line-height: 1.4; margin-bottom: .7rem; }
+  .divider { margin-bottom: .6rem; }
+}
+
 @media (max-width: 520px) {
   .card-title { font-size: 1.35rem; }
-  .contact-row { flex-direction: column; align-items: center; }
-  .contact-btn { width: 100%; justify-content: center; }
+  .card-body { margin: 0 1.2rem .8rem; }
+  .contact-row { margin: 0 1rem .8rem; }
+  .contact-btn { padding: .5rem .8rem; font-size: .8rem; }
 }
 </style>
