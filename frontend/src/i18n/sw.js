@@ -1417,6 +1417,11 @@ export default {
       classAvg:   'Wastani wa darasa',
       absent:     'Hakuwepo',
       button:     'Matokeo',
+      tabResults: 'Matokeo',
+      tabProgress: 'Maendeleo',
+      change:     'Mabadiliko',
+      recovered:  'Sasa amefaulu',
+      overall:    'Wastani wa jumla',
     },
     notify: {
       ok:               'Sawa',

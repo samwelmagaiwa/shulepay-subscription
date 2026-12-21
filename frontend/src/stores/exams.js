@@ -96,6 +96,7 @@ export const useExamsStore = defineStore('exams', () => {
 
   // ── Parent portal ────────────────────────────────────────────────────────
   const parentExams = (studentId) => api.get('/parent/exam-results', { params: { student_id: studentId } }).then(unwrap)
+  const parentProgress = (studentId) => api.get('/parent/exam-progress', { params: { student_id: studentId } }).then(unwrap)
   const parentReportCard = (examId, studentId) =>
     api.get(`/parent/exam-results/${examId}`, { params: { student_id: studentId } }).then(unwrap)
 
@@ -142,6 +143,6 @@ export const useExamsStore = defineStore('exams', () => {
     listSubjects, createSubject, updateSubject, deleteSubject,
     listClassSubjects, syncClassSubjects, getGradingScale, saveGradingScale,
     getMarksGrid, saveMarks, getClassResults, getReportCard,
-    parentExams, parentReportCard, downloadPdf,
+    parentExams, parentProgress, parentReportCard, downloadPdf,
   }
 })

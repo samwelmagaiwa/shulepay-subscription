@@ -8,6 +8,7 @@ use App\Models\Exam;
 use App\Models\Student;
 use App\Services\Exam\ExamResultsService;
 use App\Services\Exam\ExamScope;
+use App\Services\Exam\StudentProgressService;
 use App\Services\Pdf\ExamReportPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ class ParentResultController extends Controller
     public function __construct(
         private readonly ExamResultsService $results,
         private readonly ExamReportPdf $pdf,
+        private readonly StudentProgressService $progress,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -43,6 +45,17 @@ class ParentResultController extends Controller
                 ...(new ExamResource($exam))->resolve(),
                 'held' => $this->results->feesFor($exam, $student->id)['hold'],
             ])->values(),
+        ]);
+    }
+
+    /** The child's marks side by side across every published exam, subject by subject. */
+    public function progress(Request $request): JsonResponse
+    {
+        $student = $this->ownChild($request);
+
+        return response()->json([
+            'student' => ['id' => $student->id, 'name' => ExamScope::personName($student)],
+            'data' => $this->progress->forStudent($student),
         ]);
     }
 

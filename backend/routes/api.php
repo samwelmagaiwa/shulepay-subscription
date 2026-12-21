@@ -696,6 +696,7 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         // Published exam results for the parent's own children.
         Route::middleware('plan:pro')->group(function () {
             Route::get('exam-results', [ParentResultController::class, 'index']);
+            Route::get('exam-progress', [ParentResultController::class, 'progress'])->middleware('throttle:60,1');
             Route::get('exam-results/{exam}', [ParentResultController::class, 'show']);
             Route::get('exam-results/{exam}/pdf', [ParentResultController::class, 'pdf'])->middleware('throttle:30,1');
         });

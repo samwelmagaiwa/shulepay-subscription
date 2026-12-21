@@ -1429,6 +1429,11 @@ export default {
       classAvg:   'Class avg.',
       absent:     'Absent',
       button:     'Results',
+      tabResults: 'Results',
+      tabProgress: 'Progress',
+      change:     'Change',
+      recovered:  'Now passing',
+      overall:    'Overall average',
     },
     notify: {
       ok:               'OK',
