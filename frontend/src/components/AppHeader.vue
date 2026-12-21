@@ -12,6 +12,7 @@ import { useSchoolStore } from '@/stores/school'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useSubscriptionStore } from '@/stores/subscription'
 import { canEnterMarks } from '@/utils/examRoles'
+import api from '@/services/api'
 
 const auth          = useAuthStore()
 const branding      = useBrandingStore()
@@ -90,8 +91,20 @@ function onDocClickCloseMore(e) {
   }
 }
 
+// SMS balance chip: the school's own finance staff see how many messages are left.
+// Only meaningful when the school sends from its own provider account (the server says so).
+const sms = ref(null)
+const showSmsChip = computed(() => ['admin', 'accountant'].includes(auth.role) && sms.value?.mode === 'custom' && sms.value?.remaining != null)
+async function loadSmsBalance() {
+  if (!['admin', 'accountant'].includes(auth.role)) return
+  try { sms.value = (await api.get('/sms/balance')).data } catch { sms.value = null }
+}
+let smsTimer = null
+
 let ro = null
 onMounted(() => {
+  loadSmsBalance()
+  smsTimer = setInterval(loadSmsBalance, 300000)
   nextTick(recalcMore)
   if (desktopNavRef.value) {
     ro = new ResizeObserver(recalcMore)
@@ -100,6 +113,7 @@ onMounted(() => {
   document.addEventListener('click', onDocClickCloseMore)
 })
 onUnmounted(() => {
+  clearInterval(smsTimer)
   ro?.disconnect()
   document.removeEventListener('click', onDocClickCloseMore)
 })
@@ -598,6 +612,12 @@ function go(path) {
           <span class="ai-nav-label">AI</span>
         </RouterLink>
 
+        <!-- SMS left (school's own SMS account) -->
+        <span v-if="showSmsChip" class="sms-chip" :class="{ low: sms.low }"
+              :title="t('nav.smsLeft', { left: sms.remaining.toLocaleString(), sent: sms.sent.toLocaleString() })">
+          ✉️ {{ sms.sent.toLocaleString() }}/{{ sms.total.toLocaleString() }}
+        </span>
+
         <!-- Notification Bell -->
         <RouterLink to="/arifa" class="nav-link position-relative px-2" :title="t('nav.notifications')">
           🔔
@@ -875,4 +895,6 @@ function go(path) {
   .header-brand-text span:nth-child(2) { display: none; }
   .header-controls :deep(.dropdown-toggle) { font-size: .75rem !important; }
 }
+.sms-chip { display: inline-flex; align-items: center; gap: .2rem; padding: .15rem .55rem; border-radius: 999px; background: #f0fdf4; color: #15803d; font-size: .75rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: default; }
+.sms-chip.low { background: #fee2e2; color: #b91c1c; }
 </style>

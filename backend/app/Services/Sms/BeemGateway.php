@@ -6,11 +6,42 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /** Same rule as KilakonaGateway: lenient on the platform account, strict on a school's own. */
-class BeemGateway implements SmsGatewayInterface
+class BeemGateway implements ReportsBalance, SmsGatewayInterface
 {
     public ?string $lastError = null;
 
     public function __construct(private ?SmsCredentials $credentials = null) {}
+
+    public function balance(): ?int
+    {
+        $this->lastError = null;
+
+        $apiKey = $this->credentials?->apiKey ?? config('sms.beem.api_key');
+        $secretKey = $this->credentials?->secretKey ?? config('sms.beem.secret_key');
+
+        if (! $apiKey || ! $secretKey) {
+            $this->lastError = 'API key or secret key is missing.';
+
+            return null;
+        }
+
+        try {
+            $response = Http::timeout(8)->withBasicAuth($apiKey, $secretKey)->get(config('sms.beem.balance_url'));
+            $credit = $response->json('data.credit_balance') ?? $response->json('credit_balance');
+            if (! $response->successful() || ! is_numeric($credit)) {
+                $this->lastError = 'The provider did not return a balance.';
+
+                return null;
+            }
+
+            return max(0, (int) floor((float) $credit));
+        } catch (\Throwable $e) {
+            Log::warning('[Beem SMS] Balance failed: '.$e->getMessage());
+            $this->lastError = 'Could not reach the provider.';
+
+            return null;
+        }
+    }
 
     public function send(string $to, string $message): bool
     {

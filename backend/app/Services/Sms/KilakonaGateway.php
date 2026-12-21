@@ -10,12 +10,47 @@ use Illuminate\Support\Facades\Log;
  * keeps its lenient "log and pretend" behaviour. With credentials (one school's own
  * account) it is strict: missing keys or a rejected message is reported as a failure.
  */
-class KilakonaGateway implements SmsGatewayInterface
+class KilakonaGateway implements ReportsBalance, SmsGatewayInterface
 {
     /** Why the last send failed, for the superadmin's test button. Never contains a key. */
     public ?string $lastError = null;
 
     public function __construct(private ?SmsCredentials $credentials = null) {}
+
+    public function balance(): ?int
+    {
+        $this->lastError = null;
+
+        $apiKey = $this->credentials?->apiKey ?? config('sms.kilakona.api_key');
+        $secretKey = $this->credentials?->secretKey ?? config('sms.kilakona.secret_key');
+
+        if (! $apiKey || ! $secretKey) {
+            $this->lastError = 'API key or secret key is missing.';
+
+            return null;
+        }
+
+        try {
+            $response = Http::timeout(8)->withHeaders([
+                'api_key' => $apiKey,
+                'api_secret' => $secretKey,
+            ])->get(config('sms.kilakona.balance_url'));
+
+            $total = $response->json('data.totalSms');
+            if (! $response->successful() || $response->json('success') === false || ! is_numeric($total)) {
+                $this->lastError = 'The provider did not return a balance.';
+
+                return null;
+            }
+
+            return max(0, (int) $total);
+        } catch (\Throwable $e) {
+            Log::warning('[Kilakona SMS] Balance failed: '.$e->getMessage());
+            $this->lastError = 'Could not reach the provider.';
+
+            return null;
+        }
+    }
 
     public function send(string $to, string $message): bool
     {

@@ -73,6 +73,7 @@ use App\Http\Controllers\Shared\SchoolClassController;
 use App\Http\Controllers\Shared\SchoolController;
 use App\Http\Controllers\Shared\TermController;
 use App\Http\Controllers\Shared\UserSettingsController;
+use App\Http\Controllers\Sms\SmsBalanceController;
 use App\Http\Controllers\Sms\SmsController;
 use App\Http\Controllers\Staff\MyPayrollController;
 use App\Http\Controllers\SubscriptionStatusController;
@@ -498,6 +499,8 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         // ── Phase 4: SMS ─────────────────────────────────────────
         // blast/reminder require pro+; basic gets read-only logs only
         Route::get('sms/logs', [SmsController::class, 'logs']);
+        Route::get('sms/balance', [SmsBalanceController::class, 'show'])
+            ->middleware(['role:'.UserRole::guard(UserRole::financeStaff()), 'throttle:30,1']);
         Route::middleware('plan:pro')->group(function () {
             Route::post('sms/blast', [SmsController::class, 'blast'])->middleware('throttle:10,1');
             Route::post('sms/reminder', [SmsController::class, 'reminder'])->middleware('throttle:10,1');
@@ -659,6 +662,7 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
 
         // Per-school SMS service (own sender ID and provider keys, or switched off)
         Route::get('sms-service', [SmsServiceController::class, 'index']);
+        Route::get('sms-service/balances', [SmsServiceController::class, 'balances'])->middleware('throttle:20,1');
         Route::put('schools/{school}/sms-service', [SmsServiceController::class, 'update']);
         Route::post('schools/{school}/sms-service/test', [SmsServiceController::class, 'test'])->middleware('throttle:5,1');
 

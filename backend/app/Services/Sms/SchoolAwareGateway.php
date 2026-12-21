@@ -2,6 +2,7 @@
 
 namespace App\Services\Sms;
 
+use App\Models\SchoolSmsSetting;
 use App\Support\Tenant;
 
 /**
@@ -13,6 +14,14 @@ final class SchoolAwareGateway implements SmsGatewayInterface
 {
     public function send(string $to, string $message): bool
     {
-        return SmsGateways::forSchool(Tenant::school())->send($to, $message);
+        $school = Tenant::school();
+        $sent = SmsGateways::forSchool($school)->send($to, $message);
+
+        // Count only messages that really left: with SMS globally off the gateways just log.
+        if ($sent && $school !== null && config('sms.enabled')) {
+            SchoolSmsSetting::where('school_id', $school->id)->increment('sent_count');
+        }
+
+        return $sent;
     }
 }

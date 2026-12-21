@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\School;
 use App\Models\SchoolSmsSetting;
 use App\Services\AuditLogger;
+use App\Services\Sms\SmsBalance;
 use App\Services\Sms\SmsGateways;
 use App\Services\Sms\SmsService;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,30 @@ final class SmsServiceController extends Controller
             ],
             'data' => $schools,
         ]);
+    }
+
+    /**
+     * GET /superadmin/sms-service/balances
+     *
+     * Asks each provider how many messages are left. Kept apart from the list so the table
+     * shows at once and the (slower) provider answers fill in after. ?fresh=1 skips the cache.
+     */
+    public function balances(Request $request): JsonResponse
+    {
+        $fresh = $request->boolean('fresh');
+
+        $schools = [];
+        foreach (SchoolSmsSetting::all() as $setting) {
+            if ($setting->mode === SchoolSmsSetting::MODE_CUSTOM || $setting->hasKeys()) {
+                $schools[$setting->school_id] = SmsBalance::forOwnAccount($setting, $fresh) + ['low' => false];
+                $schools[$setting->school_id]['low'] = SmsBalance::isLow($schools[$setting->school_id]['remaining']);
+            }
+        }
+
+        $platform = SmsBalance::platform($fresh);
+        $platform['low'] = SmsBalance::isLow($platform['remaining']);
+
+        return response()->json(['platform' => $platform, 'data' => $schools]);
     }
 
     /** PUT /superadmin/schools/{school}/sms-service */
@@ -151,6 +176,7 @@ final class SmsServiceController extends Controller
             'verified_at' => $s?->verified_at?->toDateTimeString(),
             'last_tested_at' => $s?->last_tested_at?->toDateTimeString(),
             'last_error' => $s?->last_error,
+            'sent_count' => (int) ($s?->sent_count ?? 0),
         ];
     }
 }
