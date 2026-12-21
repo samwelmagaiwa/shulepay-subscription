@@ -31,6 +31,21 @@ const isSchuleActive    = computed(() => ['/mahudhurio', '/mitihani', '/usafiri'
 const showExams         = computed(() => sub.isPro && canEnterMarks(auth.role))
 const isAdminActive     = computed(() => ['/admin/schools', '/admin/wafanyakazi', '/admin/access', '/admin/rollover', '/admin/academic-years', '/admin/terms', '/admin/branding', '/admin/session-timeout', '/audit', '/superadmin/users', '/superadmin/roles'].some(p => route.path.startsWith(p)))
 const isPlatformActive  = computed(() => ['/superadmin/subscriptions', '/superadmin/agreements', '/superadmin/sms-service', '/superadmin/registration-requests', '/superadmin/company-profile', '/superadmin/schools'].some(p => route.path.startsWith(p)))
+
+// Which menu entry is the page we are on: the longest menu path that matches, so
+// /wanafunzi/duplicates lights up "Duplicates" and not also "Student list".
+const NAV_PATHS = ['/superadmin/registration-requests', '/superadmin/company-profile', '/superadmin/subscriptions', '/superadmin/sms-service', '/admin/session-timeout', '/superadmin/agreements', '/admin/academic-years', '/wanafunzi/duplicates', '/matumizi/petty-cash', '/wanafunzi/clearance', '/mahudhurio/historia', '/stationary/manage', '/admin/bulk-import', '/admin/wafanyakazi', '/payroll/employees', '/superadmin/roles', '/superadmin/users', '/stationary/mine', '/admin/branding', '/admin/rollover', '/malipo/refunds', '/admin/schools', '/malipo/rekodi', '/installments', '/admin/access', '/admin/terms', '/wasambazaji', '/my-payslips', '/ada-madeni', '/mahudhurio', '/ada/muundo', '/ada/msingi', '/inventory', '/wanafunzi', '/mitihani', '/matumizi', '/usafiri', '/payroll', '/walezi', '/ripoti', '/bajeti', '/audit', '/mali']
+const currentNavPath = computed(() => NAV_PATHS.find(p => route.path === p || route.path.startsWith(p + '/')) || null)
+const isOn = path => currentNavPath.value === path
+
+// Opening More shows the group that holds the current page, so the open screen is visible at once.
+function toggleMore() {
+  moreOpen.value = !moreOpen.value
+  moreOpenSub.value = moreOpen.value
+    ? (isStudentsActive.value ? 'students' : isFinanceActive.value ? 'finance' : isExpensesActive.value ? 'expenses'
+      : isSchuleActive.value ? 'school' : isAdminActive.value ? 'admin' : isPlatformActive.value ? 'platform' : null)
+    : null
+}
 const { t, locale } = useI18n()
 const { colorMode, setColorMode } = useColorModes('shulepay-theme')
 
@@ -322,11 +337,11 @@ function go(path) {
             <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isStudentsActive }" style="font-size:.9rem;">{{ t('nav.students') }}</CDropdownToggle>
             <CDropdownMenu class="nav-dropdown-menu">
               <CDropdownItem @click="go('/wanafunzi')" :class="{ active: route.path === '/wanafunzi' }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.studentList') }}</CDropdownItem>
-              <CDropdownItem @click="go('/wanafunzi/duplicates')" :class="{ active: route.path.startsWith('/wanafunzi/duplicates') }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.duplicateStudents') }}</CDropdownItem>
-              <CDropdownItem @click="go('/walezi')" :class="{ active: route.path.startsWith('/walezi') }"><CIcon icon="cilUser" class="me-2" />{{ t('nav.guardians') }}</CDropdownItem>
+              <CDropdownItem @click="go('/wanafunzi/duplicates')" :class="{ active: isOn('/wanafunzi/duplicates') }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.duplicateStudents') }}</CDropdownItem>
+              <CDropdownItem @click="go('/walezi')" :class="{ active: isOn('/walezi') }"><CIcon icon="cilUser" class="me-2" />{{ t('nav.guardians') }}</CDropdownItem>
               <CDropdownDivider />
-              <CDropdownItem @click="go('/wanafunzi/clearance')" :class="{ active: route.path.startsWith('/wanafunzi/clearance') }"><CIcon icon="cilCheckAlt" class="me-2" />{{ t('nav.clearance') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/bulk-import')" :class="{ active: route.path.startsWith('/admin/bulk-import') }"><CIcon icon="cilCloudDownload" class="me-2" />{{ t('nav.bulkImport') }}</CDropdownItem>
+              <CDropdownItem @click="go('/wanafunzi/clearance')" :class="{ active: isOn('/wanafunzi/clearance') }"><CIcon icon="cilCheckAlt" class="me-2" />{{ t('nav.clearance') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/bulk-import')" :class="{ active: isOn('/admin/bulk-import') }"><CIcon icon="cilCloudDownload" class="me-2" />{{ t('nav.bulkImport') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </div>
@@ -337,12 +352,12 @@ function go(path) {
           <CDropdown variant="nav-item" :caret="false">
             <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isFinanceActive }" style="font-size:.9rem;">{{ t('nav.finance') }}</CDropdownToggle>
             <CDropdownMenu class="nav-dropdown-menu" style="min-width:240px;">
-              <CDropdownItem @click="go('/ada-madeni')" :class="{ active: route.path.startsWith('/ada-madeni') }"><CIcon icon="cilList" class="me-2" />{{ t('nav.invoices') }}</CDropdownItem>
-              <CDropdownItem @click="go('/installments')" :class="{ active: route.path.startsWith('/installments') }"><CIcon icon="cilCalendar" class="me-2" />{{ t('nav.installments') }}</CDropdownItem>
-              <CDropdownItem v-if="!(sub.isPro || auth.isSuperAdmin)" @click="go('/malipo/refunds')" :class="{ active: route.path.startsWith('/malipo/refunds') }"><CIcon icon="cilTransfer" class="me-2" />{{ t('nav.refunds') }}</CDropdownItem>
-              <CDropdownItem @click="go('/malipo/rekodi')" :class="{ active: route.path.startsWith('/malipo/rekodi') }"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.paymentRecord') }}</CDropdownItem>
+              <CDropdownItem @click="go('/ada-madeni')" :class="{ active: isOn('/ada-madeni') }"><CIcon icon="cilList" class="me-2" />{{ t('nav.invoices') }}</CDropdownItem>
+              <CDropdownItem @click="go('/installments')" :class="{ active: isOn('/installments') }"><CIcon icon="cilCalendar" class="me-2" />{{ t('nav.installments') }}</CDropdownItem>
+              <CDropdownItem v-if="!(sub.isPro || auth.isSuperAdmin)" @click="go('/malipo/refunds')" :class="{ active: isOn('/malipo/refunds') }"><CIcon icon="cilTransfer" class="me-2" />{{ t('nav.refunds') }}</CDropdownItem>
+              <CDropdownItem @click="go('/malipo/rekodi')" :class="{ active: isOn('/malipo/rekodi') }"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.paymentRecord') }}</CDropdownItem>
               <CDropdownDivider />
-              <CDropdownItem @click="go('/ada/muundo')" :class="{ active: route.path.startsWith('/ada/muundo') }"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.feeStructures') }}</CDropdownItem>
+              <CDropdownItem @click="go('/ada/muundo')" :class="{ active: isOn('/ada/muundo') }"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.feeStructures') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </div>
@@ -354,15 +369,15 @@ function go(path) {
             <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isExpensesActive }" style="font-size:.9rem;">{{ t('nav.expenses') }}</CDropdownToggle>
             <CDropdownMenu class="nav-dropdown-menu">
               <CDropdownItem @click="go('/matumizi')" :class="{ active: route.path === '/matumizi' }"><CIcon icon="cilClipboard" class="me-2" />{{ t('nav.expenses') }}</CDropdownItem>
-              <CDropdownItem @click="go('/matumizi/petty-cash')" :class="{ active: route.path.startsWith('/matumizi/petty-cash') }"><CIcon icon="cilWallet" class="me-2" />{{ t('nav.pettyCash') }}</CDropdownItem>
-              <CDropdownItem @click="go('/malipo/refunds')" :class="{ active: route.path.startsWith('/malipo/refunds') }"><CIcon icon="cilTransfer" class="me-2" />{{ t('nav.refunds') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isOwner" @click="go('/bajeti')" :class="{ active: route.path.startsWith('/bajeti') }"><CIcon icon="cilLibrary" class="me-2" />{{ t('nav.budgets') }}</CDropdownItem>
+              <CDropdownItem @click="go('/matumizi/petty-cash')" :class="{ active: isOn('/matumizi/petty-cash') }"><CIcon icon="cilWallet" class="me-2" />{{ t('nav.pettyCash') }}</CDropdownItem>
+              <CDropdownItem @click="go('/malipo/refunds')" :class="{ active: isOn('/malipo/refunds') }"><CIcon icon="cilTransfer" class="me-2" />{{ t('nav.refunds') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/bajeti')" :class="{ active: isOn('/bajeti') }"><CIcon icon="cilLibrary" class="me-2" />{{ t('nav.budgets') }}</CDropdownItem>
               <CDropdownDivider />
               <CDropdownItem @click="go('/payroll')" :class="{ active: route.path === '/payroll' }"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.payroll') }}</CDropdownItem>
-              <CDropdownItem @click="go('/payroll/employees')" :class="{ active: route.path.startsWith('/payroll/employees') }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.employees') }}</CDropdownItem>
+              <CDropdownItem @click="go('/payroll/employees')" :class="{ active: isOn('/payroll/employees') }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.employees') }}</CDropdownItem>
               <CDropdownDivider />
-              <CDropdownItem @click="go('/wasambazaji')" :class="{ active: route.path.startsWith('/wasambazaji') }"><CIcon icon="cilBriefcase" class="me-2" />{{ t('nav.suppliers') }}</CDropdownItem>
-              <CDropdownItem @click="go('/mali')" :class="{ active: route.path.startsWith('/mali') }"><CIcon icon="cilBuilding" class="me-2" />{{ t('nav.assets') }}</CDropdownItem>
+              <CDropdownItem @click="go('/wasambazaji')" :class="{ active: isOn('/wasambazaji') }"><CIcon icon="cilBriefcase" class="me-2" />{{ t('nav.suppliers') }}</CDropdownItem>
+              <CDropdownItem @click="go('/mali')" :class="{ active: isOn('/mali') }"><CIcon icon="cilBuilding" class="me-2" />{{ t('nav.assets') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </div>
@@ -373,18 +388,18 @@ function go(path) {
           <CDropdown variant="nav-item" :caret="false">
             <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isSchuleActive }" style="font-size:.9rem;">{{ t('nav.schoolLife') }}</CDropdownToggle>
             <CDropdownMenu class="nav-dropdown-menu">
-              <CDropdownItem v-if="sub.isPro" @click="go('/mahudhurio')" :class="{ active: route.path.startsWith('/mahudhurio') }">📋 {{ t('nav.attendance') }}</CDropdownItem>
-              <CDropdownItem v-if="sub.isPro" @click="go('/mahudhurio/historia')" :class="{ active: route.path.startsWith('/mahudhurio/historia') }">📈 {{ t('nav.attendanceHistory') }}</CDropdownItem>
-              <CDropdownItem v-if="showExams" @click="go('/mitihani')" :class="{ active: route.path.startsWith('/mitihani') }">📝 {{ t('nav.exams') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/academic-years')" :class="{ active: route.path.startsWith('/admin/academic-years') }">📅 {{ t('nav.academicYears') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/terms')" :class="{ active: route.path.startsWith('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
-              <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/usafiri')" :class="{ active: route.path.startsWith('/usafiri') }">🚌 {{ t('nav.transport') }}</CDropdownItem>
-              <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/inventory')" :class="{ active: route.path.startsWith('/inventory') }">📦 {{ t('nav.inventory') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isStaff && sub.isEnterprise" @click="go('/stationary/mine')" :class="{ active: route.path.startsWith('/stationary/mine') }">{{ t('stationary.navMine') }}</CDropdownItem>
-              <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/stationary/manage')" :class="{ active: route.path.startsWith('/stationary/manage') }">{{ t('stationary.navManage') }}</CDropdownItem>
-              <CDropdownItem v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" @click="go('/my-payslips')" :class="{ active: route.path.startsWith('/my-payslips') }">{{ t('ui.appHeader.myPayslips') }}</CDropdownItem>
+              <CDropdownItem v-if="sub.isPro" @click="go('/mahudhurio')" :class="{ active: isOn('/mahudhurio') }">📋 {{ t('nav.attendance') }}</CDropdownItem>
+              <CDropdownItem v-if="sub.isPro" @click="go('/mahudhurio/historia')" :class="{ active: isOn('/mahudhurio/historia') }">📈 {{ t('nav.attendanceHistory') }}</CDropdownItem>
+              <CDropdownItem v-if="showExams" @click="go('/mitihani')" :class="{ active: isOn('/mitihani') }">📝 {{ t('nav.exams') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/academic-years')" :class="{ active: isOn('/admin/academic-years') }">📅 {{ t('nav.academicYears') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/terms')" :class="{ active: isOn('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
+              <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/usafiri')" :class="{ active: isOn('/usafiri') }">🚌 {{ t('nav.transport') }}</CDropdownItem>
+              <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/inventory')" :class="{ active: isOn('/inventory') }">📦 {{ t('nav.inventory') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isStaff && sub.isEnterprise" @click="go('/stationary/mine')" :class="{ active: isOn('/stationary/mine') }">{{ t('stationary.navMine') }}</CDropdownItem>
+              <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/stationary/manage')" :class="{ active: isOn('/stationary/manage') }">{{ t('stationary.navManage') }}</CDropdownItem>
+              <CDropdownItem v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" @click="go('/my-payslips')" :class="{ active: isOn('/my-payslips') }">{{ t('ui.appHeader.myPayslips') }}</CDropdownItem>
               <CDropdownDivider v-if="auth.isAccountant || auth.isOwner" />
-              <CDropdownItem v-if="auth.isAccountant || auth.isOwner" @click="go('/ada/msingi')" :class="{ active: route.path.startsWith('/ada/msingi') }">💵 {{ t('nav.primaryFees') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isAccountant || auth.isOwner" @click="go('/ada/msingi')" :class="{ active: isOn('/ada/msingi') }">💵 {{ t('nav.primaryFees') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </div>
@@ -406,20 +421,20 @@ function go(path) {
           <CDropdown variant="nav-item" :caret="false">
             <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isAdminActive }" style="font-size:.9rem;">{{ t('nav.admin') }}</CDropdownToggle>
             <CDropdownMenu class="nav-dropdown-menu">
-              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/schools')" :class="{ active: route.path.startsWith('/admin/schools') }"><CIcon icon="cilBuilding" class="me-2" />{{ t('nav.schools') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/wafanyakazi')" :class="{ active: route.path.startsWith('/admin/wafanyakazi') }">👥 {{ t('nav.staff') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isOwner && !auth.isSuperAdmin" @click="go('/admin/access')" :class="{ active: route.path.startsWith('/admin/access') }">🔐 {{ t('nav.rolesPermissions') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/schools')" :class="{ active: isOn('/admin/schools') }"><CIcon icon="cilBuilding" class="me-2" />{{ t('nav.schools') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/wafanyakazi')" :class="{ active: isOn('/admin/wafanyakazi') }">👥 {{ t('nav.staff') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner && !auth.isSuperAdmin" @click="go('/admin/access')" :class="{ active: isOn('/admin/access') }">🔐 {{ t('nav.rolesPermissions') }}</CDropdownItem>
               <CDropdownDivider v-if="auth.isOwner" />
-              <CDropdownItem @click="go('/admin/academic-years')" :class="{ active: route.path.startsWith('/admin/academic-years') }">📅 {{ t('nav.academicYears') }}</CDropdownItem>
-              <CDropdownItem @click="go('/admin/terms')" :class="{ active: route.path.startsWith('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/rollover')" :class="{ active: route.path.startsWith('/admin/rollover') }"><CIcon icon="cilReload" class="me-2" />{{ t('nav.rollover') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isOwner" @click="go('/audit')" :class="{ active: route.path.startsWith('/audit') }"><CIcon icon="cilHistory" class="me-2" />{{ t('nav.audit') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/branding')" :class="{ active: route.path.startsWith('/admin/branding') }">🎨 {{ t('nav.branding') }}</CDropdownItem>
-              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/session-timeout')" :class="{ active: route.path.startsWith('/admin/session-timeout') }">⏳ {{ t('nav.sessionTimeout') }}</CDropdownItem>
+              <CDropdownItem @click="go('/admin/academic-years')" :class="{ active: isOn('/admin/academic-years') }">📅 {{ t('nav.academicYears') }}</CDropdownItem>
+              <CDropdownItem @click="go('/admin/terms')" :class="{ active: isOn('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/rollover')" :class="{ active: isOn('/admin/rollover') }"><CIcon icon="cilReload" class="me-2" />{{ t('nav.rollover') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/audit')" :class="{ active: isOn('/audit') }"><CIcon icon="cilHistory" class="me-2" />{{ t('nav.audit') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/branding')" :class="{ active: isOn('/admin/branding') }">🎨 {{ t('nav.branding') }}</CDropdownItem>
+              <CDropdownItem v-if="auth.isOwner" @click="go('/admin/session-timeout')" :class="{ active: isOn('/admin/session-timeout') }">⏳ {{ t('nav.sessionTimeout') }}</CDropdownItem>
               <template v-if="auth.isSuperAdmin">
                 <CDropdownDivider />
-                <CDropdownItem @click="go('/superadmin/users')" :class="{ active: route.path.startsWith('/superadmin/users') }">👤 {{ t('nav.userManagement') }}</CDropdownItem>
-                <CDropdownItem @click="go('/superadmin/roles')" :class="{ active: route.path.startsWith('/superadmin/roles') }">🔐 {{ t('nav.rolesPermissions') }}</CDropdownItem>
+                <CDropdownItem @click="go('/superadmin/users')" :class="{ active: isOn('/superadmin/users') }">👤 {{ t('nav.userManagement') }}</CDropdownItem>
+                <CDropdownItem @click="go('/superadmin/roles')" :class="{ active: isOn('/superadmin/roles') }">🔐 {{ t('nav.rolesPermissions') }}</CDropdownItem>
               </template>
             </CDropdownMenu>
           </CDropdown>
@@ -431,19 +446,19 @@ function go(path) {
           <CDropdown variant="nav-item" :caret="false">
             <CDropdownToggle class="fw-semibold px-2" :class="{ 'nav-active': isPlatformActive }" style="font-size:.9rem;">{{ t('nav.platformSettings') }}</CDropdownToggle>
             <CDropdownMenu class="nav-dropdown-menu">
-              <CDropdownItem @click="go('/superadmin/subscriptions')" :class="{ active: route.path.startsWith('/superadmin/subscriptions') }">{{ t('ui.appHeader.subscriptions') }}</CDropdownItem>
-              <CDropdownItem @click="go('/superadmin/agreements')" :class="{ active: route.path.startsWith('/superadmin/agreements') }">📝 {{ t('nav.agreements') }}</CDropdownItem>
-              <CDropdownItem @click="go('/superadmin/sms-service')" :class="{ active: route.path.startsWith('/superadmin/sms-service') }">✉️ {{ t('nav.smsService') }}</CDropdownItem>
-              <CDropdownItem @click="go('/superadmin/registration-requests')" :class="{ active: route.path.startsWith('/superadmin/registration-requests') }">📋 {{ t('nav.registrationRequests') }}</CDropdownItem>
+              <CDropdownItem @click="go('/superadmin/subscriptions')" :class="{ active: isOn('/superadmin/subscriptions') }">{{ t('ui.appHeader.subscriptions') }}</CDropdownItem>
+              <CDropdownItem @click="go('/superadmin/agreements')" :class="{ active: isOn('/superadmin/agreements') }">📝 {{ t('nav.agreements') }}</CDropdownItem>
+              <CDropdownItem @click="go('/superadmin/sms-service')" :class="{ active: isOn('/superadmin/sms-service') }">✉️ {{ t('nav.smsService') }}</CDropdownItem>
+              <CDropdownItem @click="go('/superadmin/registration-requests')" :class="{ active: isOn('/superadmin/registration-requests') }">📋 {{ t('nav.registrationRequests') }}</CDropdownItem>
               <CDropdownDivider />
-              <CDropdownItem @click="go('/superadmin/company-profile')" :class="{ active: route.path.startsWith('/superadmin/company-profile') }">🏢 {{ t('nav.companyProfile') }}</CDropdownItem>
+              <CDropdownItem @click="go('/superadmin/company-profile')" :class="{ active: isOn('/superadmin/company-profile') }">🏢 {{ t('nav.companyProfile') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </div>
 
         <!-- ── More ▾ overflow menu ────────────────────────────────────── -->
         <div v-if="visibleUpTo < 99" ref="moreWrapRef" class="nav-item-wrap nav-more-wrap">
-          <div class="nav-more-btn" @click="moreOpen = !moreOpen" tabindex="0">
+          <div class="nav-more-btn" @click="toggleMore" tabindex="0">
             More <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" style="margin-left:3px; opacity:.7;"><path d="M1 3l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
           </div>
           <div v-show="moreOpen" class="nav-more-dropdown">
@@ -451,14 +466,14 @@ function go(path) {
             <!-- Students in More -->
             <template v-if="visibleUpTo <= 1 && (auth.isAccountant || auth.isOwner || auth.isHeadmaster || auth.isHeadTeacher || auth.isAcademicPri || auth.isAcademicSec || auth.isSuperAdmin)">
               <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'students' ? null : 'students'">
-                <div class="more-group-toggle"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.students') }} <span class="more-arrow">›</span></div>
+                <div class="more-group-toggle" :class="{ 'is-active': isStudentsActive }"><CIcon icon="cilPeople" class="me-2" />{{ t('nav.students') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'students'" class="more-sub-menu">
-                  <div class="more-sub-item" @click="go('/wanafunzi'); moreOpen=false">{{ t('nav.studentList') }}</div>
-                  <div class="more-sub-item" @click="go('/wanafunzi/duplicates'); moreOpen=false">{{ t('nav.duplicateStudents') }}</div>
-                  <div class="more-sub-item" @click="go('/walezi'); moreOpen=false">{{ t('nav.guardians') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/wanafunzi') }" @click="go('/wanafunzi'); moreOpen=false">{{ t('nav.studentList') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/wanafunzi/duplicates') }" @click="go('/wanafunzi/duplicates'); moreOpen=false">{{ t('nav.duplicateStudents') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/walezi') }" @click="go('/walezi'); moreOpen=false">{{ t('nav.guardians') }}</div>
                   <div class="more-sub-divider"></div>
-                  <div class="more-sub-item" @click="go('/wanafunzi/clearance'); moreOpen=false">{{ t('nav.clearance') }}</div>
-                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/bulk-import'); moreOpen=false">{{ t('nav.bulkImport') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/wanafunzi/clearance') }" @click="go('/wanafunzi/clearance'); moreOpen=false">{{ t('nav.clearance') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" :class="{ active: isOn('/admin/bulk-import') }" @click="go('/admin/bulk-import'); moreOpen=false">{{ t('nav.bulkImport') }}</div>
                 </div>
               </div>
             </template>
@@ -466,14 +481,14 @@ function go(path) {
             <!-- Finance in More -->
             <template v-if="visibleUpTo <= 2 && (auth.isAccountant || auth.isOwner || auth.isSuperAdmin)">
               <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'finance' ? null : 'finance'">
-                <div class="more-group-toggle"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.finance') }} <span class="more-arrow">›</span></div>
+                <div class="more-group-toggle" :class="{ 'is-active': isFinanceActive }"><CIcon icon="cilDollar" class="me-2" />{{ t('nav.finance') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'finance'" class="more-sub-menu">
-                  <div class="more-sub-item" @click="go('/ada-madeni'); moreOpen=false">{{ t('nav.invoices') }}</div>
-                  <div class="more-sub-item" @click="go('/installments'); moreOpen=false">{{ t('nav.installments') }}</div>
-                  <div v-if="!(sub.isPro || auth.isSuperAdmin)" class="more-sub-item" @click="go('/malipo/refunds'); moreOpen=false">{{ t('nav.refunds') }}</div>
-                  <div class="more-sub-item" @click="go('/malipo/rekodi'); moreOpen=false">{{ t('nav.paymentRecord') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/ada-madeni') }" @click="go('/ada-madeni'); moreOpen=false">{{ t('nav.invoices') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/installments') }" @click="go('/installments'); moreOpen=false">{{ t('nav.installments') }}</div>
+                  <div v-if="!(sub.isPro || auth.isSuperAdmin)" class="more-sub-item" :class="{ active: isOn('/malipo/refunds') }" @click="go('/malipo/refunds'); moreOpen=false">{{ t('nav.refunds') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/malipo/rekodi') }" @click="go('/malipo/rekodi'); moreOpen=false">{{ t('nav.paymentRecord') }}</div>
                   <div class="more-sub-divider"></div>
-                  <div class="more-sub-item" @click="go('/ada/muundo'); moreOpen=false">{{ t('nav.feeStructures') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/ada/muundo') }" @click="go('/ada/muundo'); moreOpen=false">{{ t('nav.feeStructures') }}</div>
                 </div>
               </div>
             </template>
@@ -481,18 +496,18 @@ function go(path) {
             <!-- Expenses in More -->
             <template v-if="visibleUpTo <= 3 && (auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && (sub.isPro || auth.isSuperAdmin)">
               <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'expenses' ? null : 'expenses'">
-                <div class="more-group-toggle"><CIcon icon="cilClipboard" class="me-2" />{{ t('nav.expenses') }} <span class="more-arrow">›</span></div>
+                <div class="more-group-toggle" :class="{ 'is-active': isExpensesActive }"><CIcon icon="cilClipboard" class="me-2" />{{ t('nav.expenses') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'expenses'" class="more-sub-menu">
-                  <div class="more-sub-item" @click="go('/matumizi'); moreOpen=false">{{ t('nav.expenses') }}</div>
-                  <div class="more-sub-item" @click="go('/matumizi/petty-cash'); moreOpen=false">{{ t('nav.pettyCash') }}</div>
-                  <div class="more-sub-item" @click="go('/malipo/refunds'); moreOpen=false">{{ t('nav.refunds') }}</div>
-                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/bajeti'); moreOpen=false">{{ t('nav.budgets') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/matumizi') }" @click="go('/matumizi'); moreOpen=false">{{ t('nav.expenses') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/matumizi/petty-cash') }" @click="go('/matumizi/petty-cash'); moreOpen=false">{{ t('nav.pettyCash') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/malipo/refunds') }" @click="go('/malipo/refunds'); moreOpen=false">{{ t('nav.refunds') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" :class="{ active: isOn('/bajeti') }" @click="go('/bajeti'); moreOpen=false">{{ t('nav.budgets') }}</div>
                   <div class="more-sub-divider"></div>
-                  <div class="more-sub-item" @click="go('/payroll'); moreOpen=false">{{ t('nav.payroll') }}</div>
-                  <div class="more-sub-item" @click="go('/payroll/employees'); moreOpen=false">{{ t('nav.employees') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/payroll') }" @click="go('/payroll'); moreOpen=false">{{ t('nav.payroll') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/payroll/employees') }" @click="go('/payroll/employees'); moreOpen=false">{{ t('nav.employees') }}</div>
                   <div class="more-sub-divider"></div>
-                  <div class="more-sub-item" @click="go('/wasambazaji'); moreOpen=false">{{ t('nav.suppliers') }}</div>
-                  <div class="more-sub-item" @click="go('/mali'); moreOpen=false">{{ t('nav.assets') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/wasambazaji') }" @click="go('/wasambazaji'); moreOpen=false">{{ t('nav.suppliers') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/mali') }" @click="go('/mali'); moreOpen=false">{{ t('nav.assets') }}</div>
                 </div>
               </div>
             </template>
@@ -500,44 +515,44 @@ function go(path) {
             <!-- School in More -->
             <template v-if="visibleUpTo <= 4 && !auth.isParent">
               <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'school' ? null : 'school'">
-                <div class="more-group-toggle"><CIcon icon="cilSchool" class="me-2" />{{ t('nav.schoolLife') }} <span class="more-arrow">›</span></div>
+                <div class="more-group-toggle" :class="{ 'is-active': isSchuleActive }"><CIcon icon="cilSchool" class="me-2" />{{ t('nav.schoolLife') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'school'" class="more-sub-menu">
-                  <div v-if="sub.isPro" class="more-sub-item" @click="go('/mahudhurio'); moreOpen=false">📋 {{ t('nav.attendance') }}</div>
-                  <div v-if="sub.isPro" class="more-sub-item" @click="go('/mahudhurio/historia'); moreOpen=false">📈 {{ t('nav.attendanceHistory') }}</div>
-                  <div v-if="showExams" class="more-sub-item" @click="go('/mitihani'); moreOpen=false">📝 {{ t('nav.exams') }}</div>
-                  <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" @click="go('/usafiri'); moreOpen=false">🚌 {{ t('nav.transport') }}</div>
-                  <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" @click="go('/inventory'); moreOpen=false">📦 {{ t('nav.inventory') }}</div>
-                  <div v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" class="more-sub-item" @click="go('/my-payslips'); moreOpen=false">{{ t('ui.appHeader.myPayslips') }}</div>
+                  <div v-if="sub.isPro" class="more-sub-item" :class="{ active: isOn('/mahudhurio') }" @click="go('/mahudhurio'); moreOpen=false">📋 {{ t('nav.attendance') }}</div>
+                  <div v-if="sub.isPro" class="more-sub-item" :class="{ active: isOn('/mahudhurio/historia') }" @click="go('/mahudhurio/historia'); moreOpen=false">📈 {{ t('nav.attendanceHistory') }}</div>
+                  <div v-if="showExams" class="more-sub-item" :class="{ active: isOn('/mitihani') }" @click="go('/mitihani'); moreOpen=false">📝 {{ t('nav.exams') }}</div>
+                  <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" :class="{ active: isOn('/usafiri') }" @click="go('/usafiri'); moreOpen=false">🚌 {{ t('nav.transport') }}</div>
+                  <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" :class="{ active: isOn('/inventory') }" @click="go('/inventory'); moreOpen=false">📦 {{ t('nav.inventory') }}</div>
+                  <div v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" class="more-sub-item" :class="{ active: isOn('/my-payslips') }" @click="go('/my-payslips'); moreOpen=false">{{ t('ui.appHeader.myPayslips') }}</div>
                   <div v-if="auth.isAccountant || auth.isOwner" class="more-sub-divider"></div>
-                  <div v-if="auth.isAccountant || auth.isOwner" class="more-sub-item" @click="go('/ada/msingi'); moreOpen=false">💵 {{ t('nav.primaryFees') }}</div>
+                  <div v-if="auth.isAccountant || auth.isOwner" class="more-sub-item" :class="{ active: isOn('/ada/msingi') }" @click="go('/ada/msingi'); moreOpen=false">💵 {{ t('nav.primaryFees') }}</div>
                 </div>
               </div>
             </template>
 
             <!-- Reports in More -->
             <template v-if="visibleUpTo <= 5 && (auth.isAccountant || auth.isOwner || auth.isSuperAdmin)">
-              <div class="more-item" @click="go('/ripoti'); moreOpen=false">{{ t('nav.reports') }}</div>
+              <div class="more-item" :class="{ active: isOn('/ripoti') }" @click="go('/ripoti'); moreOpen=false">{{ t('nav.reports') }}</div>
             </template>
 
             <!-- Administration in More -->
             <template v-if="visibleUpTo <= 6 && (auth.isOwner || auth.isAccountant || auth.isSuperAdmin)">
               <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'admin' ? null : 'admin'">
-                <div class="more-group-toggle"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.admin') }} <span class="more-arrow">›</span></div>
+                <div class="more-group-toggle" :class="{ 'is-active': isAdminActive }"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.admin') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'admin'" class="more-sub-menu">
-                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/schools'); moreOpen=false">{{ t('nav.schools') }}</div>
-                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/wafanyakazi'); moreOpen=false">👥 {{ t('nav.staff') }}</div>
-                  <div v-if="auth.isOwner && !auth.isSuperAdmin" class="more-sub-item" @click="go('/admin/access'); moreOpen=false">🔐 {{ t('nav.rolesPermissions') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" :class="{ active: isOn('/admin/schools') }" @click="go('/admin/schools'); moreOpen=false">{{ t('nav.schools') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" :class="{ active: isOn('/admin/wafanyakazi') }" @click="go('/admin/wafanyakazi'); moreOpen=false">👥 {{ t('nav.staff') }}</div>
+                  <div v-if="auth.isOwner && !auth.isSuperAdmin" class="more-sub-item" :class="{ active: isOn('/admin/access') }" @click="go('/admin/access'); moreOpen=false">🔐 {{ t('nav.rolesPermissions') }}</div>
                   <div v-if="auth.isOwner" class="more-sub-divider"></div>
-                  <div class="more-sub-item" @click="go('/admin/academic-years'); moreOpen=false">📅 {{ t('nav.academicYears') }}</div>
-                  <div class="more-sub-item" @click="go('/admin/terms'); moreOpen=false">🗓️ {{ t('nav.terms') }}</div>
-                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/rollover'); moreOpen=false">{{ t('nav.rollover') }}</div>
-                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/audit'); moreOpen=false">{{ t('nav.audit') }}</div>
-                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/branding'); moreOpen=false">🎨 {{ t('nav.branding') }}</div>
-                  <div v-if="auth.isOwner" class="more-sub-item" @click="go('/admin/session-timeout'); moreOpen=false">⏳ {{ t('nav.sessionTimeout') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/admin/academic-years') }" @click="go('/admin/academic-years'); moreOpen=false">📅 {{ t('nav.academicYears') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/admin/terms') }" @click="go('/admin/terms'); moreOpen=false">🗓️ {{ t('nav.terms') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" :class="{ active: isOn('/admin/rollover') }" @click="go('/admin/rollover'); moreOpen=false">{{ t('nav.rollover') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" :class="{ active: isOn('/audit') }" @click="go('/audit'); moreOpen=false">{{ t('nav.audit') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" :class="{ active: isOn('/admin/branding') }" @click="go('/admin/branding'); moreOpen=false">🎨 {{ t('nav.branding') }}</div>
+                  <div v-if="auth.isOwner" class="more-sub-item" :class="{ active: isOn('/admin/session-timeout') }" @click="go('/admin/session-timeout'); moreOpen=false">⏳ {{ t('nav.sessionTimeout') }}</div>
                   <template v-if="auth.isSuperAdmin">
                     <div class="more-sub-divider"></div>
-                    <div class="more-sub-item" @click="go('/superadmin/users'); moreOpen=false">👤 {{ t('nav.userManagement') }}</div>
-                    <div class="more-sub-item" @click="go('/superadmin/roles'); moreOpen=false">🔐 {{ t('nav.rolesPermissions') }}</div>
+                    <div class="more-sub-item" :class="{ active: isOn('/superadmin/users') }" @click="go('/superadmin/users'); moreOpen=false">👤 {{ t('nav.userManagement') }}</div>
+                    <div class="more-sub-item" :class="{ active: isOn('/superadmin/roles') }" @click="go('/superadmin/roles'); moreOpen=false">🔐 {{ t('nav.rolesPermissions') }}</div>
                   </template>
                 </div>
               </div>
@@ -546,14 +561,14 @@ function go(path) {
             <!-- Platform Settings in More -->
             <template v-if="visibleUpTo <= 7 && auth.isSuperAdmin">
               <div class="more-group" @click.stop="moreOpenSub = moreOpenSub === 'platform' ? null : 'platform'">
-                <div class="more-group-toggle"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.platformSettings') }} <span class="more-arrow">›</span></div>
+                <div class="more-group-toggle" :class="{ 'is-active': isPlatformActive }"><CIcon icon="cilSettings" class="me-2" />{{ t('nav.platformSettings') }} <span class="more-arrow">›</span></div>
                 <div v-show="moreOpenSub === 'platform'" class="more-sub-menu">
-                  <div class="more-sub-item" @click="go('/superadmin/subscriptions'); moreOpen=false">{{ t('ui.appHeader.subscriptions') }}</div>
-                  <div class="more-sub-item" @click="go('/superadmin/agreements'); moreOpen=false">📝 {{ t('nav.agreements') }}</div>
-                  <div class="more-sub-item" @click="go('/superadmin/sms-service'); moreOpen=false">✉️ {{ t('nav.smsService') }}</div>
-                  <div class="more-sub-item" @click="go('/superadmin/registration-requests'); moreOpen=false">📋 {{ t('nav.registrationRequests') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/superadmin/subscriptions') }" @click="go('/superadmin/subscriptions'); moreOpen=false">{{ t('ui.appHeader.subscriptions') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/superadmin/agreements') }" @click="go('/superadmin/agreements'); moreOpen=false">📝 {{ t('nav.agreements') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/superadmin/sms-service') }" @click="go('/superadmin/sms-service'); moreOpen=false">✉️ {{ t('nav.smsService') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/superadmin/registration-requests') }" @click="go('/superadmin/registration-requests'); moreOpen=false">📋 {{ t('nav.registrationRequests') }}</div>
                   <div class="more-sub-divider"></div>
-                  <div class="more-sub-item" @click="go('/superadmin/company-profile'); moreOpen=false">🏢 {{ t('nav.companyProfile') }}</div>
+                  <div class="more-sub-item" :class="{ active: isOn('/superadmin/company-profile') }" @click="go('/superadmin/company-profile'); moreOpen=false">🏢 {{ t('nav.companyProfile') }}</div>
                 </div>
               </div>
             </template>
@@ -880,6 +895,8 @@ function go(path) {
   transition: background .12s;
 }
 .more-sub-item:hover { background: rgba(0,127,62,.08); color: #007f3e; }
+.more-sub-item.active, .more-item.active { background: rgba(0,127,62,.12); color: #007f3e; font-weight: 700; box-shadow: inset 3px 0 0 #007f3e; }
+.more-group-toggle.is-active { color: #007f3e; font-weight: 700; }
 
 .more-sub-divider {
   height: 1px;
