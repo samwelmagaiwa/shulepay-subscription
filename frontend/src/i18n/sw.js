@@ -2463,7 +2463,7 @@ export default {
     },
     doc: {
       draft: 'Mfano', ref: 'Kumbukumbu', date: 'Tarehe', version: 'Toleo',
-      provider: 'Mtoa huduma', client: 'Mteja (shule)', regNo: 'Namba ya usajili', tin: 'TIN',
+      provider: 'Mtoa huduma', client: 'Mteja (shule)', regNo: 'Namba ya usajili', tin: 'TIN', address: 'Anwani', phone: 'Simu', email: 'Barua pepe',
       summary: 'Kifurushi na ada',
       postpaid: 'Huduma ya malipo baada ya matumizi: unalipa ndani ya siku {days} baada ya nexoryaTECH kukubali makubaliano haya. Huduma inawezeshwa malipo yakithibitishwa.',
       pendingSig: 'Saini yako itaonekana hapa baada ya kusaini',

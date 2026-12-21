@@ -295,19 +295,18 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
             <div class="party">
               <h3>{{ t('agreement.doc.provider') }}</h3>
               <b>{{ doc.parties.provider.name }}</b>
-              <span>{{ doc.parties.provider.product }}</span>
-              <span v-if="doc.parties.provider.address">{{ doc.parties.provider.address }}</span>
-              <span v-if="doc.parties.provider.tin">{{ t('agreement.doc.tin') }}: {{ doc.parties.provider.tin }}</span>
-              <span v-if="doc.parties.provider.phone">{{ doc.parties.provider.phone }}</span>
-              <span v-if="doc.parties.provider.email">{{ doc.parties.provider.email }}</span>
+              <span v-if="doc.parties.provider.address"><i>{{ t('agreement.doc.address') }}:</i> {{ doc.parties.provider.address }}</span>
+              <span v-if="doc.parties.provider.tin"><i>{{ t('agreement.doc.tin') }}:</i> {{ doc.parties.provider.tin }}</span>
+              <span v-if="doc.parties.provider.phone"><i>{{ t('agreement.doc.phone') }}:</i> {{ doc.parties.provider.phone }}</span>
+              <span v-if="doc.parties.provider.email"><i>{{ t('agreement.doc.email') }}:</i> {{ doc.parties.provider.email }}</span>
             </div>
             <div class="party">
               <h3>{{ t('agreement.doc.client') }}</h3>
               <b>{{ doc.parties.client.name }}</b>
-              <span v-if="doc.parties.client.registration_number">{{ t('agreement.doc.regNo') }}: {{ doc.parties.client.registration_number }}</span>
-              <span v-if="doc.parties.client.address">{{ doc.parties.client.address }}</span>
-              <span v-if="doc.parties.client.phone">{{ doc.parties.client.phone }}</span>
-              <span v-if="doc.parties.client.email">{{ doc.parties.client.email }}</span>
+              <span v-if="doc.parties.client.registration_number"><i>{{ t('agreement.doc.regNo') }}:</i> {{ doc.parties.client.registration_number }}</span>
+              <span v-if="doc.parties.client.address"><i>{{ t('agreement.doc.address') }}:</i> {{ doc.parties.client.address }}</span>
+              <span v-if="doc.parties.client.phone"><i>{{ t('agreement.doc.phone') }}:</i> {{ doc.parties.client.phone }}</span>
+              <span v-if="doc.parties.client.email"><i>{{ t('agreement.doc.email') }}:</i> {{ doc.parties.client.email }}</span>
             </div>
           </div>
 
@@ -516,7 +515,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.4rem; font-family: system-ui, sans-serif; }
 .party { border: 1px solid #e5e7eb; border-radius: 10px; padding: .9rem 1rem; display: grid; gap: .1rem; font-size: .86rem; background: #fafafa; }
 .party h3 { margin: 0 0 .3rem; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: #6b7280; }
-.party b { font-size: 1rem; } .party span { color: #4b5563; }
+.party b { font-size: 1rem; } .party span { color: #4b5563; } .party i { font-style: normal; color: #9ca3af; margin-right: .15rem; }
 .postpaid { margin: 0 0 2rem; font-size: .92rem; color: #374151; font-style: italic; }
 .part { margin-top: 1.8rem; }
 .part h2 { display: flex; align-items: center; gap: .7rem; font: 800 1.05rem system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 1rem; padding-bottom: .5rem; border-bottom: 1px solid #e5e7eb; }

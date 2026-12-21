@@ -2475,7 +2475,7 @@ export default {
     },
     doc: {
       draft: 'Preview', ref: 'Reference', date: 'Date', version: 'Version',
-      provider: 'Service provider', client: 'Client (school)', regNo: 'Reg. no.', tin: 'TIN',
+      provider: 'Service provider', client: 'Client (school)', regNo: 'Reg. no.', tin: 'TIN', address: 'Address', phone: 'Phone', email: 'Email',
       summary: 'Package & fees',
       postpaid: 'Post-paid service: you pay within {days} days after nexoryaTECH accepts this agreement. The service is activated once payment is confirmed.',
       pendingSig: 'Your signature appears here once signed',
