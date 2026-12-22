@@ -938,6 +938,7 @@ export default {
     title:    'Defined Primary Fees',
     subtitle: 'Configure the fixed fee for each service category, by class tier.',
     saved:    'Saved successfully.',
+    category: 'Service category',
     tierStd46: 'Standard 4, 5 and 6',
     tierStd13: 'Standard 1, 2 and 3',
     dayTransportFood:     'Transport + Food + Tuition',

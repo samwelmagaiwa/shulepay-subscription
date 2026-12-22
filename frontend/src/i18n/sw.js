@@ -928,6 +928,7 @@ export default {
     subtitle: 'Weka ada iliyowekwa kwa kila aina ya huduma, kwa kila kundi la madarasa.',
     saved:    'Imehifadhiwa kikamilifu.',
     tierStd46: 'Darasa la 4, 5 na 6',
+    category: 'Aina ya huduma',
     tierStd13: 'Darasa la 1, 2 na 3',
     dayTransportFood:     'Usafiri + Chakula + Ada',
     dayTransportFoodHint: 'Mwanafunzi wa kutwa anayetumia usafiri wa shule na kula shuleni',

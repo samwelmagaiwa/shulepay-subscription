@@ -1,52 +1,54 @@
 <template>
-  <CContainer fluid class="p-2 p-md-3">
-    <div class="mb-3">
-      <h5 class="fw-bold mb-1">{{ t('primaryFees.title') }}</h5>
-      <div class="text-muted small">{{ t('primaryFees.subtitle') }}</div>
+  <CContainer fluid class="xg-page">
+    <!-- Save sits top right, like the add buttons of the other list pages -->
+    <div class="d-flex justify-content-end mb-2">
+      <CButton color="success" size="sm" class="text-nowrap" :disabled="saving || loading" @click="save">
+        <CSpinner v-if="saving" size="sm" class="me-1" />
+        {{ t('common.save') }}
+      </CButton>
     </div>
 
-    <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
+    <CAlert v-if="saved" color="success" class="py-2 small" dismissible @close="saved = false">
+      {{ t('primaryFees.saved') }}
+    </CAlert>
 
-    <template v-else>
-      <CAlert v-if="saved" color="success" class="py-2 small" dismissible @close="saved = false">
-        {{ t('primaryFees.saved') }}
-      </CAlert>
-
-      <div v-for="tier in TIERS" :key="tier" class="mb-4">
-        <h6 class="fw-bold text-muted small text-uppercase mb-2">{{ t(TIER_LABEL_KEYS[tier]) }}</h6>
-        <CRow class="g-3">
-          <CCol md="6" lg="3" v-for="c in tiers[tier]" :key="c.category">
-            <CCard class="h-100 border-0 shadow-sm" :style="`border-left:4px solid ${categoryColor(c.category)} !important`">
-              <CCardBody>
-                <div class="fw-semibold small mb-1">{{ categoryLabel(c.category) }}</div>
-                <div class="text-muted mb-2" style="font-size:.72rem;">{{ categoryHint(c.category) }}</div>
-                <CInputGroup size="sm">
+    <CCard class="border-0 shadow-sm">
+      <CCardBody class="p-0">
+        <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
+        <CTable v-else responsive align="middle" class="sup-grid mb-0">
+          <CTableHead class="table-light">
+            <CTableRow>
+              <CTableHeaderCell>{{ t('primaryFees.category') }}</CTableHeaderCell>
+              <CTableHeaderCell v-for="tier in TIERS" :key="tier">{{ t(TIER_LABEL_KEYS[tier]) }}</CTableHeaderCell>
+            </CTableRow>
+          </CTableHead>
+          <CTableBody>
+            <CTableRow v-for="cat in categories" :key="cat">
+              <CTableDataCell class="fw-semibold text-nowrap" :title="categoryHint(cat)">
+                <span class="pf-dot" :style="{ background: categoryColor(cat) }"></span>{{ categoryLabel(cat) }}
+              </CTableDataCell>
+              <CTableDataCell v-for="tier in TIERS" :key="tier" class="pf-amount">
+                <CInputGroup v-if="cell(tier, cat)" size="sm">
                   <CInputGroupText>TZS</CInputGroupText>
                   <CFormInput
                     type="text"
                     inputmode="numeric"
-                    :value="formatAmount(c.amount)"
-                    @input="c.amount = parseAmount($event.target.value)"
+                    :value="formatAmount(cell(tier, cat).amount)"
+                    @input="cell(tier, cat).amount = parseAmount($event.target.value)"
                   />
                 </CInputGroup>
-              </CCardBody>
-            </CCard>
-          </CCol>
-        </CRow>
-      </div>
-
-      <div class="mt-3">
-        <CButton color="primary" :disabled="saving" @click="save">
-          <CSpinner v-if="saving" size="sm" class="me-1" />
-          {{ t('common.save') }}
-        </CButton>
-      </div>
-    </template>
+                <span v-else class="text-body-secondary">—</span>
+              </CTableDataCell>
+            </CTableRow>
+          </CTableBody>
+        </CTable>
+      </CCardBody>
+    </CCard>
   </CContainer>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
 
@@ -55,7 +57,8 @@ const { t } = useI18n()
 const loading = ref(true)
 const saving = ref(false)
 const saved = ref(false)
-const TIERS = ['std_4_6', 'std_1_3']
+// Columns run from the lower classes to the upper ones.
+const TIERS = ['std_1_3', 'std_4_6']
 const tiers = ref({ std_4_6: [], std_1_3: [] })
 
 const TIER_LABEL_KEYS = {
@@ -69,6 +72,10 @@ const CATEGORY_META = {
   day_food_only: { label: 'primaryFees.dayFoodOnly', hint: 'primaryFees.dayFoodOnlyHint', color: '#10b981' },
   day_none: { label: 'primaryFees.dayNone', hint: 'primaryFees.dayNoneHint', color: '#f59e0b' },
 }
+
+// One row per service category, in the order of CATEGORY_META; a category the server did not send is skipped.
+const categories = computed(() => Object.keys(CATEGORY_META).filter(cat => TIERS.some(tier => cell(tier, cat))))
+const cell = (tier, cat) => (tiers.value[tier] || []).find(c => c.category === cat) || null
 
 const categoryLabel = (category) => t(CATEGORY_META[category]?.label || category)
 const categoryHint = (category) => t(CATEGORY_META[category]?.hint || '')
@@ -121,3 +128,8 @@ async function save() {
 
 onMounted(load)
 </script>
+
+<style scoped>
+.pf-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+.pf-amount { min-width: 220px; }
+</style>
