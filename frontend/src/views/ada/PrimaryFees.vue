@@ -1,17 +1,5 @@
 <template>
   <CContainer fluid class="xg-page">
-    <!-- Save sits top right, like the add buttons of the other list pages -->
-    <div class="d-flex justify-content-end mb-2">
-      <CButton color="success" size="sm" class="text-nowrap" :disabled="saving || loading" @click="save">
-        <CSpinner v-if="saving" size="sm" class="me-1" />
-        {{ t('common.save') }}
-      </CButton>
-    </div>
-
-    <CAlert v-if="saved" color="success" class="py-2 small" dismissible @close="saved = false">
-      {{ t('primaryFees.saved') }}
-    </CAlert>
-
     <CCard class="border-0 shadow-sm">
       <CCardBody class="p-0">
         <div v-if="loading" class="text-center py-5"><CSpinner color="primary" /></div>
@@ -34,7 +22,7 @@
                     type="text"
                     inputmode="numeric"
                     :value="formatAmount(cell(tier, cat).amount)"
-                    @input="cell(tier, cat).amount = parseAmount($event.target.value)"
+                    @input="cell(tier, cat).amount = parseAmount($event.target.value); saved = false"
                   />
                 </CInputGroup>
                 <span v-else class="text-body-secondary">—</span>
@@ -44,6 +32,15 @@
         </CTable>
       </CCardBody>
     </CCard>
+
+    <!-- Save sits under the table on the right; the saved note appears beside it so nothing above moves -->
+    <div class="d-flex justify-content-end align-items-center gap-3 mt-2">
+      <span v-if="saved" class="text-success small">{{ t('primaryFees.saved') }}</span>
+      <CButton color="success" size="sm" class="text-nowrap" :disabled="saving || loading" @click="save">
+        <CSpinner v-if="saving" size="sm" class="me-1" />
+        {{ t('common.save') }}
+      </CButton>
+    </div>
   </CContainer>
 </template>
 
