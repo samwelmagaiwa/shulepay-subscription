@@ -304,16 +304,18 @@ onMounted(async () => {
     <!-- Tabs -->
     <CCard class="border-0 shadow-sm">
       <CCardBody class="p-0">
-        <CTabs :active-item-key="activeTab" @update:active-item-key="activeTab = $event">
+        <CTabs :active-item-key="activeTab">
           <CTabList variant="underline-border" class="px-3">
-            <CTab :item-key="0">🚌 {{ t('transport.tabVehicles') }}</CTab>
-            <CTab :item-key="1">🗺️ {{ t('transport.tabRoutes') }}</CTab>
-            <CTab :item-key="2">👦 {{ t('transport.tabStudents') }}</CTab>
-            <CTab :item-key="3">🔧 {{ t('transport.tabMaintenance') }}</CTab>
-            <CTab :item-key="4">📄 {{ t('transport.tabDocuments') }}</CTab>
-            <CTab :item-key="5">⛽ {{ t('transport.tabFuel') }}</CTab>
+            <CTab :item-key="0" @click="activeTab = 0">🚌 {{ t('transport.tabVehicles') }}</CTab>
+            <CTab :item-key="1" @click="activeTab = 1">🗺️ {{ t('transport.tabRoutes') }}</CTab>
+            <CTab :item-key="2" @click="activeTab = 2">👦 {{ t('transport.tabStudents') }}</CTab>
+            <CTab :item-key="3" @click="activeTab = 3">🔧 {{ t('transport.tabMaintenance') }}</CTab>
+            <CTab :item-key="4" @click="activeTab = 4">📄 {{ t('transport.tabDocuments') }}</CTab>
+            <CTab :item-key="5" @click="activeTab = 5">⛽ {{ t('transport.tabFuel') }}</CTab>
             <!-- Same row as the tabs, on the right; small enough not to make the row any taller -->
             <CButton v-if="activeTab === 0" color="success" size="sm" class="ms-auto align-self-center text-nowrap py-1" @click="openAddVehicle">+ {{ t('transport.addVehicle') }}</CButton>
+            <CButton v-else-if="activeTab === 1" color="success" size="sm" class="ms-auto align-self-center text-nowrap py-1" @click="openAddRoute">+ {{ t('transport.addRoute') }}</CButton>
+            <CButton v-else-if="activeTab === 2" color="success" size="sm" class="ms-auto align-self-center text-nowrap py-1" @click="openAddSub">+ {{ t('transport.enrollStudent') }}</CButton>
           </CTabList>
 
           <CTabContent class="p-3">
@@ -332,9 +334,6 @@ onMounted(async () => {
 
             <!-- Tab 2: Routes -->
             <CTabPanel :item-key="1">
-              <div class="d-flex justify-content-end mb-3">
-                <CButton color="success" @click="openAddRoute">+ {{ t('transport.addRoute') }}</CButton>
-              </div>
               <XGrid v-model:selected-id="selRouteId" :columns="routeColumns" :rows="store.routes" :empty="t('transport.noRoutes')"
                      :min-width="860" :menu="routeMenu" @open="openEditRoute">
                 <template #cell-name="{ row }"><span class="xg-name">{{ row.name }}</span></template>
@@ -346,9 +345,6 @@ onMounted(async () => {
 
             <!-- Tab 3: Subscriptions -->
             <CTabPanel :item-key="2">
-              <div class="d-flex justify-content-end mb-3">
-                <CButton color="success" @click="openAddSub">+ {{ t('transport.enrollStudent') }}</CButton>
-              </div>
               <XGrid v-model:selected-id="selSubId" :columns="subColumns" :rows="store.subscriptions" :empty="t('transport.noStudents')"
                      :min-width="780" :menu="subMenu">
                 <template #cell-student="{ row }"><span class="xg-name">{{ row.student ? `${row.student.first_name} ${row.student.last_name}` : '—' }}</span></template>
