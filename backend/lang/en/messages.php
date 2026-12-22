@@ -62,6 +62,7 @@ return [
     'fuel_log_updated' => 'Fuel log updated.',
     'import_complete' => 'Import complete.',
     'incorrect_password' => 'Incorrect password.',
+    'fee_password_required' => 'Enter your password to change the fees.',
     'information_updated' => 'Information updated.',
     'insufficient_petty_cash_balance' => 'Insufficient petty cash balance.',
     'invalid_or_expired_otp_code' => 'Invalid or expired OTP code.',

@@ -67,6 +67,7 @@ return [
     'fuel_log_updated' => 'Rekodi ya mafuta imesasishwa.',
     'import_complete' => 'Uingizaji umekamilika.',
     'incorrect_password' => 'Nenosiri si sahihi.',
+    'fee_password_required' => 'Weka nenosiri lako ili kubadilisha ada.',
     'information_updated' => 'Taarifa zimesasishwa.',
     'insufficient_petty_cash_balance' => 'Salio la fedha ndogo halitoshi.',
     'invalid_or_expired_otp_code' => 'Msimbo wa OTP si sahihi au umeisha muda.',

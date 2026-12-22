@@ -113,6 +113,8 @@ final class PermissionEnforcement
             str_starts_with($path, 'bulk-import') => 'bulk_import',
             str_starts_with($path, 'clearance/issue') => 'issue',
             str_starts_with($path, 'invoices/generate') => 'generate',
+            // Entering the password that unlocks a fee change is part of editing fees, not creating one.
+            str_starts_with($path, 'primary-fee-categories/unlock') => 'edit',
             $read => 'view',
             $method === 'DELETE' => 'delete',
             in_array($method, ['PUT', 'PATCH'], true) => 'edit',

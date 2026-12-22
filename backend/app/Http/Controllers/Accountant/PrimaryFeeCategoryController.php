@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Accountant;
 
 use App\Http\Controllers\Controller;
 use App\Models\PrimaryFeeCategory;
+use App\Services\AuditLogger;
+use App\Support\FeeEditUnlock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class PrimaryFeeCategoryController extends Controller
 {
@@ -48,9 +52,35 @@ class PrimaryFeeCategoryController extends Controller
         return response()->json(['tiers' => $tiers]);
     }
 
+    /**
+     * POST /primary-fee-categories/unlock — the account holder proves who they are before the
+     * fees can be changed. Wrong passwords are logged; the route is throttled.
+     */
+    public function unlock(Request $request): JsonResponse
+    {
+        $request->validate(['password' => ['required', 'string', 'max:255']]);
+
+        $user = $request->user();
+
+        if (! Hash::check($request->string('password')->toString(), $user->password)) {
+            Log::warning('[PrimaryFees] wrong password when unlocking', ['user_id' => $user->id, 'ip' => $request->ip()]);
+
+            return response()->json([
+                'message' => __('messages.incorrect_password'),
+                'errors' => ['password' => [__('messages.incorrect_password')]],
+            ], 422);
+        }
+
+        FeeEditUnlock::grant($request);
+
+        return response()->json(['unlocked_until' => now()->addMinutes(FeeEditUnlock::MINUTES)->toIso8601String()]);
+    }
+
     public function update(Request $request): JsonResponse
     {
         $data = $request->validate([
+            // The user has been asked "are you sure?" and said yes.
+            'confirm' => ['accepted'],
             'tiers' => 'required|array',
             'tiers.*' => 'array',
             'tiers.*.*.category' => ['required', 'string', 'in:'.implode(',', self::CATEGORIES)],
@@ -63,6 +93,16 @@ class PrimaryFeeCategoryController extends Controller
         if (! $inTenant) {
             abort_if(! $schoolId, 422, __('messages.no_active_school_selected'));
         }
+
+        // Spent only after the request is known to be well formed, so a typo does not cost the pass.
+        if (! FeeEditUnlock::spend($request)) {
+            return response()->json([
+                'message' => __('messages.fee_password_required'),
+                'code' => 'PASSWORD_REQUIRED',
+            ], 403);
+        }
+
+        $before = $this->index($request)->getData(true)['tiers'];
 
         foreach ($data['tiers'] as $tier => $rows) {
             if (! in_array($tier, self::TIERS, true)) {
@@ -83,7 +123,31 @@ class PrimaryFeeCategoryController extends Controller
             }
         }
 
-        return $this->index($request);
+        $response = $this->index($request);
+        $this->auditChanges($before, $response->getData(true)['tiers']);
+
+        return $response;
+    }
+
+    /** One audit entry listing only the amounts that actually changed. */
+    private function auditChanges(array $before, array $after): void
+    {
+        $changes = ['before' => [], 'after' => []];
+
+        foreach ($after as $tier => $rows) {
+            $old = collect($before[$tier] ?? [])->pluck('amount_cents', 'category');
+            foreach ($rows as $row) {
+                $was = $old[$row['category']] ?? null;
+                if ($was !== $row['amount_cents']) {
+                    $changes['before']["{$tier}.{$row['category']}"] = $was;
+                    $changes['after']["{$tier}.{$row['category']}"] = $row['amount_cents'];
+                }
+            }
+        }
+
+        if ($changes['after']) {
+            AuditLogger::log('primary_fees.updated', null, $changes);
+        }
     }
 
     private function activeSchoolId(Request $request): ?int
