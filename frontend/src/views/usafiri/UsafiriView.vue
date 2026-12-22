@@ -15,6 +15,7 @@ const store       = useTransportStore()
 const auth        = useAuthStore()
 const schoolsStore = useSchoolsStore()
 const activeTab   = ref(0)
+const docsTab     = ref(null)
 const alertsKey   = ref(0)   // bumped when a document changes, so the banner reloads
 
 const isSuperAdmin = computed(() => auth.isSuperAdmin)
@@ -316,6 +317,7 @@ onMounted(async () => {
             <CButton v-if="activeTab === 0" color="success" size="sm" class="ms-auto align-self-center text-nowrap py-1" @click="openAddVehicle">+ {{ t('transport.addVehicle') }}</CButton>
             <CButton v-else-if="activeTab === 1" color="success" size="sm" class="ms-auto align-self-center text-nowrap py-1" @click="openAddRoute">+ {{ t('transport.addRoute') }}</CButton>
             <CButton v-else-if="activeTab === 2" color="success" size="sm" class="ms-auto align-self-center text-nowrap py-1" @click="openAddSub">+ {{ t('transport.enrollStudent') }}</CButton>
+            <CButton v-else-if="activeTab === 4" color="success" size="sm" class="ms-auto align-self-center text-nowrap py-1" :disabled="!docsTab?.canAdd" @click="docsTab?.openForm()">+ {{ t('transport.docs.add') }}</CButton>
           </CTabList>
 
           <CTabContent class="p-3">
@@ -378,7 +380,7 @@ onMounted(async () => {
 
             <!-- Tab 5: Vehicle documents -->
             <CTabPanel :item-key="4">
-              <VehicleDocumentsTab :vehicles="store.vehicles" @changed="alertsKey++" />
+              <VehicleDocumentsTab ref="docsTab" :vehicles="store.vehicles" @changed="alertsKey++" />
             </CTabPanel>
 
             <!-- Tab 6: Fuel logs -->
