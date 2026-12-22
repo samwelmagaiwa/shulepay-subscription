@@ -8,6 +8,7 @@ import ExamProgressPanel from '@/components/exams/ExamProgressPanel.vue'
 import SupBar from '@/components/SupBar.vue'
 import SupCards from '@/components/SupCards.vue'
 import { useI18n } from 'vue-i18n'
+import { formatDate } from '@/i18n'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useExamsStore } from '@/stores/exams'
@@ -324,7 +325,7 @@ const printColumns = computed(() => [
   { label: t('exams.results.class'), value: (e) => scopeLabel(e) },
   { label: t('exams.list.term'), value: (e) => [e.term, e.academic_year].filter(Boolean).join(' · ') },
   { label: t('exams.list.dates'), value: (e) => dates(e) },
-  { label: t('examx.list.deadline'), value: (e) => e.marks_deadline },
+  { label: t('examx.list.deadline'), value: (e) => formatDate(e.marks_deadline) },
   { label: t('exams.list.status'), value: (e) => t(`exams.status.${e.status}`) },
   { label: t('exams.list.marksEntered'), value: (e) => e.results_count ?? 0, align: 'end' },
 ])
@@ -337,7 +338,7 @@ const printLines = computed(() => {
   return lines
 })
 
-const dates = (exam) => [exam.start_date, exam.end_date].filter(Boolean).join(' → ') || '—'
+const dates = (exam) => [exam.start_date, exam.end_date].filter(Boolean).map(formatDate).join(' → ') || '—'
 
 onMounted(async () => {
   await Promise.all([load(), loadLookups()])
@@ -400,7 +401,7 @@ onMounted(async () => {
                 {{ exam.term }}<div class="small text-body-secondary">{{ exam.academic_year }}</div>
               </CTableDataCell>
               <CTableDataCell class="d-none d-lg-table-cell small">{{ dates(exam) }}</CTableDataCell>
-              <CTableDataCell class="d-none d-xl-table-cell small">{{ exam.marks_deadline || '—' }}</CTableDataCell>
+              <CTableDataCell class="d-none d-xl-table-cell small">{{ formatDate(exam.marks_deadline) || '—' }}</CTableDataCell>
               <CTableDataCell>
                 <CBadge :color="STATUS_COLOR[exam.status]">{{ t(`exams.status.${exam.status}`) }}</CBadge>
                 <CBadge v-if="exam.hold_for_fees" color="warning" class="ms-1" :title="t('examx.list.holdHint')">💰</CBadge>

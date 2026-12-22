@@ -3,6 +3,7 @@ import PrintSheet from '@/components/PrintSheet.vue'
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { formatDateTime } from '@/i18n'
 import api from '@/services/api'
 import ExamProgressPanel from '@/components/exams/ExamProgressPanel.vue'
 import SupBar from '@/components/SupBar.vue'
@@ -505,7 +506,7 @@ watch(tab, (now) => {
 })
 
 const markText = (marks, absent) => (absent ? t('exams.results.absentShort') : marks === null ? '—' : Number(marks))
-const when = (iso) => (iso ? new Date(iso).toLocaleString() : '')
+const when = formatDateTime
 
 onMounted(loadSetup)
 </script>

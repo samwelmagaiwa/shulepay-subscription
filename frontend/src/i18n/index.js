@@ -34,6 +34,28 @@ export function setLocale(lang) {
   document.documentElement.setAttribute('lang', lang)
 }
 
+const appLocale = () => (i18n.global.locale.value === 'sw' ? 'sw-TZ' : 'en-GB')
+
+/**
+ * A date written the way the app's language writes it (30 Ago 2026 / 30 Aug 2026), not the
+ * browser's. A plain "2026-08-30" is read as that calendar day, so no time zone can shift it.
+ */
+export function formatDate(value) {
+  if (!value) return ''
+  const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value))
+  const date = plain ? new Date(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3])) : new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return date.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** Date and time in the app's language. */
+export function formatDateTime(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return date.toLocaleString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
 /** Month name in the language the app is showing ('long' = January / Januari, 'short' = Jan). */
 export function formatMonth(month, style = 'long') {
   const lang = i18n.global.locale.value === 'sw' ? 'sw-TZ' : 'en-GB'

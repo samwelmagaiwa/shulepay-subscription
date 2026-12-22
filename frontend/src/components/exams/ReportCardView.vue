@@ -1,5 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
+import { formatDate } from '@/i18n'
 
 defineProps({
   /** A report card as returned by the API (staff or parent endpoint). */
@@ -108,7 +109,7 @@ const fmt = (n) => (n === null || n === undefined ? '—' : Number(Number(n).toF
       <div v-if="card.comments.head"><strong>{{ t('examx.comments.head') }}:</strong> {{ card.comments.head }}</div>
     </div>
     <div v-if="card.exam.next_term_opens" class="mb-3 small">
-      <strong>{{ t('examx.card.nextTerm') }}:</strong> {{ card.exam.next_term_opens }}
+      <strong>{{ t('examx.card.nextTerm') }}:</strong> {{ formatDate(card.exam.next_term_opens) }}
     </div>
 
     <div class="d-flex flex-wrap gap-2 small text-body-secondary">

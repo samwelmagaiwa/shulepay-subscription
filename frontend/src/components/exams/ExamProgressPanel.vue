@@ -11,7 +11,7 @@
                      :value="data.total ? (data.entered / data.total) * 100 : 0" />
         </div>
         <CBadge v-if="data.deadline" :color="data.deadline_passed ? 'danger' : 'info'">
-          {{ data.deadline_passed ? t('examx.progress.deadlinePassed', { date: data.deadline }) : t('examx.progress.deadline', { date: data.deadline }) }}
+          {{ data.deadline_passed ? t('examx.progress.deadlinePassed', { date: formatDate(data.deadline) }) : t('examx.progress.deadline', { date: formatDate(data.deadline) }) }}
         </CBadge>
         <CButton size="sm" color="secondary" variant="outline" @click="printing = true">🖨 {{ t('printing.print') }}</CButton>
         <CButton v-if="canRemind && data.entered < data.total" size="sm" color="warning" :disabled="reminding" @click="remind">
@@ -75,6 +75,7 @@
 import PrintSheet from '@/components/PrintSheet.vue'
 import { ref, watch, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatDate } from '@/i18n'
 import { useExamsStore } from '@/stores/exams'
 import { useNotify } from '@/composables/useNotify'
 
@@ -101,7 +102,7 @@ const printing = ref(false)
 const printRows = computed(() => (data.value?.classes ?? []).flatMap((c) => c.subjects.map((s) => ({ class: c.label, ...s }))))
 const printLines = computed(() => [
   t('examx.progress.overall', { entered: data.value?.entered ?? 0, total: data.value?.total ?? 0 }),
-  ...(data.value?.deadline ? [t('examx.progress.deadline', { date: data.value.deadline })] : []),
+  ...(data.value?.deadline ? [t('examx.progress.deadline', { date: formatDate(data.value.deadline) })] : []),
 ])
 const printColumns = computed(() => [
   { label: t('exams.results.class'), value: (r) => r.class },
