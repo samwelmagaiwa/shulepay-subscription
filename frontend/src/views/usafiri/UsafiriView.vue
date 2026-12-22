@@ -312,15 +312,14 @@ onMounted(async () => {
             <CTab :item-key="3">🔧 {{ t('transport.tabMaintenance') }}</CTab>
             <CTab :item-key="4">📄 {{ t('transport.tabDocuments') }}</CTab>
             <CTab :item-key="5">⛽ {{ t('transport.tabFuel') }}</CTab>
+            <!-- Same row as the tabs, on the right; small enough not to make the row any taller -->
+            <CButton v-if="activeTab === 0" color="success" size="sm" class="ms-auto align-self-center text-nowrap py-1" @click="openAddVehicle">+ {{ t('transport.addVehicle') }}</CButton>
           </CTabList>
 
           <CTabContent class="p-3">
 
             <!-- Tab 1: Vehicles -->
             <CTabPanel :item-key="0">
-              <div class="d-flex justify-content-end mb-3">
-                <CButton color="success" @click="openAddVehicle">+ {{ t('transport.addVehicle') }}</CButton>
-              </div>
               <XGrid v-model:selected-id="selVehicleId" :columns="vehicleColumns" :rows="store.vehicles" :loading="store.loading" :empty="t('transport.noVehicles')"
                      :min-width="860" :menu="vehicleMenu" @open="openEditVehicle">
                 <template #cell-plate_number="{ row }"><span class="xg-name">{{ row.plate_number }}</span></template>
