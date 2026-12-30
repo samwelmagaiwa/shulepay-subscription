@@ -31,36 +31,48 @@ class TenantMigrate extends Command
             return self::SUCCESS;
         }
 
+        $failed = 0;
+
+        // One broken school database must not leave the schools after it un-migrated.
         foreach ($schools as $school) {
             $this->newLine();
             $this->info("── Migrating: {$school->name} ({$school->database}) ──");
 
-            $this->tenancy->initialize($school);
-
-            $command = $this->option('fresh') ? 'migrate:fresh' : 'migrate';
-
-            $args = [
-                '--path' => 'database/migrations/tenant',
-                '--force' => true,
-            ];
-
-            if ($this->option('seed')) {
-                $args['--seed'] = true;
-            }
-
-            $exit = $this->call($command, $args);
-
-            $this->tenancy->end();
-
-            if ($exit !== 0) {
+            if ($this->migrate($school)) {
+                $this->info("✔ Done: {$school->name}");
+            } else {
                 $this->error("Migration failed for {$school->name}.");
-
-                return self::FAILURE;
+                $failed++;
             }
-
-            $this->info("✔ Done: {$school->name}");
         }
 
-        return self::SUCCESS;
+        return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function migrate(School $school): bool
+    {
+        $args = [
+            '--path' => 'database/migrations/tenant',
+            '--force' => true,
+        ];
+
+        if ($this->option('seed')) {
+            $args['--seed'] = true;
+        }
+
+        try {
+            $this->tenancy->initialize($school);
+
+            return $this->call($this->option('fresh') ? 'migrate:fresh' : 'migrate', $args) === 0;
+        } catch (\Throwable $e) {
+            report($e);
+            $this->line($e->getMessage());
+
+            return false;
+        } finally {
+            if ($this->tenancy->isInitialized()) {
+                $this->tenancy->end();
+            }
+        }
     }
 }

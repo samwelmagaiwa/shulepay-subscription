@@ -28,7 +28,10 @@ class FeeEditUnlock
     /** Spend the pass: true once, then false until the password is entered again. */
     public static function spend(Request $request): bool
     {
-        return Cache::pull(self::key($request)) === true;
+        $key = self::key($request);
+
+        // Cache::pull is a read then a delete: the lock stops two saves sent together both reading it.
+        return Cache::lock("{$key}:spend", 10)->get(fn () => Cache::pull($key) === true) === true;
     }
 
     public static function has(Request $request): bool

@@ -8,6 +8,7 @@ use App\Services\AuditLogger;
 use App\Support\FeeEditUnlock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
@@ -84,7 +85,8 @@ class PrimaryFeeCategoryController extends Controller
             'tiers' => 'required|array',
             'tiers.*' => 'array',
             'tiers.*.*.category' => ['required', 'string', 'in:'.implode(',', self::CATEGORIES)],
-            'tiers.*.*.amount_cents' => 'required|integer|min:0',
+            // Up to TZS 1,000,000,000: far above any school fee, far below what would overflow.
+            'tiers.*.*.amount_cents' => 'required|integer|min:0|max:100000000000',
         ]);
 
         $inTenant = app()->bound('tenancy.initialized');
@@ -104,7 +106,18 @@ class PrimaryFeeCategoryController extends Controller
 
         $before = $this->index($request)->getData(true)['tiers'];
 
-        foreach ($data['tiers'] as $tier => $rows) {
+        // All amounts change or none do.
+        DB::transaction(fn () => $this->saveAmounts($data['tiers'], $inTenant, $schoolId));
+
+        $response = $this->index($request);
+        $this->auditChanges($before, $response->getData(true)['tiers']);
+
+        return $response;
+    }
+
+    private function saveAmounts(array $tiers, bool $inTenant, ?int $schoolId): void
+    {
+        foreach ($tiers as $tier => $rows) {
             if (! in_array($tier, self::TIERS, true)) {
                 continue;
             }
@@ -122,11 +135,6 @@ class PrimaryFeeCategoryController extends Controller
                 }
             }
         }
-
-        $response = $this->index($request);
-        $this->auditChanges($before, $response->getData(true)['tiers']);
-
-        return $response;
     }
 
     /** One audit entry listing only the amounts that actually changed. */

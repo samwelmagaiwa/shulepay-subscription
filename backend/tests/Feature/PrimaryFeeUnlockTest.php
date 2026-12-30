@@ -145,6 +145,17 @@ class PrimaryFeeUnlockTest extends TestCase
         $this->as($user)->putJson('/api/primary-fee-categories', $this->payload())->assertOk();
     }
 
+    public function test_an_absurd_amount_is_rejected_before_it_reaches_the_database(): void
+    {
+        $user = $this->userWith('accountant');
+
+        $this->unlock($user)->assertOk();
+        $this->as($user)->putJson('/api/primary-fee-categories', $this->payload(100000000001))
+            ->assertStatus(422)->assertJsonValidationErrors('tiers.std_4_6.0.amount_cents');
+
+        $this->assertNull($this->hostelCents());
+    }
+
     public function test_one_users_pass_does_not_unlock_another_user(): void
     {
         $first = $this->userWith('accountant');
