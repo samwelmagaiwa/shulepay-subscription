@@ -131,6 +131,8 @@ export default {
       a4: 'A4 sheet',
     },
     templates: {
+      colors: 'Colours',
+      show: 'Show on card',
       title: 'Template',
       new: 'New template',
       default: 'Default',
@@ -165,6 +167,7 @@ export default {
       events: 'History',
     },
     reports: {
+      total: 'Total',
       registered: 'Registered',
       month: 'Month',
       issued: 'Created',

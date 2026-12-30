@@ -296,6 +296,7 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         });
         Route::middleware('role:'.UserRole::guard(UserRole::identityManagers()))->group(function () {
             Route::get('candidates', [IdentityController::class, 'candidates']);
+            Route::get('draft', [IdentityCardController::class, 'draft']);
             Route::post('people', [IdentityController::class, 'store']);
             Route::post('people/bulk', [IdentityController::class, 'bulk'])->middleware('throttle:10,1');
             // POST with _method-free multipart, so a photo can be replaced.

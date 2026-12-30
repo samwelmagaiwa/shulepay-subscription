@@ -169,11 +169,12 @@ class CardLifecycle
     }
 
     /** Students: the end of the current academic year. Staff: two years. */
-    private function defaultExpiry(Identity $identity): string
+    /** A student card runs to the end of the academic year, unless that is so near that the card would be born dying. */
+    public function defaultExpiry(Identity $identity): string
     {
         if ($identity->category === Identity::STUDENT) {
             $end = AcademicYear::where('is_current', true)->value('end_date');
-            if ($end && now()->lt($end)) {
+            if ($end && now()->addDays(30)->lt($end)) {
                 return substr((string) $end, 0, 10);
             }
 

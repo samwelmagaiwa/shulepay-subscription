@@ -131,6 +131,8 @@ export default {
       a4: 'Karatasi A4',
     },
     templates: {
+      colors: 'Rangi',
+      show: 'Onyesha kwenye kadi',
       title: 'Kiolezo',
       new: 'Kiolezo kipya',
       default: 'Chaguo-msingi',
@@ -165,6 +167,7 @@ export default {
       events: 'Historia',
     },
     reports: {
+      total: 'Jumla',
       registered: 'Waliosajiliwa',
       month: 'Mwezi',
       issued: 'Zilizoundwa',

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\ProvisionSchool;
+use App\Enums\UserRole;
 use App\Models\AcademicYear;
 use App\Models\Employee;
 use App\Models\IdentityCard;
@@ -213,6 +214,29 @@ class IdentityModuleTest extends TestCase
         $this->assertSame(1, $this->inSchool(fn () => DB::table('identities')->count()));
         $this->verify($path)->assertJsonPath('status', 'replaced');
         $this->assertContains('replaced', array_column($after['events'], 'action'));
+    }
+
+    public function test_the_card_can_be_previewed_before_registering_without_saving_anything(): void
+    {
+        $studentId = $this->student();
+
+        $draft = $this->call_('admin', 'GET', "draft?category=student&student_id={$studentId}")->assertOk();
+        $this->assertSame('Asha Juma', $draft->json('card.full_name'));
+        $this->assertStringStartsWith('data:image/', $draft->json('card.photo'));
+        $this->assertNull($draft->json('card.verify_path'));
+        $this->assertSame(0, $this->inSchool(fn () => DB::table('identities')->count()));
+
+        // A year that is about to end must not give a card that dies at once.
+        $this->inSchool(fn () => AcademicYear::where('is_current', true)->update(['end_date' => now()->addDays(3)->toDateString()]));
+        $until = $this->call_('admin', 'GET', "draft?category=student&student_id={$studentId}")->json('card.valid_until');
+        $this->assertGreaterThan(now()->addMonths(11)->toDateString(), $until);
+
+        $this->call_('admin', 'GET', 'draft?category=student&student_id=999999')->assertNotFound();
+        $this->call_('admin', 'GET', 'draft?category=nobody')->assertStatus(422);
+        $this->call_('headmaster', 'GET', "draft?category=student&student_id={$studentId}")->assertStatus(
+            in_array('headmaster', array_map(fn ($r) => $r->value ?? $r, UserRole::identityManagers()), true) ? 200 : 403
+        );
+        $this->call_('teacher_pri', 'GET', "draft?category=student&student_id={$studentId}")->assertForbidden();
     }
 
     public function test_only_the_right_roles_can_look_prepare_and_approve(): void
