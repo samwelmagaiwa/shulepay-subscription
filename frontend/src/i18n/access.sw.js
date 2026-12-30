@@ -14,7 +14,7 @@ export default {
     clearance: 'Hati ya kutodaiwa', expenses: 'Matumizi', petty_cash: 'Fedha ndogo', payroll: 'Mishahara', employees: 'Wafanyakazi',
     suppliers: 'Wasambazaji', assets: 'Mali za shule', budgets: 'Bajeti', attendance: 'Mahudhurio', exams: 'Mitihani',
     transport: 'Usafiri', inventory: 'Bidhaa', reports: 'Ripoti', sms: 'SMS', users: 'Watumiaji',
-    schools: 'Shule', audit_log: 'Kumbukumbu za ukaguzi', access: 'Ufikiaji',
+    schools: 'Shule', audit_log: 'Kumbukumbu za ukaguzi', identity_cards: 'Vitambulisho', access: 'Ufikiaji',
   },
   verbs: {
     view: 'kuona', create: 'kuunda', edit: 'kuhariri', delete: 'kufuta', bulk_import: 'kuingiza kwa wingi', generate: 'kutengeneza',

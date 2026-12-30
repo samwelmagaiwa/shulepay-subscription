@@ -137,6 +137,24 @@ enum UserRole: string
         return [...self::financeStaff(), ...self::academicCoordinators()];
     }
 
+    /** Roles that see the identity directory and its reports. */
+    public static function identityViewers(): array
+    {
+        return [...self::adminStaff(), self::Accountant->value, ...self::schoolHeads(), ...self::academicCoordinators()];
+    }
+
+    /** Roles that register people and prepare, print and hand out ID cards. */
+    public static function identityManagers(): array
+    {
+        return [...self::adminStaff(), self::Accountant->value, ...self::academicCoordinators()];
+    }
+
+    /** Roles that approve, suspend and revoke ID cards and design them. */
+    public static function identityApprovers(): array
+    {
+        return [...self::adminStaff(), ...self::schoolHeads()];
+    }
+
     /** Roles with school-administration privileges. */
     public static function adminStaff(): array
     {

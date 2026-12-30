@@ -11,6 +11,7 @@ import { useBrandingStore } from '@/stores/branding'
 import { useSchoolStore } from '@/stores/school'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useSubscriptionStore } from '@/stores/subscription'
+import { canViewIdentity } from '@/utils/identityRoles'
 import { canEnterMarks } from '@/utils/examRoles'
 import api from '@/services/api'
 
@@ -27,14 +28,15 @@ const notifications = useNotificationsStore()
 const isStudentsActive  = computed(() => ['/wanafunzi', '/walezi', '/wanafunzi/clearance', '/admin/bulk-import'].some(p => route.path.startsWith(p)))
 const isFinanceActive   = computed(() => ['/ada-madeni', '/installments', '/malipo/rekodi', '/ada'].some(p => route.path.startsWith(p)))
 const isExpensesActive  = computed(() => ['/matumizi', '/payroll', '/wasambazaji', '/mali', '/bajeti', '/malipo/refunds'].some(p => route.path.startsWith(p)))
-const isSchuleActive    = computed(() => ['/my-classes', '/mahudhurio', '/mitihani', '/usafiri', '/inventory', '/stationary', '/my-payslips'].some(p => route.path.startsWith(p)))
+const isSchuleActive    = computed(() => ['/identity', '/my-classes', '/mahudhurio', '/mitihani', '/usafiri', '/inventory', '/stationary', '/my-payslips'].some(p => route.path.startsWith(p)))
+const showIdentity      = computed(() => canViewIdentity(auth.role))
 const showExams         = computed(() => sub.isPro && canEnterMarks(auth.role))
 const isAdminActive     = computed(() => ['/admin/schools', '/admin/wafanyakazi', '/admin/access', '/admin/rollover', '/admin/academic-years', '/admin/terms', '/admin/branding', '/admin/session-timeout', '/audit', '/superadmin/users', '/superadmin/roles'].some(p => route.path.startsWith(p)))
 const isPlatformActive  = computed(() => ['/superadmin/subscriptions', '/superadmin/agreements', '/superadmin/sms-service', '/superadmin/registration-requests', '/superadmin/company-profile', '/superadmin/schools'].some(p => route.path.startsWith(p)))
 
 // Which menu entry is the page we are on: the longest menu path that matches, so
 // /wanafunzi/duplicates lights up "Duplicates" and not also "Student list".
-const NAV_PATHS = ['/superadmin/registration-requests', '/superadmin/company-profile', '/superadmin/subscriptions', '/superadmin/sms-service', '/admin/session-timeout', '/superadmin/agreements', '/admin/academic-years', '/wanafunzi/duplicates', '/matumizi/petty-cash', '/wanafunzi/clearance', '/mahudhurio/historia', '/stationary/manage', '/admin/bulk-import', '/admin/wafanyakazi', '/payroll/employees', '/superadmin/roles', '/superadmin/users', '/stationary/mine', '/admin/branding', '/admin/rollover', '/malipo/refunds', '/admin/schools', '/malipo/rekodi', '/installments', '/admin/access', '/admin/terms', '/wasambazaji', '/my-payslips', '/ada-madeni', '/mahudhurio', '/ada/muundo', '/ada/msingi', '/my-classes', '/inventory', '/wanafunzi', '/mitihani', '/matumizi', '/usafiri', '/payroll', '/walezi', '/ripoti', '/bajeti', '/audit', '/mali']
+const NAV_PATHS = ['/identity', '/superadmin/registration-requests', '/superadmin/company-profile', '/superadmin/subscriptions', '/superadmin/sms-service', '/admin/session-timeout', '/superadmin/agreements', '/admin/academic-years', '/wanafunzi/duplicates', '/matumizi/petty-cash', '/wanafunzi/clearance', '/mahudhurio/historia', '/stationary/manage', '/admin/bulk-import', '/admin/wafanyakazi', '/payroll/employees', '/superadmin/roles', '/superadmin/users', '/stationary/mine', '/admin/branding', '/admin/rollover', '/malipo/refunds', '/admin/schools', '/malipo/rekodi', '/installments', '/admin/access', '/admin/terms', '/wasambazaji', '/my-payslips', '/ada-madeni', '/mahudhurio', '/ada/muundo', '/ada/msingi', '/my-classes', '/inventory', '/wanafunzi', '/mitihani', '/matumizi', '/usafiri', '/payroll', '/walezi', '/ripoti', '/bajeti', '/audit', '/mali']
 const currentNavPath = computed(() => NAV_PATHS.find(p => route.path === p || route.path.startsWith(p + '/')) || null)
 const isOn = path => currentNavPath.value === path
 
@@ -239,6 +241,7 @@ function go(path) {
           <RouterLink v-if="sub.isPro && !auth.isSubjectTeacher" class="btn btn-ghost-secondary text-start" to="/mahudhurio" @click="mobileNavOpen=false">📋 {{ t('nav.attendance') }}</RouterLink>
           <RouterLink v-if="sub.isPro && !auth.isSubjectTeacher" class="btn btn-ghost-secondary text-start" to="/mahudhurio/historia" @click="mobileNavOpen=false">📈 {{ t('nav.attendanceHistory') }}</RouterLink>
           <RouterLink v-if="showExams" class="btn btn-ghost-secondary text-start" to="/mitihani" @click="mobileNavOpen=false">📝 {{ t('nav.exams') }}</RouterLink>
+          <RouterLink v-if="showIdentity" class="btn btn-ghost-secondary text-start" to="/identity" @click="mobileNavOpen=false">🪪 {{ t('nav.identity') }}</RouterLink>
           <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/usafiri" @click="mobileNavOpen=false">🚌 {{ t('nav.transport') }}</RouterLink>
           <RouterLink v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/inventory" @click="mobileNavOpen=false">📦 {{ t('nav.inventory') }}</RouterLink>
           <RouterLink v-if="auth.isStaff && sub.isEnterprise" class="btn btn-ghost-secondary text-start" to="/stationary/mine" @click="mobileNavOpen=false">{{ t('stationary.navMine') }}</RouterLink>
@@ -393,6 +396,7 @@ function go(path) {
               <CDropdownItem v-if="sub.isPro && !auth.isSubjectTeacher" @click="go('/mahudhurio')" :class="{ active: isOn('/mahudhurio') }">📋 {{ t('nav.attendance') }}</CDropdownItem>
               <CDropdownItem v-if="sub.isPro && !auth.isSubjectTeacher" @click="go('/mahudhurio/historia')" :class="{ active: isOn('/mahudhurio/historia') }">📈 {{ t('nav.attendanceHistory') }}</CDropdownItem>
               <CDropdownItem v-if="showExams" @click="go('/mitihani')" :class="{ active: isOn('/mitihani') }">📝 {{ t('nav.exams') }}</CDropdownItem>
+              <CDropdownItem v-if="showIdentity" @click="go('/identity')" :class="{ active: isOn('/identity') }">🪪 {{ t('nav.identity') }}</CDropdownItem>
               <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/academic-years')" :class="{ active: isOn('/admin/academic-years') }">📅 {{ t('nav.academicYears') }}</CDropdownItem>
               <CDropdownItem v-if="auth.isAcademicPri || auth.isAcademicSec" @click="go('/admin/terms')" :class="{ active: isOn('/admin/terms') }">🗓️ {{ t('nav.terms') }}</CDropdownItem>
               <CDropdownItem v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" @click="go('/usafiri')" :class="{ active: isOn('/usafiri') }">🚌 {{ t('nav.transport') }}</CDropdownItem>
@@ -523,6 +527,7 @@ function go(path) {
                   <div v-if="sub.isPro && !auth.isSubjectTeacher" class="more-sub-item" :class="{ active: isOn('/mahudhurio') }" @click="go('/mahudhurio'); moreOpen=false">📋 {{ t('nav.attendance') }}</div>
                   <div v-if="sub.isPro && !auth.isSubjectTeacher" class="more-sub-item" :class="{ active: isOn('/mahudhurio/historia') }" @click="go('/mahudhurio/historia'); moreOpen=false">📈 {{ t('nav.attendanceHistory') }}</div>
                   <div v-if="showExams" class="more-sub-item" :class="{ active: isOn('/mitihani') }" @click="go('/mitihani'); moreOpen=false">📝 {{ t('nav.exams') }}</div>
+                  <div v-if="showIdentity" class="more-sub-item" :class="{ active: isOn('/identity') }" @click="go('/identity'); moreOpen=false">🪪 {{ t('nav.identity') }}</div>
                   <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" :class="{ active: isOn('/usafiri') }" @click="go('/usafiri'); moreOpen=false">🚌 {{ t('nav.transport') }}</div>
                   <div v-if="(auth.isAccountant || auth.isOwner || auth.isSuperAdmin) && sub.isEnterprise" class="more-sub-item" :class="{ active: isOn('/inventory') }" @click="go('/inventory'); moreOpen=false">📦 {{ t('nav.inventory') }}</div>
                   <div v-if="sub.isPro && !auth.isParent && !auth.isSuperAdmin" class="more-sub-item" :class="{ active: isOn('/my-payslips') }" @click="go('/my-payslips'); moreOpen=false">{{ t('ui.appHeader.myPayslips') }}</div>

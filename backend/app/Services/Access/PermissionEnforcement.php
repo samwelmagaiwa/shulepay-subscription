@@ -46,11 +46,12 @@ final class PermissionEnforcement
         'reports' => 'reports',
         'sms' => 'sms',
         'audit-logs' => 'audit',
+        'identity' => 'identity',
         'exams' => 'exams', 'subjects' => 'exams', 'grading-scale' => 'exams', 'class-subjects' => 'exams', 'teacher-assignments' => 'exams', 'my-teaching' => 'exams', 'exam-comment-bands' => 'exams',
     ];
 
     /** Bump when new permissions join the vocabulary, so schools that already switched on get the new defaults too. */
-    private const SEED_VERSION = 3;
+    private const SEED_VERSION = 4;
 
     public static function enabled(): bool
     {
@@ -82,6 +83,11 @@ final class PermissionEnforcement
             'attendance' => $read ? 'attendance.view' : 'attendance.mark',
             'transport' => $read ? 'transport.view' : 'transport.manage',
             'inventory' => $read ? 'inventory.view' : 'inventory.manage',
+            'identity' => match (true) {
+                $read && $path !== 'identity/candidates' => 'identity.view',
+                (bool) preg_match('#^identity/(templates|approvals/)#', $path) => 'identity.approve',
+                default => 'identity.manage',
+            },
             default => $module.'.'.self::action($path, $method, $read),
         };
 
@@ -143,13 +149,15 @@ final class PermissionEnforcement
     public static function defaultsFor(string $role): array
     {
         $held = fn (string $p) => str_ends_with($p, '_restricted')
-            || in_array($p, ['inventory.adjustment', 'expenses.approve', 'audit.view'], true);
+            || in_array($p, ['inventory.adjustment', 'expenses.approve', 'audit.view', 'identity.approve'], true);
 
         if ($role === 'accountant') {
             return array_values(array_filter(self::governed(), fn ($p) => ! $held($p)));
         }
         if (in_array($role, ['academic_pri', 'academic_sec', 'head_teacher', 'headmaster'], true)) {
-            return ['dashboard.view', 'attendance.view', 'attendance.mark', 'exams.view', 'exams.enter_marks', 'exams.comment', 'exams.manage', 'exams.publish'];
+            $identity = str_starts_with($role, 'academic') ? ['identity.view', 'identity.manage'] : ['identity.view', 'identity.approve'];
+
+            return ['dashboard.view', 'attendance.view', 'attendance.mark', 'exams.view', 'exams.enter_marks', 'exams.comment', 'exams.manage', 'exams.publish', ...$identity];
         }
         if ($role === 'teacher') {
             return ['dashboard.view', 'exams.view', 'exams.enter_marks'];
@@ -174,7 +182,9 @@ final class PermissionEnforcement
             return;
         }
 
-        self::seedDefaults();
+        // A school already seeded for the earlier vocabulary gets only what is new: re-running every default
+        // would give back ticks its owner has since removed.
+        self::seedDefaults((int) ($access['seeded'] ?? 0) >= 3 ? 'identity.' : '');
         $settings['access'] = array_merge($access, ['seeded' => self::SEED_VERSION]);
         $school->update(['settings' => $settings]);
     }
@@ -185,13 +195,13 @@ final class PermissionEnforcement
      * can hold some already), and run once, the first time a school switches enforcement on; after
      * that the owner's edits are theirs.
      */
-    public static function seedDefaults(): void
+    public static function seedDefaults(string $prefix = ''): void
     {
         foreach (self::vocabulary() as $name) {
             Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
         }
         foreach (Role::whereNotIn('name', ['superadmin', 'admin'])->get() as $role) {
-            if ($defaults = self::defaultsFor($role->name)) {
+            if ($defaults = array_filter(self::defaultsFor($role->name), fn ($p) => str_starts_with($p, $prefix))) {
                 $role->givePermissionTo($defaults);
             }
         }

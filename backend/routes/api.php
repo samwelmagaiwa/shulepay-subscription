@@ -52,6 +52,11 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\BrandingController;
+use App\Http\Controllers\Identity\CardController as IdentityCardController;
+use App\Http\Controllers\Identity\IdentityController;
+use App\Http\Controllers\Identity\ReportController as IdentityReportController;
+use App\Http\Controllers\Identity\TemplateController as IdentityTemplateController;
+use App\Http\Controllers\Identity\VerifyController as IdentityVerifyController;
 use App\Http\Controllers\Inventory\InventoryController;
 use App\Http\Controllers\Inventory\StationaryController;
 use App\Http\Controllers\Owner\AgreementController;
@@ -92,6 +97,7 @@ use App\Http\Controllers\Transport\FuelLogController;
 use App\Http\Controllers\Transport\TransportController;
 use App\Http\Controllers\Transport\VehicleDocumentController;
 use App\Http\Middleware\EnforcePermissions;
+use App\Http\Middleware\EnsureSchoolSelected;
 use Illuminate\Support\Facades\Route;
 
 // ── Subscription status (tenant-only, exempt from subscription block) ─────────
@@ -113,6 +119,9 @@ Route::middleware(['auth:sanctum', 'role:'.UserRole::guard([UserRole::Owner->val
 Route::get('/pricing-tiers/public', [PricingTierController::class, 'public'])->middleware('throttle:60,1');
 Route::get('/platform/contact', [PlatformContactController::class, 'show'])->middleware('throttle:60,1');
 Route::post('/register-request', [RegistrationRequestController::class, 'store'])->middleware('throttle:5,1');
+
+// ID card verification by QR code: no sign-in, the unguessable token is the key.
+Route::get('/id-verify/{school}/{token}', IdentityVerifyController::class)->middleware('throttle:30,1');
 
 // ── Public ────────────────────────────────────────────────────
 Route::get('/auth/schools', [AuthController::class, 'schools']);
@@ -270,6 +279,37 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         Route::middleware('role:'.UserRole::guard(UserRole::examPublishers()))->group(function () {
             Route::post('exams/{exam}/publish', [ExamController::class, 'publish']);
             Route::post('exams/{exam}/unpublish', [ExamController::class, 'unpublish']);
+        });
+    });
+
+    // Identity & ID cards. Three levels: look, prepare, approve (see UserRole::identity*).
+    // Decisions live under their own path: two routes sharing one URI would silently replace each other.
+    Route::prefix('identity')->middleware(EnsureSchoolSelected::class)->group(function () {
+        Route::middleware('role:'.UserRole::guard(UserRole::identityViewers()))->group(function () {
+            Route::get('dashboard', [IdentityController::class, 'dashboard']);
+            Route::get('people', [IdentityController::class, 'index']);
+            Route::get('people/{identity}', [IdentityController::class, 'show'])->whereNumber('identity');
+            Route::get('people/{identity}/preview', [IdentityCardController::class, 'preview'])->whereNumber('identity');
+            Route::get('templates', [IdentityTemplateController::class, 'index']);
+            Route::get('reports', [IdentityReportController::class, 'index']);
+            Route::get('audit', [IdentityReportController::class, 'audit']);
+        });
+        Route::middleware('role:'.UserRole::guard(UserRole::identityManagers()))->group(function () {
+            Route::get('candidates', [IdentityController::class, 'candidates']);
+            Route::post('people', [IdentityController::class, 'store']);
+            Route::post('people/bulk', [IdentityController::class, 'bulk'])->middleware('throttle:10,1');
+            // POST with _method-free multipart, so a photo can be replaced.
+            Route::post('people/{identity}', [IdentityController::class, 'update'])->whereNumber('identity');
+            Route::post('people/{identity}/cards', [IdentityCardController::class, 'issue'])->whereNumber('identity');
+            Route::post('cards/print', [IdentityCardController::class, 'print'])->middleware('throttle:30,1');
+            Route::post('cards/{card}/replace', [IdentityCardController::class, 'replace'])->whereNumber('card');
+            Route::post('cards/{action}', [IdentityCardController::class, 'act'])->whereIn('action', ['submit', 'activate', 'lost']);
+        });
+        Route::middleware('role:'.UserRole::guard(UserRole::identityApprovers()))->group(function () {
+            Route::post('approvals/{action}', [IdentityCardController::class, 'act'])->whereIn('action', ['approve', 'reject', 'suspend', 'reactivate', 'revoke']);
+            Route::post('templates', [IdentityTemplateController::class, 'store']);
+            Route::put('templates/{template}', [IdentityTemplateController::class, 'update']);
+            Route::delete('templates/{template}', [IdentityTemplateController::class, 'destroy']);
         });
     });
 

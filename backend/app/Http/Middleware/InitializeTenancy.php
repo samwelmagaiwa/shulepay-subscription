@@ -28,6 +28,11 @@ class InitializeTenancy
         'api/superadmin/*',
         // Public company contact for the blocked-account page: central data, needed before any school is usable.
         'api/platform/contact',
+        // The landing page's price list and registration form: central data, on any host.
+        'api/pricing-tiers/public',
+        'api/register-request',
+        // Card verification names its school in the path; the controller switches to that school itself.
+        'api/id-verify/*',
         // NOTE: school routes are intentionally NOT listed here.
         // School::$connection = 'mysql' so SchoolController always queries the central DB
         // regardless of tenant context. Bypassing tenancy would break staff auth because
@@ -170,7 +175,7 @@ class InitializeTenancy
     private function resolveSlugFromHost(Request $request): ?string
     {
         $host = $request->getHost();
-        $baseDomain = config('tenancy.central_domain', env('CENTRAL_DOMAIN', 'shulepay.nexoryatech.com'));
+        $baseDomain = config('tenancy.central_domain');
 
         if ($host === $baseDomain) {
             return null;

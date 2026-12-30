@@ -45,6 +45,7 @@ class RolePermissionController extends Controller
             'SMS' => ['sms.send'],
             'Users' => ['users.view', 'users.create', 'users.edit', 'users.delete'],
             'Schools' => ['schools.view', 'schools.create', 'schools.edit', 'schools.delete'],
+            'Identity Cards' => ['identity.view', 'identity.manage', 'identity.approve'],
             'Audit Log' => ['audit.view'],
             'Access' => ['multi_school'],
         ];

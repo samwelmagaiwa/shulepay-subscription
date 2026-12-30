@@ -14,7 +14,7 @@ export default {
     clearance: 'Clearance', expenses: 'Expenses', petty_cash: 'Petty cash', payroll: 'Payroll', employees: 'Employees',
     suppliers: 'Suppliers', assets: 'Assets', budgets: 'Budgets', attendance: 'Attendance', exams: 'Exams',
     transport: 'Transport', inventory: 'Inventory', reports: 'Reports', sms: 'SMS', users: 'Users',
-    schools: 'Schools', audit_log: 'Audit log', access: 'Access',
+    schools: 'Schools', audit_log: 'Audit log', identity_cards: 'Identity cards', access: 'Access',
   },
   verbs: {
     view: 'view', create: 'create', edit: 'edit', delete: 'delete', bulk_import: 'import in bulk', generate: 'generate',
