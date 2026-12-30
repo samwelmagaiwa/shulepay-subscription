@@ -3257,6 +3257,7 @@ export default {
       enterAValidPrice: 'Enter a valid price.',
     },
     superadminUsersView: {
+      usersCount: 'Users: {n}',
       userManagement: '👤 User Management',
       createUsersAssignRolesPermissions: 'Create users, assign roles & permissions, freeze/unfreeze accounts',
       addUser: '+ Add User',

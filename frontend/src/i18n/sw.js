@@ -3245,6 +3245,7 @@ export default {
       enterAValidPrice: 'Weka bei halali.',
     },
     superadminUsersView: {
+      usersCount: 'Watumiaji: {n}',
       userManagement: '👤 Usimamizi wa Watumiaji',
       createUsersAssignRolesPermissions: 'Unda watumiaji, weka majukumu na ruhusa, simamisha au fungulia akaunti',
       addUser: '+ Ongeza Mtumiaji',

@@ -1,6 +1,12 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
+import XStats from '@/components/XStats.vue'
+import XBar from '@/components/XBar.vue'
+import XGrid from '@/components/XGrid.vue'
+
+const { t } = useI18n()
 
 // ── State ─────────────────────────────────────────────────────────────────────
 const users       = ref([])
@@ -15,7 +21,7 @@ const filterSearch = ref('')
 const filterRole   = ref('')
 const filterActive = ref('')
 const filterSchool = ref('')
-const viewMode     = ref('school') // 'school' | 'flat'
+const viewMode     = ref('flat') // 'flat' | 'school'
 
 // reset password
 const showReset   = ref(false)
@@ -72,24 +78,90 @@ const filtered = computed(() => {
 const totalActive   = computed(() => users.value.filter(u => u.is_active).length)
 const totalFrozen   = computed(() => users.value.filter(u => !u.is_active).length)
 
-// Group filtered users by school for the school view
+// Group filtered users by school for the school view, admins first
 const bySchool = computed(() => {
   const map = new Map()
   // "No school" bucket for superadmins etc.
-  map.set(null, { school: null, admin: null, staff: [] })
+  map.set(null, { school: null, admins: [], staff: [] })
 
-  schools.value.forEach(s => map.set(s.id, { school: s, admin: null, staff: [] }))
+  schools.value.forEach(s => map.set(s.id, { school: s, admins: [], staff: [] }))
 
   filtered.value.forEach(u => {
     const bucket = map.get(u.school_id) ?? map.get(null)
-    const role = u.roles?.[0]?.name
-    if (role === 'admin') bucket.admin = u
+    if (u.roles?.[0]?.name === 'admin') bucket.admins.push(u)
     else bucket.staff.push(u)
   })
 
-  // Remove empty buckets (no admin and no staff), keep null bucket if it has anyone
-  return [...map.values()].filter(b => b.admin || b.staff.length)
+  return [...map.values()]
+    .filter(b => b.admins.length || b.staff.length)
+    .map(b => ({ ...b, rows: [...b.admins, ...b.staff] }))
 })
+
+// ── Grid ───────────────────────────────────────────────────────────────────────
+// The flat list is paged like the other list pages; the school view shows every group.
+const page = ref(1)
+const perPage = ref('20')
+const lastPage = computed(() => Math.max(1, Math.ceil(filtered.value.length / Number(perPage.value))))
+const currentPage = computed(() => Math.min(page.value, lastPage.value))
+const pageRows = computed(() => {
+  const size = Number(perPage.value)
+  return filtered.value.slice((currentPage.value - 1) * size, currentPage.value * size)
+})
+const meta = computed(() => (viewMode.value === 'flat'
+  ? { total: filtered.value.length, last_page: lastPage.value, per_page: Number(perPage.value), current_page: currentPage.value }
+  : {}))
+watch([filterSearch, filterRole, filterActive, filterSchool, perPage], () => { page.value = 1 })
+
+const selId = ref(null)
+// Only a row that is on screen can be acted on from the toolbar.
+const sel = computed(() => (viewMode.value === 'flat' ? pageRows : filtered).value.find(u => u.id === selId.value) || null)
+
+const isSuperadmin = (u) => !!u.roles?.some(r => r.name === 'superadmin')
+const isSchoolAdminRow = (u) => viewMode.value === 'school' && u.roles?.[0]?.name === 'admin'
+// A school's own admin is not restricted or deleted from the school view.
+const canRemove = (u) => !isSuperadmin(u) && !isSchoolAdminRow(u)
+
+const actions = computed(() => [
+  { key: 'edit', label: `✏️ ${t('common.edit')}`, run: openEdit },
+  { key: 'reset', label: `🔑 ${t('ui.superadminUsersView.resetPassword')}`, run: openReset },
+  { key: 'perms', label: `🛡️ ${t('ui.superadminUsersView.permissions')}`, run: openPermsEditor },
+  { key: 'freeze', label: `🔒 ${t('ui.superadminUsersView.freezeAccount2')}`, run: openDeactivate, danger: true,
+    allowed: u => u.is_active && !isSuperadmin(u) },
+  { key: 'unfreeze', label: `🔓 ${t('ui.superadminUsersView.unfreeze')}`, run: doReactivate,
+    allowed: u => !u.is_active },
+  { key: 'restrict', label: `🚫 ${t('ui.superadminUsersView.restrictPerms')}`, run: openRestrict, allowed: canRemove },
+  { key: 'delete', label: `🗑️ ${t('common.delete')}`, run: u => { confirmDelete.value = u }, danger: true, allowed: canRemove },
+])
+
+const isAllowed = (action, user) => !action.allowed || action.allowed(user)
+const menuFor = (user) => actions.value.filter(a => isAllowed(a, user))
+// The toolbar offers freeze or unfreeze, whichever fits the selected user.
+const toolbarActions = computed(() =>
+  actions.value.filter(a => a.key !== (sel.value && !sel.value.is_active ? 'freeze' : 'unfreeze')))
+
+const columns = computed(() => [
+  { key: 'name', label: t('audit.user'), w: 'minmax(190px, 2.2fr)' },
+  { key: 'phone', label: t('common.phone'), w: 'minmax(100px, 1fr)' },
+  { key: 'role', label: t('staff.role'), w: 'minmax(140px, 1.4fr)' },
+  ...(viewMode.value === 'flat' ? [{ key: 'school', label: t('nav.schoolLife'), w: 'minmax(140px, 1.4fr)', value: u => schoolName(u.school_id) }] : []),
+  { key: 'permissions', label: t('ui.superadminUsersView.permissions'), w: 'minmax(118px, .9fr)', align: 'center' },
+  { key: 'status', label: t('common.status'), w: 'minmax(96px, .7fr)', align: 'center' },
+])
+
+const rowClass = (u) => (!u.is_active ? 'xg-row--bad' : isSchoolAdminRow(u) ? 'xg-row--good' : '')
+const filtersActive = computed(() => !!(filterSearch.value || filterSchool.value || filterRole.value || filterActive.value !== ''))
+function resetFilters() {
+  filterSearch.value = ''
+  filterSchool.value = ''
+  filterRole.value = ''
+  filterActive.value = ''
+}
+const cards = computed(() => [
+  { label: t('ui.superadminUsersView.totalUsers'), value: users.value.length, tone: 'blue' },
+  { label: t('common.active'), value: totalActive.value, tone: 'green' },
+  { label: t('ui.superadminUsersView.frozen'), value: totalFrozen.value, tone: 'red' },
+  { label: t('nav.schools'), value: schools.value.length, tone: 'gray' },
+])
 
 // ── Load ──────────────────────────────────────────────────────────────────────
 async function load() {
@@ -115,6 +187,11 @@ async function load() {
 onMounted(load)
 
 // ── Create / Edit ──────────────────────────────────────────────────────────────
+function openCreateAdmin(school) {
+  openCreate()
+  form.value = { ...blankForm(), school_id: school?.id ?? '', role: 'admin' }
+}
+
 function openCreate() {
   editTarget.value = null
   form.value       = blankForm()
@@ -335,260 +412,116 @@ function moduleActive(perms, set) { return perms.filter(p => set.has(p)).length 
 </script>
 
 <template>
-  <CContainer fluid class="py-3">
+  <CContainer fluid class="xg-page">
 
-    <!-- Header -->
-    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-      <div></div>
-      <CButton color="success" @click="openCreate" style="min-height:44px;">{{ $t('ui.superadminUsersView.addUser') }}</CButton>
-    </div>
+    <XStats :cards="cards" />
 
-    <!-- Summary cards -->
-    <CRow class="g-3 mb-3">
-      <CCol xs="6" md="3">
-        <CCard class="border-0 shadow-sm">
-          <CCardBody class="p-3 text-center">
-            <div class="fw-bold fs-4">{{ users.length }}</div>
-            <div class="text-muted small">{{ $t('ui.superadminUsersView.totalUsers') }}</div>
-          </CCardBody>
-        </CCard>
-      </CCol>
-      <CCol xs="6" md="3">
-        <CCard class="border-0 shadow-sm" style="border-left:3px solid #198754 !important;">
-          <CCardBody class="p-3 text-center">
-            <div class="fw-bold fs-4 text-success">{{ totalActive }}</div>
-            <div class="text-muted small">{{ $t('common.active') }}</div>
-          </CCardBody>
-        </CCard>
-      </CCol>
-      <CCol xs="6" md="3">
-        <CCard class="border-0 shadow-sm" style="border-left:3px solid #dc3545 !important;">
-          <CCardBody class="p-3 text-center">
-            <div class="fw-bold fs-4 text-danger">{{ totalFrozen }}</div>
-            <div class="text-muted small">{{ $t('ui.superadminUsersView.frozen') }}</div>
-          </CCardBody>
-        </CCard>
-      </CCol>
-      <CCol xs="6" md="3">
-        <CCard class="border-0 shadow-sm">
-          <CCardBody class="p-3 text-center">
-            <div class="fw-bold fs-4">{{ schools.length }}</div>
-            <div class="text-muted small">{{ $t('nav.schools') }}</div>
-          </CCardBody>
-        </CCard>
-      </CCol>
-    </CRow>
-
-    <!-- Filters + View toggle -->
-    <CRow class="g-2 mb-3 align-items-center">
-      <CCol md="3">
-        <CFormInput v-model="filterSearch" :placeholder="$t('staff.searchPlaceholder')" />
-      </CCol>
-      <CCol md="2">
+    <XBar
+      v-model:per-page="perPage" :no-per-page="viewMode!=='flat'" :meta="meta" :total="filtered.length"
+      :filters-active="filtersActive" @page="p => page = p"
+    >
+      <template #actions>
+        <CButton size="sm" color="secondary" :variant="viewMode==='flat'?undefined:'outline'" @click="viewMode='flat'">{{ $t('ui.superadminUsersView.flatList') }}</CButton>
+        <CButton size="sm" color="secondary" :variant="viewMode==='school'?undefined:'outline'" @click="viewMode='school'">{{ $t('ui.superadminUsersView.bySchool') }}</CButton>
+        <CButton color="success" size="sm" @click="openCreate">{{ $t('ui.superadminUsersView.addUser') }}</CButton>
+      </template>
+      <template #filters>
         <CFormSelect v-model="filterSchool">
           <option value="">{{ $t('nav.allSchools') }}</option>
           <option v-for="s in schools" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
         </CFormSelect>
-      </CCol>
-      <CCol md="2">
         <CFormSelect v-model="filterRole">
           <option value="">{{ $t('staff.allRoles') }}</option>
           <option v-for="r in allRoles" :key="r.id" :value="r.name">{{ r.name }}</option>
         </CFormSelect>
-      </CCol>
-      <CCol md="2">
         <CFormSelect v-model="filterActive">
           <option value="">{{ $t('ui.superadminUsersView.allStatus') }}</option>
           <option value="true">{{ $t('common.active') }}</option>
           <option value="false">{{ $t('ui.superadminUsersView.frozen') }}</option>
         </CFormSelect>
-      </CCol>
-      <CCol md="3" class="d-flex gap-2 justify-content-end">
-        <CButton size="sm" :color="viewMode==='school'?'primary':'light'" @click="viewMode='school'">{{ $t('ui.superadminUsersView.bySchool') }}</CButton>
-        <CButton size="sm" :color="viewMode==='flat'?'primary':'light'" @click="viewMode='flat'">{{ $t('ui.superadminUsersView.flatList') }}</CButton>
-      </CCol>
-    </CRow>
+        <CFormInput v-model="filterSearch" class="xg-grow" :placeholder="$t('staff.searchPlaceholder')" />
+        <CButton color="secondary" variant="outline" size="sm" @click="resetFilters">{{ $t('common.reset') }}</CButton>
+      </template>
+      <template #toolbar>
+        <button
+          v-for="a in toolbarActions" :key="a.key" type="button"
+          class="xg-tb-btn" :class="{ 'is-danger': a.danger }"
+          :disabled="!sel || !isAllowed(a, sel)" @click="a.run(sel)"
+        >{{ a.label }}</button>
+      </template>
+    </XBar>
 
-    <CAlert v-if="error" color="danger" dismissible @close="error=''">{{ error }}</CAlert>
-    <div v-if="loading" class="text-center py-5"><CSpinner /></div>
+    <CAlert v-if="error" color="danger" class="xg-alert" dismissible @close="error=''">{{ error }}</CAlert>
 
     <!-- ── BY SCHOOL VIEW ──────────────────────────────────────────────────── -->
-    <div v-else-if="viewMode==='school'">
-      <div v-if="!bySchool.length" class="text-center text-muted py-5">{{ $t('ui.superadminUsersView.noUsersFound') }}</div>
+    <template v-if="viewMode==='school' && !loading">
+      <div v-if="!bySchool.length" class="xg-wrap xg-empty">{{ $t('ui.superadminUsersView.noUsersFound') }}</div>
 
-      <div v-for="bucket in bySchool" :key="bucket.school?.id ?? 'none'" class="mb-4">
-        <!-- School header -->
-        <div class="d-flex align-items-center justify-content-between px-3 py-2 rounded-top"
-          style="background:linear-gradient(135deg,#1a1a2e,#16213e); color:#fff;">
-          <div class="d-flex align-items-center gap-2">
-            <span style="font-size:1.1rem;">🏫</span>
-            <div>
-              <div class="fw-bold">{{ bucket.school?.name ?? $t('ui.rolesPermissionsView.noSchool') }}</div>
-              <div style="font-size:.75rem; opacity:.7;">
-                {{ bucket.school?.level ?? '' }}
-                &nbsp;·&nbsp; {{ (bucket.admin ? 1 : 0) + bucket.staff.length }} user(s)
-              </div>
-            </div>
+      <div v-for="bucket in bySchool" :key="bucket.school?.id ?? 'none'" class="mb-3">
+        <div class="xg-toolbar">
+          <div>
+            <span class="fw-bold">🏫 {{ bucket.school?.name ?? $t('ui.rolesPermissionsView.noSchool') }}</span>
+            <span class="text-muted small ms-2">
+              <template v-if="bucket.school?.level">{{ bucket.school.level }} · </template>
+              {{ $t('ui.superadminUsersView.usersCount', { n: bucket.rows.length }) }}
+            </span>
           </div>
-          <CBadge :color="bucket.admin ? 'success' : 'danger'" style="font-size:.75rem;">
-            {{ bucket.admin ? $t('ui.superadminUsersView.adminSet') : $t('ui.superadminUsersView.noAdmin') }}
-          </CBadge>
+          <div v-if="bucket.school" class="d-flex align-items-center gap-2">
+            <span class="xg-pill" :class="bucket.admins.length ? 'xg-pill--green' : 'xg-pill--red'">
+              {{ bucket.admins.length ? $t('ui.superadminUsersView.adminSet') : $t('ui.superadminUsersView.noAdmin') }}
+            </span>
+            <button v-if="!bucket.admins.length" type="button" class="xg-tb-btn is-ok" @click="openCreateAdmin(bucket.school)">
+              {{ $t('ui.superadminUsersView.addAdmin') }}
+            </button>
+          </div>
         </div>
 
-        <CCard class="border-0 shadow-sm rounded-top-0">
-          <CCardBody class="p-0">
-            <CTable hover class="align-middle mb-0">
-              <CTableHead style="background:#f8f9fa;">
-                <CTableRow>
-                  <CTableHeaderCell style="width:30%">{{ $t('audit.user') }}</CTableHeaderCell>
-                  <CTableHeaderCell>{{ $t('staff.role') }}</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">{{ $t('common.status') }}</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">{{ $t('ui.superadminUsersView.permissions') }}</CTableHeaderCell>
-                  <CTableHeaderCell class="text-center">{{ $t('common.actions') }}</CTableHeaderCell>
-                </CTableRow>
-              </CTableHead>
-              <CTableBody>
-                <!-- Admin/Director row first -->
-                <CTableRow v-if="bucket.admin"
-                  style="background:rgba(25,135,84,.04); border-left:3px solid #198754;">
-                  <CTableDataCell>
-                    <div class="fw-bold">{{ bucket.admin.name }}</div>
-                    <div class="text-muted small">{{ bucket.admin.email }}</div>
-                    <div v-if="bucket.admin.phone" class="text-muted" style="font-size:.72rem;">{{ bucket.admin.phone }}</div>
-                  </CTableDataCell>
-                  <CTableDataCell>
-                    <CBadge color="success">{{ $t('ui.superadminUsersView.schoolAdminDirector') }}</CBadge>
-                  </CTableDataCell>
-                  <CTableDataCell class="text-center">
-                    <CBadge :color="bucket.admin.is_active ? 'success' : 'danger'">
-                      {{ bucket.admin.is_active ? $t('ui.addStudentModal.active') : $t('ui.superadminUsersView.frozen2') }}
-                    </CBadge>
-                  </CTableDataCell>
-                  <CTableDataCell class="text-center">
-                    <CButton size="sm" color="primary" variant="ghost" @click="openPermsEditor(bucket.admin)">
-                      🔑 {{ bucket.admin.permissions?.length ?? 0 }}
-                    </CButton>
-                  </CTableDataCell>
-                  <CTableDataCell class="text-center">
-                    <div class="d-flex gap-1 justify-content-center">
-                      <CButton size="sm" color="warning" variant="ghost" :title="$t('common.edit')" @click="openEdit(bucket.admin)">✏️</CButton>
-                      <CButton size="sm" color="info" variant="ghost" :title="$t('ui.superadminUsersView.resetPassword')" @click="openReset(bucket.admin)">🔑</CButton>
-                      <CButton v-if="bucket.admin.is_active" size="sm" color="danger" variant="ghost" :title="$t('ui.superadminUsersView.freeze')" @click="openDeactivate(bucket.admin)">🔒</CButton>
-                      <CButton v-else size="sm" color="success" variant="ghost" :title="$t('ui.superadminUsersView.unfreeze')" @click="doReactivate(bucket.admin)">🔓</CButton>
-                    </div>
-                  </CTableDataCell>
-                </CTableRow>
-                <!-- No admin placeholder -->
-                <CTableRow v-else>
-                  <CTableDataCell colspan="5" class="text-center py-2">
-                    <span class="text-danger small">{{ $t('ui.superadminUsersView.noSchoolAdminSetFor') }}</span>
-                    <CButton size="sm" color="success" class="ms-2" @click="() => { form.school_id = bucket.school?.id ?? ''; form.role = 'admin'; showForm = true }">{{ $t('ui.superadminUsersView.addAdmin') }}</CButton>
-                  </CTableDataCell>
-                </CTableRow>
-
-                <!-- Staff rows -->
-                <CTableRow v-for="u in bucket.staff" :key="u.id"
-                  :style="!u.is_active ? 'opacity:.6; background:rgba(220,53,69,.03);' : ''">
-                  <CTableDataCell>
-                    <div class="fw-semibold">{{ u.name }}</div>
-                    <div class="text-muted small">{{ u.email }}</div>
-                    <div v-if="u.phone" class="text-muted" style="font-size:.72rem;">{{ u.phone }}</div>
-                  </CTableDataCell>
-                  <CTableDataCell>
-                    <CBadge v-for="r in u.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ r.name }}</CBadge>
-                    <span v-if="!u.roles?.length" class="text-muted small">—</span>
-                  </CTableDataCell>
-                  <CTableDataCell class="text-center">
-                    <CBadge :color="u.is_active ? 'success' : 'danger'">
-                      {{ u.is_active ? $t('ui.addStudentModal.active') : $t('ui.superadminUsersView.frozen2') }}
-                    </CBadge>
-                  </CTableDataCell>
-                  <CTableDataCell class="text-center">
-                    <CButton size="sm" color="primary" variant="ghost" @click="openPermsEditor(u)">
-                      🔑 {{ u.permissions?.length ?? 0 }}
-                    </CButton>
-                    <div v-if="u.forbidden_permissions?.length" class="mt-1">
-                      <CBadge color="danger" style="font-size:.65rem;">🚫 {{ u.forbidden_permissions.length }}</CBadge>
-                    </div>
-                  </CTableDataCell>
-                  <CTableDataCell class="text-center">
-                    <div class="d-flex gap-1 justify-content-center flex-wrap">
-                      <CButton size="sm" color="warning" variant="ghost" :title="$t('common.edit')" @click="openEdit(u)">✏️</CButton>
-                      <CButton size="sm" color="info" variant="ghost" :title="$t('ui.superadminUsersView.resetPassword')" @click="openReset(u)">🔑</CButton>
-                      <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="$t('ui.superadminUsersView.freeze')" @click="openDeactivate(u)">🔒</CButton>
-                      <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" :title="$t('ui.superadminUsersView.unfreeze')" @click="doReactivate(u)">🔓</CButton>
-                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" :title="$t('ui.superadminUsersView.restrictPerms')" @click="openRestrict(u)">🚫</CButton>
-                      <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="$t('common.delete')" @click="confirmDelete = u">🗑️</CButton>
-                    </div>
-                  </CTableDataCell>
-                </CTableRow>
-              </CTableBody>
-            </CTable>
-          </CCardBody>
-        </CCard>
+        <XGrid v-model:selected-id="selId" :columns="columns" :rows="bucket.rows" :menu="menuFor" :row-class="rowClass" :min-width="760" @open="openEdit">
+          <template #cell-name="{ row }">
+            <div class="xg-two"><span class="xg-name">{{ row.name }}</span><span class="xg-sub">{{ row.email }}</span></div>
+          </template>
+          <template #cell-role="{ row }">
+            <span v-if="isSchoolAdminRow(row)" class="xg-pill xg-pill--green">{{ $t('ui.superadminUsersView.schoolAdminDirector') }}</span>
+            <template v-else>
+              <CBadge v-for="r in row.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ r.name }}</CBadge>
+              <span v-if="!row.roles?.length">—</span>
+            </template>
+          </template>
+          <template #cell-permissions="{ row }">
+            <button type="button" class="xg-tb-btn" @click.stop="openPermsEditor(row)">🔑 {{ row.permissions?.length ?? 0 }}</button>
+            <span v-if="row.forbidden_permissions?.length" class="xg-pill xg-pill--red ms-1">🚫 {{ row.forbidden_permissions.length }}</span>
+          </template>
+          <template #cell-status="{ row }">
+            <span class="xg-pill" :class="row.is_active ? 'xg-pill--green' : 'xg-pill--red'">
+              {{ row.is_active ? $t('ui.addStudentModal.active') : $t('ui.superadminUsersView.frozen2') }}
+            </span>
+          </template>
+        </XGrid>
       </div>
-    </div>
+    </template>
 
     <!-- ── FLAT LIST VIEW ──────────────────────────────────────────────────── -->
-    <CCard v-else class="border-0 shadow-sm">
-      <CCardBody class="p-0">
-        <div class="table-responsive">
-          <CTable hover class="align-middle mb-0">
-            <CTableHead class="table-dark">
-              <CTableRow>
-                <CTableHeaderCell>{{ $t('audit.user') }}</CTableHeaderCell>
-                <CTableHeaderCell>{{ $t('staff.role') }}</CTableHeaderCell>
-                <CTableHeaderCell>{{ $t('nav.schoolLife') }}</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">{{ $t('ui.superadminUsersView.permissions') }}</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">{{ $t('common.status') }}</CTableHeaderCell>
-                <CTableHeaderCell class="text-center">{{ $t('common.actions') }}</CTableHeaderCell>
-              </CTableRow>
-            </CTableHead>
-            <CTableBody>
-              <CTableRow v-for="u in filtered" :key="u.id"
-                :style="!u.is_active ? 'opacity:.65; background:rgba(220,53,69,.04);' : ''">
-                <CTableDataCell>
-                  <div class="fw-semibold">{{ u.name }}</div>
-                  <div class="text-muted small">{{ u.email }}</div>
-                  <div v-if="u.phone" class="text-muted" style="font-size:.75rem;">{{ u.phone }}</div>
-                </CTableDataCell>
-                <CTableDataCell>
-                  <CBadge v-for="r in u.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ r.name }}</CBadge>
-                  <span v-if="!u.roles?.length" class="text-muted">—</span>
-                </CTableDataCell>
-                <CTableDataCell>{{ schoolName(u.school_id) }}</CTableDataCell>
-                <CTableDataCell class="text-center">
-                  <CButton size="sm" color="primary" variant="ghost" @click="openPermsEditor(u)">
-                    🔑 {{ u.permissions?.length ?? 0 }}
-                  </CButton>
-                  <div v-if="u.forbidden_permissions?.length" class="mt-1">
-                    <CBadge color="danger" style="font-size:.68rem;">🚫 {{ u.forbidden_permissions.length }} restricted</CBadge>
-                  </div>
-                </CTableDataCell>
-                <CTableDataCell class="text-center">
-                  <CBadge :color="u.is_active ? 'success' : 'danger'" class="px-3 py-1">
-                    {{ u.is_active ? $t('ui.addStudentModal.active') : $t('ui.superadminUsersView.frozen2') }}
-                  </CBadge>
-                </CTableDataCell>
-                <CTableDataCell>
-                  <div class="d-flex gap-1 justify-content-center flex-wrap">
-                    <CButton size="sm" color="warning" variant="ghost" :title="$t('common.edit')" @click="openEdit(u)">✏️</CButton>
-                    <CButton size="sm" color="info" variant="ghost" :title="$t('ui.superadminUsersView.resetPassword')" @click="openReset(u)">🔑</CButton>
-                    <CButton v-if="u.is_active && !u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="$t('ui.superadminUsersView.freeze')" @click="openDeactivate(u)">🔒</CButton>
-                    <CButton v-if="!u.is_active" size="sm" color="success" variant="ghost" :title="$t('ui.superadminUsersView.unfreeze')" @click="doReactivate(u)">🔓</CButton>
-                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="warning" variant="ghost" :title="$t('ui.superadminUsersView.restrictPerms')" @click="openRestrict(u)">🚫</CButton>
-                    <CButton v-if="!u.roles?.some(r=>r.name==='superadmin')" size="sm" color="danger" variant="ghost" :title="$t('common.delete')" @click="confirmDelete = u">🗑️</CButton>
-                  </div>
-                </CTableDataCell>
-              </CTableRow>
-              <CTableRow v-if="!filtered.length">
-                <CTableDataCell colspan="6" class="text-center text-muted py-4">{{ $t('ui.superadminUsersView.noUsersFound') }}</CTableDataCell>
-              </CTableRow>
-            </CTableBody>
-          </CTable>
-        </div>
-      </CCardBody>
-    </CCard>
+    <XGrid
+      v-else v-model:selected-id="selId" :columns="columns" :rows="pageRows" :loading="loading" :menu="menuFor"
+      :row-class="rowClass" :min-width="900" :empty="$t('ui.superadminUsersView.noUsersFound')" @open="openEdit"
+    >
+      <template #cell-name="{ row }">
+        <div class="xg-two"><span class="xg-name">{{ row.name }}</span><span class="xg-sub">{{ row.email }}</span></div>
+      </template>
+      <template #cell-role="{ row }">
+        <CBadge v-for="r in row.roles" :key="r.name" :color="roleBadgeColor(r.name)" class="me-1">{{ r.name }}</CBadge>
+        <span v-if="!row.roles?.length">—</span>
+      </template>
+      <template #cell-permissions="{ row }">
+        <button type="button" class="xg-tb-btn" @click.stop="openPermsEditor(row)">🔑 {{ row.permissions?.length ?? 0 }}</button>
+        <span v-if="row.forbidden_permissions?.length" class="xg-pill xg-pill--red ms-1">🚫 {{ row.forbidden_permissions.length }}</span>
+      </template>
+      <template #cell-status="{ row }">
+        <span class="xg-pill" :class="row.is_active ? 'xg-pill--green' : 'xg-pill--red'">
+          {{ row.is_active ? $t('ui.addStudentModal.active') : $t('ui.superadminUsersView.frozen2') }}
+        </span>
+      </template>
+    </XGrid>
 
     <!-- ── Create / Edit User Modal ─────────────────────────────────────────── -->
     <CModal :visible="showForm" @close="showForm=false" size="xl" backdrop="static" scrollable>
