@@ -7,6 +7,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\AaPanelService;
 use App\Services\TenancyManager;
+use App\Support\TenantDatabase;
 use Database\Seeders\TenantRolesPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
 
 /**
  * Provisions a tenant database for a school:
- *   1. Creates an isolated MySQL database (app user has wildcard tenant_% grant)
+ *   1. Creates an isolated MySQL database (the app user has a grant on the prefix, see config/tenancy.php)
  *   2. Runs tenant-scoped migrations
  *   3. Seeds default roles and permissions
  *   4. Creates a trial subscription in the central database
@@ -41,7 +42,7 @@ final class ProvisionSchool
             throw new \RuntimeException("School [{$school->slug}] is already provisioned.");
         }
 
-        $dbName = $this->buildDatabaseName($school->slug);
+        $dbName = TenantDatabase::availableFor($school);
 
         // MySQL DDL statements (CREATE DATABASE, CREATE TABLE from migrations)
         // issue implicit commits and cannot be wrapped in a transaction.
@@ -79,13 +80,6 @@ final class ProvisionSchool
             ownerTempPassword: $ownerCredentials['password'],
             ownerCreated: $ownerCredentials['created'],
         );
-    }
-
-    private function buildDatabaseName(string $slug): string
-    {
-        $safe = preg_replace('/[^a-z0-9_]/', '_', strtolower($slug));
-
-        return "tenant_{$safe}";
     }
 
     private function createDatabase(string $dbName): void

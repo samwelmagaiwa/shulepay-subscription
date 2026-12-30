@@ -456,10 +456,9 @@ const form = reactive({
   registration_number: '', approx_students: '', preferred_plan: '', notes: '',
 })
 
-// Public endpoints (pricing, school registration). On a developer's machine they must hit the local
-// API — never production — so localhost uses the same-origin /api that the dev proxy / local nginx forwards.
-const onLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname) || window.location.hostname.endsWith('.localhost')
-const baseUrl = import.meta.env.VITE_API_PUBLIC_URL || (onLocalhost ? '/api' : 'https://shulepay.nexoryatech.com/api')
+// Public endpoints (pricing, school registration) live on whichever host served this page: nginx proxies /api,
+// so every installation (production, demo, local) talks only to its own backend.
+const baseUrl = import.meta.env.VITE_API_PUBLIC_URL || '/api'
 
 function lowestTier(planKey) {
   const entry = tiersByPlan.value[planKey]
@@ -478,9 +477,7 @@ async function loadTiers() {
   tiersLoading.value = true
   try {
     const res = await axios.get(`${baseUrl}/pricing-tiers/public`)
-    console.log('[Landing] pricing raw:', res.data)
     tiersByPlan.value = res.data?.data ?? {}
-    console.log('[Landing] tiersByPlan:', tiersByPlan.value)
   } catch (e) {
     console.error('[Landing] pricing load error:', e)
   } finally {

@@ -9,6 +9,7 @@ use App\Http\Resources\SchoolResource;
 use App\Models\School;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Support\TenantDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -191,42 +192,15 @@ class SchoolController extends Controller
         });
 
         // ── Step 4: DROP tenant database (DDL — must be outside transaction) ─
-        //
-        // Four-layer safety check before any DROP:
-        //   1. Sanitise to [a-z0-9_] — prevents backtick/SQL injection
-        //   2. Must match exactly "tenant_{slug}" derived from THIS school's slug
-        //      — rules out any value that doesn't belong to this school
-        //   3. Must NOT equal the central DB name — extra guard against misconfiguration
-        //   4. Confirm the database actually exists in MySQL before issuing DROP
+        // TenantDatabase only allows the name this school was given, never one another school owns. The pattern it
+        // checks holds only [a-z0-9_], so the name is safe inside the statement.
         $tenantDropped = false;
-        if ($dbName) {
-            $safe = preg_replace('/[^a-z0-9_]/', '', strtolower($dbName));
+        if ($dbName && TenantDatabase::mayDrop($school, $dbName)) {
+            $exists = DB::select('SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', [$dbName]);
 
-            // Build the expected name from the school's own slug
-            $expectedDb = 'tenant_'.preg_replace('/[^a-z0-9_]/', '_', strtolower($school->slug ?? ''));
-
-            // Central DB name from config (never drop this)
-            $centralDb = config('database.connections.mysql.database', '');
-
-            $safeToDropChecks = [
-                $safe !== '',                         // not empty after sanitise
-                strlen($safe) > strlen('tenant_'),   // more than just the prefix
-                $safe === $expectedDb,                // matches this school's expected DB name
-                $safe !== strtolower($centralDb),     // not the central database
-                str_starts_with($safe, 'tenant_'),   // still starts with tenant_
-            ];
-
-            if (! in_array(false, $safeToDropChecks, true)) {
-                // Verify database actually exists before issuing DROP
-                $exists = DB::select(
-                    'SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?',
-                    [$safe]
-                );
-
-                if (! empty($exists)) {
-                    DB::statement("DROP DATABASE `{$safe}`");
-                    $tenantDropped = true;
-                }
+            if (! empty($exists)) {
+                DB::statement("DROP DATABASE `{$dbName}`");
+                $tenantDropped = true;
             }
         }
 

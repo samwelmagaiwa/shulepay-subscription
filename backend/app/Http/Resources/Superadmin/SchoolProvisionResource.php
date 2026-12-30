@@ -9,7 +9,7 @@ final class SchoolProvisionResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $centralDomain = config('tenancy.central_domain', env('CENTRAL_DOMAIN', 'shulepay.nexoryatech.com'));
+        $centralDomain = config('tenancy.central_domain');
         $subscription = $this->whenLoaded('subscription');
 
         return [

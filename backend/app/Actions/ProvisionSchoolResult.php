@@ -18,7 +18,7 @@ final readonly class ProvisionSchoolResult
 
     public function tenantUrl(): string
     {
-        $centralDomain = config('tenancy.central_domain', env('CENTRAL_DOMAIN', 'shulepay.nexoryatech.com'));
+        $centralDomain = config('tenancy.central_domain');
 
         return "https://{$this->school->slug}.{$centralDomain}";
     }
