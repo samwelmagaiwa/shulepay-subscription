@@ -239,6 +239,16 @@ class IdentityModuleTest extends TestCase
         $this->call_('teacher_pri', 'GET', "draft?category=student&student_id={$studentId}")->assertForbidden();
     }
 
+    public function test_a_draft_left_past_its_date_gets_a_new_one_when_submitted(): void
+    {
+        $card = $this->register($this->student())['card'];
+        $this->inSchool(fn () => DB::table('identity_cards')->where('id', $card['id'])->update(['valid_until' => now()->subDays(2)->toDateString()]));
+
+        $this->assertSame([$card['id']], $this->step('admin', 'submit', $card['id'])->assertOk()->json('done'));
+        $this->assertSame([$card['id']], $this->step('headmaster', 'approve', $card['id'])->json('done'));
+        $this->assertGreaterThan(now()->toDateString(), substr((string) $this->inSchool(fn () => DB::table('identity_cards')->where('id', $card['id'])->value('valid_until')), 0, 10));
+    }
+
     public function test_only_the_right_roles_can_look_prepare_and_approve(): void
     {
         $identity = $this->register($this->student());

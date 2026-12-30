@@ -113,6 +113,10 @@ class CardLifecycle
         if (blank($profile['full_name']) || blank($profile['number'])) {
             throw new DomainException(__('messages.identity_missing_number'));
         }
+        // A draft left until its date arrived would otherwise be stuck: never approvable, and not replaceable.
+        if ($card->valid_until->isPast()) {
+            $card->valid_until = $this->defaultExpiry($identity);
+        }
         [$disk, $path] = IdentityProfile::photo($identity);
         $photo = $path ? IdentityPhoto::copyForCard($disk, $path) : null;
         if (! $photo) {
