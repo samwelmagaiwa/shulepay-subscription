@@ -33,8 +33,8 @@ class InitializeTenancy
         'api/register-request',
         // Card verification names its school in the path; the controller switches to that school itself.
         'api/id-verify/*',
-        // A photo's signed address names its school; the controller switches to it to check who is signed in.
-        'api/student-photo',
+        // A private file's signed address names its school; the controller switches to it to check who is signed in.
+        'api/private-file',
         // NOTE: school routes are intentionally NOT listed here.
         // School::$connection = 'mysql' so SchoolController always queries the central DB
         // regardless of tenant context. Bypassing tenancy would break staff auth because

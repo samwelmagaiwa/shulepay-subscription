@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\TenancyManager;
+use App\Support\PrivateFiles;
 use App\Support\StudentPhoto;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -109,10 +110,10 @@ class StudentPhotoTest extends TestCase
         $path = StudentPhoto::store(UploadedFile::fake()->image('kid.jpg', 300, 400));
         Storage::disk('public')->assertMissing($path);
 
-        $this->assertNull(StudentPhoto::url($path), 'no address is handed to a visitor');
+        $this->assertNull(PrivateFiles::url($path), 'no address is handed to a visitor');
         $this->actingAs($user);
-        $url = StudentPhoto::url($path);
-        $this->assertStringStartsWith('/api/student-photo?', $url);
+        $url = PrivateFiles::url($path);
+        $this->assertStringStartsWith('/api/private-file?', $url);
         auth()->forgetGuards();
 
         $open = fn (string $address, ?string $cookie) => ($cookie ? $this->withUnencryptedCookie('shulepay_session', $cookie) : $this)
@@ -142,7 +143,7 @@ class StudentPhotoTest extends TestCase
             $token = $staff->createToken('t')->plainTextToken;
             $path = StudentPhoto::store(UploadedFile::fake()->image('kid.jpg', 300, 400));
             $this->actingAs($staff);
-            $url = StudentPhoto::url($path);
+            $url = PrivateFiles::url($path);
             $tenancy->end();
             auth()->forgetGuards();
 
@@ -166,11 +167,36 @@ class StudentPhotoTest extends TestCase
         Storage::disk('public')->put('student-photos/old.jpg', 'jpeg-bytes');
         Storage::disk('public')->put('logos/school.png', 'logo-bytes');
 
-        $this->assertSame([], StudentPhoto::moveFromPublic());
+        $this->assertSame([], PrivateFiles::moveFromPublic());
 
         Storage::disk(self::DISK)->assertExists('student-photos/old.jpg');
         Storage::disk('public')->assertMissing('student-photos/old.jpg');
         Storage::disk('public')->assertExists('logos/school.png');
-        $this->assertSame([], StudentPhoto::moveFromPublic());
+        $this->assertSame([], PrivateFiles::moveFromPublic());
+    }
+
+    public function test_supplier_files_and_asset_photos_are_private_too(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $token = $user->createToken('t')->plainTextToken;
+        $bill = PrivateFiles::store(UploadedFile::fake()->create('bill.pdf', 20, 'application/pdf'), 'supplier-bills');
+        Storage::disk(self::DISK)->assertExists($bill);
+        Storage::disk('public')->assertMissing($bill);
+
+        $this->assertNull(PrivateFiles::url($bill));
+        $this->actingAs($user);
+        $this->assertNull(PrivateFiles::url('logos/school.png'));
+        $this->assertNull(PrivateFiles::url('assets/../../.env'));
+        $url = PrivateFiles::url($bill);
+        auth()->forgetGuards();
+
+        $this->get($url, ['Accept' => 'application/json'])->assertStatus(401);
+        $this->withUnencryptedCookie('shulepay_session', $token)->get($url)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        Storage::disk('public')->put('supplier-documents/old.pdf', '%PDF-1.4');
+        Storage::disk('public')->put('assets/old.jpg', 'jpeg-bytes');
+        $this->assertSame([], PrivateFiles::moveFromPublic());
+        Storage::disk(self::DISK)->assertExists('supplier-documents/old.pdf');
+        Storage::disk('public')->assertMissing('assets/old.jpg');
     }
 }

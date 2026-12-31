@@ -10,7 +10,7 @@ use App\Models\Receipt;
 use App\Models\Student;
 use App\Services\Pdf\ReceiptPdf;
 use App\Services\Pdf\StudentStatementPdf;
-use App\Support\StudentPhoto;
+use App\Support\PrivateFiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -88,7 +88,7 @@ class DashboardController extends Controller
             return [
                 'id' => $s->id,
                 'name' => $s->fullName(),
-                'photo' => StudentPhoto::url($s->photo),
+                'photo' => PrivateFiles::url($s->photo),
                 'status' => $s->status,
                 'admission_number' => $enrollment?->admission_number,
                 'school_class' => $enrollment?->schoolClass?->name,

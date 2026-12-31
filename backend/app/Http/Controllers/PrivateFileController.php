@@ -4,16 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\School;
 use App\Services\TenancyManager;
-use App\Support\StudentPhoto;
+use App\Support\PrivateFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Sends a pupil's photograph. An <img> cannot say which school it belongs to, so the signed address does; the
- * session cookie then has to belong to the very person the address was made for.
+ * GET /api/private-file — sends a private upload. An <img> cannot say which school it belongs to, so the signed
+ * address does; the session cookie then has to belong to the very person the address was made for.
  */
-class StudentPhotoController extends Controller
+class PrivateFileController extends Controller
 {
     public function __construct(private readonly TenancyManager $tenancy) {}
 
@@ -22,17 +22,24 @@ class StudentPhotoController extends Controller
         // The signature covers every parameter, so none of them can be changed.
         abort_unless($request->hasValidRelativeSignature(), 403);
 
-        $path = StudentPhoto::FOLDER.'/'.$request->query('file');
-        abort_unless(StudentPhoto::isPhoto($path), 404);
+        $path = (string) $request->query('path');
+        abort_unless(PrivateFiles::isAllowed($path), 404);
         $this->authorizeViewer($request);
 
-        $disk = StudentPhoto::diskFor($path);
+        $disk = PrivateFiles::diskFor($path);
         abort_unless($disk, 404);
 
-        return Storage::disk($disk)->response($path, null, [
+        $headers = [
             'Cache-Control' => 'private, max-age=600',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+            'Referrer-Policy' => 'no-referrer',
+        ];
+        // Opened as a page, an uploaded file runs nothing. (Not for PDFs: Chrome will not show a PDF in a sandbox.)
+        if (! str_ends_with(strtolower($path), '.pdf')) {
+            $headers['Content-Security-Policy'] = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox";
+        }
+
+        return Storage::disk($disk)->response($path, null, $headers);
     }
 
     private function authorizeViewer(Request $request): void

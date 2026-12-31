@@ -17,6 +17,8 @@ function targetFor(notif) {
     case 'absence_alert':               return { path: '/mahudhurio' }
     case 'exam_published':              return d.exam_id ? { path: `/mitihani/${d.exam_id}/matokeo` } : { path: '/mitihani' }
     case 'low_stock':                   return { path: '/inventory' }
+    case 'identity_pending':            return { path: '/identity', query: { status: 'pending_approval' } }
+    case 'identity_approved':           return { path: '/identity', query: { status: 'approved' } }
     default:                           return null
   }
 }
@@ -31,6 +33,8 @@ function notifIcon(type) {
   const icons = {
     absence_alert:  '🔔',
     low_stock:      '📦',
+    identity_pending:  '🪪',
+    identity_approved: '🪪',
     payment:        '💰',
     general:        '📢',
   }

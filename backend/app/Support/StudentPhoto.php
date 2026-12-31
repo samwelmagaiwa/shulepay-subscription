@@ -6,7 +6,6 @@ use App\Models\Student;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -20,11 +19,6 @@ class StudentPhoto
     public const RULE = 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048';
 
     public const FOLDER = 'student-photos';
-
-    /** The private disk: nothing on it has a web address of its own. */
-    public const DISK = 'local';
-
-    private const LINK_MINUTES = 60;
 
     private const MAX_PIXELS = 25_000_000;
 
@@ -66,7 +60,7 @@ class StudentPhoto
         ob_start();
         imagejpeg($target, null, 90);
         $path = self::FOLDER.'/'.Str::random(40).'.jpg';
-        if (! Storage::disk(self::DISK)->put($path, (string) ob_get_clean())) {
+        if (! Storage::disk(PrivateFiles::DISK)->put($path, (string) ob_get_clean())) {
             self::reject();
         }
 
@@ -81,73 +75,9 @@ class StudentPhoto
         }
         DB::afterCommit(function () use ($path) {
             if (Student::withTrashed()->where('photo', $path)->doesntExist()) {
-                Storage::disk(self::DISK)->delete($path);
-                Storage::disk('public')->delete($path);
+                PrivateFiles::delete($path);
             }
         });
-    }
-
-    /**
-     * The address of a photograph for the person asking. It is signed, stops working after an hour and only opens
-     * for that same person while they are signed in (StudentPhotoController).
-     */
-    public static function url(?string $path): ?string
-    {
-        $user = auth()->user();
-        if (! $user || ! $path || ! self::isPhoto($path)) {
-            return null;
-        }
-
-        return URL::temporarySignedRoute('student-photo', now()->addMinutes(self::LINK_MINUTES), array_filter([
-            'file' => basename($path),
-            'school' => Tenant::active() ? Tenant::school()?->id : null,
-            'by' => $user->getAuthIdentifier(),
-            // A school's own accounts live in its database, central accounts in the main one.
-            'own' => $user->getConnectionName() === 'tenant' ? 1 : null,
-        ]), absolute: false);
-    }
-
-    public static function isPhoto(string $path): bool
-    {
-        return preg_match('#^'.self::FOLDER.'/[A-Za-z0-9_-]+\.(jpe?g|png|gif|webp|bmp)$#i', $path) === 1;
-    }
-
-    /** The disk that holds the file now (an older upload may not have moved yet), or null. */
-    public static function diskFor(string $path): ?string
-    {
-        foreach ([self::DISK, 'public'] as $disk) {
-            if (Storage::disk($disk)->exists($path)) {
-                return $disk;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Move earlier uploads off the public disk. Each file is removed there only once its copy is complete, so nothing
-     * is lost if this stops half way, and running it again is harmless.
-     *
-     * @return list<string> files that could not be moved
-     */
-    public static function moveFromPublic(): array
-    {
-        $public = Storage::disk('public');
-        $private = Storage::disk(self::DISK);
-        $failed = [];
-
-        foreach ($public->allFiles(self::FOLDER) as $path) {
-            if (! $private->exists($path) || $private->size($path) !== $public->size($path)) {
-                $private->put($path, (string) $public->get($path));
-            }
-            if ($private->exists($path) && $private->size($path) === $public->size($path)) {
-                $public->delete($path);
-            } else {
-                $failed[] = $path;
-            }
-        }
-
-        return $failed;
     }
 
     /** Phones store the picture as the sensor saw it and note the rotation beside it. */

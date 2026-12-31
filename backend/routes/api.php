@@ -55,6 +55,7 @@ use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Identity\CardController as IdentityCardController;
 use App\Http\Controllers\Identity\IdentityController;
 use App\Http\Controllers\Identity\ReportController as IdentityReportController;
+use App\Http\Controllers\Identity\SignatureController as IdentitySignatureController;
 use App\Http\Controllers\Identity\TemplateController as IdentityTemplateController;
 use App\Http\Controllers\Identity\VerifyController as IdentityVerifyController;
 use App\Http\Controllers\Inventory\InventoryController;
@@ -69,6 +70,7 @@ use App\Http\Controllers\ParentPortal\ChildController;
 use App\Http\Controllers\ParentPortal\DashboardController as ParentDashboardController;
 use App\Http\Controllers\ParentPortal\StatementController;
 use App\Http\Controllers\PlatformContactController;
+use App\Http\Controllers\PrivateFileController;
 use App\Http\Controllers\RegistrationRequestController;
 use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\SessionSettingController;
@@ -83,7 +85,6 @@ use App\Http\Controllers\Shared\UserSettingsController;
 use App\Http\Controllers\Sms\SmsBalanceController;
 use App\Http\Controllers\Sms\SmsController;
 use App\Http\Controllers\Staff\MyPayrollController;
-use App\Http\Controllers\StudentPhotoController;
 use App\Http\Controllers\SubscriptionStatusController;
 use App\Http\Controllers\Superadmin\AgreementAdminController;
 use App\Http\Controllers\Superadmin\PlatformSettingsController;
@@ -124,8 +125,9 @@ Route::post('/register-request', [RegistrationRequestController::class, 'store']
 // ID card verification by QR code: no sign-in, the unguessable token is the key.
 Route::get('/id-verify/{school}/{token}', IdentityVerifyController::class)->middleware('throttle:30,1');
 
-// Pupils' photographs: a signed address that only opens for the signed-in person it was made for.
-Route::get('/student-photo', StudentPhotoController::class)->name('student-photo');
+// Private uploads (photos, supplier bills and documents): a signed address that only opens for the signed-in person
+// it was made for.
+Route::get('/private-file', PrivateFileController::class)->middleware('throttle:600,1')->name('private-file');
 
 // ── Public ────────────────────────────────────────────────────
 Route::get('/auth/schools', [AuthController::class, 'schools']);
@@ -310,8 +312,14 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
             Route::post('cards/{card}/replace', [IdentityCardController::class, 'replace'])->whereNumber('card');
             Route::post('cards/{action}', [IdentityCardController::class, 'act'])->whereIn('action', ['submit', 'activate', 'lost']);
         });
+        // A head of school's own signature, for the cards that head signs.
+        Route::middleware('role:'.UserRole::guard(UserRole::schoolHeads()))->group(function () {
+            Route::get('signature', [IdentitySignatureController::class, 'show']);
+            Route::post('signature', [IdentitySignatureController::class, 'store'])->middleware('throttle:10,1');
+            Route::delete('signature', [IdentitySignatureController::class, 'destroy']);
+        });
         Route::middleware('role:'.UserRole::guard(UserRole::identityApprovers()))->group(function () {
-            Route::post('approvals/{action}', [IdentityCardController::class, 'act'])->whereIn('action', ['approve', 'reject', 'suspend', 'reactivate', 'revoke']);
+            Route::post('approvals/{action}', [IdentityCardController::class, 'act'])->whereIn('action', ['approve', 'reject', 'sign', 'suspend', 'reactivate', 'revoke']);
             Route::post('templates', [IdentityTemplateController::class, 'store']);
             Route::put('templates/{template}', [IdentityTemplateController::class, 'update']);
             Route::delete('templates/{template}', [IdentityTemplateController::class, 'destroy']);

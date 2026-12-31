@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\StudentPhoto;
+use App\Support\PrivateFiles;
 use Illuminate\Database\Migrations\Migration;
 
 /** Pupils' photographs uploaded before this were reachable by anybody who had their link. */
@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $failed = StudentPhoto::moveFromPublic();
+        $failed = PrivateFiles::moveFromPublic();
 
         // Stay unrecorded, so the next start tries again.
         if ($failed !== []) {
