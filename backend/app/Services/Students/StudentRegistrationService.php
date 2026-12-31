@@ -14,6 +14,7 @@ use App\Services\AuditLogger;
 use App\Services\Payments\ReceiptService;
 use App\Services\Sms\SmsService;
 use App\Services\Sms\SmsTemplates;
+use App\Support\StudentPhoto;
 use App\Support\Tenant;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +53,7 @@ class StudentRegistrationService
             // 1. Handle photo upload
             $photoPath = null;
             if ($photo) {
-                $photoPath = $photo->store('student-photos', 'public');
+                $photoPath = StudentPhoto::store($photo);
             }
 
             // 2. Resolve admission number (use provided or auto-generate)

@@ -962,7 +962,7 @@ export default {
     discount:        'Punguzo',
     save:            'Hifadhi Mwanafunzi',
     uploadPhoto:     'Pakia Picha',
-    photoHint:       'JPG/PNG, maks 2MB',
+    photoHint:       'JPG au PNG',
     docsSection:     'Nyaraka za Utambulisho',
     religion:        'Dini / Imani',
     religions: {
@@ -3039,7 +3039,7 @@ export default {
       outstanding: '⚠️ Inadaiwa',
       continueFromStep: 'Endelea kutoka hatua',
       active: '✓ ANAENDELEA',
-      imageIsTooLargeMax: 'Picha ni kubwa sana. Maks 2MB.',
+      imageIsTooLargeMax: 'Faili hili halisomeki kama picha. Chagua JPG au PNG.',
     },
     appFooter: {
       developedBy: 'Imetengenezwa na',

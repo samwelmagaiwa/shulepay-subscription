@@ -973,7 +973,7 @@ export default {
     discount:        'Discount',
     save:            'Save Student',
     uploadPhoto:     'Upload Photo',
-    photoHint:       'JPG/PNG, max 2MB',
+    photoHint:       'JPG or PNG',
     docsSection:     'Identification Documents',
     religion:        'Religion / Faith',
     religions: {
@@ -3051,7 +3051,7 @@ export default {
       outstanding: '⚠️ Outstanding',
       continueFromStep: 'Continue from step',
       active: '✓ ACTIVE',
-      imageIsTooLargeMax: 'Image is too large. Max 2MB.',
+      imageIsTooLargeMax: 'This file cannot be read as a photo. Choose a JPG or PNG.',
     },
     appFooter: {
       developedBy: 'Developed by',

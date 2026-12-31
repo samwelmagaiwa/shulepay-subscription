@@ -32,7 +32,7 @@ class StudentResource extends JsonResource
             'street' => $this->street,
             'place' => $this->place,
             'religion' => $this->religion,
-            'photo' => $this->photo ? url('storage/'.$this->photo) : null,
+            'photo' => $this->photo ? '/storage/'.$this->photo : null,
             'notes' => $this->notes,
 
             // Current enrollment fields (admission_number, class, school)

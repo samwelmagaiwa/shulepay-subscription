@@ -87,7 +87,7 @@ class DashboardController extends Controller
             return [
                 'id' => $s->id,
                 'name' => $s->fullName(),
-                'photo' => $s->photo ? url('storage/'.$s->photo) : null,
+                'photo' => $s->photo ? '/storage/'.$s->photo : null,
                 'status' => $s->status,
                 'admission_number' => $enrollment?->admission_number,
                 'school_class' => $enrollment?->schoolClass?->name,
