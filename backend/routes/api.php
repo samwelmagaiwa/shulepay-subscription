@@ -83,6 +83,7 @@ use App\Http\Controllers\Shared\UserSettingsController;
 use App\Http\Controllers\Sms\SmsBalanceController;
 use App\Http\Controllers\Sms\SmsController;
 use App\Http\Controllers\Staff\MyPayrollController;
+use App\Http\Controllers\StudentPhotoController;
 use App\Http\Controllers\SubscriptionStatusController;
 use App\Http\Controllers\Superadmin\AgreementAdminController;
 use App\Http\Controllers\Superadmin\PlatformSettingsController;
@@ -122,6 +123,9 @@ Route::post('/register-request', [RegistrationRequestController::class, 'store']
 
 // ID card verification by QR code: no sign-in, the unguessable token is the key.
 Route::get('/id-verify/{school}/{token}', IdentityVerifyController::class)->middleware('throttle:30,1');
+
+// Pupils' photographs: a signed address that only opens for the signed-in person it was made for.
+Route::get('/student-photo', StudentPhotoController::class)->name('student-photo');
 
 // ── Public ────────────────────────────────────────────────────
 Route::get('/auth/schools', [AuthController::class, 'schools']);

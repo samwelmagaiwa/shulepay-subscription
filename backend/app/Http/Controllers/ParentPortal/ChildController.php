@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ParentPortal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Student;
+use App\Support\StudentPhoto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -32,7 +33,7 @@ class ChildController extends Controller
                     'name' => $student->fullName(),
                     'gender' => $student->gender,
                     'status' => $student->status,
-                    'photo' => $student->photo,
+                    'photo' => StudentPhoto::url($student->photo),
                     'outstanding_balance_cents' => $student->outstandingBalanceCents(),
                     'enrollment' => $enrollment ? [
                         'admission_number' => $enrollment->admission_number,
@@ -69,7 +70,7 @@ class ChildController extends Controller
             'date_of_birth' => $student->date_of_birth,
             'status' => $student->status,
             'notes' => $student->notes,
-            'photo' => $student->photo,
+            'photo' => StudentPhoto::url($student->photo),
             'outstanding_balance_cents' => $student->outstandingBalanceCents(),
             'enrollments' => $student->enrollments,
             'invoices' => $student->invoices,

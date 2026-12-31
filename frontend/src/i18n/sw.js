@@ -1,6 +1,6 @@
 export default {
   photoUpload: {
-    tooLarge: 'Picha hii ni MB {size}. Isizidi MB 2.',
+    tooLarge: 'Picha hii ni MB {size}. Isizidi MB 25.',
     wrongType: 'Tafadhali chagua picha ya JPG, PNG au WEBP.',
   },
   identity: {
@@ -966,7 +966,7 @@ export default {
     discount:        'Punguzo',
     save:            'Hifadhi Mwanafunzi',
     uploadPhoto:     'Pakia Picha',
-    photoHint:       'JPG au PNG, isizidi MB 2',
+    photoHint:       'JPG au PNG',
     docsSection:     'Nyaraka za Utambulisho',
     religion:        'Dini / Imani',
     religions: {

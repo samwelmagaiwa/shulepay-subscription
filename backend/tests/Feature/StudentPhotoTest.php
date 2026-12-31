@@ -2,11 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Actions\ProvisionSchool;
+use App\Models\School;
 use App\Models\Student;
+use App\Models\Subscription;
 use App\Models\User;
+use App\Services\TenancyManager;
 use App\Support\StudentPhoto;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
@@ -19,12 +25,13 @@ class StudentPhotoTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private const DISK = 'public';
+    private const DISK = 'local';
 
     protected function setUp(): void
     {
         parent::setUp();
         Storage::fake(self::DISK);
+        Storage::fake('public');
     }
 
     public function test_a_large_picture_is_stored_small(): void
@@ -32,7 +39,7 @@ class StudentPhotoTest extends TestCase
         $path = StudentPhoto::store(UploadedFile::fake()->image('phone.jpg', 3000, 2000));
 
         [$width, $height, $type] = getimagesizefromstring(Storage::disk(self::DISK)->get($path));
-        $this->assertSame([1000, 667, IMAGETYPE_JPEG], [$width, $height, $type]);
+        $this->assertSame([1200, 800, IMAGETYPE_JPEG], [$width, $height, $type]);
         $this->assertStringStartsWith('student-photos/', $path);
     }
 
@@ -91,5 +98,79 @@ class StudentPhotoTest extends TestCase
         $save(['photo' => UploadedFile::fake()->create('cv.pdf', 10, 'application/pdf')])
             ->assertStatus(422)->assertJsonPath('errors.photo.0', __('messages.photo_wrong_type'));
         $this->assertNull($student->fresh()->photo);
+    }
+
+    public function test_a_photo_opens_only_for_the_signed_in_person_the_link_was_made_for(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $other = User::factory()->create(['is_active' => true]);
+        $token = $user->createToken('t')->plainTextToken;
+        $others = $other->createToken('t')->plainTextToken;
+        $path = StudentPhoto::store(UploadedFile::fake()->image('kid.jpg', 300, 400));
+        Storage::disk('public')->assertMissing($path);
+
+        $this->assertNull(StudentPhoto::url($path), 'no address is handed to a visitor');
+        $this->actingAs($user);
+        $url = StudentPhoto::url($path);
+        $this->assertStringStartsWith('/api/student-photo?', $url);
+        auth()->forgetGuards();
+
+        $open = fn (string $address, ?string $cookie) => ($cookie ? $this->withUnencryptedCookie('shulepay_session', $cookie) : $this)
+            ->get($address, ['Accept' => 'application/json']);
+
+        $open($url, null)->assertStatus(401);
+        $open($url, $others)->assertStatus(401);
+        $open($url.'x', $token)->assertStatus(403);
+        $open(str_replace('by='.$user->id, 'by='.$other->id, $url), $others)->assertStatus(403);
+        $open($url, $token)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->travel(61)->minutes();
+        $open($url, $token)->assertStatus(403);
+    }
+
+    public function test_a_schools_own_account_opens_its_pupils_photo(): void
+    {
+        $slug = 'test-photo-'.substr(md5(uniqid()), 0, 6);
+        $school = School::create(['name' => 'Photo School', 'code' => 'PH'.rand(10, 99), 'slug' => $slug, 'level' => 'primary', 'email' => "admin.{$slug}@test.local"]);
+        $tenancy = app(TenancyManager::class);
+
+        try {
+            app(ProvisionSchool::class)->execute($school, trialDays: 30, trialPlan: 'basic');
+            $tenancy->initialize($school->fresh());
+            $id = User::create(['name' => 'Staff', 'email' => "staff.{$slug}@test.local", 'password' => Hash::make('Correct-horse-9'), 'is_active' => true])->id;
+            $staff = User::findOrFail($id);
+            $token = $staff->createToken('t')->plainTextToken;
+            $path = StudentPhoto::store(UploadedFile::fake()->image('kid.jpg', 300, 400));
+            $this->actingAs($staff);
+            $url = StudentPhoto::url($path);
+            $tenancy->end();
+            auth()->forgetGuards();
+
+            $this->assertStringContainsString('own=1', $url);
+            $this->get($url, ['Accept' => 'application/json'])->assertStatus(401);
+            $this->withUnencryptedCookie('shulepay_session', $token)->get($url, ['Accept' => 'application/json'])->assertOk();
+        } finally {
+            if ($tenancy->isInitialized()) {
+                $tenancy->end();
+            }
+            if ($database = $school->fresh()?->database) {
+                DB::connection('mysql')->statement("DROP DATABASE IF EXISTS `{$database}`");
+            }
+            Subscription::where('school_id', $school->id)->delete();
+            $school->forceDelete();
+        }
+    }
+
+    public function test_earlier_public_uploads_are_moved_to_the_private_disk(): void
+    {
+        Storage::disk('public')->put('student-photos/old.jpg', 'jpeg-bytes');
+        Storage::disk('public')->put('logos/school.png', 'logo-bytes');
+
+        $this->assertSame([], StudentPhoto::moveFromPublic());
+
+        Storage::disk(self::DISK)->assertExists('student-photos/old.jpg');
+        Storage::disk('public')->assertMissing('student-photos/old.jpg');
+        Storage::disk('public')->assertExists('logos/school.png');
+        $this->assertSame([], StudentPhoto::moveFromPublic());
     }
 }

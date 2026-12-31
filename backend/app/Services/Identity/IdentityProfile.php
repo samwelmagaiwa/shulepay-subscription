@@ -5,6 +5,7 @@ namespace App\Services\Identity;
 use App\Models\Employee;
 use App\Models\Identity;
 use App\Models\Student;
+use App\Support\StudentPhoto;
 
 /**
  * What a card says about a person, read live from the student or employee record so nothing is typed twice.
@@ -50,7 +51,9 @@ class IdentityProfile
             return ['local', $identity->photo_path];
         }
 
-        return ['public', $identity->student?->photo];
+        $photo = $identity->student?->photo;
+
+        return [($photo ? StudentPhoto::diskFor($photo) : null) ?? StudentPhoto::DISK, $photo];
     }
 
     /** The category an employee's job title suggests; the user can change it. */

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\StudentPhoto;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class StudentResource extends JsonResource
@@ -32,7 +33,7 @@ class StudentResource extends JsonResource
             'street' => $this->street,
             'place' => $this->place,
             'religion' => $this->religion,
-            'photo' => $this->photo ? '/storage/'.$this->photo : null,
+            'photo' => StudentPhoto::url($this->photo),
             'notes' => $this->notes,
 
             // Current enrollment fields (admission_number, class, school)
