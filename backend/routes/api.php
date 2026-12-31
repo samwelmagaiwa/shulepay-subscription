@@ -225,7 +225,7 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
         });
 
         // "My classes": the signed-in teacher's own pupils in their own subjects.
-        Route::middleware('role:'.UserRole::guard(UserRole::classroomRoles()))->group(function () {
+        Route::middleware('role:'.UserRole::guard(UserRole::assignableRoles()))->group(function () {
             Route::get('my-teaching', [TeachingController::class, 'index']);
             Route::get('my-teaching/students', [TeachingController::class, 'students']);
         });

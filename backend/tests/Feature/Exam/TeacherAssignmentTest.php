@@ -110,16 +110,19 @@ class TeacherAssignmentTest extends ExamTestCase
             ]])->assertUnprocessable()->assertJsonPath('code', 'SUBJECT_NOT_IN_CLASS');
     }
 
-    public function test_only_classroom_teachers_can_be_assigned_and_only_from_this_school(): void
+    public function test_only_people_who_teach_can_be_assigned_and_only_from_this_school(): void
     {
         $head = User::factory()->create(['school_id' => $this->school->id]);
         $head->assignRole('head_teacher');
+        $accountant = User::factory()->create(['school_id' => $this->school->id]);
+        $accountant->assignRole('accountant');
         $foreign = User::factory()->create(['school_id' => $this->otherSchool->id]);
         $foreign->assignRole('teacher_pri');
         $body = ['assignments' => [['school_class_id' => $this->class->id, 'subject_id' => $this->math->id]]];
 
         $this->actingAsRole('academic_pri');
-        $this->putJson("/api/teacher-assignments/{$head->id}", $body)->assertUnprocessable()->assertJsonPath('code', 'NOT_A_TEACHER');
+        $this->putJson("/api/teacher-assignments/{$head->id}", $body)->assertOk();
+        $this->putJson("/api/teacher-assignments/{$accountant->id}", $body)->assertUnprocessable()->assertJsonPath('code', 'NOT_A_TEACHER');
         $this->putJson("/api/teacher-assignments/{$foreign->id}", $body)->assertNotFound();
     }
 

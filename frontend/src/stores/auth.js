@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import api from '@/services/api'
 import { saveSession, readSession, clearSession } from '@/utils/sharedSession'
+import { TEACHING_ROLES } from '@/utils/examRoles'
 
 export const useAuthStore = defineStore('auth', () => {
   const { user: _initUser } = readSession()
@@ -37,7 +38,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isParent           = computed(() => role.value === 'parent')
   const isTeacher          = computed(() => ['teacher_pri', 'teacher_sec'].includes(role.value))
   const isSubjectTeacher   = computed(() => role.value === 'teacher')
-  const teaches            = computed(() => ['teacher', 'teacher_pri', 'teacher_sec'].includes(role.value))
+  const teaches            = computed(() => TEACHING_ROLES.includes(role.value))
   const isHeadTeacher      = computed(() => role.value === 'head_teacher')
   const isHeadmaster       = computed(() => role.value === 'headmaster')
   const isAcademicPri      = computed(() => role.value === 'academic_pri')

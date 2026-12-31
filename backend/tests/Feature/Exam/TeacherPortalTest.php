@@ -135,10 +135,14 @@ class TeacherPortalTest extends ExamTestCase
 
     public function test_my_classes_is_for_teachers_only(): void
     {
-        foreach (['accountant', 'admin', 'academic_pri'] as $role) {
+        foreach (['accountant', 'admin'] as $role) {
             $this->actingAsRole($role)->getJson('/api/my-teaching')->assertForbidden();
         }
         $this->actingAsUser($this->makeParent($this->students['ali']))->getJson('/api/my-teaching')->assertForbidden();
         $this->actingAsRole('teacher_pri')->getJson('/api/my-teaching')->assertOk();
+        // Heads and coordinators have the page too; it is empty until they are given a subject.
+        foreach (['academic_pri', 'head_teacher'] as $role) {
+            $this->actingAsRole($role)->getJson('/api/my-teaching')->assertOk()->assertJsonPath('data.assignments', []);
+        }
     }
 }

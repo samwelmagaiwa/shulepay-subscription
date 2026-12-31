@@ -12,6 +12,8 @@ use App\Models\Subject;
 use App\Models\Subscription;
 use App\Models\TeacherAssignment;
 use App\Models\User;
+use App\Services\Exam\TeacherAssignmentService;
+use App\Services\Exam\TeachingService;
 use App\Services\TenancyManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -216,5 +218,53 @@ class TeacherStaffTest extends TestCase
         // And coming back asks for classes again.
         $this->asOwner('PUT', "/api/users/{$id}", ['role' => 'teacher', 'name' => 'Changed'])->assertStatus(422);
         $this->assertSame('Neema J', $this->inSchool(fn () => User::findOrFail($id)->name), 'nothing is saved when refused');
+    }
+
+    public function test_heads_and_coordinators_teach_too_and_their_subjects_can_be_taken_away(): void
+    {
+        $this->seedAcademics();
+        $pair = ['school_class_id' => $this->classId, 'subject_id' => $this->mathId];
+
+        foreach (['academic_pri', 'head_teacher'] as $role) {
+            // Optional at registration, and checked like anybody's when given.
+            $this->asOwner('POST', '/api/users', $this->newTeacher(['role' => $role]))->assertCreated()->assertJsonPath('teaching', []);
+            $this->asOwner('POST', '/api/users', $this->newTeacher(['role' => $role, 'assignments' => [['school_class_id' => $this->classId, 'subject_id' => $this->unrelatedId]]]))
+                ->assertStatus(422);
+            $id = $this->asOwner('POST', '/api/users', $this->newTeacher(['role' => $role, 'assignments' => [$pair]]))
+                ->assertCreated()->assertJsonPath('teaching.0.subject', 'Mathematics')->json('id');
+            $count = fn () => $this->inSchool(fn () => TeacherAssignment::where('user_id', $id)->count());
+
+            // Taken away on the staff form, given back and taken away on the Teachers tab.
+            $this->asOwner('PUT', "/api/users/{$id}", ['assignments' => []])->assertOk()->assertJsonPath('teaching', []);
+            $this->assertSame(0, $count());
+            $this->asOwner('PUT', "/api/teacher-assignments/{$id}", ['assignments' => [$pair]])->assertOk();
+            $this->assertSame(1, $count());
+            $listed = collect($this->asOwner('GET', '/api/teacher-assignments')->assertOk()->json('data'));
+            $this->assertSame($role, $listed->firstWhere('id', $id)['role']);
+            $this->asOwner('PUT', "/api/teacher-assignments/{$id}", ['assignments' => []])->assertOk();
+            $this->assertSame(0, $count());
+        }
+
+        // Only classroom teachers are counted by the setup guide.
+        $step = collect($this->asOwner('GET', '/api/exams/readiness')->assertOk()->json('data.steps'))->firstWhere('key', 'teachers');
+        $this->assertSame([0, 0], [$step['count'], $step['total']]);
+
+        // People who do not teach are not given subjects.
+        $accountant = $this->asOwner('POST', '/api/users', $this->newTeacher(['role' => 'accountant']))->assertCreated()->json('id');
+        $this->asOwner('PUT', "/api/teacher-assignments/{$accountant}", ['assignments' => [$pair]])->assertStatus(422);
+    }
+
+    public function test_subjects_do_not_narrow_what_a_coordinator_may_do(): void
+    {
+        $this->seedAcademics();
+        $id = $this->asOwner('POST', '/api/users', $this->newTeacher(['role' => 'academic_pri', 'assignments' => [['school_class_id' => $this->classId, 'subject_id' => $this->mathId]]]))
+            ->assertCreated()->json('id');
+        $this->inSchool(fn () => User::findOrFail($id)->forceFill(['must_change_password' => false])->save());
+
+        $coordinator = $this->inSchool(fn () => User::findOrFail($id));
+        $restricted = $this->inSchool(fn () => app(TeacherAssignmentService::class)->forUser($coordinator));
+        $this->assertFalse($restricted['restricted']);
+        $overview = $this->inSchool(fn () => app(TeachingService::class)->overview($coordinator));
+        $this->assertSame(['Mathematics'], array_column($overview['assignments'], 'subject'));
     }
 }

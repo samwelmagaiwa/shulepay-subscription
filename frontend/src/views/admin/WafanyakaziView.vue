@@ -11,7 +11,7 @@ import XBar from '@/components/XBar.vue'
 import XGrid from '@/components/XGrid.vue'
 import SchoolAccessModal from '@/components/SchoolAccessModal.vue'
 import TeachingPicker from '@/components/TeachingPicker.vue'
-import { CLASSROOM_ROLES } from '@/utils/examRoles'
+import { CLASSROOM_ROLES, TEACHING_ROLES } from '@/utils/examRoles'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -36,7 +36,9 @@ const form = ref(resetForm())
 
 // Classes and subjects to choose from. null when the school's plan has no academic module.
 const academics = ref(null)
-const teachesRole = computed(() => CLASSROOM_ROLES.includes(form.value.role))
+// Heads and coordinators teach too; only classroom teachers must have a class (the server checks).
+const teachesRole = computed(() => TEACHING_ROLES.includes(form.value.role))
+const mustTeach = computed(() => CLASSROOM_ROLES.includes(form.value.role))
 
 async function loadAcademics() {
   try {
@@ -49,7 +51,7 @@ async function loadAcademics() {
   }
 }
 const hasSubjects = computed(() => !!academics.value?.classes.some(c => c.subject_ids.length))
-const needsSubjects = computed(() => teachesRole.value && hasSubjects.value && !form.value.assignments.length)
+const needsSubjects = computed(() => mustTeach.value && hasSubjects.value && !form.value.assignments.length)
 
 function resetForm() {
   return { name: '', email: '', phone: '', role: '', school_id: '', assignments: [] }
@@ -246,7 +248,7 @@ async function saveUser() {
       await api.post('/users', payload)
       showForm.value = false
       // The roles screen is the superadmin's; everyone else stays on the staff list.
-      if (auth.isSuperAdmin && !teachesRole.value) router.push('/superadmin/roles')
+      if (auth.isSuperAdmin && !mustTeach.value) router.push('/superadmin/roles')
       else await fetchData()
     }
   } catch (e) {
@@ -395,7 +397,7 @@ async function deleteUser() {
             </CRow>
           </CCol>
           <CCol v-if="teachesRole && hasSubjects" md="12">
-            <CFormLabel class="fw-semibold">{{ t('staff.teaching') }} <span class="text-danger">*</span></CFormLabel>
+            <CFormLabel class="fw-semibold">{{ t('staff.teaching') }} <span v-if="mustTeach" class="text-danger">*</span></CFormLabel>
             <TeachingPicker v-model="form.assignments" :classes="academics.classes" :subjects="academics.subjects" />
           </CCol>
         </CRow>
