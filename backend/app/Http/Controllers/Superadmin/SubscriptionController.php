@@ -8,11 +8,11 @@ use App\Models\School;
 use App\Models\ServiceAgreement;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
+use App\Models\SubscriptionPricingTier;
 use App\Services\AuditLogger;
-use App\Services\TenancyManager;
+use App\Services\SubscriptionPricingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class SubscriptionController extends Controller
 {
@@ -20,9 +20,10 @@ final class SubscriptionController extends Controller
      * GET /superadmin/schools/{school}/history
      * Full client profile: school info, current subscription, and billing history.
      */
-    public function history(School $school): JsonResponse
+    public function history(School $school, SubscriptionPricingService $pricing): JsonResponse
     {
         $sub = $school->subscription;
+        $tier = $sub ? SubscriptionPricingTier::resolve($sub->plan) : null;
 
         $payments = SubscriptionPayment::where('school_id', $school->id)
             ->with('activatedBy:id,name')
@@ -73,6 +74,8 @@ final class SubscriptionController extends Controller
                     'amount_cents' => $sub->amount_cents,
                 ] : null,
                 'payments' => $payments,
+                'students' => $pricing->studentCount($school),
+                'rate' => $tier ? ['cents' => $tier->price_per_student_cents, 'currency' => $tier->currency] : null,
             ],
         ]);
     }
@@ -253,22 +256,9 @@ final class SubscriptionController extends Controller
     /**
      * GET /superadmin/schools/{school}/student-count
      */
-    public function studentCount(School $school, TenancyManager $tenancy): JsonResponse
+    public function studentCount(School $school, SubscriptionPricingService $pricing): JsonResponse
     {
-        if (! $school->is_provisioned || ! $school->database) {
-            return response()->json(['count' => 0]);
-        }
-
-        try {
-            $tenancy->initialize($school);
-            $count = DB::connection('tenant')->table('students')->count();
-        } catch (\Throwable) {
-            $count = 0;
-        } finally {
-            $tenancy->end();
-        }
-
-        return response()->json(['count' => $count]);
+        return response()->json(['count' => $pricing->studentCount($school) ?? 0]);
     }
 
     // ── Shared formatter ──────────────────────────────────────────────────────

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,6 +12,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Student extends Model
 {
     use SoftDeletes;
+
+    /** Pupils with one of these statuses are no longer at the school, so they are not billed. */
+    public const LEFT_STATUSES = ['transferred', 'graduated', 'dropped', 'inactive', 'expelled'];
 
     // Students are identity-only. No school_id or school_class_id here.
     protected $fillable = [
@@ -38,6 +42,12 @@ class Student extends Model
     ];
 
     protected $casts = ['date_of_birth' => 'date'];
+
+    /** Pupils currently at the school; soft-deleted ones are already left out by the model. */
+    public function scopeEnrolled(Builder $query): Builder
+    {
+        return $query->whereNotIn('status', self::LEFT_STATUSES);
+    }
 
     public function identifications(): HasMany
     {

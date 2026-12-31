@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\School;
+use App\Models\Student;
 use App\Models\SubscriptionPricingTier;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 final class SubscriptionPricingService
@@ -26,7 +26,7 @@ final class SubscriptionPricingService
      */
     public function calculate(School $school, string $plan, int $months): array
     {
-        $studentCount = $this->fetchStudentCount($school);
+        $studentCount = $this->studentCount($school) ?? 0;
         $tier = SubscriptionPricingTier::resolve($plan);
 
         if (! $tier) {
@@ -102,20 +102,24 @@ final class SubscriptionPricingService
         ];
     }
 
-    private function fetchStudentCount(School $school): int
+    /**
+     * The number of pupils a school is billed for, read from its own database.
+     * Null when it cannot be read (not provisioned yet, or the database is unreachable).
+     */
+    public function studentCount(School $school): ?int
     {
         if (! $school->is_provisioned || ! $school->database) {
-            return 0;
+            return null;
         }
 
         try {
             $this->tenancy->initialize($school);
 
-            return (int) DB::connection('tenant')->table('students')->count();
+            return Student::on('tenant')->enrolled()->count();
         } catch (\Throwable $e) {
             Log::warning("[PricingService] student count failed for school {$school->id}: {$e->getMessage()}");
 
-            return 0;
+            return null;
         } finally {
             $this->tenancy->end();
         }

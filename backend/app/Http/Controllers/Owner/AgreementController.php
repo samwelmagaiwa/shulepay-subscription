@@ -220,7 +220,7 @@ final class AgreementController extends Controller
 
     private function studentCount(): int
     {
-        return Student::count();
+        return Student::enrolled()->count();
     }
 
     private function latest(): ?ServiceAgreement

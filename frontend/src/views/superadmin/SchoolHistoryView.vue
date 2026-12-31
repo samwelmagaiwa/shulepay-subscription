@@ -1,16 +1,22 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import XStats from '@/components/XStats.vue'
+import XGrid from '@/components/XGrid.vue'
 import api from '@/services/api'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 
 const loading = ref(true)
 const error = ref('')
 const school = ref(null)
 const subscription = ref(null)
 const payments = ref([])
+const students = ref(null)
+const rate = ref(null)
 
 onMounted(async () => {
   try {
@@ -18,8 +24,10 @@ onMounted(async () => {
     school.value = data.data.school
     subscription.value = data.data.subscription
     payments.value = data.data.payments
+    students.value = data.data.students
+    rate.value = data.data.rate
   } catch (e) {
-    error.value = e.response?.data?.message || 'Failed to load client history.'
+    error.value = e.response?.data?.message || t('ui.schoolHistoryView.loadFailed')
   } finally {
     loading.value = false
   }
@@ -47,195 +55,133 @@ const daysLeftColor = computed(() => {
   return 'success'
 })
 
-const currentPeriodLabel = computed(() => {
-  const sub = subscription.value
-  if (!sub) return null
-  if (sub.status === 'trial') return `Trial ends ${formatDate(sub.trial_ends_at)}`
-  if (sub.status === 'active') return `Active until ${formatDate(sub.expires_at)}`
-  if (sub.status === 'grace') return `Grace period until ${formatDate(sub.grace_ends_at)}`
-  return null
+const cards = computed(() => {
+  const r = rate.value
+  const n = students.value
+  return [
+    { label: t('ui.schoolHistoryView.students'), value: n == null ? '–' : n.toLocaleString(), tone: 'blue' },
+    { label: t('ui.schoolHistoryView.ratePerStudent'), value: formatMoney(r?.cents, r?.currency), tone: 'gray' },
+    { label: t('ui.schoolHistoryView.monthlyFee'), value: r && n != null ? `${r.currency} ${((r.cents * n) / 100).toLocaleString()}` : '–', tone: 'green' },
+    { label: t('ui.schoolHistoryView.daysLeft'), value: subscription.value?.days_left ?? '–', tone: { danger: 'red', warning: 'amber', success: 'green' }[daysLeftColor.value] || 'gray' },
+  ]
 })
+
+const subscriptionRows = computed(() => {
+  const s = subscription.value
+  if (!s) return []
+  const live = s.status === 'active' || s.status === 'grace'
+  return [
+    s.status === 'trial' && [t('ui.registrationRequestsView.trialEnds').replace(/:$/, ''), formatDate(s.trial_ends_at)],
+    s.status !== 'trial' && s.starts_at && [t('ui.schoolHistoryView.activated'), formatDate(s.starts_at)],
+    live && [t('transport.docs.expiry'), formatDate(s.expires_at)],
+    s.grace_ends_at && [t('ui.schoolHistoryView.graceEnds'), formatDate(s.grace_ends_at)],
+    s.days_left != null && [t('ui.schoolHistoryView.daysLeft'), t('ui.schoolHistoryView.days', { n: s.days_left })],
+    s.amount_cents && [t('ui.schoolHistoryView.lastAmount'), formatMoney(s.amount_cents, s.currency)],
+  ].filter(Boolean)
+})
+
+const contactRows = computed(() => {
+  const s = school.value
+  if (!s) return []
+  return [
+    [t('common.phone'), s.phone || '–'],
+    [t('common.email'), s.email || '–'],
+    [t('students.region'), [s.region, s.district].filter(Boolean).join(', ') || '–'],
+    [t('regRequests.fieldCode'), s.code || '–'],
+    [t('ui.schoolHistoryView.regNumber'), s.registration_number || '–'],
+    [t('ui.billingHistoryView.clientSince'), formatDate(s.provisioned_at)],
+  ]
+})
+
+const columns = computed(() => [
+  { key: 'created_at', label: t('common.date'), w: 'minmax(105px, 1fr)', value: p => formatDate(p.created_at) },
+  { key: 'plan', label: t('subscriptions.columns.plan'), w: 'minmax(100px, 1fr)' },
+  { key: 'period', label: t('ui.billingHistoryView.period'), w: 'minmax(210px, 2fr)', value: p => `${formatDate(p.period_starts_at)} → ${formatDate(p.period_ends_at)}` },
+  { key: 'months', label: t('ui.billingHistoryView.duration'), w: 'minmax(80px, .8fr)', value: p => (p.months ? t('ui.schoolHistoryView.months', { n: p.months }) : '–') },
+  { key: 'amount_cents', label: t('common.amount'), w: 'minmax(130px, 1.2fr)', align: 'end', value: p => formatMoney(p.amount_cents, p.currency) },
+  { key: 'payment_reference', label: t('common.reference'), w: 'minmax(120px, 1.2fr)' },
+  { key: 'activated_by', label: t('ui.schoolHistoryView.activatedBy'), w: 'minmax(120px, 1.2fr)' },
+])
+const selectedPayment = ref(null)
 </script>
 
 <template>
-  <div class="container-lg py-4">
-    <!-- Back -->
-    <div class="mb-3">
-      <button class="btn btn-sm btn-outline-secondary" @click="router.back()">
-        {{ $t('ui.schoolHistoryView.back') }}
-      </button>
-    </div>
-
+  <CContainer fluid class="xg-page">
     <div v-if="loading" class="text-center py-5 text-secondary">{{ $t('exams.loading') }}</div>
-    <div v-else-if="error" class="alert alert-danger">{{ error }}</div>
+    <template v-else-if="error">
+      <button class="xg-tb-btn mb-2" @click="router.back()">{{ $t('ui.schoolHistoryView.back') }}</button>
+      <CAlert color="danger" class="xg-alert">{{ error }}</CAlert>
+    </template>
 
     <template v-else>
-      <!-- Header card -->
-      <div class="card shadow-sm mb-4">
-        <div class="card-body">
-          <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
-            <div>
-              <h4 class="mb-1 fw-bold">{{ school.name }}</h4>
-              <div class="text-secondary small">
-                <span class="me-3">{{ school.level?.label ?? school.level ?? '–' }}</span>
-                <span class="me-3">Code: <strong>{{ school.code ?? '–' }}</strong></span>
-                <span v-if="school.registration_number">{{ $t('ui.schoolHistoryView.regNo') }} <strong>{{ school.registration_number }}</strong></span>
-              </div>
-              <div class="text-secondary small mt-1">
-                <span v-if="school.region">{{ school.region }}<span v-if="school.district">, {{ school.district }}</span></span>
-              </div>
-            </div>
-            <div class="text-end">
-              <CBadge :color="school.is_active ? 'success' : 'danger'" class="me-1">
-                {{ school.is_active ? 'Active' : 'Inactive' }}
-              </CBadge>
-              <CBadge :color="school.is_provisioned ? 'success' : 'secondary'">
-                {{ school.is_provisioned ? 'Provisioned' : $t('ui.schoolHistoryView.notProvisioned') }}
-              </CBadge>
-              <div class="text-secondary small mt-1">{{ $t('ui.billingHistoryView.clientSince') }} {{ formatDate(school.provisioned_at) }}</div>
-            </div>
-          </div>
-        </div>
+      <div class="sh-head">
+        <button class="xg-tb-btn" @click="router.back()">{{ $t('ui.schoolHistoryView.back') }}</button>
+        <span class="sh-name">{{ school.name }}</span>
+        <span class="text-secondary small">{{ school.level?.label ?? school.level }}</span>
+        <span class="ms-auto d-flex gap-2">
+          <span class="xg-pill" :class="school.is_active ? 'xg-pill--green' : 'xg-pill--red'">
+            {{ school.is_active ? $t('common.active') : $t('common.inactive') }}
+          </span>
+          <span class="xg-pill" :class="school.is_provisioned ? 'xg-pill--green' : 'xg-pill--red'">
+            {{ school.is_provisioned ? $t('ui.schoolHistoryView.provisioned') : $t('ui.schoolHistoryView.notProvisioned') }}
+          </span>
+        </span>
       </div>
 
-      <CRow class="g-4 mb-4">
-        <!-- Current subscription -->
+      <XStats :cards="cards" />
+
+      <CRow class="g-2 mb-2">
         <CCol :md="6">
-          <div class="card shadow-sm h-100">
-            <div class="card-header fw-semibold">{{ $t('ui.schoolHistoryView.currentSubscription') }}</div>
-            <div class="card-body">
-              <div v-if="!subscription" class="text-secondary small">{{ $t('ui.schoolHistoryView.noSubscriptionRecordFound') }}</div>
-              <template v-else>
-                <div class="d-flex align-items-center gap-2 mb-3">
-                  <CBadge :color="planBadge(subscription.plan)" style="font-size:1rem;padding:.4em .8em">
-                    {{ planLabel(subscription.plan) }}
-                  </CBadge>
-                  <CBadge :color="statusBadge(subscription.status)" class="text-capitalize">
-                    {{ subscription.status }}
-                  </CBadge>
-                </div>
-
-                <!-- Trial banner -->
-                <div v-if="subscription.status === 'trial'" class="alert alert-info py-2 small mb-3">
-                  <strong>{{ $t('ui.billingHistoryView.onTrial') }}</strong> — {{ planLabel(subscription.plan) }} plan access<br>
-                  {{ $t('ui.registrationRequestsView.trialEnds') }} <strong>{{ formatDate(subscription.trial_ends_at) }}</strong>
-                  <span v-if="subscription.days_left != null">
-                    (<CBadge :color="daysLeftColor">{{ subscription.days_left }}d left</CBadge>)
-                  </span>
-                </div>
-
-                <table class="table table-sm table-borderless mb-0">
-                  <tbody>
-                    <tr v-if="subscription.status !== 'trial' && subscription.starts_at">
-                      <td class="text-secondary ps-0">{{ $t('ui.schoolHistoryView.activated') }}</td>
-                      <td class="fw-medium">{{ formatDate(subscription.starts_at) }}</td>
-                    </tr>
-                    <tr v-if="subscription.status === 'active' || subscription.status === 'grace'">
-                      <td class="text-secondary ps-0">{{ $t('transport.docs.expiry') }}</td>
-                      <td class="fw-medium">{{ formatDate(subscription.expires_at) }}</td>
-                    </tr>
-                    <tr v-if="subscription.grace_ends_at">
-                      <td class="text-secondary ps-0">{{ $t('ui.schoolHistoryView.graceEnds') }}</td>
-                      <td class="fw-medium text-warning">{{ formatDate(subscription.grace_ends_at) }}</td>
-                    </tr>
-                    <tr v-if="subscription.days_left != null && subscription.status !== 'trial'">
-                      <td class="text-secondary ps-0">{{ $t('ui.billingHistoryView.daysLeft') }}</td>
-                      <td><CBadge :color="daysLeftColor">{{ subscription.days_left }} days</CBadge></td>
-                    </tr>
-                    <tr v-if="subscription.amount_cents">
-                      <td class="text-secondary ps-0">{{ $t('ui.schoolHistoryView.lastAmount') }}</td>
-                      <td class="fw-medium">{{ formatMoney(subscription.amount_cents, subscription.currency) }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </template>
+          <div class="xg-wrap sh-panel">
+            <div class="sh-title">
+              <span>{{ $t('ui.schoolHistoryView.currentSubscription') }}</span>
+              <span v-if="subscription" class="d-flex gap-2">
+                <CBadge :color="planBadge(subscription.plan)">{{ planLabel(subscription.plan) }}</CBadge>
+                <CBadge :color="statusBadge(subscription.status)">{{ $t(`subscriptions.statuses.${subscription.status}`) }}</CBadge>
+              </span>
+            </div>
+            <div v-if="!subscription" class="xg-empty">{{ $t('ui.schoolHistoryView.noSubscriptionRecordFound') }}</div>
+            <div v-for="[label, value] in subscriptionRows" :key="label" class="sh-row">
+              <div class="sh-label">{{ label }}</div>
+              <div class="sh-value">{{ value }}</div>
             </div>
           </div>
         </CCol>
-
-        <!-- Contact info -->
         <CCol :md="6">
-          <div class="card shadow-sm h-100">
-            <div class="card-header fw-semibold">{{ $t('ui.schoolHistoryView.contactIdentity') }}</div>
-            <div class="card-body">
-              <table class="table table-sm table-borderless mb-0">
-                <tbody>
-                  <tr>
-                    <td class="text-secondary ps-0" style="width:40%">{{ $t('common.phone') }}</td>
-                    <td>{{ school.phone ?? '–' }}</td>
-                  </tr>
-                  <tr>
-                    <td class="text-secondary ps-0">{{ $t('common.email') }}</td>
-                    <td>{{ school.email ?? '–' }}</td>
-                  </tr>
-                  <tr>
-                    <td class="text-secondary ps-0">{{ $t('students.region') }}</td>
-                    <td>{{ school.region ?? '–' }}<span v-if="school.district">, {{ school.district }}</span></td>
-                  </tr>
-                  <tr>
-                    <td class="text-secondary ps-0">{{ $t('regRequests.fieldCode') }}</td>
-                    <td><code>{{ school.code ?? '–' }}</code></td>
-                  </tr>
-                  <tr>
-                    <td class="text-secondary ps-0">{{ $t('ui.schoolHistoryView.regNumber') }}</td>
-                    <td>{{ school.registration_number ?? '–' }}</td>
-                  </tr>
-                  <tr>
-                    <td class="text-secondary ps-0">{{ $t('ui.billingHistoryView.clientSince') }}</td>
-                    <td class="fw-medium">{{ formatDate(school.provisioned_at) }}</td>
-                  </tr>
-                </tbody>
-              </table>
+          <div class="xg-wrap sh-panel">
+            <div class="sh-title"><span>{{ $t('ui.schoolHistoryView.contactIdentity') }}</span></div>
+            <div v-for="[label, value] in contactRows" :key="label" class="sh-row">
+              <div class="sh-label">{{ label }}</div>
+              <div class="sh-value">{{ value }}</div>
             </div>
           </div>
         </CCol>
       </CRow>
 
-      <!-- Payment / billing history -->
-      <div class="card shadow-sm">
-        <div class="card-header d-flex align-items-center justify-content-between">
-          <span class="fw-semibold">{{ $t('ui.billingHistoryView.billingHistory') }}</span>
-          <CBadge color="secondary">{{ payments.length }} {{ $t('duplicates.recordNo') }}{{ payments.length !== 1 ? 's' : '' }}</CBadge>
-        </div>
-        <div class="card-body p-0">
-          <div v-if="!payments.length" class="text-center text-secondary py-4 small">
-            {{ $t('ui.billingHistoryView.noBillingRecordsYet') }}
-            <span v-if="subscription?.status === 'trial'">{{ $t('ui.schoolHistoryView.schoolIsOnAFree') }}</span>
-          </div>
-          <div v-else class="table-responsive">
-            <table class="table table-hover mb-0 align-middle small">
-              <thead class="table-light">
-                <tr>
-                  <th>{{ $t('common.date') }}</th>
-                  <th>{{ $t('subscriptions.columns.plan') }}</th>
-                  <th>{{ $t('ui.billingHistoryView.period') }}</th>
-                  <th>{{ $t('ui.billingHistoryView.duration') }}</th>
-                  <th>{{ $t('common.amount') }}</th>
-                  <th>{{ $t('common.reference') }}</th>
-                  <th>{{ $t('ui.schoolHistoryView.activatedBy') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="p in payments" :key="p.id">
-                  <td class="text-nowrap">{{ formatDate(p.created_at) }}</td>
-                  <td>
-                    <CBadge :color="planBadge(p.plan)">{{ planLabel(p.plan) }}</CBadge>
-                  </td>
-                  <td class="text-nowrap">
-                    {{ formatDate(p.period_starts_at) }}
-                    <span class="text-secondary mx-1">→</span>
-                    {{ formatDate(p.period_ends_at) }}
-                  </td>
-                  <td>{{ p.months ? `${p.months}mo` : '–' }}</td>
-                  <td class="fw-medium text-nowrap">{{ formatMoney(p.amount_cents, p.currency) }}</td>
-                  <td><code class="small">{{ p.payment_reference ?? '–' }}</code></td>
-                  <td>{{ p.activated_by ?? '–' }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+      <div class="sh-title sh-title--grid">
+        <span>{{ $t('ui.billingHistoryView.billingHistory') }}</span>
+        <span class="xg-pill">{{ payments.length }}</span>
       </div>
+      <XGrid
+        v-model:selected-id="selectedPayment" :columns="columns" :rows="payments" :min-width="900"
+        :empty="$t('ui.billingHistoryView.noBillingRecordsYet')"
+      >
+        <template #cell-plan="{ row }">
+          <CBadge :color="planBadge(row.plan)">{{ planLabel(row.plan) }}</CBadge>
+        </template>
+      </XGrid>
     </template>
-  </div>
+  </CContainer>
 </template>
+
+<style scoped>
+.sh-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.sh-name { font-size: 18px; font-weight: 700; }
+.sh-panel { height: 100%; border-radius: 4px; }
+.sh-title { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; font-weight: 700; border-bottom: 1px solid #c8d3e0; }
+.sh-title--grid { border: 1px solid #c8d3e0; border-bottom: none; border-radius: 4px 4px 0 0; }
+.sh-row { display: grid; grid-template-columns: 40% 60%; border-bottom: 1px solid #d0dae6; }
+.sh-row:last-child { border-bottom: none; }
+.sh-label { padding: 5px 8px; color: #6c757d; border-right: 1px solid #c8d3e0; }
+.sh-value { padding: 5px 8px; font-weight: 500; overflow-wrap: anywhere; }
+</style>
