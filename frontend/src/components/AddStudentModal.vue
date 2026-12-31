@@ -147,6 +147,7 @@
               <input type="file" accept="image/*" class="d-none" @change="onPhotoChange" ref="photoInput" />
             </label>
             <div class="text-muted mt-1" style="font-size:.7rem;">{{ t('students.photoHint') }}</div>
+            <div v-if="photoError" class="text-danger small mt-1 text-center" role="alert">{{ photoError }}</div>
           </CCol>
 
           <!-- Name + basic info — right columns -->
@@ -1392,7 +1393,7 @@ import { useSchoolsStore } from '@/stores/schools'
 import { useSchoolStore } from '@/stores/school'
 import api from '@/services/api'
 import studentDraftService from '@/services/studentDraftService'
-import { preparePhoto } from '@/utils/photo'
+import { photoProblem, preparePhoto } from '@/utils/photo'
 
 const { t } = useI18n()
 
@@ -1421,6 +1422,7 @@ const errors        = ref({})
 const photoPreview  = ref(null)
 const photoFile     = ref(null)
 const photoRemoved = ref(false)
+const photoError   = ref('')
 const photoInput    = ref(null)
 const academicYears = ref([])
 const terms         = ref([])
@@ -1906,10 +1908,12 @@ watch(primaryFeeClassTier, () => {
 async function onPhotoChange(e) {
   const file = e.target.files[0]
   if (!file) return
-  const photo = await preparePhoto(file)
+  photoError.value = photoProblem(file, t)
+  const photo = photoError.value ? null : await preparePhoto(file)
   if (!photo) {
     e.target.value = ''
-    alert(t('ui.addStudentModal.imageIsTooLargeMax'))
+    // The right type and size, yet the browser cannot open it: a damaged file.
+    photoError.value ||= t('photoUpload.wrongType')
     return
   }
   photoFile.value    = photo
@@ -1918,6 +1922,7 @@ async function onPhotoChange(e) {
 }
 
 function removePhoto() {
+  photoError.value   = ''
   photoRemoved.value = true
   photoFile.value    = null
   photoPreview.value = null
@@ -2600,6 +2605,7 @@ function resetForm() {
   photoPreview.value = null
   photoFile.value    = null
   photoRemoved.value = false
+  photoError.value   = ''
   errors.value       = {}
   submitError.value  = ''
   districts.value    = []

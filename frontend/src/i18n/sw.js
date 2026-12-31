@@ -1,4 +1,8 @@
 export default {
+  photoUpload: {
+    tooLarge: 'Picha hii ni MB {size}. Isizidi MB 2.',
+    wrongType: 'Tafadhali chagua picha ya JPG, PNG au WEBP.',
+  },
   identity: {
     tabs: {
       dashboard: 'Dashibodi',
@@ -962,7 +966,7 @@ export default {
     discount:        'Punguzo',
     save:            'Hifadhi Mwanafunzi',
     uploadPhoto:     'Pakia Picha',
-    photoHint:       'JPG au PNG',
+    photoHint:       'JPG au PNG, isizidi MB 2',
     docsSection:     'Nyaraka za Utambulisho',
     religion:        'Dini / Imani',
     religions: {
@@ -3039,7 +3043,6 @@ export default {
       outstanding: '⚠️ Inadaiwa',
       continueFromStep: 'Endelea kutoka hatua',
       active: '✓ ANAENDELEA',
-      imageIsTooLargeMax: 'Faili hili halisomeki kama picha. Chagua JPG au PNG.',
     },
     appFooter: {
       developedBy: 'Imetengenezwa na',

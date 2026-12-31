@@ -1,4 +1,8 @@
 export default {
+  photoUpload: {
+    tooLarge: 'This photo is {size} MB. The maximum is 2 MB.',
+    wrongType: 'Please choose a JPG, PNG or WEBP photo.',
+  },
   identity: {
     tabs: {
       dashboard: 'Dashboard',
@@ -973,7 +977,7 @@ export default {
     discount:        'Discount',
     save:            'Save Student',
     uploadPhoto:     'Upload Photo',
-    photoHint:       'JPG or PNG',
+    photoHint:       'JPG or PNG, max 2 MB',
     docsSection:     'Identification Documents',
     religion:        'Religion / Faith',
     religions: {
@@ -3051,7 +3055,6 @@ export default {
       outstanding: '⚠️ Outstanding',
       continueFromStep: 'Continue from step',
       active: '✓ ACTIVE',
-      imageIsTooLargeMax: 'This file cannot be read as a photo. Choose a JPG or PNG.',
     },
     appFooter: {
       developedBy: 'Developed by',

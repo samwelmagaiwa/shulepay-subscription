@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Student;
 
+use App\Support\StudentPhoto;
 use App\Support\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -57,7 +58,7 @@ class UpdateStudentFullRequest extends FormRequest
             'ward' => 'nullable|string|max:100',
             'street' => 'nullable|string|max:100',
             'place' => 'nullable|string|max:100',
-            'photo' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:8192',
+            'photo' => StudentPhoto::RULE,
             'remove_photo' => 'sometimes|boolean',
             'notes' => 'nullable|string',
             'school_class_id' => 'sometimes|exists:school_classes,id',
@@ -136,5 +137,10 @@ class UpdateStudentFullRequest extends FormRequest
                 $validator->errors()->add('discount_type', 'Select a discount type for the amount entered.');
             }
         });
+    }
+
+    public function messages(): array
+    {
+        return StudentPhoto::messages();
     }
 }
