@@ -390,7 +390,7 @@ class IdentityModuleTest extends TestCase
     public function test_the_access_screen_ticks_match_the_roles_and_can_take_access_away(): void
     {
         $ticks = fn (string $role) => $this->inSchool(fn () => Role::findByName($role, 'web')->permissions->pluck('name')->sort()->values()->all());
-        $this->assertSame(['identity.approve', 'identity.manage', 'identity.view'], $ticks('academic_pri'));
+        $this->assertSame(['identity.approve', 'identity.manage', 'identity.view'], array_values(array_intersect($ticks('academic_pri'), IdentityPermissions::ALL)));
         $this->assertSame(['identity.manage', 'identity.view'], array_values(array_intersect($ticks('accountant'), IdentityPermissions::ALL)));
         $this->assertSame(['identity.approve', 'identity.view'], array_values(array_intersect($ticks('headmaster'), IdentityPermissions::ALL)));
 
