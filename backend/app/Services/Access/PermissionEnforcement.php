@@ -3,6 +3,7 @@
 namespace App\Services\Access;
 
 use App\Http\Controllers\Superadmin\RolePermissionController;
+use App\Support\IdentityPermissions;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Permission;
@@ -85,7 +86,7 @@ final class PermissionEnforcement
             'inventory' => $read ? 'inventory.view' : 'inventory.manage',
             'identity' => match (true) {
                 $read && $path !== 'identity/candidates' => 'identity.view',
-                (bool) preg_match('#^identity/(templates|approvals/)#', $path) => 'identity.approve',
+                (bool) preg_match('#^identity/(templates|approvals/|signature)#', $path) => 'identity.approve',
                 default => 'identity.manage',
             },
             default => $module.'.'.self::action($path, $method, $read),
@@ -155,7 +156,7 @@ final class PermissionEnforcement
             return array_values(array_filter(self::governed(), fn ($p) => ! $held($p)));
         }
         if (in_array($role, ['academic_pri', 'academic_sec', 'head_teacher', 'headmaster'], true)) {
-            $identity = str_starts_with($role, 'academic') ? ['identity.view', 'identity.manage'] : ['identity.view', 'identity.approve'];
+            $identity = IdentityPermissions::defaultsFor($role);
 
             return ['dashboard.view', 'attendance.view', 'attendance.mark', 'exams.view', 'exams.enter_marks', 'exams.comment', 'exams.manage', 'exams.publish', ...$identity];
         }

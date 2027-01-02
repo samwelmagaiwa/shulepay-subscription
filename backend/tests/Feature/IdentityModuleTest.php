@@ -14,6 +14,7 @@ use App\Models\Student;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\TenancyManager;
+use App\Support\IdentityPermissions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -61,6 +62,7 @@ class IdentityModuleTest extends TestCase
                 $user->syncRoles([$role]);
                 $this->users[$role] = $user;
             }
+            IdentityPermissions::grant();
         });
     }
 
@@ -262,12 +264,10 @@ class IdentityModuleTest extends TestCase
             $this->call_($outsider, 'POST', 'cards/print', ['ids' => [$card]])->assertForbidden();
         }
 
-        // Those who prepare cards cannot approve them; those who approve cannot prepare them.
-        foreach (['accountant', 'academic_pri'] as $role) {
-            $this->step($role, 'approve', $card)->assertForbidden();
-            $this->step($role, 'revoke', $card, 'x')->assertForbidden();
-            $this->call_($role, 'POST', 'templates', [])->assertForbidden();
-        }
+        // The accountant prepares cards but cannot approve them; a head of school approves but does not prepare.
+        $this->step('accountant', 'approve', $card)->assertForbidden();
+        $this->step('accountant', 'revoke', $card, 'x')->assertForbidden();
+        $this->call_('accountant', 'POST', 'templates', [])->assertForbidden();
         $this->call_('headmaster', 'POST', 'people', ['category' => 'security', 'full_name' => 'X'])->assertForbidden();
         $this->call_('headmaster', 'POST', 'cards/print', ['ids' => [$card]])->assertForbidden();
         $this->call_('accountant', 'POST', 'cards/approve', ['ids' => [$card]])->assertNotFound();
@@ -368,6 +368,43 @@ class IdentityModuleTest extends TestCase
         $this->call_('admin', 'DELETE', "templates/{$template['id']}")->assertStatus(422);
     }
 
+    public function test_the_academic_office_runs_the_whole_module_without_an_administrator(): void
+    {
+        $card = $this->register($this->student(), 'academic_pri')['card']['id'];
+        $this->step('academic_pri', 'submit', $card)->assertJsonPath('done', [$card]);
+        $this->step('academic_pri', 'approve', $card)->assertOk()->assertJsonPath('done', [$card]);
+        $this->call_('academic_pri', 'POST', 'cards/print', ['ids' => [$card]])->assertOk()->assertJsonCount(1, 'cards');
+        $this->step('academic_pri', 'activate', $card)->assertJsonPath('done', [$card]);
+        $this->step('academic_pri', 'suspend', $card, 'Check')->assertJsonPath('done', [$card]);
+        $this->step('academic_pri', 'reactivate', $card)->assertJsonPath('done', [$card]);
+        $this->step('academic_pri', 'revoke', $card, 'Left school')->assertJsonPath('done', [$card]);
+
+        $template = $this->call_('academic_pri', 'GET', 'templates')->assertOk()->json('data.0');
+        $this->call_('academic_pri', 'PUT', "templates/{$template['id']}", $template)->assertOk();
+
+        // The signature stays the head of school's own.
+        $this->call_('academic_pri', 'GET', 'signature')->assertForbidden();
+        $this->step('academic_pri', 'sign', $card)->assertForbidden();
+    }
+
+    public function test_the_access_screen_ticks_match_the_roles_and_can_take_access_away(): void
+    {
+        $ticks = fn (string $role) => $this->inSchool(fn () => Role::findByName($role, 'web')->permissions->pluck('name')->sort()->values()->all());
+        $this->assertSame(['identity.approve', 'identity.manage', 'identity.view'], $ticks('academic_pri'));
+        $this->assertSame(['identity.manage', 'identity.view'], array_values(array_intersect($ticks('accountant'), IdentityPermissions::ALL)));
+        $this->assertSame(['identity.approve', 'identity.view'], array_values(array_intersect($ticks('headmaster'), IdentityPermissions::ALL)));
+
+        $card = $this->register($this->student())['card']['id'];
+        $this->step('academic_pri', 'submit', $card);
+        $this->inSchool(fn () => Role::findByName('academic_pri', 'web')->revokePermissionTo('identity.approve'));
+        $this->inSchool(fn () => $this->school->fresh()->update(['settings' => array_merge($this->school->fresh()->settings ?? [], ['access' => ['enforce' => true, 'seeded' => 4]])]));
+        $this->step('academic_pri', 'approve', $card)->assertForbidden();
+        $this->call_('academic_pri', 'GET', 'people')->assertOk();
+        // The head of school, with approval ticked, can still save a signature and approve.
+        $this->call_('headmaster', 'POST', 'signature', ['signature' => $this->signatureSheet()])->assertOk();
+        $this->step('headmaster', 'approve', $card)->assertOk()->assertJsonPath('done', [$card]);
+    }
+
     /** A signature written on a sheet of off-white paper, as a phone would photograph it. */
     private function signatureSheet(bool $blank = false): UploadedFile
     {
@@ -430,7 +467,7 @@ class IdentityModuleTest extends TestCase
 
         // An earlier card can now be signed, once; managers cannot do it for the head.
         $this->call_('academic_pri', 'POST', 'approvals/sign', ['ids' => [$early]])->assertForbidden();
-        $this->step('admin', 'sign', $early)->assertJsonPath('done', []);
+        $this->step('admin', 'sign', $early)->assertForbidden();
         $this->step('headmaster', 'sign', $early)->assertJsonPath('done', [$early]);
         $this->step('headmaster', 'sign', $early)->assertJsonPath('skipped.0.reason', __('messages.identity_already_signed'));
         $printed = $this->printCard($early)->assertOk();

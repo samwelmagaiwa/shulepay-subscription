@@ -317,9 +317,11 @@ Route::middleware(['auth:sanctum', EnforcePermissions::class])->group(function (
             Route::get('signature', [IdentitySignatureController::class, 'show']);
             Route::post('signature', [IdentitySignatureController::class, 'store'])->middleware('throttle:10,1');
             Route::delete('signature', [IdentitySignatureController::class, 'destroy']);
+            // Signing a card that was approved without this head's signature.
+            Route::post('approvals/sign', [IdentityCardController::class, 'act'])->defaults('action', 'sign');
         });
         Route::middleware('role:'.UserRole::guard(UserRole::identityApprovers()))->group(function () {
-            Route::post('approvals/{action}', [IdentityCardController::class, 'act'])->whereIn('action', ['approve', 'reject', 'sign', 'suspend', 'reactivate', 'revoke']);
+            Route::post('approvals/{action}', [IdentityCardController::class, 'act'])->whereIn('action', ['approve', 'reject', 'suspend', 'reactivate', 'revoke']);
             Route::post('templates', [IdentityTemplateController::class, 'store']);
             Route::put('templates/{template}', [IdentityTemplateController::class, 'update']);
             Route::delete('templates/{template}', [IdentityTemplateController::class, 'destroy']);
